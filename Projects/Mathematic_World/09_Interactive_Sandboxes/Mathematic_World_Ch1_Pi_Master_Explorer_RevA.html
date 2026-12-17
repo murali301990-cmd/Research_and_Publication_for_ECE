@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mathematic World — Chapter 1 · π Master Explorer (10 interactive examples)</title>
+<script src="vendor/wb-colors.js"></script>
+<style>
+/* all colours come from the semantic tokens in vendor/wb-colors.js (animation-colors.ts) */
+:root{--bg:var(--wb-bg);--panel:var(--wb-panel);--panel2:var(--wb-panel2);--line:var(--wb-line);--text:var(--wb-text);--muted:var(--wb-muted);--accent:var(--wb-accent);--onaccent:var(--wb-onAccent);--am:var(--wb-magnitude)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh}
+header{padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:1.05rem;font-weight:600}header a{color:var(--accent);font-size:.8rem;text-decoration:none;margin-right:12px}
+header p{font-size:.78rem;color:var(--muted);margin-top:2px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;padding:8px 20px;border-bottom:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 12px 5px 6px}
+.pill b{font:700 11px/1 ui-monospace,Consolas,monospace;padding:4px 6px;border-radius:999px;background:var(--panel);color:var(--muted)}
+.pill.on b{background:var(--onaccent);color:var(--accent)}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:.85rem}
+button:hover{border-color:var(--accent)}button.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:600}
+.controls{display:flex;flex-wrap:wrap;gap:8px 12px;padding:8px 20px;border-bottom:1px solid var(--line);align-items:center;font-size:.82rem;color:var(--muted)}
+.controls label{display:flex;align-items:center;gap:6px}
+.controls label b{min-width:48px;color:var(--text);font:600 12px ui-monospace,Consolas,monospace}
+input[type=range]{accent-color:var(--accent);width:150px}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:.82rem}
+.sep{width:1px;height:24px;background:var(--line)}
+#fps{margin-left:auto;font:600 11px ui-monospace,Consolas,monospace}
+#cv{display:block;width:100%;height:clamp(340px,56vh,600px);background:var(--bg);touch-action:none}
+.eq{margin:8px 20px;padding:8px 12px;border-left:4px solid var(--accent);background:var(--panel);font-family:Cambria,Georgia,serif;font-size:16px;overflow-x:auto}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 20px;background:var(--panel);border-top:1px solid var(--line)}
+@media(max-width:900px){.info{grid-template-columns:1fr}}
+.info h2{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.info ol{list-style:none;display:grid;gap:3px}
+.info li{display:flex;gap:8px;padding:5px 8px;border-radius:6px;background:var(--bg);border-left:3px solid var(--accent);font-family:Cambria,Georgia,serif;font-size:14.5px}
+.info li b{flex:none;width:19px;height:19px;border-radius:50%;background:var(--accent);color:var(--onaccent);text-align:center;font:700 11px/19px system-ui}
+#calc li{border-left-color:var(--am)}#calc li b{background:var(--am);color:var(--bg)}
+footer{padding:6px 20px;background:var(--panel2);border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+.katex{font-size:1.05em}
+</style>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="vendor/mw-math.js"></script>
+</head>
+<body>
+<header>
+  <h1><a href="./Mathematic_World_Ch1_Arithmetic_L1.2_Equalities_Ratios_Percent_Abs_RevA.html">← Lesson 1.2</a>Chapter 1 · π Master Explorer: ten ways to see π = 3.14159265…</h1>
+  <p>Keys 1–9, 0 pick an example · ← → previous / next · Space play / pause · S step · R reset · numbered badges in the picture match the calculation lines</p>
+</header>
+<div class="pills" id="ex" role="tablist" aria-label="Examples"></div>
+<div class="controls" id="transport">
+  <button onclick="prevEx()" title="Previous example (←)">◀ Prev</button><button id="bPlay" onclick="togglePlay()" title="Play / pause (Space)">⏸ Pause</button><button onclick="stepEx()" title="One step (S)">⏭ Step</button><button id="bStop" onclick="toggleStop()" title="Freeze the clock">■ Stop</button><button onclick="nextEx()" title="Next example (→)">Next ▶</button><button onclick="resetEx()" title="Reset this example (R)">↺ Reset</button>
+  <div class="sep"></div>
+  <span>Speed</span>
+  <button data-sp="0.1" onclick="sp(0.1)">0.1×</button><button data-sp="0.25" onclick="sp(0.25)">0.25×</button><button data-sp="0.5" onclick="sp(0.5)">0.5×</button><button data-sp="1" class="on" onclick="sp(1)">1×</button><button data-sp="2" onclick="sp(2)">2×</button>
+  <div class="sep"></div>
+  <label>Palette <select id="pal" aria-label="Colour palette"></select></label>
+  <span id="fps"></span>
+</div>
+<div class="controls" id="params"></div>
+<canvas id="cv"></canvas>
+<div class="eq" id="eq"></div>
+<div class="info" data-wb-panel>
+  <div><h2>Step-by-step calculation (live, for the active example)</h2><ol id="calc"></ol></div>
+  <div><h2>Derived equations, every step</h2><ol id="der"></ol></div>
+</div>
+<footer id="foot"></footer>
+<script>
+/* ============================ core ============================ */
+const $=id=>document.getElementById(id),PI=Math.PI,TAU=2*PI,DEG=PI/180;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},lerp=(a,b,t)=>a+(b-a)*t;
+const fx=(v,d=4)=>Number.isFinite(v)?(+v).toFixed(d):'—',fe=(v,d=2)=>Number.isFinite(v)?(+v).toExponential(d):'—';
+const PI_STR='3.14159265358979323846';
+const cv=$('cv'),ctx=cv.getContext('2d');let W=0,H=0;
+function resize(){const r=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.max(1,Math.round(W*r));cv.height=Math.max(1,Math.round(H*r));ctx.setTransform(r,0,0,r,0,0)}
+window.addEventListener('resize',resize);
+const G={ex:0,playing:true,frozen:false,speed:1};
+const DASH=[6,5];
+
+/* drawing helpers — every colour comes from WB (semantic roles) */
+const tx=()=>WB.raw('text'),mu=()=>WB.raw('muted'),faint=a=>WB.alpha(WB.raw('muted'),a);
+const SANS='Segoe UI,system-ui,sans-serif',SERIF='Cambria,Georgia,serif',MONO='Consolas,ui-monospace,monospace';
+function T(s,x,y,c,font,al,bl){ctx.fillStyle=c||tx();ctx.font=font||('13px '+SANS);ctx.textAlign=al||'center';ctx.textBaseline=bl||'alphabetic';ctx.fillText(s,x,y)}
+function seg(x1,y1,x2,y2,c,w,dash){ctx.strokeStyle=c;ctx.lineWidth=w||1.5;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([])}
+function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
+function ring(x,y,r,c,w,dash){ctx.strokeStyle=c;ctx.lineWidth=w||2;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();ctx.setLineDash([])}
+function poly(pts,fill,stroke,w){if(!pts.length)return;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=w||1.5;ctx.stroke()}}
+function badge(x,y,n){dot(x,y,10,WB.raw('accent'));T(String(n),x,y+4,WB.raw('onAccent'),'700 12px '+SANS)}
+function glowOn(k){WB.glow(ctx,k)}function glowOff(){WB.noGlow(ctx)}
+function panelBox(x,y,w,h){ctx.fillStyle=WB.raw('panel');ctx.strokeStyle=WB.raw('line');ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.stroke()}
+/* convergence plot: hist = [[N, estimate], …] on a log-N axis, π as the anchor line */
+function convPlot(x,y,w,h,hist,title,span){
+  panelBox(x,y,w,h);T(title,x+10,y+18,tx(),'600 12px '+SANS,'left');
+  const x0=x+44,x1=x+w-12,y0=y+30,y1=y+h-26,nMax=Math.max(10,hist.length?hist[hist.length-1][0]:10),lmax=Math.log10(nMax);
+  const X=n=>x0+(x1-x0)*Math.log10(Math.max(1,n))/lmax,Y=v=>y0+(y1-y0)*(0.5-(v-PI)/(2*span));
+  for(let k=0;k<=Math.floor(lmax);k++){seg(X(10**k),y0,X(10**k),y1,faint(.18),1);T(['1','10','100','1k','10k','100k','1M'][k]||('1e'+k),X(10**k),y1+14,mu(),'10px '+MONO)}
+  for(const v of[PI-span,PI+span])T(fx(v,3),x0-4,Y(v)+4,mu(),'10px '+MONO,'right');
+  seg(x0,Y(PI),x1,Y(PI),WB.c('anchor'),1.5,DASH);T('π',x1-4,Y(PI)-5,WB.c('anchor'),'600 12px '+SERIF,'right');
+  ctx.save();ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);ctx.clip();
+  ctx.strokeStyle=WB.c('positive');ctx.lineWidth=2;ctx.beginPath();hist.forEach(([n,v],i)=>{const px=X(n),py=Y(v);i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.stroke();ctx.restore();
+  if(hist.length){const [n,v]=hist[hist.length-1];dot(X(n),clamp(Y(v),y0,y1),4,WB.c('positive'))}
+}
+function pushHist(h,n,v){if(!Number.isFinite(v))return;if(h.length&&h[h.length-1][0]===n){h[h.length-1][1]=v;return}h.push([n,v]);if(h.length>1500){const k=[];for(let i=0;i<h.length;i+=2)k.push(h[i]);k.push(h[h.length-1]);h.length=0;h.push(...k)}}
+/* correct decimals of an estimate against π */
+function digits(v){if(!Number.isFinite(v))return 0;const s=v.toFixed(16);let k=0;for(let i=2;i<18;i++){if(s[i]===PI_STR[i])k++;else break}return s.slice(0,2)==='3.'?k:0}
+/* sector morph shared by examples 06 and 07: circle (t=0) → alternating πR × R strip (t=1); math coords, y up */
+function sectorPolys(N,R,t){
+  const a=TAU/N,s=TAU*R/N,width=PI*R+s/2,out=[];
+  for(let i=0;i<N;i++){
+    const k=i>>1,even=!(i&1);
+    const ax=even?(k+0.5)*s:(k+1)*s,ay=even?0:R,phi1=even?PI/2:-PI/2,phi0=(i+0.5)*a;
+    let d=phi1-phi0;while(d>PI)d-=TAU;while(d<-PI)d+=TAU;
+    const px=lerp(0,ax-width/2,t),py=lerp(0,ay-R/2,t),phi=phi0+d*t,pts=[[px,py]];
+    for(let j=0;j<=10;j++){const q=phi-a/2+a*j/10;pts.push([px+R*Math.cos(q),py+R*Math.sin(q)])}
+    out.push({pts,even});
+  }
+  return out;
+}
+const pingPong=(s,dt,dur,hold)=>{s.ph=(s.ph||0)+dt;const cyc=2*dur+2*hold,u=s.ph%cyc;return u<dur?u/dur:u<dur+hold?1:u<2*dur+hold?1-(u-dur-hold)/dur:0};
+
+/* ============================ the 10 examples ============================ */
+const EX=[];
+
+/* 01 — wheel unroll */
+EX.push({id:'01',name:'Wheel unroll',title:'3Blue1Brown Wheel Unroll (C = π·d)',formula:'$$C=\\pi\\,d \\qquad s=\\tfrac{d}{2}\\,\\theta$$',
+ roles:['positive','magnitude','opScale','anchor'],
+ init:()=>({d:1.5,th:0,hold:0}),
+ controls:[{k:'d',label:'Diameter d',min:.5,max:3,step:.05,fmt:v=>fx(v,2)},{k:'th',label:'Roll angle θ',min:0,max:360,step:1,fmt:v=>fx(v,0)+'°'}],
+ tick(s,dt){if(s.th<360)s.th=Math.min(360,s.th+dt*60);else{s.hold+=dt;if(s.hold>1.6){s.hold=0;s.th=0}}},
+ step(s){s.th=s.th>=360?0:Math.min(360,s.th+45)},
+ draw(s){
+  const x0=70,ay=H*0.8,u=Math.min((W-150)/(PI*3.05),(H*0.66)/3),r=s.d/2*u,th=s.th*DEG,dist=r*th,cx=x0+dist,cy=ay-r;
+  seg(30,ay,W-20,ay,mu(),1.5);
+  for(let k=0;x0+k*u<W-20;k++){seg(x0+k*u,ay-6,x0+k*u,ay+6,mu(),1.2);T(String(k),x0+k*u,ay+22,mu(),'12px '+MONO)}
+  const xc=x0+PI*s.d*u;seg(xc,ay-r*2-26,xc,ay+8,WB.c('anchor'),1.5,DASH);T('π·d = '+fx(PI*s.d,4),xc,ay-r*2-32,WB.c('anchor'),'600 13px '+SERIF);
+  glowOn('magnitude');ctx.strokeStyle=WB.grad(ctx,x0,ay,x0+Math.max(1,dist),ay,'magnitude');ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,ay);ctx.lineTo(x0+dist,ay);ctx.stroke();ctx.lineCap='butt';glowOff();
+  dot(cx,cy,r,WB.c('positive',.08));
+  glowOn('positive');ring(cx,cy,r,WB.c('positive'),3);glowOff();
+  if(th<TAU-1e-6){glowOn('magnitude');ctx.strokeStyle=WB.c('magnitude');ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx,cy,r,PI/2+th,PI/2+TAU);ctx.stroke();glowOff()}
+  const pa=PI/2+th;
+  seg(cx-r*Math.cos(th),cy-r*Math.sin(th),cx+r*Math.cos(th),cy+r*Math.sin(th),WB.c('opScale'),2);T('d',cx+r*0.15,cy-6,WB.c('opScale'),'italic 600 13px '+SERIF);
+  seg(cx,cy,cx+r*Math.cos(pa),cy+r*Math.sin(pa),mu(),1.2);dot(cx+r*Math.cos(pa),cy+r*Math.sin(pa),5,WB.c('magnitude'));dot(cx,cy,3,tx());
+  T('s = '+fx(s.d/2*th,4),x0+dist/2,ay-10,WB.c('magnitude'),'600 13px '+SERIF);
+  badge(cx+r+16,cy-r*0.6,1);badge(x0+Math.max(dist,0)+14,ay+36,2);badge(xc+16,ay-r*2-46,3);
+ },
+ data(s){const th=s.th*DEG,dist=s.d/2*th,C=PI*s.d;return{
+  params:{'diameter d':s.d,'radius r':s.d/2,'roll angle θ (°)':+s.th.toFixed(1),'θ (rad)':+th.toFixed(4),'unrolled s':+dist.toFixed(5),'circumference C':+C.toFixed(6),'fraction s / C':+(dist/C).toFixed(4),'s / d':+(dist/s.d).toFixed(6)},
+  equations:['C=\\pi d',`s=r\\theta=\\tfrac{${fx(s.d,2)}}{2}\\cdot ${fx(th,4)}=${fx(dist,5)}`,`\\dfrac{s}{d}=\\dfrac{\\theta}{2}=${fx(th/2,5)}\\;\\xrightarrow{\\;\\theta=2\\pi\\;}\\;\\pi`,`C=\\pi\\cdot ${fx(s.d,2)}=${fx(C,6)}`],
+  steps:[`Wheel of diameter $d=${fx(s.d,2)}$, radius $r=${fx(s.d/2,3)}$ (cyan wheel)`,`It has rolled $\\theta=${fx(s.th,0)}^\\circ=${fx(th,4)}$ rad without slipping`,`Each radian rolled lays down $r$ of rim: $s=r\\theta=${fx(dist,5)}$ (amber trail)`,`One full turn ($\\theta=2\\pi$) lays down the whole rim: $C=2\\pi r=\\pi d=${fx(C,6)}$ (marker 3)`,`Ratio rim / diameter $=s/d=${fx(dist/s.d,5)}$ → exactly $\\pi$ after one turn, for every $d$`],
+  derivation:['Rolling without slipping: arc length touching the ground = distance travelled, $s=r\\theta$','One revolution: $\\theta=2\\pi$, so $s=2\\pi r$','With $d=2r$: $C=2\\pi r=\\pi d$','So $\\pi=\\dfrac{C}{d}$ is the same for every circle (scale invariance)']}}
+});
+
+/* 02 — Archimedes */
+EX.push({id:'02',name:'Archimedes',title:'Archimedes Polygon Squeeze',formula:'$$n\\sin\\tfrac{\\pi}{n}<\\pi<n\\tan\\tfrac{\\pi}{n}$$',
+ roles:['positive','magnitude','opScale','anchor'],
+ init:()=>({n:6,acc:0,win:1.2}),
+ controls:[{k:'n',label:'Sides n',min:3,max:128,step:1,fmt:v=>String(v)}],
+ buttons:[{label:'×2 sides',fn:s=>{s.n=Math.min(128,s.n*2)}}],
+ tick(s,dt){s.acc+=dt;if(s.acc>1.3){s.acc=0;s.n=s.n*2>128?3:s.n*2}},
+ step(s){s.n=s.n*2>128?3:s.n*2},
+ draw(s){
+  const n=s.n,cx=W*0.27,cy=H*0.52,R=Math.min(H*0.38,W*0.2),Ro=R/Math.cos(PI/n);
+  const inn=[],out=[];for(let k=0;k<n;k++){const a=k*TAU/n-PI/2,b=(k+0.5)*TAU/n-PI/2;inn.push([cx+R*Math.cos(a),cy+R*Math.sin(a)]);out.push([cx+Ro*Math.cos(b),cy+Ro*Math.sin(b)])}
+  poly(out,WB.c('magnitude',.12),WB.c('magnitude'),2.2);
+  ring(cx,cy,R,WB.c('anchor'),2);
+  poly(inn,WB.c('positive',.14),WB.c('positive'),2.2);
+  /* one wedge with the half-angle π/n (geometry = violet) */
+  poly([[cx,cy],inn[0],inn[1%n]],WB.c('opScale',.22),WB.c('opScale'),1.5);
+  T('2π/n',cx+R*0.28*Math.cos(PI/n-PI/2),cy+R*0.28*Math.sin(PI/n-PI/2)+4,WB.c('opScale'),'600 12px '+SERIF);
+  T('n = '+n,cx,cy+Ro+26,tx(),'600 15px '+SERIF);
+  badge(inn[0][0]-16,inn[0][1]+4,1);badge(out[0][0]+16,out[0][1],2);
+  /* number line that zooms on the squeeze */
+  const lo=n*Math.sin(PI/n),hi=n*Math.tan(PI/n),gap=hi-lo,want=Math.max(gap*2.6,0.003);s.win+=(want-s.win)*0.12;
+  const x0=W*0.55,x1=W-40,y=H*0.42,c=(lo+hi)/2,X=v=>x0+(x1-x0)*(0.5+(v-c)/s.win);
+  panelBox(x0-24,y-90,x1-x0+48,190);T('Squeeze on the number line (window '+fe(s.win,1)+')',x0-12,y-70,tx(),'600 12px '+SANS,'left');
+  seg(x0,y,x1,y,mu(),1.5);
+  const stp=10**Math.floor(Math.log10(s.win/4));for(let v=Math.ceil((c-s.win/2)/stp)*stp;v<=c+s.win/2;v+=stp){const px=X(v);if(px<x0||px>x1)continue;seg(px,y-5,px,y+5,mu(),1);}
+  ctx.save();ctx.beginPath();ctx.rect(x0,y-60,x1-x0,140);ctx.clip();
+  ctx.fillStyle=WB.c('opScale',.18);ctx.fillRect(X(lo),y-14,X(hi)-X(lo),28);
+  seg(X(lo),y-30,X(lo),y+30,WB.c('positive'),3);seg(X(hi),y-30,X(hi),y+30,WB.c('magnitude'),3);
+  glowOn('anchor');seg(X(PI),y-44,X(PI),y+44,WB.c('anchor'),2);glowOff();ctx.restore();
+  T('lower '+fx(lo,6),clamp(X(lo),x0+40,x1-40),y+50,WB.c('positive'),'600 12px '+MONO);T('upper '+fx(hi,6),clamp(X(hi),x0+40,x1-40),y-36,WB.c('magnitude'),'600 12px '+MONO);
+  T('π',clamp(X(PI),x0,x1),y-50,WB.c('anchor'),'700 14px '+SERIF);
+  T('Δ = upper − lower = '+fx(gap,7),(x0+x1)/2,y+78,tx(),'600 13px '+SERIF);badge(x0-6,y+78,3);
+ },
+ data(s){const n=s.n,lo=n*Math.sin(PI/n),hi=n*Math.tan(PI/n);return{
+  params:{'sides n':n,'half-angle π/n (rad)':+(PI/n).toFixed(6),'lower n·sin(π/n)':+lo.toFixed(8),'upper n·tan(π/n)':+hi.toFixed(8),'gap Δ':+(hi-lo).toPrecision(5),'π − lower':+(PI-lo).toPrecision(4),'upper − π':+(hi-PI).toPrecision(4),'digits locked':digits((lo+hi)/2)},
+  equations:['n\\sin\\tfrac{\\pi}{n}<\\pi<n\\tan\\tfrac{\\pi}{n}',`${n}\\sin\\tfrac{\\pi}{${n}}=${fx(lo,8)}`,`${n}\\tan\\tfrac{\\pi}{${n}}=${fx(hi,8)}`,`\\Delta=${fx(hi-lo,8)}\\approx\\tfrac{\\pi^3}{2n^2}=${fx(PI**3/(2*n*n),8)}`],
+  steps:[`Unit circle (radius 1); the inscribed ${n}-gon (cyan) has half-perimeter $n\\sin(\\pi/n)=${fx(lo,6)}$`,`The circumscribed ${n}-gon (amber) has half-perimeter $n\\tan(\\pi/n)=${fx(hi,6)}$`,`The circle's half-perimeter is $\\pi$, trapped between them: gap $\\Delta=${fx(hi-lo,7)}$`,`Doubling $n$ cuts the gap by about 4: $\\Delta\\approx\\pi^3/(2n^2)$`],
+  derivation:['Inscribed side: chord of angle $2\\pi/n$, length $2\\sin(\\pi/n)$; perimeter $2n\\sin(\\pi/n)$','Circumscribed side: tangent segment $2\\tan(\\pi/n)$; perimeter $2n\\tan(\\pi/n)$','Inscribed perimeter $<$ circumference $2\\pi$ $<$ circumscribed perimeter; divide by 2','Taylor: $n\\sin\\frac{\\pi}{n}=\\pi-\\frac{\\pi^3}{6n^2}+\\dots$, $n\\tan\\frac{\\pi}{n}=\\pi+\\frac{\\pi^3}{3n^2}+\\dots$']}}
+});
+
+/* 03 — Monte Carlo */
+EX.push({id:'03',name:'Monte Carlo',title:'Monte Carlo Dartboard',formula:'$$\\pi\\approx 4\\,\\frac{N_{in}}{N_{tot}}$$',
+ roles:['positive','negative','anchor'],
+ init:()=>({xs:[],ys:[],N:0,Nin:0,acc:0,hist:[]}),
+ controls:[],
+ buttons:[{label:'+10',fn:s=>mcAdd(s,10)},{label:'+100',fn:s=>mcAdd(s,100)},{label:'+1000',fn:s=>mcAdd(s,1000)},{label:'Auto',fn:()=>togglePlay(),on:()=>G.playing}],
+ tick(s,dt){s.acc+=dt*120;const k=Math.floor(s.acc);if(k>0){s.acc-=k;mcAdd(s,k)}},
+ step(s){mcAdd(s,100)},
+ draw(s){
+  const S=Math.min(H*0.84,W*0.44),x0=30,y0=(H-S)/2,cx=x0+S/2,cy=y0+S/2;
+  ctx.fillStyle=WB.raw('panel');ctx.fillRect(x0,y0,S,S);ctx.strokeStyle=WB.raw('line');ctx.strokeRect(x0,y0,S,S);
+  const ci=WB.c('positive'),co=WB.c('negative'),n=s.xs.length;
+  for(let i=0;i<n;i++){const x=s.xs[i],y=s.ys[i];ctx.fillStyle=x*x+y*y<=1?ci:co;ctx.fillRect(cx+x*S/2-1,cy-y*S/2-1,2.2,2.2)}
+  ring(cx,cy,S/2,WB.c('anchor'),2);
+  if(n){const x=s.xs[n-1],y=s.ys[n-1];ring(cx+x*S/2,cy-y*S/2,7,tx(),1.5)}
+  T('[−1, 1]²  ·  N = '+s.N,cx,y0+S+18>H-4?y0-6:y0+S+18,mu(),'12px '+MONO);
+  badge(x0+14,y0+14,1);
+  const px=x0+S+30,pw=W-px-20;convPlot(px,y0,pw,S,s.hist,'Convergence: 4·N_in/N_tot',0.5);badge(px+pw-14,y0+14,3);
+  const est=s.N?4*s.Nin/s.N:NaN;T('π ≈ '+(s.N?fx(est,5):'—'),px+pw/2,y0+S-36,tx(),'700 18px '+SERIF);badge(px+pw/2-90,y0+S-42,2);
+ },
+ data(s){const est=s.N?4*s.Nin/s.N:0,se=s.N?4*Math.sqrt((PI/4)*(1-PI/4)/s.N):0;return{
+  params:{'darts N_tot':s.N,'inside N_in':s.Nin,'outside':s.N-s.Nin,'ratio N_in / N_tot':+(s.N?s.Nin/s.N:0).toFixed(6),'estimate π̂':+est.toFixed(6),'error π̂ − π':+(est-PI).toFixed(6),'std error ≈ 1.64/√N':+se.toFixed(5),'digits locked':s.N?digits(est):0},
+  equations:['\\dfrac{\\text{circle area}}{\\text{square area}}=\\dfrac{\\pi\\cdot1^2}{2^2}=\\dfrac{\\pi}{4}',`\\hat\\pi=4\\cdot\\dfrac{${s.Nin}}{${s.N}}=${fx(est,6)}`,`|\\hat\\pi-\\pi|=${fx(Math.abs(est-PI),6)}`,`\\sigma\\approx 4\\sqrt{\\tfrac{p(1-p)}{N}}=${fx(se,5)},\\; p=\\tfrac{\\pi}{4}`],
+  steps:[`Darts land uniformly in the square $[-1,1]^2$ of area $4$ (marker 1)`,`A dart is inside when $x^2+y^2\\le 1$: $N_{in}=${s.Nin}$ of $N=${s.N}$ (cyan in, coral out)`,`Fraction inside $\\approx\\pi/4$, so $\\hat\\pi=4\\cdot ${s.Nin}/${Math.max(1,s.N)}=${fx(est,5)}$ (marker 2)`,`Error $=${fx(est-PI,5)}$; it shrinks like $1/\\sqrt N$ (typical $\\pm${fx(se,4)}$) — curve in marker 3`],
+  derivation:['$P(\\text{inside})=\\dfrac{\\text{area of unit circle}}{\\text{area of square}}=\\dfrac{\\pi}{4}$','$N_{in}\\sim\\text{Binomial}(N,\\pi/4)$, so $E[4N_{in}/N]=\\pi$','$\\operatorname{Var}(4N_{in}/N)=16\\,p(1-p)/N$, $\\sigma\\approx1.64/\\sqrt N$','Each extra correct digit needs about $100\\times$ more darts']}}
+});
+function mcAdd(s,k){for(let i=0;i<k;i++){const x=Math.random()*2-1,y=Math.random()*2-1;s.N++;if(x*x+y*y<=1)s.Nin++;if(s.xs.length<30000){s.xs.push(x);s.ys.push(y)}}pushHist(s.hist,s.N,4*s.Nin/s.N)}
+
+/* 04 — oscilloscope phase unwrap */
+EX.push({id:'04',name:'Phasor scope',title:'ECE Neon Oscilloscope Phase Unwrap',formula:'$$e^{j\\theta}=\\cos\\theta+j\\sin\\theta,\\qquad e^{j\\pi}+1=0$$',
+ roles:['signalIn','opScale','magnitude','anchor','equality'],
+ init:()=>({th:0,hold:0}),
+ controls:[{k:'th',label:'Phase θ (rad)',min:0,max:6.2832,step:.001,fmt:v=>fx(v,3)}],
+ tick(s,dt){if(s.th<TAU)s.th=Math.min(TAU,s.th+dt*TAU/6);else{s.hold+=dt;if(s.hold>1.4){s.hold=0;s.th=0}}},
+ step(s){s.th=s.th>=TAU-1e-9?0:Math.min(TAU,(Math.floor(s.th/(PI/4)+1e-9)+1)*PI/4)},
+ draw(s){
+  const R=Math.min(H*0.34,W*0.15),cx=30+R+10,cy=H*0.5,th=s.th,px=cx+R*Math.cos(th),py=cy-R*Math.sin(th);
+  seg(cx-R-14,cy,cx+R+14,cy,faint(.5),1);seg(cx,cy-R-14,cx,cy+R+14,faint(.5),1);T('Re',cx+R+12,cy-6,mu(),'11px '+SANS);T('Im',cx+8,cy-R-6,mu(),'11px '+SANS,'left');
+  ring(cx,cy,R,faint(.6),1.2);
+  ctx.strokeStyle=WB.c('magnitude');ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,R*0.25,0,-th,true);ctx.stroke();T('θ',cx+R*0.34*Math.cos(th/2),cy-R*0.34*Math.sin(th/2)+4,WB.c('magnitude'),'italic 13px '+SERIF);
+  seg(cx,cy,px,cy,WB.c('opScale'),3);seg(px,cy,px,py,faint(.6),1,[3,3]);T('cos θ',(cx+px)/2,cy+16,WB.c('opScale'),'12px '+SERIF);
+  glowOn('signalIn');seg(cx,cy,px,py,WB.c('signalIn'),3.5);dot(px,py,5,WB.c('signalIn'));glowOff();
+  badge(px+14,py-14,1);
+  /* scope */
+  const x0=cx+R+60,x1=W-30,y0=cy-R-30,y1=cy+R+30,X=t=>x0+(x1-x0)*t/TAU,Y=v=>cy-R*v;
+  ctx.fillStyle=WB.raw('panel');ctx.fillRect(x0,y0,x1-x0,y1-y0);
+  for(let i=0;i<=8;i++)seg(x0+(x1-x0)*i/8,y0,x0+(x1-x0)*i/8,y1,faint(i%4?.12:.3),1);
+  for(let i=0;i<=4;i++)seg(x0,y0+(y1-y0)*i/4,x1,y0+(y1-y0)*i/4,faint(i===2?.4:.12),1);
+  seg(px,py,X(th),py,WB.c('signalIn',.45),1,[3,4]);
+  ctx.strokeStyle=WB.c('signalIn',.15);ctx.lineWidth=1.5;ctx.beginPath();for(let i=0;i<=200;i++){const t=TAU*i/200;i?ctx.lineTo(X(t),Y(Math.sin(t))):ctx.moveTo(X(t),Y(0))}ctx.stroke();
+  glowOn('signalIn');ctx.strokeStyle=WB.c('signalIn');ctx.lineWidth=2.6;ctx.beginPath();const m=Math.max(1,Math.round(200*th/TAU));for(let i=0;i<=m;i++){const t=th*i/m;i?ctx.lineTo(X(t),Y(Math.sin(t))):ctx.moveTo(X(t),Y(0))}ctx.stroke();dot(X(th),Y(Math.sin(th)),4.5,WB.c('signalIn'));glowOff();
+  for(const [t,lab] of [[PI,'θ = π'],[TAU,'θ = 2π']]){const hit=th>=t-1e-6;seg(X(t),y0,X(t),y1,WB.c(hit?'equality':'anchor'),hit?2:1.3,hit?[]:DASH);T(lab,X(t)-4,y0+14,WB.c(hit?'equality':'anchor'),'600 12px '+SERIF,'right')}
+  if(th>=PI-1e-6){const p=WB.pulse(performance.now()/1000,.8);ring(X(PI),Y(0),8+10*p,WB.c('equality',1-p),2);T('e^(jπ) + 1 = 0',X(PI)+8,y1-10,WB.c('equality'),'700 13px '+SERIF,'left');badge(X(PI)-14,Y(0)+22,3)}
+  T('sin θ (Im part), unwrapped over [0, 2π]',x0+6,y1+18,mu(),'12px '+SANS,'left');badge(X(th)+14,Y(Math.sin(th))-14,2);
+ },
+ data(s){const th=s.th,c=Math.cos(th),sn=Math.sin(th);return{
+  params:{'θ (rad)':+th.toFixed(4),'θ (°)':+(th/DEG).toFixed(2),'θ / π':+(th/PI).toFixed(4),'cos θ (Re)':+c.toFixed(5),'sin θ (Im)':+sn.toFixed(5),'|e^{jθ}|':+Math.hypot(c,sn).toFixed(6),'past θ = π':th>=PI-1e-6?'yes':'no'},
+  equations:['e^{j\\theta}=\\cos\\theta+j\\sin\\theta',`e^{j${fx(th,3)}}=${fx(c,4)}${sn<0?'-':'+'}j\\,${fx(Math.abs(sn),4)}`,`|e^{j\\theta}|=\\sqrt{\\cos^2\\theta+\\sin^2\\theta}=${fx(Math.hypot(c,sn),4)}`,'e^{j\\pi}=-1\\;\\Rightarrow\\;e^{j\\pi}+1=0'],
+  steps:[`Phasor at angle $\\theta=${fx(th,3)}$ rad $=${fx(th/DEG,1)}^\\circ$ on the unit circle (marker 1)`,`Real part $\\cos\\theta=${fx(c,4)}$ (violet), imaginary part $\\sin\\theta=${fx(sn,4)}$`,`The scope plots $\\sin\\theta$ against the unwrapped angle: $\\theta/\\pi=${fx(th/PI,3)}$ (marker 2)`,th>=PI-1e-6?`At $\\theta=\\pi$ the phasor points to $-1$: $e^{j\\pi}+1=0$ (marker 3)`:`Half a turn is $\\theta=\\pi$ rad; a full cycle is $2\\pi$`],
+  derivation:['Euler: $e^{j\\theta}=\\sum\\frac{(j\\theta)^k}{k!}=\\cos\\theta+j\\sin\\theta$','$|e^{j\\theta}|=1$, so the tip stays on the unit circle','Angle in radians = arc length on the unit circle, so half a turn is $\\pi$','$\\theta=\\pi$: $\\cos\\pi=-1,\\ \\sin\\pi=0$, hence $e^{j\\pi}+1=0$; $\\theta=2\\pi$ closes the cycle']}}
+});
+
+/* 05 — Leibniz & Nilakantha */
+const leib=k=>{let s=0;for(let i=0;i<k;i++)s+=(i&1?-4:4)/(2*i+1);return s};
+const nila=k=>{let s=3;for(let i=1;i<k;i++)s+=(i&1?4:-4)/((2*i)*(2*i+1)*(2*i+2));return s};
+EX.push({id:'05',name:'Series',title:'Swiss Editorial: Leibniz & Nilakantha Series',formula:'$$\\pi=4\\sum_{k\\ge0}\\frac{(-1)^k}{2k+1}\\qquad \\pi=3+\\frac{4}{2\\cdot3\\cdot4}-\\frac{4}{4\\cdot5\\cdot6}+\\cdots$$',
+ roles:['opAdd','negative','anchor'],
+ init:()=>({N:1,Nf:1,mode:'leibniz',half:1,hold:0}),
+ controls:[{k:'N',label:'Terms N',min:1,max:100,step:1,fmt:v=>String(v),set:(s,v)=>{s.N=v;s.Nf=v}}],
+ buttons:[{label:'Series: Leibniz',fn:s=>{s.mode=s.mode==='leibniz'?'nila':'leibniz'},text:s=>'Series: '+(s.mode==='leibniz'?'Leibniz':'Nilakantha')}],
+ tick(s,dt){if(s.N<100){s.Nf=Math.min(100,s.Nf+dt*8);s.N=Math.floor(s.Nf)}else{s.hold+=dt;if(s.hold>2){s.hold=0;s.N=1;s.Nf=1}}},
+ step(s){s.N=s.N>=100?1:s.N+1;s.Nf=s.N},
+ draw(s){
+  const f=s.mode==='leibniz'?leib:nila,N=s.N,S=[];for(let k=1;k<=N;k++)S.push(f(k));
+  const x0=70,x1=W-30,y0=50,y1=H-50,M=Math.max(12,N),bw=(x1-x0)/M;
+  let dev=1e-9;for(let k=Math.max(0,N-12);k<N;k++)dev=Math.max(dev,Math.abs(S[k]-PI));s.half+=(dev*1.35-s.half)*0.12;
+  const Y=v=>(y0+y1)/2-(v-PI)/s.half*(y1-y0)/2;
+  T(s.mode==='leibniz'?'Leibniz':'Nilakantha',x0,32,tx(),'700 20px '+SERIF,'left');T(s.mode==='leibniz'?'π = 4 − 4/3 + 4/5 − 4/7 + …':'π = 3 + 4/(2·3·4) − 4/(4·5·6) + …',x0+(s.mode==='leibniz'?100:130),32,mu(),'italic 14px '+SERIF,'left');
+  ctx.save();ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);ctx.clip();
+  for(let k=0;k<N;k++){const prev=k?S[k-1]:(s.mode==='leibniz'?0:3),cur=S[k],up=cur>=prev,c=WB.c(up?'opAdd':'negative');
+    const xa=x0+k*bw+bw*0.18,ya=Y(Math.max(prev,cur)),yb=Y(Math.min(prev,cur));ctx.fillStyle=c;ctx.fillRect(xa,ya,bw*0.64,Math.max(1.5,yb-ya))}
+  ctx.strokeStyle=tx();ctx.lineWidth=1.2;ctx.beginPath();S.forEach((v,k)=>{const x=x0+(k+0.5)*bw;k?ctx.lineTo(x,Y(v)):ctx.moveTo(x,Y(v))});ctx.stroke();
+  ctx.restore();
+  seg(x0,Y(PI),x1,Y(PI),WB.c('anchor'),1.8,DASH);T('π = 3.14159265…',x1-4,Y(PI)-6,WB.c('anchor'),'600 13px '+SERIF,'right');
+  T('± '+fe(s.half,1)+' around π',x0-6,y0+10,mu(),'10px '+MONO,'right');T('N = '+N,x0+(N-0.5)*bw,y1+18,tx(),'600 12px '+MONO);
+  const last=S[N-1];dot(x0+(N-0.5)*bw,clamp(Y(last),y0,y1),4.5,tx());badge(x0+(N-0.5)*bw+14,clamp(Y(last),y0+12,y1-12)-14,1);badge(x0+12,clamp(Y(PI),y0+12,y1-12)+16,2);
+ },
+ data(s){const L=s.mode==='leibniz',f=L?leib:nila,N=s.N,v=f(N),prev=N>1?f(N-1):(L?0:3),term=v-prev,bound=L?4/(2*N+1):4/((2*N)*(2*N+1)*(2*N+2));return{
+  params:{series:L?'Leibniz':'Nilakantha','terms N':N,'partial sum S_N':+v.toFixed(10),'last term':+term.toPrecision(6),'error S_N − π':+(v-PI).toPrecision(5),'next-term bound':+bound.toPrecision(4),'digits locked':digits(v)},
+  equations:L?['\\pi=4\\sum_{k=0}^{\\infty}\\frac{(-1)^k}{2k+1}',`S_{${N}}=4\\sum_{k=0}^{${N-1}}\\frac{(-1)^k}{2k+1}=${fx(v,10)}`,`|S_{${N}}-\\pi|=${fe(Math.abs(v-PI),3)}<\\frac{4}{2N+1}=${fx(bound,6)}`]
+   :['\\pi=3+\\sum_{k\\ge1}\\frac{(-1)^{k+1}\\,4}{2k(2k+1)(2k+2)}',`S_{${N}}=${fx(v,12)}`,`|S_{${N}}-\\pi|=${fe(Math.abs(v-PI),3)}<\\frac{4}{2N(2N+1)(2N+2)}=${fe(bound,3)}`],
+  steps:[`Series: ${L?'Leibniz':'Nilakantha'}, partial sum with $N=${N}$ terms`,`Last term ${term>=0?'adds (cobalt bar)':'subtracts (vermilion bar)'}: $${fx(term,8)}$`,`Partial sum $S_{${N}}=${fx(v,10)}$ (marker 1)`,`Error $S_{${N}}-\\pi=${fe(v-PI,3)}$; alternating series overshoot then undershoot $\\pi$ (marker 2)`,L?'Leibniz gains about one digit per $10\\times$ more terms':'Nilakantha gains about one digit per $2$ to $3\\times$ more terms (error $\\sim N^{-3}$)'],
+  derivation:L?['$\\arctan x=\\sum_{k\\ge0}\\frac{(-1)^kx^{2k+1}}{2k+1}$ for $|x|\\le1$','At $x=1$: $\\arctan1=\\frac{\\pi}{4}=1-\\frac13+\\frac15-\\dots$','Multiply by 4: $\\pi=4-\\frac43+\\frac45-\\dots$','Alternating series test: $|S_N-\\pi|<$ first omitted term $=\\frac{4}{2N+1}$']
+   :['Nilakantha (15th c.): $\\pi=3+\\frac{4}{2\\cdot3\\cdot4}-\\frac{4}{4\\cdot5\\cdot6}+\\frac{4}{6\\cdot7\\cdot8}-\\dots$','Terms are $\\frac{4}{2k(2k+1)(2k+2)}\\approx\\frac{1}{2k^3}$','Alternating with decreasing terms, so the error is below the next term','Error $\\sim\\frac{1}{2N^3}$: far faster than Leibniz']}}
+});
+
+/* 06 — isometric cylinder & area slice */
+EX.push({id:'06',name:'3D cylinder',title:'Isometric 3D Cylinder & Area Slice',formula:'$$A=\\pi r^2\\qquad V=\\pi r^2 h$$',
+ roles:['positive','magnitude','opScale','anchor'],
+ init:()=>({r:1,h:1.6,t:0,ph:0}),
+ controls:[{k:'r',label:'Radius r',min:.5,max:1.5,step:.05,fmt:v=>fx(v,2)},{k:'h',label:'Height h',min:.5,max:2.5,step:.05,fmt:v=>fx(v,2)},{k:'t',label:'Unfold',min:0,max:1,step:.01,fmt:v=>fx(v*100,0)+'%',set:(s,v)=>{s.t=v;s.ph=null}}],
+ tick(s,dt){if(s.ph===null)return;s.t=pingPong(s,dt,4,1.6)},
+ step(s){s.ph=null;s.t=s.t>=1?0:Math.min(1,Math.round(s.t*4+1)/4)},
+ draw(s){
+  const sc=Math.min(W/9,H/5.2),c30=Math.cos(PI/6),s30=Math.sin(PI/6);
+  const iso=(o,x,y,z)=>[o[0]+(x-y)*c30*sc,o[1]+(x+y)*s30*sc-z*sc];
+  /* cylinder */
+  const o1=[W*0.2,H*0.72],r=s.r,h=s.h,M=72,bot=[],top=[];
+  for(let i=0;i<M;i++){const a=TAU*i/M;bot.push(iso(o1,r*Math.cos(a),r*Math.sin(a),0));top.push(iso(o1,r*Math.cos(a),r*Math.sin(a),h))}
+  const side=WB.lerp(WB.raw('positive'),WB.raw('bg'),0.78);
+  for(let i=0;i<M;i++){const j=(i+1)%M;poly([bot[i],bot[j],top[j],top[i]],side,side,1)}
+  ctx.strokeStyle=WB.c('positive');ctx.lineWidth=1.6;ctx.setLineDash(DASH);ctx.beginPath();bot.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.stroke();ctx.setLineDash([]);
+  let li=0,ri=0;bot.forEach((p,i)=>{if(p[0]<bot[li][0])li=i;if(p[0]>bot[ri][0])ri=i});
+  seg(bot[li][0],bot[li][1],top[li][0],top[li][1],WB.c('positive'),2);seg(bot[ri][0],bot[ri][1],top[ri][0],top[ri][1],WB.c('positive'),2);
+  poly(top,WB.c('magnitude',.35),WB.c('magnitude'),2);
+  const tc=iso(o1,0,0,h),te=iso(o1,r,0,h);seg(tc[0],tc[1],te[0],te[1],WB.c('opScale'),2);T('r',(tc[0]+te[0])/2,(tc[1]+te[1])/2-6,WB.c('opScale'),'italic 600 14px '+SERIF);
+  const hb=iso(o1,r*Math.cos(PI*0.75),r*Math.sin(PI*0.75),0),ht=iso(o1,r*Math.cos(PI*0.75),r*Math.sin(PI*0.75),h);T('h',hb[0]-12,(hb[1]+ht[1])/2,WB.c('opScale'),'italic 600 14px '+SERIF);
+  T('cylinder  V = πr²h = '+fx(PI*r*r*h,4),o1[0],Math.max(18,iso(o1,0,0,h)[1]-r*sc*0.9),tx(),'600 13px '+SERIF);badge(tc[0]-r*sc*c30-14,tc[1],1);
+  /* top disk → sectors → strip πr × r → prism of height h */
+  const o2=[W*0.64,H*0.7],m=ease(s.t/0.6),ez=ease((s.t-0.6)/0.4),z=ez*h,pol=sectorPolys(16,r,m);
+  if(z>0.001){const L=PI*r/2+PI*r/32,B=r/2,c=[[-L,-B],[L,-B],[L,B],[-L,B]];
+    poly([iso(o2,L,-B,0),iso(o2,L,B,0),iso(o2,L,B,z),iso(o2,L,-B,z)],WB.c('magnitude',.45),WB.c('magnitude'),1.2);
+    poly([iso(o2,-L,B,0),iso(o2,L,B,0),iso(o2,L,B,z),iso(o2,-L,B,z)],WB.c('magnitude',.3),WB.c('magnitude'),1.2);
+    poly(c.map(p=>iso(o2,p[0],p[1],0)),null,WB.c('magnitude',.4),1);}
+  pol.forEach(({pts,even})=>poly(pts.map(p=>iso(o2,p[0],-p[1],z)),WB.c('magnitude',even?.85:.55),WB.c('magnitude'),1));
+  if(m>0.97){const L=PI*r/2+PI*r/32,a=iso(o2,-L,r/2+0.25,z),b=iso(o2,L,r/2+0.25,z);seg(a[0],a[1],b[0],b[1],WB.c('anchor'),1.5);T('πr = '+fx(PI*r,3),(a[0]+b[0])/2,(a[1]+b[1])/2+18,WB.c('anchor'),'600 13px '+SERIF);
+    const p=iso(o2,L+0.25,-r/2,z),q=iso(o2,L+0.25,r/2,z);seg(p[0],p[1],q[0],q[1],WB.c('anchor'),1.5);T('r',(p[0]+q[0])/2+12,(p[1]+q[1])/2,WB.c('anchor'),'italic 600 13px '+SERIF);badge(b[0]+16,b[1]+8,2)}
+  T(s.t<0.6?'top disk A = πr² unfolding: '+fx(m*100,0)+'%':'gold prism πr × r × h, height '+fx(z,2),o2[0],H-14,tx(),'600 13px '+SERIF);
+  if(ez>0.95)badge(iso(o2,0,0,z)[0],iso(o2,0,0,z)[1]-18,3);
+ },
+ data(s){const r=s.r,h=s.h,A=PI*r*r,V=A*h;return{
+  params:{'radius r':r,'height h':h,'unfold progress':+s.t.toFixed(3),'circumference 2πr':+(TAU*r).toFixed(5),'strip width πr':+(PI*r).toFixed(5),'area πr²':+A.toFixed(5),'volume πr²h':+V.toFixed(5),'lateral 2πrh':+(TAU*r*h).toFixed(5)},
+  equations:['A=\\pi r^2,\\qquad V=A\\,h=\\pi r^2 h',`A=\\pi\\cdot${fx(r,2)}^2=${fx(A,5)}`,`V=${fx(A,5)}\\cdot${fx(h,2)}=${fx(V,5)}`,`\\text{strip}=\\pi r\\times r=${fx(PI*r,4)}\\times${fx(r,2)}`],
+  steps:[`Cylinder of radius $r=${fx(r,2)}$ and height $h=${fx(h,2)}$ (marker 1)`,`Cut the top disk into sectors and lay them alternately: a strip $\\pi r=${fx(PI*r,4)}$ wide and $r=${fx(r,2)}$ tall (marker 2)`,`Strip area $=\\pi r\\cdot r=\\pi r^2=${fx(A,5)}$, the disk area`,`Stack the strip up to height $h$: the gold prism has $V=\\pi r^2h=${fx(V,5)}$ (marker 3)`],
+  derivation:['Half of the rim lies on top, half on the bottom of the strip: width $\\frac{2\\pi r}{2}=\\pi r$','The sector sides become the strip height $r$','As the number of sectors grows the strip becomes a rectangle: $A=\\pi r\\cdot r=\\pi r^2$','Cavalieri: every horizontal slice of the cylinder has area $\\pi r^2$, so $V=\\pi r^2h$']}}
+});
+
+/* 07 — pizza sectors */
+EX.push({id:'07',name:'Pizza sectors',title:'Pizza Sector Rearrangement (A = πr²)',formula:'$$A=\\underbrace{\\pi r}_{\\text{half rim}}\\cdot\\underbrace{r}_{\\text{height}}=\\pi r^2$$',
+ roles:['positive','magnitude','anchor'],
+ init:()=>({N:8,t:0,ph:0}),
+ controls:[{k:'N',label:'Sectors N',min:4,max:64,step:2,fmt:v=>String(v)},{k:'t',label:'Rearrange',min:0,max:1,step:.01,fmt:v=>fx(v*100,0)+'%',set:(s,v)=>{s.t=v;s.ph=null}}],
+ buttons:[{label:'×2 sectors',fn:s=>{s.N=Math.min(64,s.N*2)}}],
+ tick(s,dt){if(s.ph===null)return;s.t=pingPong(s,dt,3,1.6)},
+ step(s){s.N=s.N*2>64?4:s.N*2},
+ draw(s){
+  const R=Math.min(H*0.3,W*0.12),cy=H*0.5,lx=30+R+20;
+  const paint=(pol,ox,oy)=>pol.forEach(({pts,even})=>poly(pts.map(p=>[ox+p[0],oy-p[1]]),WB.c(even?'positive':'magnitude',.8),WB.c(even?'positive':'magnitude'),1));
+  paint(sectorPolys(s.N,R,0),lx,cy);ring(lx,cy,R,WB.c('anchor'),1.5);
+  T('circle, '+s.N+' sectors',lx,cy+R+26,mu(),'12px '+SANS);T('C = 2πr',lx,cy-R-12,WB.c('anchor'),'600 13px '+SERIF);badge(lx+R*0.8,cy-R*0.8,1);
+  const rx=lx+R+40+(W-(lx+R+40))/2;paint(sectorPolys(s.N,R,ease(s.t)),rx,cy);
+  if(s.t>0.97){const w=PI*R+PI*R/s.N,xl=rx-w/2,xr=rx+w/2,yb=cy+R/2+18;seg(xl,yb,xr,yb,WB.c('anchor'),1.5);seg(xl,yb-5,xl,yb+5,WB.c('anchor'),1.5);seg(xr,yb-5,xr,yb+5,WB.c('anchor'),1.5);
+    T('πr ≈ '+fx(PI,3)+' r',rx,yb+18,WB.c('anchor'),'600 13px '+SERIF);seg(xl-14,cy-R/2,xl-14,cy+R/2,WB.c('anchor'),1.5);T('r',xl-24,cy+4,WB.c('anchor'),'italic 600 14px '+SERIF);
+    badge(xr+18,yb,2);badge(rx,cy-R/2-24,3);
+    const bump=R*(1-Math.cos(PI/s.N));T('edge bumps '+fx(bump,1)+' px → 0 as N grows',rx,cy-R/2-44,mu(),'12px '+SANS)}
+ },
+ data(s){const N=s.N,bump=1-Math.cos(PI/N);return{
+  params:{'sectors N':N,'sector angle 2π/N (rad)':+(TAU/N).toFixed(5),'arc per sector (r=1)':+(TAU/N).toFixed(5),'strip width πr (r=1)':+PI.toFixed(5),'strip height r':1,'area πr²':+PI.toFixed(5),'edge bump r(1−cos π/N)':+bump.toPrecision(4),'rearranged':+(s.t*100).toFixed(0)+'%'},
+  equations:['A=\\tfrac12 C\\cdot r=\\tfrac12(2\\pi r)\\,r=\\pi r^2',`\\text{arc per sector}=\\tfrac{2\\pi r}{${N}}=${fx(TAU/N,4)}\\,r`,`\\tfrac{${N}}{2}\\cdot\\tfrac{2\\pi r}{${N}}=\\pi r`,`\\text{bump}=r\\,(1-\\cos\\tfrac{\\pi}{${N}})=${fe(bump,2)}\\,r`],
+  steps:[`Cut the circle into $N=${N}$ equal sectors (marker 1)`,`Alternate them point-up / point-down: $N/2=${N/2}$ arcs on top, ${N/2} on the bottom`,`Top edge length $=\\frac{N}{2}\\cdot\\frac{2\\pi r}{N}=\\pi r$, height $=r$ (marker 2)`,`Area $=\\pi r\\cdot r=\\pi r^2$; the bumpy edge shrinks like $r(1-\\cos\\frac{\\pi}{N})=${fe(bump,2)}\\,r$ (marker 3)`],
+  derivation:['Each sector has arc $\\frac{2\\pi r}{N}$ and two straight sides $r$','Rearranged shape: base $\\pi r$, height $r\\cos\\frac{\\pi}{N}\\to r$','Area unchanged by cutting and moving: $A_N=A$','Limit $N\\to\\infty$: $A=\\pi r\\cdot r=\\pi r^2$']}}
+});
+
+/* 08 — π digit microscope */
+const RATS=[['22/7',22/7],['355/113',355/113],['333/106',333/106],['3.14',3.14],['3.1416',3.1416]];
+EX.push({id:'08',name:'Digit microscope',title:'Zoomable π Digit Microscope',formula:'$$\\pi\\in[3.14,\\,3.15]\\supset[3.141,\\,3.142]\\supset[3.1415,\\,3.1416]\\supset\\cdots$$',
+ roles:['anchor','positive','equality','opScale'],
+ init:()=>({lz:0,hold:0}),
+ controls:[{k:'lz',label:'Zoom (log₁₀)',min:0,max:5,step:.01,fmt:v=>fmtZoom(v)}],
+ tick(s,dt){if(s.lz<5)s.lz=Math.min(5,s.lz+dt*0.45);else{s.hold+=dt;if(s.hold>1.8){s.hold=0;s.lz=0}}},
+ step(s){s.lz=s.lz>=5?0:Math.min(5,Math.floor(s.lz+1e-9)+1)},
+ draw(s){
+  const w=1.2/10**s.lz,x0=50,x1=W-50,y=H*0.7,c=PI,lo=c-w/2,X=v=>x0+(x1-x0)*(v-lo)/w;
+  seg(x0-20,y,x1+20,y,mu(),1.6);
+  let st=10**Math.floor(Math.log10(w/8));if(w/st>20)st*=5;else if(w/st>10)st*=2;const dec=Math.max(0,-Math.floor(Math.log10(st)));
+  for(let k=Math.ceil(lo/st);k*st<=lo+w;k++){const v=k*st,px=X(v),major=Math.abs(Math.round(v/(st*5))*(st*5)-v)<st*1e-6;seg(px,y-(major?10:5),px,y+(major?10:5),mu(),1);if(major||(x1-x0)/(w/st)>70)T(v.toFixed(dec),px,y+26,mu(),'11px '+MONO)}
+  let lvl=0;for(let k=1;k<=10;k++){const a=Math.floor(PI*10**k)/10**k,b=a+10**-k,pw=X(b)-X(a);if(pw<10)continue;if(pw>(x1-x0)*4)continue;
+    const yy=y-34-lvl*24,col=WB.mix('positive','equality',Math.min(1,k/8));lvl++;
+    const xa=clamp(X(a),x0-20,x1+20),xb=clamp(X(b),x0-20,x1+20);ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xa,yy+8);ctx.lineTo(xa,yy);ctx.lineTo(xb,yy);ctx.lineTo(xb,yy+8);ctx.stroke();
+    if(xb-xa>110)T('['+a.toFixed(k)+', '+b.toFixed(k)+']',(xa+xb)/2,yy-5,col,'600 12px '+MONO);if(lvl>=7)break}
+  const shown=RATS.map(([lab,v])=>({lab,v,px:X(v)})).filter(r=>r.px>=x0-10&&r.px<=x1+10).sort((p,q)=>p.px-q.px);let row=0,lastX=-1e9;shown.forEach(r=>{row=r.px-lastX<130?row+1:0;lastX=r.px;const yl=y+44+row*17;seg(r.px,y+8,r.px,yl,WB.c('opScale'),1.5);dot(r.px,y,4,WB.c('opScale'));T(r.lab+'  (err '+fe(r.v-PI,1)+')',r.px,yl+14,WB.c('opScale'),'600 11px '+SANS)});
+  glowOn('anchor');seg(X(PI),y-10-lvl*24-20,X(PI),y+12,WB.c('anchor'),2.5);dot(X(PI),y,5,WB.c('anchor'));glowOff();
+  const nd=Math.min(14,Math.floor(s.lz)+3);T('π = '+PI.toFixed(nd)+'…',X(PI),y-lvl*24-36,WB.c('anchor'),'700 15px '+SERIF);
+  T('zoom '+fmtZoom(s.lz)+'  ·  window width '+fe(w,1),x0,24,tx(),'600 13px '+SANS,'left');badge(X(PI)+16,y-lvl*24-42,1);badge(x0+8,y-40,2);
+ },
+ data(s){const w=1.2/10**s.lz,nd=Math.max(0,Math.floor(-Math.log10(w))),a=Math.floor(PI*10**Math.max(1,nd))/10**Math.max(1,nd),k=Math.max(1,nd);return{
+  params:{zoom:fmtZoom(s.lz),'window width':+w.toPrecision(3),'window':`[${(PI-w/2).toFixed(nd+2)}, ${(PI+w/2).toFixed(nd+2)}]`,'decimals resolved':nd,'finest bracket':`[${a.toFixed(k)}, ${(a+10**-k).toFixed(k)}]`,'22/7 − π':+(22/7-PI).toPrecision(4),'355/113 − π':+(355/113-PI).toPrecision(4)},
+  equations:[`\\pi\\in\\left[${a.toFixed(k)},\\,${(a+10**-k).toFixed(k)}\\right]`,`\\text{width}=10^{-${k}}`,`\\tfrac{22}{7}-\\pi=${fe(22/7-PI,3)},\\quad\\tfrac{355}{113}-\\pi=${fe(355/113-PI,3)}`],
+  steps:[`Zoom ${fmtZoom(s.lz)}: the window is ${fe(w,2)} wide around $\\pi$`,`It resolves ${nd} decimal${nd===1?'':'s'}: $\\pi=${PI.toFixed(Math.min(14,nd+2))}\\ldots$ (marker 1)`,`Nested brackets of width $10^{-k}$ each contain $\\pi$: finest shown $[${a.toFixed(k)},\\ ${(a+10**-k).toFixed(k)}]$ (marker 2)`,`Rationals only approximate: $\\frac{22}{7}$ misses by ${fe(22/7-PI,2)}, $\\frac{355}{113}$ by ${fe(355/113-PI,2)}`],
+  derivation:['Decimal digit $k$ fixes $\\pi$ to an interval of width $10^{-k}$','The intervals are nested: $I_1\\supset I_2\\supset\\cdots$, widths $\\to0$','Nested interval property of $\\mathbb R$: they meet in exactly one point, $\\pi$','$\\pi$ is irrational, so no rational marker ever sits exactly on it']}}
+});
+function fmtZoom(lz){const z=10**lz;return (z<10?z.toFixed(1):Math.round(z).toLocaleString('en-US'))+'×'}
+
+/* 09 — Buffon's needle */
+EX.push({id:'09',name:"Buffon's needle",title:"Buffon's Needle Drop Physics Lab",formula:'$$P(\\text{cross})=\\frac{2L}{\\pi d}\\;\\Rightarrow\\;\\pi\\approx\\frac{2LN}{d\\,C}$$',
+ roles:['positive','negative','anchor'],
+ init:()=>({L:.8,d:1,nd:[],N:0,C:0,acc:0,hist:[]}),
+ controls:[{k:'L',label:'Needle L (d = 1)',min:.2,max:1,step:.05,fmt:v=>fx(v,2),set:(s,v)=>{const n=EX[8].init();Object.assign(s,n);s.L=v}}],
+ buttons:[{label:'+10',fn:s=>bfAdd(s,10)},{label:'+100',fn:s=>bfAdd(s,100)},{label:'Auto',fn:()=>togglePlay(),on:()=>G.playing}],
+ tick(s,dt){s.acc+=dt*40;const k=Math.floor(s.acc);if(k>0){s.acc-=k;bfAdd(s,k)}s.nd.forEach(n=>n.age+=dt)},
+ step(s){bfAdd(s,10)},
+ draw(s){
+  const x0=30,x1=W*0.6,y0=24,y1=H-24,rows=5,dp=(y1-y0)/rows;
+  for(let i=0;i<=rows;i++)seg(x0,y0+i*dp,x1,y0+i*dp,WB.c('anchor',.7),1.5);
+  for(const n of s.nd){const e=ease(n.age/0.35),cx=x0+n.x*(x1-x0),cy=y0+n.y*dp-(1-e)*30,hx=Math.cos(n.a)*s.L*dp/2,hy=Math.sin(n.a)*s.L*dp/2;
+    ctx.globalAlpha=0.25+0.75*e;seg(cx-hx,cy-hy,cx+hx,cy+hy,WB.c(n.c?'positive':'negative'),n===s.nd[s.nd.length-1]?3:1.4,n.c?[]:[3,3]);ctx.globalAlpha=1}
+  T('d',x1+12,y0+dp/2+4,WB.c('anchor'),'italic 600 14px '+SERIF,'left');badge(x0+14,y0+dp*0.5,1);
+  const px=x1+40,pw=W-px-20;convPlot(px,y0,pw,(y1-y0)*0.68,s.hist,'Convergence: 2LN / (dC)',0.6);
+  const est=s.C?2*s.L*s.N/(s.d*s.C):NaN;T('π ≈ '+(s.C?fx(est,5):'—'),px+pw/2,y0+(y1-y0)*0.68+40,tx(),'700 18px '+SERIF);
+  T('N = '+s.N+'   crossings C = '+s.C,px+pw/2,y0+(y1-y0)*0.68+64,mu(),'12px '+MONO);badge(px+pw/2-90,y0+(y1-y0)*0.68+34,2);badge(px+pw-14,y0+14,3);
+ },
+ data(s){const p=s.N?s.C/s.N:0,est=s.C?2*s.L*s.N/(s.d*s.C):0,th=2*s.L/(PI*s.d);return{
+  params:{'needle L':s.L,'spacing d':s.d,'drops N':s.N,'crossings C':s.C,'observed C / N':+p.toFixed(5),'theory 2L/(πd)':+th.toFixed(5),'estimate π̂':+est.toFixed(5),'error π̂ − π':+(s.C?est-PI:0).toFixed(5),'digits locked':s.C?digits(est):0},
+  equations:['P=\\frac{2L}{\\pi d}\\quad(L\\le d)',`\\hat P=\\frac{C}{N}=\\frac{${s.C}}{${s.N}}=${fx(p,5)}`,`\\hat\\pi=\\frac{2LN}{dC}=\\frac{2\\cdot${fx(s.L,2)}\\cdot${s.N}}{${fx(s.d,0)}\\cdot${s.C}}=${s.C?fx(est,5):'—'}`],
+  steps:[`Needles of length $L=${fx(s.L,2)}$ fall on lines $d=1$ apart (marker 1)`,`$C=${s.C}$ of $N=${s.N}$ needles cross a line (cyan), the rest miss (coral)`,`Theory: $P=\\frac{2L}{\\pi d}=${fx(th,4)}$; observed $C/N=${fx(p,4)}$`,`Solve for $\\pi$: $\\hat\\pi=\\frac{2LN}{dC}=${s.C?fx(est,5):'—'}$ (marker 2), converging slowly (marker 3)`],
+  derivation:['Needle centre distance to nearest line $x\\sim U[0,d/2]$, angle $\\theta\\sim U[0,\\pi/2]$','It crosses when $x\\le\\frac{L}{2}\\sin\\theta$','$P=\\dfrac{\\int_0^{\\pi/2}\\frac L2\\sin\\theta\\,d\\theta}{\\frac d2\\cdot\\frac{\\pi}{2}}=\\dfrac{L/2}{d\\pi/4}=\\dfrac{2L}{\\pi d}$','Replace $P$ by $C/N$ and solve: $\\pi\\approx\\frac{2LN}{dC}$']}}
+});
+function bfAdd(s,k){for(let i=0;i<k;i++){const y=Math.random()*5,a=Math.random()*PI,dy=Math.sin(a)*s.L/2,c=Math.floor(y-dy)!==Math.floor(y+dy);s.N++;if(c)s.C++;s.nd.push({x:0.04+Math.random()*0.92,y,a,c,age:k>20?1:0});if(s.nd.length>2500)s.nd.shift()}if(s.C)pushHist(s.hist,s.N,2*s.L*s.N/(s.d*s.C))}
+
+/* 10 — approximation race */
+const RACERS=[{k:'arch',name:'Archimedes',role:'opScale',est:k=>{const n=6*2**Math.min(k,24);return n*Math.sin(PI/n)},desc:k=>`n = ${6*2**Math.min(k,24)}-gon`},
+ {k:'leib',name:'Leibniz',role:'opAdd',est:k=>leib(k+1),desc:k=>`${k+1} terms`},
+ {k:'nila',name:'Nilakantha',role:'positive',est:k=>nila(k+1),desc:k=>`${k+1} terms`}];
+EX.push({id:'10',name:'Race arena',title:'Gamified π Approximation Race Arena',formula:'$$\\text{digits locked}=\\big\\lfloor-\\log_{10}|\\hat\\pi-\\pi|\\big\\rfloor$$',
+ roles:['opScale','opAdd','positive','equality','anchor'],
+ init:()=>({k:0,kf:0,queue:0,flash:[0,0,0],locked:[0,0,0]}),
+ controls:[],
+ buttons:[{label:'+1 Step',fn:s=>{s.k=Math.min(20000,s.k+1);s.kf=s.k}},{label:'+10 Steps',fn:s=>{s.k=Math.min(20000,s.k+10);s.kf=s.k}},{label:'Boost (+100)',fn:s=>{s.queue+=100}}],
+ tick(s,dt){if(s.queue>0){const m=Math.min(s.queue,Math.ceil(dt*120));s.queue-=m;s.kf+=m}else s.kf+=dt*2;s.kf=Math.min(20000,s.kf);s.k=Math.floor(s.kf)},
+ step(s){s.k=Math.min(20000,s.k+1);s.kf=s.k},
+ draw(s){
+  const x0=150,x1=W-90,lane=(H-70)/3,Dmax=15,X=d=>x0+(x1-x0)*clamp(d,0,Dmax)/Dmax,now=performance.now()/1000;
+  for(let d=0;d<=Dmax;d+=1){seg(X(d),26,X(d),H-30,faint(d%5?.1:.28),1);if(d%5===0)T(d+' digits',X(d),H-12,mu(),'11px '+MONO)}
+  glowOn('anchor');seg(X(Dmax),26,X(Dmax),H-30,WB.c('anchor'),2.5);glowOff();T('π = 3.14159265…',X(Dmax)+6,20,WB.c('anchor'),'700 13px '+SERIF,'left');
+  let best=-1,bi=0;
+  RACERS.forEach((R,i)=>{const est=R.est(s.k),err=Math.abs(est-PI),pos=err>0?-Math.log10(err):Dmax,dg=digits(est),yc=36+lane*i+lane/2;
+    if(dg>s.locked[i]){s.locked[i]=dg;s.flash[i]=now}if(dg<s.locked[i])s.locked[i]=dg;
+    if(pos>best){best=pos;bi=i}
+    T(R.name,x0-14,yc-6,WB.c(R.role),'700 14px '+SERIF,'right');T(R.desc(s.k),x0-14,yc+12,mu(),'11px '+MONO,'right');
+    ctx.fillStyle=WB.c(R.role,.18);ctx.fillRect(x0,yc-9,X(pos)-x0,18);ctx.fillStyle=WB.c(R.role);ctx.fillRect(Math.max(x0,X(pos)-6),yc-9,6,18);
+    glowOn(R.role);dot(X(pos),yc,9,WB.c(R.role));glowOff();
+    T(fx(est,12),X(pos)+16,yc-14,tx(),'600 12px '+MONO,'left');T('err '+fe(err,2),X(pos)+16,yc+20,mu(),'11px '+MONO,'left');
+    for(let j=0;j<Math.min(dg,15);j++){const fl=j===dg-1?Math.max(0,1-(now-s.flash[i])/1.2):0;dot(x0+10+j*13,yc+30,5+fl*4,WB.c('equality',0.55+0.45*fl))}
+    T(dg+' digit'+(dg===1?'':'s')+' locked',x0+16+Math.min(dg,15)*13,yc+34,WB.c('equality'),'600 11px '+SANS,'left');
+    badge(x0-150+14,yc,i+1)});
+  T('leader: '+RACERS[bi].name,W-20,H-30,WB.c(RACERS[bi].role),'700 13px '+SANS,'right');
+ },
+ data(s){const r=RACERS.map(R=>{const e=R.est(s.k);return{e,err:Math.abs(e-PI),d:digits(e)}});const p={step:s.k,'boost queued':s.queue};
+  RACERS.forEach((R,i)=>{p[R.name+' π̂']=+r[i].e.toFixed(12);p[R.name+' |error|']=+r[i].err.toPrecision(3);p[R.name+' digits']=r[i].d});
+  const n=6*2**Math.min(s.k,24);return{params:p,
+  equations:[`\\text{Archimedes: }${n}\\sin\\tfrac{\\pi}{${n}}=${fx(r[0].e,12)}`,`\\text{Leibniz: }S_{${s.k+1}}=${fx(r[1].e,12)}`,`\\text{Nilakantha: }S_{${s.k+1}}=${fx(r[2].e,12)}`,`|\\hat\\pi-\\pi|:\\ ${fe(r[0].err,2)},\\ ${fe(r[1].err,2)},\\ ${fe(r[2].err,2)}`],
+  steps:[`Step ${s.k}: Archimedes doubles the polygon each step ($n=${n}$), the series add one term each`,`Archimedes $\\hat\\pi=${fx(r[0].e,10)}$, ${r[0].d} digits locked (marker 1)`,`Leibniz $\\hat\\pi=${fx(r[1].e,10)}$, ${r[1].d} digits (marker 2) — error $\\sim1/N$`,`Nilakantha $\\hat\\pi=${fx(r[2].e,10)}$, ${r[2].d} digits (marker 3) — error $\\sim1/N^3$`,`Track position $=-\\log_{10}|\\hat\\pi-\\pi|$: one digit per grid line`],
+  derivation:['Archimedes: error $\\approx\\frac{\\pi^3}{6n^2}$, $n=6\\cdot2^k$, so each step gains $\\log_{10}4\\approx0.6$ digits','Leibniz: error $\\approx\\frac{1}{N}$: one digit per $10\\times$ more terms','Nilakantha: error $\\approx\\frac{1}{4N^3}$: one digit per $\\approx2.15\\times$ more terms','Digits locked = leading decimals of $\\hat\\pi$ that match $3.14159265\\ldots$']}}
+});
+
+/* ============================ UI, transport, telemetry ============================ */
+const STATE=EX.map(e=>e.init());let ctlRefs=[];
+$('ex').innerHTML=EX.map((e,i)=>`<button class="pill" role="tab" data-i="${i}" title="${e.title} (key ${(i+1)%10})"><b>${e.id}</b>${e.name}</button>`).join('');
+document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>go(+b.dataset.i));
+const pal=$('pal');pal.innerHTML=Object.keys(WB.presets).map(id=>`<option value="${id}">${WB.presets[id].label}</option>`).join('');pal.value=WB.preset();pal.onchange=()=>WB.setPreset(pal.value);WB.onChange(()=>{pal.value=WB.preset()});
+function buildControls(){const e=EX[G.ex],s=STATE[G.ex];ctlRefs=[];
+  let h=(e.controls||[]).map((c,i)=>`<label>${c.label} <input type="range" data-c="${i}" min="${c.min}" max="${c.max}" step="${c.step}" value="${s[c.k]}"><b id="cv${i}">${c.fmt(s[c.k])}</b></label>`).join('');
+  h+=(e.buttons||[]).map((b,i)=>`<button data-b="${i}">${b.label}</button>`).join('');
+  $('params').innerHTML=h||'<span>This example is driven by the transport buttons.</span>';
+  $('params').querySelectorAll('[data-c]').forEach(inp=>{const c=e.controls[+inp.dataset.c];ctlRefs.push({inp,c,out:$('cv'+inp.dataset.c)});inp.oninput=()=>{const v=+inp.value;c.set?c.set(s,v):s[c.k]=v;render.k=''}});
+  $('params').querySelectorAll('[data-b]').forEach(btn=>{btn.onclick=()=>{e.buttons[+btn.dataset.b].fn(s);render.k=''}});
+}
+function syncControls(){const e=EX[G.ex],s=STATE[G.ex];
+  for(const r of ctlRefs){const v=s[r.c.k];if(document.activeElement!==r.inp&&+r.inp.value!==v)r.inp.value=v;const t=r.c.fmt(v);if(r.out.textContent!==t)r.out.textContent=t}
+  $('params').querySelectorAll('[data-b]').forEach(btn=>{const b=e.buttons[+btn.dataset.b];if(b.text){const t=b.text(s);if(btn.textContent!==t)btn.textContent=t}if(b.on)btn.classList.toggle('on',!!b.on())})}
+function go(i){G.ex=(i+EX.length)%EX.length;const e=EX[G.ex];
+  document.querySelectorAll('[data-i]').forEach(b=>{const on=+b.dataset.i===G.ex;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  buildControls();$('eq').textContent=e.formula;mwMath($('eq'));$('foot').textContent=`Example ${e.id} · ${e.title} — sliders and buttons above change it live; the transport bar plays, steps and resets the active example.`;render.k='';render.t=0}
+function prevEx(){go(G.ex-1)}function nextEx(){go(G.ex+1)}
+function stepEx(){EX[G.ex].step(STATE[G.ex]);render.k=''}
+function resetEx(){STATE[G.ex]=EX[G.ex].init();buildControls();render.k=''}
+function togglePlay(){G.playing=!G.playing;if(G.playing&&STATE[G.ex].ph===null)STATE[G.ex].ph=0;$('bPlay').textContent=G.playing?'⏸ Pause':'▶ Play';$('bPlay').classList.toggle('on',G.playing)}
+function toggleStop(){G.frozen=!G.frozen;$('bStop').textContent=G.frozen?'▶ Resume':'■ Stop';$('bStop').classList.toggle('on',G.frozen)}
+function sp(v){G.speed=v;document.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',+b.dataset.sp===v))}
+window.addEventListener('keydown',ev=>{if(ev.target&&/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName))return;
+  if(/^[0-9]$/.test(ev.key)){go((+ev.key+9)%10);ev.preventDefault()}
+  else if(ev.key==='ArrowLeft'){prevEx();ev.preventDefault()}else if(ev.key==='ArrowRight'){nextEx();ev.preventDefault()}
+  else if(ev.key===' '){togglePlay();ev.preventDefault()}else if(ev.key==='s'||ev.key==='S')stepEx();else if(ev.key==='r'||ev.key==='R')resetEx()});
+cv.addEventListener('wheel',ev=>{if(G.ex!==7)return;ev.preventDefault();const s=STATE[7];s.lz=clamp(s.lz-ev.deltaY*0.002,0,5);render.k=''},{passive:false});
+
+/* live telemetry for the dashboard runner (guarded: does nothing when the page is opened on its own) */
+function report(e,d){
+  if(typeof window==='undefined'||!window.wb?.report)return;
+  wb.report({title:`π Master Explorer · ${e.id} — ${e.title}`,params:Object.assign({example:`${e.id} — ${e.title}`},d.params),equations:d.equations,steps:d.steps,derivation:d.derivation});
+}
+function render(now){const e=EX[G.ex],d=e.data(STATE[G.ex]);report(e,d);
+  if(document.documentElement.classList.contains('wb-embedded'))return;
+  const k=G.ex+'|'+d.steps.join('|');if(k===render.k||now-render.t<160)return;render.k=k;render.t=now;
+  $('calc').innerHTML=d.steps.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwMath($('calc'));
+  const dk=G.ex+'d';if(render.dk!==dk){render.dk=dk;$('der').innerHTML=d.derivation.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwMath($('der'))}}
+render.k='';render.t=0;
+
+let prev=performance.now(),fpsN=0,fpsT=prev;
+function loop(now){const dt=Math.min(.05,(now-prev)/1000)*G.speed;prev=now;
+  const e=EX[G.ex],s=STATE[G.ex];if(!G.frozen&&G.playing)e.tick(s,dt);
+  if(cv.clientWidth!==W||cv.clientHeight!==H)resize();
+  ctx.clearRect(0,0,W,H);WB.use(e.roles);e.draw(s);syncControls();render(now);
+  fpsN++;if(now-fpsT>1000){$('fps').textContent=Math.round(fpsN*1000/(now-fpsT))+' fps';fpsN=0;fpsT=now}
+  requestAnimationFrame(loop)}
+WB.legend(cv,{switcher:false});WB.onChange(()=>{render.k=''});
+resize();sp(1);go(0);requestAnimationFrame(loop);
+</script>
+</body>
+</html>

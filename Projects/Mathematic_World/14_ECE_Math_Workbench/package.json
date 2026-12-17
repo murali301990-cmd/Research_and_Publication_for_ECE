@@ -1,0 +1,50 @@
+{
+  "name": "ece-math-workbench",
+  "productName": "ECE & Math Workbench",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline-first, project-isolated ECE & Math workbench for the Research_and_Publication_for_ECE workspace.",
+  "main": "src/electron/main.cjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1 -p 3020",
+    "build": "next build && node scripts/copy-static.mjs",
+    "start": "next start -H 127.0.0.1 -p 3020",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run lint && npm run typecheck && npm run check:colors && npm run check:telemetry && npm run build",
+    "check:telemetry": "node scripts/check-telemetry.mjs",
+    "colors:sync": "node --no-warnings scripts/wb-colors.mjs sync",
+    "check:colors": "node --no-warnings scripts/wb-colors.mjs check",
+    "desktop": "electron src/electron/main.cjs",
+    "build:exe": "node scripts/build-exe.mjs",
+    "package:share": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build_portable_package.ps1"
+  },
+  "dependencies": {
+    "chokidar": "^4.0.3",
+    "clsx": "^2.1.1",
+    "katex": "^0.16.22",
+    "lucide-react": "^1.28.0",
+    "next": "16.4.5",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "tailwind-merge": "^3.6.0"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.6",
+    "@tailwindcss/postcss": "^4",
+    "@types/katex": "^0.16.7",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8",
+    "eslint": "9",
+    "eslint-config-next": "^16.4.5",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  },
+  "author": "ECE Workspace"
+}

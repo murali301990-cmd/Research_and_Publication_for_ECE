@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mathematic World — Example 2: Completeness of ℝ, zooming into √2</title>
+<style>
+/* all colours come from the semantic tokens in vendor/wb-colors.js (animation-colors.ts) */
+:root{--bg:var(--wb-bg);--panel:var(--wb-panel);--panel2:var(--wb-panel2);--line:var(--wb-line);--text:var(--wb-text);--muted:var(--wb-muted);--accent:var(--wb-accent);--onaccent:var(--wb-onAccent);--A:var(--wb-positive);--B:var(--wb-negative);--cut:var(--wb-equality);--ok:var(--wb-positiveHi)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh}
+header{padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header h1{font-size:1.05rem;font-weight:600}header a{color:var(--accent);font-size:.8rem;text-decoration:none;margin-right:12px}
+.badge{font-size:.78rem;padding:3px 8px;border-radius:4px;background:var(--panel2);color:var(--accent);font-family:monospace}
+.controls{display:flex;flex-wrap:wrap;gap:10px 14px;padding:8px 20px;border-bottom:1px solid var(--line);align-items:center;font-size:.82rem;color:var(--muted)}
+.controls label{display:flex;align-items:center;gap:6px}input[type=range]{accent-color:var(--accent);width:170px}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:.85rem}
+button:hover{border-color:var(--accent)}button.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:600}
+.sep{width:1px;height:24px;background:var(--line)}
+svg{display:block;width:100%;max-height:62vh;background:var(--bg)}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 20px;background:var(--panel);border-top:1px solid var(--line)}
+@media(max-width:900px){.info{grid-template-columns:1fr}}
+.info h2{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.info ol{list-style:none;display:grid;gap:3px}
+.info li{display:flex;gap:8px;padding:5px 8px;border-radius:6px;background:var(--bg);border-left:3px solid var(--accent);font-family:Cambria,Georgia,serif;font-size:14.5px}
+.info li b{flex:none;width:19px;height:19px;border-radius:50%;background:var(--accent);color:var(--onaccent);text-align:center;font:700 11px/19px system-ui}
+#calc li{border-left-color:var(--A)}#calc li b{background:var(--A)}
+footer{padding:6px 20px;background:var(--panel2);border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+.katex svg{display:block;position:absolute;width:100%;height:inherit;max-height:none;background:none}
+.katex{font-size:1.05em}
+</style>
+<script src="vendor/wb-colors.js"></script>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="vendor/mw-math.js"></script>
+</head>
+<body>
+<header>
+  <h1><a href="./Mathematic_World_Ch1_Arithmetic_L1.1_Continuum_Explorer_RevA.html">← Example 1</a><a href="./Mathematic_World_Ch1_Arithmetic_L1.2_Equalities_Ratios_Percent_Abs_RevA.html">Lesson 1.2 →</a>Example 2 · Completeness of ℝ: zooming into √2 (Dedekind cuts and Cauchy sequences)</h1>
+  <div><span class="badge" id="bWin">window</span> <span class="badge" id="bQ">q</span></div>
+</header>
+<div class="controls">
+  <label>Zoom window <input type="range" id="zoom" min="-3.6" max="-0.7" step="0.01" value="-2.3"></label>
+  <label>Test rational q <input type="range" id="qs" min="1.4" max="1.43" step="0.0001" value="1.4120"></label>
+  <label>Cauchy terms n <input type="range" id="ns" min="1" max="6" step="0.01" value="1"></label>
+  <div class="sep"></div>
+  <button id="bPlay" class="on" onclick="togglePlay()">▶ Auto-play Cauchy</button>
+  <button id="bStop" onclick="toggleStop()">■ Stop animation</button>
+  <span>Speed</span>
+  <button data-sp="0.1" onclick="sp(0.1)">0.1×</button><button data-sp="0.25" onclick="sp(0.25)">0.25×</button><button data-sp="0.5" onclick="sp(0.5)">0.5×</button><button data-sp="1" class="on" onclick="sp(1)">1×</button><button data-sp="2" onclick="sp(2)">2×</button>
+</div>
+<svg id="svg" viewBox="0 0 900 480" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="info" data-wb-panel>
+  <div><h2>Step-by-step calculation (updates with the sliders)</h2><ol id="calc"></ol></div>
+  <div><h2>Derived equations, every step</h2><ol id="der"></ol></div>
+</div>
+<footer>Set A (q² &lt; 2) is the valid side · set B (q² &gt; 2) the excluded side, dashed · the cut point √2 is the exact boundary · colour key under the picture.</footer>
+<script>
+const R2=Math.SQRT2,$=id=>document.getElementById(id);
+const S={lz:-2.3,q:1.412,n:1,play:true,stop:false,speed:1,hold:0};
+const f=(v,d)=>(+v).toFixed(d);
+function T(x,y,s,c,sz,al,w,o){return `<text x="${x}" y="${y}" fill="${c}" font-size="${sz}" font-family="Cambria,Georgia,serif" text-anchor="${al||'middle'}" font-weight="${w||400}" opacity="${o==null?1:o}">${s}</text>`}
+function L(x1,y1,x2,y2,c,w,o,d){return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w||1.5}" opacity="${o==null?1:o}"${d?` stroke-dasharray="${d}"`:''}/>`}
+const Ci=(x,y,r,c,fill)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill||c}" stroke="${c}" stroke-width="2.5"/>`;
+const trunc=n=>Math.floor(Math.pow(10,n)*R2+1e-9)/Math.pow(10,n);
+function setSp(){}
+function sp(v){S.speed=v;document.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',+b.dataset.sp===v))}
+function togglePlay(){S.play=!S.play;$('bPlay').classList.toggle('on',S.play)}
+function toggleStop(){S.stop=!S.stop;$('bStop').textContent=S.stop?'▶ Resume animation':'■ Stop animation';$('bStop').classList.toggle('on',S.stop)}
+$('zoom').oninput=e=>S.lz=+e.target.value;
+$('qs').oninput=e=>S.q=+e.target.value;
+$('ns').oninput=e=>{S.n=+e.target.value;S.play=false;$('bPlay').classList.remove('on')};
+/* nice tick step */
+function stepFor(w){const raw=w/9,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p}
+function render(){
+  const half=Math.pow(10,S.lz),c=R2+0.0008*Math.min(1,half/0.005),lo=c-half,hi=c+half,X=v=>60+(v-lo)/(2*half)*780;
+  const xr=X(R2),q=S.q,qIn=q*q<2,col=qIn?WB.c('positive'):WB.c('negative'),nF=S.n,nI=Math.floor(nF+1e-9),fr=nF-nI;
+  WB.use(['positive','negative','equality','anchor']);
+  let o=WB.svgDefs();
+  /* top axis 1..2 */
+  const tx=v=>60+(v-1)*780;
+  o+=L(40,36,860,36,WB.raw('muted'),2.5);
+  for(let v=1;v<=2.001;v+=.2)o+=L(tx(v),30,tx(v),42,WB.raw('muted'))+T(tx(v),58,f(v,1),WB.raw('muted'),12);
+  const wl=tx(Math.max(1,lo)),wh=tx(Math.min(2,hi));
+  o+=`<rect x="${wl}" y="30" width="${Math.max(3,wh-wl)}" height="12" fill="${WB.c('anchor')}" opacity=".3"/>`;
+  o+=Ci(tx(R2),36,7,WB.c('equality'))+T(tx(R2),20,'√2 ≈ 1.41421356…',WB.c('equality'),14,'middle',700);
+  o+=`<polygon points="${wl},44 ${wh},44 840,108 60,108" fill="${WB.c('anchor')}" opacity=".08"/>`;
+  /* Dedekind panel */
+  o+=`<rect x="40" y="108" width="820" height="184" rx="10" fill="${WB.raw('panel')}" stroke="${WB.raw('line')}"/>`;
+  o+=T(60,130,'Dedekind cut (A | B) on the number line',WB.raw('text'),14,'start',700);
+  const y=176;
+  o+=`<line x1="60" y1="${y}" x2="${xr}" y2="${y}" stroke="url(#wb-g-positive)" stroke-width="7"/>`+L(xr,y,840,y,WB.c('negative'),7,1,WB.dash('negative'));
+  const st=stepFor(2*half),dec=Math.max(0,-Math.floor(Math.log10(st)));
+  for(let v=Math.ceil(lo/st)*st;v<=hi+1e-12;v+=st){const x=X(v);o+=L(x,y-6,x,y+6,WB.raw('text'),1.4)+T(x,y+24,f(v,Math.min(10,dec)),WB.raw('muted'),11.5)}
+  /* hole */
+  o+=`<circle cx="${xr}" cy="${y}" r="9" fill="${WB.raw('bg')}" stroke="${WB.c('equality')}" stroke-width="3"/>`+L(xr,y-34,xr,y-12,WB.c('equality'),3);
+  o+=T(xr,y-40,'√2 (no rational here)',WB.c('equality'),12.5,'middle',700);
+  /* probe */
+  const qx=X(q);
+  if(qx>=52&&qx<=848){o+=L(qx,y-24,qx,y+10,col,2.5)+Ci(qx,y-30,6,col)+T(qx,y-44,'q = '+f(q,4),col,12.5,'middle',700)}
+  else o+=T(qx<52?70:830,y-30,(qx<52?'◀ q = ':'q = ')+f(q,4)+(qx<52?'':' ▶'),col,12.5,qx<52?'start':'end',700);
+  o+=T(160,y+50,'Set A = {q ∈ ℚ : q² &lt; 2 or q &lt; 0}',WB.raw('text'),13,'start',700)+T(160,y+66,'rationals with square below 2 (no maximum)',WB.raw('muted'),12,'start');
+  o+=T(740,y+50,'Set B = {q ∈ ℚ : q² &gt; 2 and q &gt; 0}',WB.raw('text'),13,'end',700)+T(740,y+66,'rationals with square above 2 (no minimum)',WB.raw('muted'),12,'end');
+  o+=`<rect x="330" y="${y+76}" width="240" height="36" rx="8" fill="${WB.c('equality',.14)}" stroke="${WB.c('equality')}"/>`+T(450,y+92,'The cut (A | B) defines √2 ∈ ℝ',WB.raw('text'),13,'middle',700)+T(450,y+106,'no rational sits at the boundary',WB.raw('muted'),11.5);
+  /* Cauchy panel */
+  o+=`<rect x="40" y="304" width="820" height="170" rx="10" fill="${WB.raw('panel')}" stroke="${WB.raw('line')}"/>`;
+  o+=T(450,326,'Cauchy sequence of rationals qₙ = ⌊10ⁿ√2⌋ / 10ⁿ  (positions not to scale)',WB.raw('text'),14,'middle',700);
+  const yb=410,xs=i=>90+i*120,cols=[0,1,2,3,4,5].map(i=>WB.mix('positive','equality',i/5));
+  o+=L(60,yb,850,yb,WB.raw('muted'),2);
+  for(let i=1;i<=6;i++){const a=i<=nI?1:(i===nI+1?fr:0);if(a<=0.02)continue;
+    const x=xs(i-1);
+    if(i>1){const x0=xs(i-2),b=Math.min(1,a);o+=`<path d="M${x0} ${yb-8} Q${(x0+x)/2} ${yb-64} ${x} ${yb-8}" fill="none" stroke="${cols[i-1]}" stroke-width="2.3" opacity="${b}"/>`}
+    o+=Ci(x,yb,9,cols[i-1])+T(x,yb-50,'q'+'₁₂₃₄₅₆'[i-1]+' = '+f(trunc(i),i),cols[i-1],12.5,'middle',700,a)+T(x,yb+26,'error '+(R2-trunc(i)).toExponential(1),WB.raw('muted'),11.5,'middle',400,a)}
+  o+=`<circle cx="${xs(6)}" cy="${yb}" r="9" fill="${WB.raw('bg')}" stroke="${WB.c('equality')}" stroke-width="3" opacity="${nI>=6?1:.5}"/>`+T(xs(6),yb-50,'lim qₙ = √2',WB.c('equality'),12.5,'middle',700,nI>=6?1:.5)+T(xs(6),yb+26,'∈ ℝ, ∉ ℚ',WB.raw('muted'),11.5,'middle',400,nI>=6?1:.5);
+  o+=T(450,462,nI>=6?'every Cauchy sequence of rationals converges to a unique limit in ℝ':'qₙ keeps squeezing toward the hole; its limit is the cut',WB.c('equality'),12.5,'middle',700);
+  /* arrows (numbered) */
+  const badge=(x,y,n)=>`<circle cx="${x}" cy="${y}" r="10" fill="${WB.raw('accent')}"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" font-weight="700" fill="${WB.raw('onAccent')}" font-family="system-ui">${n}</text>`;
+  o+=badge(tx(R2)+26,36,1)+badge(xr+92,y-44,2)+(qx>=52&&qx<=848?badge(qx+16,y-58,3):'')+badge(xs(Math.max(0,nI-1))+30,yb-66,4);
+  $('svg').innerHTML=o;
+  /* info */
+  const w=2*half,k=Math.max(0,Math.ceil(-Math.log10(w))),nn=Math.max(1,Math.min(6,nI)),qn=trunc(nn);
+  const ap=qIn?(2*q+2)/(q+2):(2*q+2)/(q+2);
+  const calc=[
+   `Window [${f(lo,Math.min(10,k+3))}, ${f(hi,Math.min(10,k+3))}], width ${w.toExponential(2)}: √2 = ${f(R2,10)}… sits inside, so ${k} decimals are fixed`,
+   `Test q = ${f(q,4)}: q² = ${f(q*q,6)} ${qIn?'&lt; 2 ⇒ q ∈ A (valid side)':'&gt; 2 ⇒ q ∈ B (excluded side)'}, distance |q − √2| = ${Math.abs(q-R2).toExponential(2)}`,
+   qIn?`A has no maximum: a′ = (2a+2)/(a+2) = (2·${f(q,4)}+2)/(${f(q,4)}+2) = ${f(ap,6)}, a′² = ${f(ap*ap,6)} &lt; 2 and a′ &gt; a, so a′ ∈ A is larger`
+      :`B has no minimum: b′ = (2b+2)/(b+2) = (2·${f(q,4)}+2)/(${f(q,4)}+2) = ${f(ap,6)}, b′² = ${f(ap*ap,6)} &gt; 2 and b′ &lt; b, so b′ ∈ B is smaller`,
+   `Cut: every a ∈ A is below every b ∈ B and no rational lies between, so (A | B) defines √2`,
+   `Cauchy term q${'₁₂₃₄₅₆'[nn-1]} = ⌊10^${nn}·√2⌋/10^${nn} = ${f(qn,nn)}, error √2 − q = ${(R2-qn).toExponential(2)} &lt; 10^−${nn}`,
+   nn>1?`Gap |q${'₁₂₃₄₅₆'[nn-1]} − q${'₁₂₃₄₅₆'[nn-2]}| = ${f(qn-trunc(nn-1),nn)} &lt; 10^−${nn-1}: terms get closer, the Cauchy condition`:`First term q₁ = 1.4; increase n to watch the gaps 0.01, 0.004, 0.0002, … shrink`,
+   nI>=6?`Limit: qₙ → √2 ∉ ℚ but √2 ∈ ℝ, so ℝ is complete and ℚ is not`:`After n = ${nn} terms the error is ${(R2-qn).toExponential(1)}; the limit √2 is still missing from ℚ`];
+  const der=[
+   'A = {q ∈ ℚ : q &lt; 0 or q² &lt; 2},  B = {q ∈ ℚ : q &gt; 0 and q² &gt; 2}. A ∪ B = ℚ because q² = 2 has no rational solution (lesson 1.7.1)',
+   'A has no maximum: for a ∈ A, a &gt; 0 put a′ = (2a+2)/(a+2). Then a′ − a = (2 − a²)/(a+2) &gt; 0 and a′² − 2 = 2(a² − 2)/(a+2)² &lt; 0',
+   'B has no minimum: for b ∈ B the same b′ = (2b+2)/(b+2) gives b − b′ = (b² − 2)/(b+2) &gt; 0 and b′² − 2 = 2(b² − 2)/(b+2)² &gt; 0',
+   'Definition: √2 := the cut (A | B) = sup A. It is real but not rational: ℚ has a gap there, ℝ fills it',
+   'Cauchy sequence qₙ = ⌊10ⁿ√2⌋/10ⁿ: 1.4, 1.41, 1.414, 1.4142, 1.41421, 1.414213, and 0 ≤ √2 − qₙ &lt; 10⁻ⁿ',
+   'Cauchy test: |qₘ − qₙ| &lt; 10⁻ⁿ for all m &gt; n, e.g. |q₂ − q₁| = 0.01, |q₃ − q₂| = 0.004, |q₄ − q₃| = 0.0002',
+   'Errors √2 − qₙ: 1.4×10⁻², 4.2×10⁻³, 2.1×10⁻⁴, 1.4×10⁻⁵, 2.1×10⁻⁶, 3.6×10⁻⁷ → 0',
+   'Completeness: every Cauchy sequence in ℝ has a limit in ℝ. This rational sequence has limit √2 ∉ ℚ, so ℚ is not complete'];
+  const key=calc.join('|');if(key!==render.k){render.k=key;$('calc').innerHTML=calc.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwTypeset($('calc'))}
+  if(!render.d){render.d=1;$('der').innerHTML=der.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwTypeset($('der'))}
+  report({lo,hi,w,k,q,qIn,ap,nn,qn,calc,der});
+  $('bWin').textContent='window width '+w.toExponential(1);$('bQ').textContent='q² = '+f(q*q,5);
+  $('ns').value=S.n}
+const SUBN='₁₂₃₄₅₆';
+/* live telemetry for the dashboard runner (guarded: does nothing when the page is opened on its own) */
+function report(v){
+  if(!window.wb?.report)return;
+  const {lo,hi,w,k,q,qIn,ap,nn,qn,calc,der}=v,d=Math.min(10,k+3);
+  wb.report({title:'Example 2 · Completeness of ℝ at √2',
+    params:{'window centre':+((lo+hi)/2).toFixed(d),'window width':+w.toPrecision(3),'fixed decimals':k,'test q':+q.toFixed(4),'q²':+(q*q).toFixed(6),
+      'q is in':qIn?'A (q² < 2)':'B (q² > 2)','|q − √2|':+Math.abs(q-R2).toPrecision(3),'next a′ / b′':+ap.toFixed(6),
+      'Cauchy n':+S.n.toFixed(2),['q'+SUBN[nn-1]]:qn,['√2 − q'+SUBN[nn-1]]:+(R2-qn).toPrecision(3),'auto-play':S.play&&!S.stop?'on':'off',speed:S.speed+'×'},
+    equations:['A=\\{q\\in\\mathbb{Q}: q<0 \\ \\lor\\ q^2<2\\},\\quad B=\\{q\\in\\mathbb{Q}: q>0 \\ \\land\\ q^2>2\\}',
+      `q^2=${q.toFixed(4)}^2=${(q*q).toFixed(6)}${qIn?'<':'>'}2\\ \\Rightarrow\\ q\\in ${qIn?'A':'B'}`,
+      `${qIn?"a'":"b'"}=\\dfrac{2q+2}{q+2}=\\dfrac{2(${q.toFixed(4)})+2}{${q.toFixed(4)}+2}=${ap.toFixed(6)}`,
+      `q_{${nn}}=\\dfrac{\\lfloor 10^{${nn}}\\sqrt{2}\\rfloor}{10^{${nn}}}=${qn.toFixed(nn)}`,
+      `0\\le\\sqrt{2}-q_{${nn}}=${(R2-qn).toExponential(2)}<10^{-${nn}}`,
+      '\\sqrt{2}=\\sup A=\\lim_{n\\to\\infty} q_n\\in\\mathbb{R}\\setminus\\mathbb{Q}'],
+    steps:calc.map(x=>String(x).replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&')),derivation:der.map(x=>String(x).replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&'))})}
+let prev=performance.now();
+function loop(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;
+  if(S.play&&!S.stop){if(S.n<6){S.n=Math.min(6,S.n+dt*S.speed*.6)}else{S.hold+=dt*S.speed;if(S.hold>2){S.hold=0;S.n=1}}}
+  render();requestAnimationFrame(loop)}
+WB.legend($('svg'));sp(1);requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mathematic World — Chapter 1 · Imaginary Unit i (ECE j) Master Explorer (10 interactive examples)</title>
+<script src="vendor/wb-colors.js"></script>
+<style>
+/* all colours come from the semantic tokens in vendor/wb-colors.js (animation-colors.ts) */
+:root{--bg:var(--wb-bg);--panel:var(--wb-panel);--panel2:var(--wb-panel2);--line:var(--wb-line);--text:var(--wb-text);--muted:var(--wb-muted);--accent:var(--wb-accent);--onaccent:var(--wb-onAccent);--am:var(--wb-magnitude)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh}
+header{padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:1.05rem;font-weight:600}header a{color:var(--accent);font-size:.8rem;text-decoration:none;margin-right:12px}
+header p{font-size:.78rem;color:var(--muted);margin-top:2px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;padding:8px 20px;border-bottom:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 12px 5px 6px}
+.pill b{font:700 11px/1 ui-monospace,Consolas,monospace;padding:4px 6px;border-radius:999px;background:var(--panel);color:var(--muted)}
+.pill.on b{background:var(--onaccent);color:var(--accent)}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:.85rem}
+button:hover{border-color:var(--accent)}button.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:600}
+.controls{display:flex;flex-wrap:wrap;gap:8px 12px;padding:8px 20px;border-bottom:1px solid var(--line);align-items:center;font-size:.82rem;color:var(--muted)}
+.controls label{display:flex;align-items:center;gap:6px}
+.controls label b{min-width:48px;color:var(--text);font:600 12px ui-monospace,Consolas,monospace}
+input[type=range]{accent-color:var(--accent);width:150px}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:.82rem}
+.sep{width:1px;height:24px;background:var(--line)}
+#fps{margin-left:auto;font:600 11px ui-monospace,Consolas,monospace}
+#cv{display:block;width:100%;height:clamp(340px,56vh,600px);background:var(--bg);touch-action:none}
+.eq{margin:8px 20px;padding:8px 12px;border-left:4px solid var(--accent);background:var(--panel);font-family:Cambria,Georgia,serif;font-size:16px;overflow-x:auto}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 20px;background:var(--panel);border-top:1px solid var(--line)}
+@media(max-width:900px){.info{grid-template-columns:1fr}}
+.info h2{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.info ol{list-style:none;display:grid;gap:3px}
+.info li{display:flex;gap:8px;padding:5px 8px;border-radius:6px;background:var(--bg);border-left:3px solid var(--accent);font-family:Cambria,Georgia,serif;font-size:14.5px}
+.info li b{flex:none;width:19px;height:19px;border-radius:50%;background:var(--accent);color:var(--onaccent);text-align:center;font:700 11px/19px system-ui}
+#calc li{border-left-color:var(--am)}#calc li b{background:var(--am);color:var(--bg)}
+footer{padding:6px 20px;background:var(--panel2);border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+.katex{font-size:1.05em}
+</style>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="vendor/mw-math.js"></script>
+</head>
+<body>
+<header>
+  <h1><a href="./Mathematic_World_Ch1_CutTheKnot_Pythagoras_10_Proofs_RevA.html">← Pythagoras</a>Chapter 1 · The imaginary unit i = √−1 (ECE j): rotations, phasors, I/Q and impedance — ten interactive examples</h1>
+  <p>Keys 1–9, 0 pick an example · ← → previous / next · Space play / pause · S step · R reset · drag points on the canvas where a slider says “or drag” · numbered badges match the calculation lines</p>
+</header>
+<div class="pills" id="ex" role="tablist" aria-label="Examples"></div>
+<div class="controls" id="transport">
+  <button onclick="prevEx()" title="Previous example (←)">◀ Prev</button><button id="bPlay" onclick="togglePlay()" title="Play / pause (Space)">⏸ Pause</button><button onclick="stepEx()" title="One step (S)">⏭ Step</button><button id="bStop" onclick="toggleStop()" title="Freeze the clock">■ Stop</button><button onclick="nextEx()" title="Next example (→)">Next ▶</button><button onclick="resetEx()" title="Reset this example (R)">↺ Reset</button>
+  <div class="sep"></div>
+  <span>Speed</span>
+  <button data-sp="0.1" onclick="sp(0.1)">0.1×</button><button data-sp="0.25" onclick="sp(0.25)">0.25×</button><button data-sp="0.5" onclick="sp(0.5)">0.5×</button><button data-sp="1" class="on" onclick="sp(1)">1×</button><button data-sp="2" onclick="sp(2)">2×</button>
+  <div class="sep"></div>
+  <button id="bNot" onclick="toggleNot()" title="Switch between the math i and the ECE j notation">Notation: i (math)</button>
+  <div class="sep"></div>
+  <label>Palette <select id="pal" aria-label="Colour palette"></select></label>
+  <span id="fps"></span>
+</div>
+<div class="controls" id="params"></div>
+<canvas id="cv"></canvas>
+<div class="eq" id="eq"></div>
+<div class="info" data-wb-panel>
+  <div><h2>Step-by-step calculation (live, for the active example)</h2><ol id="calc"></ol></div>
+  <div><h2>Derived equations, every step</h2><ol id="der"></ol></div>
+</div>
+<footer id="foot"></footer>
+<script>
+/* ============================ core ============================ */
+const $=id=>document.getElementById(id),PI=Math.PI,TAU=2*PI,DEG=PI/180;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},lerp=(a,b,t)=>a+(b-a)*t;
+const fx=(v,d=4)=>Number.isFinite(v)?(+v).toFixed(d):'—',fe=(v,d=2)=>Number.isFinite(v)?(+v).toExponential(d):'—';
+const cv=$('cv'),ctx=cv.getContext('2d');let W=0,H=0;
+function resize(){const r=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.max(1,Math.round(W*r));cv.height=Math.max(1,Math.round(H*r));ctx.setTransform(r,0,0,r,0,0)}
+window.addEventListener('resize',resize);
+const G={ex:0,playing:true,frozen:false,speed:1};
+const DASH=[6,5];
+
+/* drawing helpers — every colour comes from WB (semantic roles) */
+const tx=()=>WB.raw('text'),mu=()=>WB.raw('muted'),faint=a=>WB.alpha(WB.raw('muted'),a);
+const SANS='Segoe UI,system-ui,sans-serif',SERIF='Cambria,Georgia,serif',MONO='Consolas,ui-monospace,monospace';
+function T(s,x,y,c,font,al,bl){ctx.fillStyle=c||tx();ctx.font=font||('13px '+SANS);ctx.textAlign=al||'center';ctx.textBaseline=bl||'alphabetic';ctx.fillText(s,x,y)}
+function seg(x1,y1,x2,y2,c,w,dash){ctx.strokeStyle=c;ctx.lineWidth=w||1.5;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([])}
+function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
+function ring(x,y,r,c,w,dash){ctx.strokeStyle=c;ctx.lineWidth=w||2;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();ctx.setLineDash([])}
+function poly(pts,fill,stroke,w){if(!pts.length)return;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=w||1.5;ctx.stroke()}}
+function badge(x,y,n){dot(x,y,10,WB.raw('accent'));T(String(n),x,y+4,WB.raw('onAccent'),'700 12px '+SANS)}
+function glowOn(k){WB.glow(ctx,k)}function glowOff(){WB.noGlow(ctx)}
+function panelBox(x,y,w,h){ctx.fillStyle=WB.raw('panel');ctx.strokeStyle=WB.raw('line');ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.stroke()}
+const pingPong=(s,dt,dur,hold)=>{s.ph=(s.ph||0)+dt;const cyc=2*dur+2*hold,u=s.ph%cyc;return u<dur?u/dur:u<dur+hold?1:u<2*dur+hold?1-(u-dur-hold)/dur:0};
+
+/* ============================ the 10 examples ============================ */
+const EX=[];
+/* notation: math i or ECE j — every label, formula and telemetry line reads J() */
+let NOT='i';const J=()=>NOT;
+function toggleNot(){NOT=NOT==='i'?'j':'i';const b=$('bNot');if(b)b.textContent='Notation: '+NOT+(NOT==='i'?' (math)':' (ECE)');go(G.ex);render.dk=''}
+const RR='anchor',RP='positive',RE='positiveHi',RN='negative',RQ='magnitude',RV='opScale';
+Object.assign(WB.meta.anchor,{label:'Real axis (I) · unit circle',symbol:'Re'});
+Object.assign(WB.meta.positive,{label:'+f phasor · I component · valid sector',symbol:'I'});
+Object.assign(WB.meta.positiveHi,{label:'Second vector z₂ · target',symbol:'z₂',legend:true});
+Object.assign(WB.meta.negative,{label:'−f phasor · conjugate z* · capacitive −j',symbol:'z*'});
+Object.assign(WB.meta.magnitude,{label:'90° rotation · Q component · result',symbol:'Q'});
+Object.assign(WB.meta.opScale,{label:'Euler spiral · inductive +j · roots polygon',symbol:'e^jθ'});
+
+/* complex arithmetic and formatting */
+const cadd=(a,b)=>[a[0]+b[0],a[1]+b[1]],cmul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],cabs=a=>Math.hypot(a[0],a[1]),carg=a=>Math.atan2(a[1],a[0]),cpol=(r,t)=>[r*Math.cos(t),r*Math.sin(t)],conj=a=>[a[0],-a[1]];
+const z0=v=>Math.abs(v)<5e-4?0:v,nf=(v,d=3)=>String(+(+z0(v)).toFixed(d)),pn=(v,d=3)=>z0(v)<0?`(${nf(v,d)})`:nf(v,d),dg=t=>t/DEG,r2=v=>Math.round(v*100)/100;
+const cs=(z,d=2)=>{const b=z0(z[1]);return `${nf(z[0],d)} ${b<0?'−':'+'} ${nf(Math.abs(b),d)}${J()}`};
+const ct=(z,d=3)=>{const b=z0(z[1]);return `${nf(z[0],d)}${b<0?'-':'+'}${nf(Math.abs(b),d)}${J()}`};
+const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'},sup=n=>String(n).split('').map(c=>SUP[c]||c).join('');
+const wrapA=t=>{t%=TAU;if(t>PI)t-=TAU;if(t<=-PI)t+=TAU;return t};
+function mk(o){o=o||{};o.t=0;o.ph=0;return o}
+function tickT(s,dt,dur,hold){if(s.ph===null)return;s.t=pingPong(s,dt,dur||3,hold==null?1.2:hold)}
+function stepT(s,n){s.ph=null;s.t=s.t>=1-1e-6?0:Math.min(1,(Math.floor(s.t*n+1e-6)+1)/n)}
+const sub_=(t,i,n)=>ease(clamp(t*n-i,0,1)),phaseOf=(t,n)=>Math.min(n-1,Math.floor(t*n+1e-9));
+const nowMark=(arr,i)=>arr.map((x,j)=>j===i?x+'  ◀ now':x);
+function bp(s,z,extra){const r=cabs(z),t=carg(z);return Object.assign({notation:NOT==='i'?'i (math)':'j (ECE)',I:+nf(z[0],4),Q:+nf(z[1],4),'|z|':+nf(r,4),'θ (deg)':+nf(dg(t),2),'θ (rad)':+nf(t,4),'ω (rad/s)':'—',N:'—'},extra||{})}
+
+/* drawing kit: complex plane ↔ screen */
+const ledgerX=()=>Math.max(W*0.69,W-320);
+const region=()=>[30,54,Math.max(240,ledgerX()-24),H-28];
+function plane(R,x0,y0,x1,y1){const sc=Math.min(x1-x0,y1-y0)/(2*R),cx=(x0+x1)/2,cy=(y0+y1)/2;return{R,sc,cx,cy,P:p=>[cx+p[0]*sc,cy-p[1]*sc],I:(sx,sy)=>[(sx-cx)/sc,(cy-sy)/sc]}}
+const planeIn=(R,b)=>plane(R,b[0],b[1],b[2],b[3]);
+function axes(v,o){o=o||{};const R=v.R,st=[.25,.5,1,2,5,10,20,50,100,200,500].find(c=>R/c<=5.5)||1000,A=v.P([-R,R]),B=v.P([R,-R]);
+  for(let k=Math.ceil(-R/st);k<=Math.floor(R/st);k++){if(!k)continue;const x=v.P([k*st,0])[0],y=v.P([0,k*st])[1];seg(x,A[1],x,B[1],faint(.12),1);seg(A[0],y,B[0],y,faint(.12),1);
+    if(!o.noTicks){T(nf(k*st,2),x,v.cy+14,mu(),'10px '+MONO);T(nf(k*st,2)+J(),v.cx-5,y+4,mu(),'10px '+MONO,'right')}}
+  seg(A[0],v.cy,B[0],v.cy,WB.c(RR,.85),1.4);seg(v.cx,A[1],v.cx,B[1],WB.c(RR,.85),1.4);
+  T('Re · I (in-phase)',B[0]-2,v.cy-7,WB.c(RR),'600 12px '+SANS,'right');T(`Im · Q (×${J()}, quadrature)`,v.cx+7,A[1]+13,WB.c(RR),'600 12px '+SANS,'left');
+  if(o.unit)ring(v.cx,v.cy,v.sc,WB.c(RR,.55),1.4,[4,4])}
+function arrowS(A,B,c,w){const dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);seg(A[0],A[1],B[0],B[1],c,w||2.6);if(L<5)return;const ux=dx/L,uy=dy/L,h=Math.min(13,L*.45);
+  poly([[B[0],B[1]],[B[0]-ux*h-uy*h*.48,B[1]-uy*h+ux*h*.48],[B[0]-ux*h+uy*h*.48,B[1]-uy*h-ux*h*.48]],c,null)}
+const arrow=(v,p,q,c,w)=>arrowS(v.P(p),v.P(q),c,w);
+function arcAt(v,c0,r,a0,a1,col,w){if(Math.abs(a1-a0)<1e-4)return;const C=v.P(c0);ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.setLineDash([]);ctx.beginPath();ctx.arc(C[0],C[1],r*v.sc,-a0,-a1,a1>a0);ctx.stroke()}
+function arcPx(v,rpx,a0,a1,col,w){if(Math.abs(a1-a0)<1e-4)return;ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.beginPath();ctx.arc(v.cx,v.cy,rpx,-a0,-a1,a1>a0);ctx.stroke()}
+function lb(v,p,s,c,font,dx,dy,al){const q=v.P(p);T(s,q[0]+(dx||0),q[1]+(dy||0),c||tx(),font||('600 13px '+SERIF),al)}
+function bdg(v,p,n,dx,dy){const q=v.P(p);badge(q[0]+(dx||0),q[1]+(dy||0),n)}
+function ln(v,p,q,c,w,dash){const A=v.P(p),B=v.P(q);seg(A[0],A[1],B[0],B[1],c,w,dash)}
+function header(txt){T(txt,30,30,tx(),'600 13px '+SANS,'left')}
+function halo(x,y,txt){const p=WB.pulse(performance.now()/1000,.8);ring(x,y,9+12*p,WB.c(RQ,1-p),2);if(txt)T(txt,x+14,y-14,WB.c(RQ),'700 13px '+SERIF,'left')}
+function ledger(title,rows,foot){const x=ledgerX(),w=W-x-14,h=44+rows.length*24+(foot?30:0);panelBox(x,46,w,h);T(title,x+12,68,tx(),'700 13px '+SANS,'left');
+  rows.forEach(([k,v,r],i)=>{T(k,x+12,94+i*24,r?WB.c(r):mu(),'13px '+SERIF,'left');T(v,x+w-12,94+i*24,r?WB.c(r):tx(),'700 13px '+MONO,'right')});
+  if(foot){glowOn(RQ);T(foot,x+w/2,94+rows.length*24+12,WB.c(RQ),'700 13px '+SERIF);glowOff()}}
+/* I/Q projections of a vector tip */
+function projIQ(v,z,lab){const P=v.P(z);seg(P[0],P[1],P[0],v.cy,WB.c(RP,.7),1.3,[4,4]);seg(P[0],P[1],v.cx,P[1],WB.c(RQ,.7),1.3,[4,4]);
+  seg(v.cx,v.cy,P[0],v.cy,WB.c(RP),5);seg(v.cx,v.cy,v.cx,P[1],WB.c(RQ),5);
+  if(lab){T('I = '+nf(z[0],2),(v.cx+P[0])/2,v.cy+(z[1]>=0?18:-8),WB.c(RP),'700 12px '+MONO);T('Q = '+nf(z[1],2),v.cx+(z[0]>=0?-8:8),(v.cy+P[1])/2+4,WB.c(RQ),'700 12px '+MONO,z[0]>=0?'right':'left')}}
+/* a time-axis strip plot */
+function strip(x0,y0,x1,y1,title){panelBox(x0,y0,x1-x0,y1-y0);T(title,x0+8,y0+15,mu(),'600 11px '+SANS,'left');const ym=(y0+y1)/2;seg(x0+6,ym,x1-6,ym,faint(.35),1);return{x0:x0+6,x1:x1-6,ym,amp:(y1-y0)/2-18}}
+function trace(S,fn,col,w,n){ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.beginPath();n=n||180;for(let i=0;i<=n;i++){const u=i/n,x=S.x0+u*(S.x1-S.x0),y=S.ym-S.amp*fn(u);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}
+
+/* 01 — i as a 90° rotation */
+const QV=()=>['1',J(),'-1','-'+J()],QN=()=>['1',J(),'−1','−'+J()];
+const OPN=()=>({i:'×'+J(),n:'×(−1)',m:'×(−'+J()+')'});
+function ap1(s,d,k){s.from=s.ang;s.q+=d;s.tgt+=d*PI/2;s.ops.push(k);if(s.ops.length>8)s.ops.shift();s.idle=0}
+EX.push({id:'01',name:'× i rotation',get title(){return `${J()} as a 90° Rotation Operator (${J()}¹ → ${J()}² → ${J()}³ → ${J()}⁴)`},
+ get formula(){return `$$${J()}^0=1,\\ ${J()}^1=${J()},\\ ${J()}^2=-1,\\ ${J()}^3=-${J()},\\ ${J()}^4=1\\qquad ${J()}=e^{${J()}\\pi/2}=\\sqrt{-1}$$`},
+ roles:[RR,RP,RQ,RV],init:()=>mk({q:0,ang:0,tgt:0,from:0,ops:[],idle:0}),controls:[],
+ buttons:[{label:'× i (+90°)',fn:s=>ap1(s,1,'i'),text:()=>`× ${J()}  (+90°)`},{label:'× (−1) (+180°)',fn:s=>ap1(s,2,'n')},{label:'× (−i) (−90°)',fn:s=>ap1(s,-1,'m'),text:()=>`× (−${J()})  (−90°)`},{label:'Back to 1',fn:s=>Object.assign(s,{q:0,ang:0,tgt:0,from:0,ops:[],idle:0})}],
+ tick(s,dt){const d=s.tgt-s.ang;s.ang+=d*(1-Math.exp(-6*dt));if(Math.abs(d)<2e-3){s.ang=s.tgt;s.idle+=dt;if(s.idle>1.1)ap1(s,1,'i')}},
+ step(s){ap1(s,1,'i')},
+ draw(s){const v=planeIn(1.45,region()),qm=((s.q%4)+4)%4,z=cpol(1,s.ang);axes(v,{unit:true,noTicks:true});
+  header(`Multiply by ${J()} = rotate a quarter-turn: two quarter-turns make −1, so ${J()}² = −1`);
+  QN().forEach((lab,k)=>{const p=cpol(1,k*PI/2),on=k===qm;dot(...v.P(p),on?7:5,on?WB.c(RQ):faint(.6));lb(v,cpol(1.22,k*PI/2),`${J()}${sup(k)} = ${lab}`,on?WB.c(RQ):mu(),'700 13px '+SERIF,0,5)});
+  glowOn(RQ);arcAt(v,[0,0],1.08,s.from,s.ang,WB.c(RQ),3.2);glowOff();
+  const am=(s.from+s.ang)/2;if(Math.abs(s.ang-s.from)>.05)lb(v,cpol(1.32,am),(s.ang>s.from?'+':'−')+nf(Math.abs(dg(s.ang-s.from)),0)+'°',WB.c(RQ),'700 12px '+MONO);
+  arcAt(v,[0,0],.22,0,s.ang%(TAU)||0,WB.c(RV),2);
+  projIQ(v,z,false);glowOn(RP);arrow(v,[0,0],z,WB.c(RP),3.4);glowOff();dot(...v.P(z),5,WB.c(RP));
+  lb(v,cpol(.62,s.ang),`${J()}${sup(s.q)}`,WB.c(RP),'700 16px '+SERIF,14,-6);
+  bdg(v,[1,0],1,16,-16);bdg(v,cpol(1,s.ang),2,-18,-16);if(qm===2)bdg(v,[-1,0],3,-16,18);
+  const O=OPN();ledger('Rotation ledger',[['quarter-turns q',String(s.q),RQ],[`${J()}^q`,QN()[qm],RQ],['angle',nf(dg(s.ang)%360,1)+'°',RV],['I = cos',nf(z[0],3),RP],['Q = sin',nf(z[1],3),RQ],['last ops',s.ops.slice(-4).map(k=>O[k]).join(' ')||'—',RR]],qm===2?`${J()}·${J()} = −1`:qm===0&&s.q?`${J()}⁴ = 1`:'')},
+ data(s){const qm=((s.q%4)+4)%4,z=cpol(1,s.ang),O=OPN(),d=dg(s.ang);return{params:bp(s,z,{'quarter-turns q':s.q,[`${J()}^q`]:QN()[qm],'operations':s.ops.map(k=>O[k]).join(' ')||'none'}),
+  equations:[`${J()}^{${s.q}}=${J()}^{${qm}}=${QV()[qm]}`,`${J()}^2=${J()}\\cdot ${J()}=e^{${J()}\\pi/2}e^{${J()}\\pi/2}=e^{${J()}\\pi}=-1`,`z=\\cos(${nf(d,1)}^\\circ)+${J()}\\sin(${nf(d,1)}^\\circ)=${ct(z)}`],
+  steps:nowMark([`Start with the unit vector $1$ on the real axis (marker 1)`,`Each $\\times ${J()}$ turns it $+90^\\circ$; after $q=${s.q}$ quarter-turns it points at $${QV()[qm]}$ (marker 2)`,`Two quarter-turns are a half-turn: $${J()}\\cdot ${J()}=-1$ (marker 3), so $${J()}$ is the number whose square is $-1$`,`Four quarter-turns close the loop: $${J()}^4=1$, so powers cycle $1,${J()},-1,-${J()}$`],qm===0?(s.q?3:0):qm===2?2:1),
+  derivation:[`$${J()}=e^{${J()}\\pi/2}=\\cos90^\\circ+${J()}\\sin90^\\circ$`,`Multiplying by $e^{${J()}\\pi/2}$ adds $90^\\circ$ to the angle and keeps the length`,`$${J()}^2=e^{${J()}\\pi}=\\cos180^\\circ+${J()}\\sin180^\\circ=-1$`,`$${J()}^3=-${J()}$, $${J()}^4=1$: the powers repeat with period 4`]}}
+});
+
+/* 02 — Argand / I-Q plane */
+EX.push({id:'02',name:'I-Q plane',title:'Argand / I-Q Plane (z = I + jQ = r∠θ)',get formula(){return `$$z=I+${J()}Q=r\\angle\\theta=r\\,e^{${J()}\\theta},\\qquad r=\\sqrt{I^2+Q^2},\\ \\ \\theta=\\operatorname{atan2}(Q,I)$$`},
+ roles:[RR,RP,RQ,RE,RV],init:()=>mk({I:3,Q:2,spin:true}),
+ controls:[{k:'I',label:'I (real)',min:-5,max:5,step:.01,fmt:v=>fx(v,2),set:(s,v)=>{s.I=v;s.spin=false}},{k:'Q',label:'Q (imag)',min:-5,max:5,step:.01,fmt:v=>fx(v,2),set:(s,v)=>{s.Q=v;s.spin=false}}],
+ buttons:[{label:'Auto-orbit',fn:s=>{s.spin=!s.spin},text:s=>s.spin?'Auto-orbit: on':'Auto-orbit: off',on:()=>STATE[1].spin},{label:'3 + 4i',fn:s=>{s.I=3;s.Q=4;s.spin=false},text:()=>`z = 3 + 4${J()}`},{label:'−2 − 2i',fn:s=>{s.I=-2;s.Q=-2;s.spin=false},text:()=>`z = −2 − 2${J()}`}],
+ tick(s,dt){if(!s.spin)return;const r=Math.hypot(s.I,s.Q),t=Math.atan2(s.Q,s.I)+.45*dt;s.I=r*Math.cos(t);s.Q=r*Math.sin(t)},
+ step(s){const r=Math.hypot(s.I,s.Q),t=Math.atan2(s.Q,s.I)+PI/12;s.I=r2(r*Math.cos(t));s.Q=r2(r*Math.sin(t));s.spin=false},
+ drag(s,mx,my){if(!s.v)return;const w=s.v.I(mx,my);s.I=clamp(r2(w[0]),-5,5);s.Q=clamp(r2(w[1]),-5,5);s.spin=false},
+ draw(s){const v=planeIn(5.6,region()),z=[s.I,s.Q],r=cabs(z),t=carg(z);s.v=v;axes(v);
+  header('Drag the tip of z (or use the sliders): its shadows on the axes are I and Q');
+  projIQ(v,z,true);glowOn(RV);arcPx(v,34,0,t,WB.c(RV),2.4);glowOff();lb(v,cpol(.95,t/2),'θ',WB.c(RV),'700 14px '+SERIF);
+  glowOn(RE);arrow(v,[0,0],z,WB.c(RE),3.4);glowOff();const P=v.P(z);ring(P[0],P[1],9,WB.c(RE),2);
+  lb(v,cpol(r/2,t),'r = '+nf(r,2),WB.c(RE),'700 13px '+MONO,(z[1]>=0?-1:1)*18*Math.sin(t)-16*Math.sin(t)*0,-12);
+  T(`z = ${cs(z)} = ${nf(r,2)}∠${nf(dg(t),1)}°`,P[0]+(z[0]>=0?14:-14),P[1]-14,WB.c(RE),'700 13px '+MONO,z[0]>=0?'left':'right');
+  bdg(v,[z[0],0],1,0,z[1]>=0?34:-34);bdg(v,[0,z[1]],2,z[0]>=0?-40:40,0);bdg(v,z,3,z[0]>=0?-16:16,16);
+  ledger('z in two coordinate systems',[['I (in-phase)',nf(z[0],3),RP],['Q (quadrature)',nf(z[1],3),RQ],['r = |z|',nf(r,4),RE],['θ (deg)',nf(dg(t),2)+'°',RV],['θ (rad)',nf(t,4),RV],['polar',`${nf(r,2)}·e^(${J()}${nf(t,2)})`,RE]],'')},
+ data(s){const z=[s.I,s.Q],r=cabs(z),t=carg(z);return{params:bp(s,z,{'auto-orbit':s.spin?'on':'off'}),
+  equations:[`z=I+${J()}Q=${ct(z)}`,`r=\\sqrt{I^2+Q^2}=\\sqrt{${pn(z[0])}^2+${pn(z[1])}^2}=${nf(r)}`,`\\theta=\\operatorname{atan2}(${nf(z[1])},${nf(z[0])})=${nf(dg(t),2)}^\\circ=${nf(t)}\\text{ rad}`,`z=${nf(r)}\\angle ${nf(dg(t),2)}^\\circ=${nf(r)}\\,e^{${J()}${nf(t)}}`],
+  steps:[`Drop a perpendicular to the real axis: the in-phase part is $I=${nf(z[0])}$ (marker 1)`,`Drop a perpendicular to the imaginary axis: the quadrature part is $Q=${nf(z[1])}$ (marker 2)`,`Pythagoras on the right triangle: $r=\\sqrt{${pn(z[0])}^2+${pn(z[1])}^2}=${nf(r)}$`,`The angle from the $+I$ axis is $\\theta=${nf(dg(t),2)}^\\circ$, so $z=${nf(r)}\\angle ${nf(dg(t),2)}^\\circ$ (marker 3)`],
+  derivation:[`$I=r\\cos\\theta$, $Q=r\\sin\\theta$`,`$r^2=I^2+Q^2$ (Pythagoras)`,`$\\theta=\\operatorname{atan2}(Q,I)$ picks the correct quadrant`,`$z=r(\\cos\\theta+${J()}\\sin\\theta)=re^{${J()}\\theta}$ (Euler)`]}}
+});
+
+/* 03 — complex multiplication / addition */
+function z12(s){return[[s.a1,s.b1],[s.a2,s.b2]]}
+EX.push({id:'03',name:'z₁·z₂',title:'Complex Multiplication (z₁·z₂ = Scale & Rotate) vs Addition',get formula(){return `$$z_1z_2=r_1r_2\\angle(\\theta_1+\\theta_2),\\qquad z_1+z_2=(I_1+I_2)+${J()}(Q_1+Q_2)$$`},
+ roles:[RR,RP,RE,RQ,RV],init:()=>mk({a1:2,b1:1,a2:1,b2:1.5,mode:'mul',sel:-1}),
+ controls:[{k:'a1',label:'I₁',min:-3,max:3,step:.01,fmt:v=>fx(v,2)},{k:'b1',label:'Q₁',min:-3,max:3,step:.01,fmt:v=>fx(v,2)},{k:'a2',label:'I₂',min:-3,max:3,step:.01,fmt:v=>fx(v,2)},{k:'b2',label:'Q₂',min:-3,max:3,step:.01,fmt:v=>fx(v,2)}],
+ buttons:[{label:'Mode',fn:s=>{s.mode=s.mode==='mul'?'add':'mul'},text:s=>s.mode==='mul'?'Mode: multiply (scale & rotate)':'Mode: add (tip-to-tail)',on:()=>STATE[2].mode==='mul'},{label:'z₂ = i',fn:s=>{s.a2=0;s.b2=1},text:()=>`z₂ = ${J()} (pure 90° turn)`}],
+ tick(s,dt){tickT(s,dt,2.6,1.2)},step(s){stepT(s,2)},
+ dragStart(s,mx,my){s.sel=-1;if(!s.v)return;s.lockR=s.v.R;const[z1,z2]=z12(s);let best=22;[z1,z2].forEach((z,i)=>{const P=s.v.P(z),d=Math.hypot(P[0]-mx,P[1]-my);if(d<best){best=d;s.sel=i}})},
+ drag(s,mx,my){if(s.sel<0||!s.v)return;const w=s.v.I(mx,my),a=clamp(r2(w[0]),-3,3),b=clamp(r2(w[1]),-3,3);if(s.sel===0){s.a1=a;s.b1=b}else{s.a2=a;s.b2=b}},
+ dragEnd(s){s.sel=-1;s.lockR=0},
+ draw(s){const[z1,z2]=z12(s),mul=s.mode==='mul',res=mul?cmul(z1,z2):cadd(z1,z2),r1=cabs(z1),r2_=cabs(z2),t1=carg(z1),t2=carg(z2),u=ease(s.t);
+  const Rv=s.lockR||Math.max(1.2,r1,r2_,cabs(res),cabs(cadd(z1,z2)))*1.18,v=planeIn(Rv,region());s.v=v;axes(v,{unit:mul});
+  header(mul?'Multiply: lengths multiply (r₁r₂) and angles add (θ₁ + θ₂) — drag either tip':'Add: slide z₂ to the tip of z₁ (parallelogram rule) — drag either tip');
+  if(mul){arcPx(v,30,0,t1,WB.c(RP),2.4);arcPx(v,46,t1,t1+t2*u,WB.c(RE),2.4);
+    ctx.strokeStyle=WB.c(RV);ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();for(let i=0;i<=60;i++){const w=i/60*u,p=v.P(cpol(r1*Math.pow(r2_,w),t1+t2*w));i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])}ctx.stroke();ctx.setLineDash([]);
+    const w=cpol(r1*Math.pow(r2_,u),t1+t2*u);glowOn(RQ);arrow(v,[0,0],w,WB.c(RQ,u<.999?.75:1),3.6);glowOff();
+    if(u>.99){lb(v,res,`z₁z₂ = ${cs(res)}`,WB.c(RQ),'700 13px '+MONO,0,-14);arcPx(v,62,0,t1+t2,WB.c(RQ),1.6)}}
+  else{const sh=cadd(z2,[0,0]),o=[z1[0]*u,z1[1]*u];ln(v,o,cadd(o,sh),WB.c(RE,.9),2.6);arrow(v,o,cadd(o,sh),WB.c(RE),2.6);
+    if(u>.99){ln(v,z2,res,WB.c(RP,.5),1.3,[5,4]);glowOn(RQ);arrow(v,[0,0],res,WB.c(RQ),3.6);glowOff();lb(v,res,`z₁ + z₂ = ${cs(res)}`,WB.c(RQ),'700 13px '+MONO,0,-14)}}
+  glowOn(RP);arrow(v,[0,0],z1,WB.c(RP),3);glowOff();arrow(v,[0,0],z2,WB.c(RE),3);
+  for(const[z,lab,c]of[[z1,'z₁',RP],[z2,'z₂',RE]]){const P=v.P(z);ring(P[0],P[1],8,WB.c(c),2);T(`${lab} = ${cs(z)}`,P[0]+12,P[1]+18,WB.c(c),'700 12px '+MONO,'left')}
+  bdg(v,z1,1,-16,-14);bdg(v,z2,2,-16,-14);bdg(v,res,3,16,10);
+  ledger(mul?'Multiply = scale × rotate':'Add = tip-to-tail',mul?[['r₁ · r₂',`${nf(r1,2)} × ${nf(r2_,2)} = ${nf(r1*r2_,3)}`,RQ],['θ₁ + θ₂',`${nf(dg(t1),1)}° + ${nf(dg(t2),1)}°`,RQ],['= angle',nf(dg(wrapA(t1+t2)),1)+'°',RQ],['z₁z₂',cs(res),RQ],['|z₁z₂|',nf(cabs(res),3),RQ]]:
+    [['I₁ + I₂',`${nf(z1[0],2)} + ${nf(z2[0],2)}`,RP],['Q₁ + Q₂',`${nf(z1[1],2)} + ${nf(z2[1],2)}`,RE],['z₁ + z₂',cs(res),RQ],['|z₁ + z₂|',nf(cabs(res),3),RQ],['≤ |z₁| + |z₂|',nf(r1+r2_,3),RR]],u>.99?(mul?'lengths ×, angles +':'parallelogram closes'):'')},
+ data(s){const[z1,z2]=z12(s),mul=s.mode==='mul',res=mul?cmul(z1,z2):cadd(z1,z2),r1=cabs(z1),r2_=cabs(z2),d1=dg(carg(z1)),d2=dg(carg(z2));
+  return{params:bp(s,res,{mode:mul?'multiply':'add','z₁':cs(z1,3),'z₂':cs(z2,3),'r₁r₂':+nf(r1*r2_,4),'θ₁+θ₂ (deg)':+nf(d1+d2,2),'t (progress)':+nf(s.t,3)}),
+  equations:mul?[`z_1z_2=(${ct(z1)})(${ct(z2)})`,`=(${nf(z1[0])}\\cdot ${pn(z2[0])}-${pn(z1[1])}\\cdot ${pn(z2[1])})+${J()}(${nf(z1[0])}\\cdot ${pn(z2[1])}+${pn(z1[1])}\\cdot ${pn(z2[0])})=${ct(res)}`,`r_1r_2\\angle(\\theta_1+\\theta_2)=${nf(r1)}\\cdot ${nf(r2_)}\\angle(${nf(d1,2)}^\\circ+${pn(d2,2)}^\\circ)=${nf(r1*r2_)}\\angle ${nf(dg(wrapA(DEG*(d1+d2))),2)}^\\circ`]
+   :[`z_1+z_2=(${ct(z1)})+(${ct(z2)})`,`=(${nf(z1[0])}+${pn(z2[0])})+${J()}(${nf(z1[1])}+${pn(z2[1])})=${ct(res)}`,`|z_1+z_2|=${nf(cabs(res))}\\le|z_1|+|z_2|=${nf(r1+r2_)}`],
+  steps:mul?nowMark([`$z_1=${nf(r1)}\\angle ${nf(d1,2)}^\\circ$ (marker 1), $z_2=${nf(r2_)}\\angle ${nf(d2,2)}^\\circ$ (marker 2)`,`Scale $z_1$ by $r_2=${nf(r2_)}$ while turning it by $\\theta_2=${nf(d2,2)}^\\circ$ (violet spiral)`,`Result $z_1z_2=${ct(res)}$: length $${nf(r1*r2_)}$, angle $${nf(dg(wrapA(DEG*(d1+d2))),2)}^\\circ$ (marker 3)`,`Check by FOIL: $(I_1I_2-Q_1Q_2)+${J()}(I_1Q_2+Q_1I_2)$, using $${J()}^2=-1$`],s.t>.99?2:1)
+   :nowMark([`$z_1=${ct(z1)}$ (marker 1), $z_2=${ct(z2)}$ (marker 2)`,`Slide $z_2$ without turning it so its tail sits on the tip of $z_1$`,`The new tip is $z_1+z_2=${ct(res)}$ (marker 3): add I parts and Q parts separately`,`The two paths form a parallelogram; $|z_1+z_2|\\le|z_1|+|z_2|$`],s.t>.99?2:1),
+  derivation:mul?[`$z_k=r_ke^{${J()}\\theta_k}$`,`$z_1z_2=r_1r_2e^{${J()}\\theta_1}e^{${J()}\\theta_2}=r_1r_2e^{${J()}(\\theta_1+\\theta_2)}$`,`Rectangular: $(I_1+${J()}Q_1)(I_2+${J()}Q_2)=I_1I_2+${J()}^2Q_1Q_2+${J()}(I_1Q_2+Q_1I_2)$`,`With $${J()}^2=-1$: $(I_1I_2-Q_1Q_2)+${J()}(I_1Q_2+Q_1I_2)$`]
+   :[`Addition is component-wise: $(I_1+I_2)+${J()}(Q_1+Q_2)$`,`Geometrically: translate $z_2$ to the tip of $z_1$`,`The diagonal of the parallelogram is the sum`,`Triangle inequality: $|z_1+z_2|\\le|z_1|+|z_2|$`]}}
+});
+
+/* 04 — Euler's formula & rotating phasor */
+function eulerLayout(){const lx=ledgerX(),R=Math.max(40,Math.min((H-110)/3.4,(lx-140)/4.4)),cx=44+R*1.1,cy=60+R*1.1;return{lx,R,cx,cy,v:plane(1.1,cx-R*1.1,cy-R*1.1,cx+R*1.1,cy+R*1.1)}}
+EX.push({id:'04',name:'Euler phasor',title:'Euler’s Formula & Rotating Phasor',get formula(){return `$$e^{${J()}\\omega t}=\\cos(\\omega t)+${J()}\\sin(\\omega t)\\qquad I(t)=\\cos\\omega t,\\ \\ Q(t)=\\sin\\omega t$$`},
+ roles:[RR,RP,RQ,RV],init:()=>mk({f:.25,wt:0}),controls:[{k:'f',label:'f (Hz)',min:.05,max:1,step:.01,fmt:v=>fx(v,2)+' Hz'}],buttons:[],
+ tick(s,dt){s.wt+=TAU*s.f*dt},step(s){s.wt=(Math.floor(s.wt/(PI/4)+1e-6)+1)*PI/4},
+ draw(s){const{lx,R,cx,cy,v}=eulerLayout(),ph=s.wt,z=cpol(1,ph);axes(v,{unit:true,noTicks:true});
+  header('A unit phasor spins at ω; its shadows are I(t) = cos ωt (down) and Q(t) = sin ωt (right)');
+  const xq0=cx+R*1.1+30,xq1=lx-18,yi0=cy+R*1.1+26,yi1=H-20;
+  seg(xq0,cy,xq1,cy,faint(.35),1);seg(cx,yi0,cx,yi1,faint(.35),1);
+  ctx.strokeStyle=WB.c(RQ);ctx.lineWidth=2.2;ctx.beginPath();for(let i=0;i<=200;i++){const u=i/200,a=ph-4*PI*u,x=xq0+u*(xq1-xq0),y=cy-R*Math.sin(a);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+  ctx.strokeStyle=WB.c(RP);ctx.beginPath();for(let i=0;i<=200;i++){const u=i/200,a=ph-4*PI*u*(yi1-yi0)/(xq1-xq0),x=cx+R*Math.cos(a),y=yi0+u*(yi1-yi0);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+  const P=v.P(z);seg(P[0],P[1],xq0,P[1],WB.c(RQ,.6),1.2,[4,4]);seg(P[0],P[1],P[0],yi0,WB.c(RP,.6),1.2,[4,4]);dot(xq0,P[1],5,WB.c(RQ));dot(P[0],yi0,5,WB.c(RP));
+  T('Q(t) = sin ωt',xq1,cy-R-6,WB.c(RQ),'700 13px '+SERIF,'right');T('I(t) = cos ωt',cx+R+8,yi1-4,WB.c(RP),'700 13px '+SERIF,'left');T('time →',xq1,cy+16,mu(),'11px '+SANS,'right');T('time ↓',cx-R-8,yi1-4,mu(),'11px '+SANS,'right');
+  glowOn(RV);arcAt(v,[0,0],1,ph-1.5*PI,ph,WB.c(RV,.8),3);glowOff();arcPx(v,26,0,((ph%TAU)+TAU)%TAU,WB.c(RQ),2);
+  projIQ(v,z,false);glowOn(RP);arrow(v,[0,0],z,WB.c(RP),3.4);glowOff();
+  lb(v,cpol(.55,ph),`e^(${J()}ωt)`,WB.c(RP),'700 13px '+SERIF,0,-10);bdg(v,z,1,16,-14);badge(xq0+16,P[1]-16,2);badge(P[0]+16,yi0+14,3);
+  const a=((ph%TAU)+TAU)%TAU;ledger('Phasor',[['f',nf(s.f,2)+' Hz',RR],['ω = 2πf',nf(TAU*s.f,3)+' rad/s',RR],['ωt (mod 2π)',nf(a,3)+' rad',RV],['I = cos ωt',nf(Math.cos(a),3),RP],['Q = sin ωt',nf(Math.sin(a),3),RQ],['I² + Q²',nf(1,3),RR]],'|e^(jωt)| = 1')},
+ data(s){const a=((s.wt%TAU)+TAU)%TAU,z=cpol(1,a);return{params:bp(s,z,{'ω (rad/s)':+nf(TAU*s.f,4),'f (Hz)':s.f,'ωt (rad)':+nf(a,4)}),
+  equations:[`e^{${J()}\\omega t}=\\cos\\omega t+${J()}\\sin\\omega t`,`\\omega t=${nf(a)}\\text{ rad}=${nf(dg(a),2)}^\\circ`,`e^{${J()}${nf(a)}}=${nf(Math.cos(a))}+${J()}(${nf(Math.sin(a))})=${ct(z)}`,`|e^{${J()}\\omega t}|^2=\\cos^2+\\sin^2=1`],
+  steps:[`The phasor $e^{${J()}\\omega t}$ has length 1 and angle $\\omega t=${nf(dg(a),1)}^\\circ$, growing at $\\omega=${nf(TAU*s.f)}$ rad/s (marker 1)`,`Its vertical shadow $Q(t)=\\sin\\omega t=${nf(Math.sin(a))}$ traces a sine to the right (marker 2)`,`Its horizontal shadow $I(t)=\\cos\\omega t=${nf(Math.cos(a))}$ traces a cosine downward (marker 3)`,`Euler: the spinning point is $\\cos\\omega t+${J()}\\sin\\omega t$ — one complex number carries both sinusoids`],
+  derivation:[`Taylor series: $e^{${J()}x}=\\sum\\frac{(${J()}x)^n}{n!}$`,`Even terms use $${J()}^{2k}=(-1)^k$: they sum to $\\cos x$`,`Odd terms use $${J()}^{2k+1}=(-1)^k${J()}$: they sum to $${J()}\\sin x$`,`So $e^{${J()}x}=\\cos x+${J()}\\sin x$; with $x=\\omega t$ the point rotates`]}}
+});
+
+/* 05 — negative frequency */
+EX.push({id:'05',name:'±f phasors',title:'Negative Frequency & Counter-Rotating Phasors',get formula(){return `$$\\cos(\\omega t)=\\tfrac12\\left(e^{${J()}\\omega t}+e^{-${J()}\\omega t}\\right),\\qquad \\sin(\\omega t)=\\tfrac1{2${J()}}\\left(e^{${J()}\\omega t}-e^{-${J()}\\omega t}\\right)$$`},
+ roles:[RR,RP,RN,RQ],init:()=>mk({f:.2,wt:0}),controls:[{k:'f',label:'f (Hz)',min:.05,max:1,step:.01,fmt:v=>fx(v,2)+' Hz'}],buttons:[],
+ tick(s,dt){s.wt+=TAU*s.f*dt},step(s){s.wt=(Math.floor(s.wt/(PI/4)+1e-6)+1)*PI/4},
+ draw(s){const lx=ledgerX(),b=region(),bw=Math.min(b[3]-b[1],(lx-60)*.5),v=plane(1.15,b[0],b[1],b[0]+bw,b[1]+bw),a=s.wt,p=cpol(.5,a),m=cpol(.5,-a),sum=cadd(p,m);axes(v,{unit:true,noTicks:true});
+  header('+f spins counter-clockwise, −f clockwise: their imaginary parts cancel and only a real cosine is left');
+  arrow(v,[0,0],m,WB.c(RN,.35),2);glowOn(RP);arrow(v,[0,0],p,WB.c(RP),3.2);glowOff();glowOn(RN);arrow(v,p,sum,WB.c(RN),3.2);glowOff();
+  ln(v,p,[p[0],0],WB.c(RQ,.6),1.2,[4,4]);glowOn(RQ);ring(...v.P(sum),8,WB.c(RQ),2.4);glowOff();dot(...v.P(sum),4,WB.c(RR));
+  lb(v,p,`+f: ½e^(${J()}ωt)`,WB.c(RP),'700 12px '+MONO,0,-14);lb(v,m,`−f: ½e^(−${J()}ωt)`,WB.c(RN),'700 12px '+MONO,0,18);lb(v,sum,'cos ωt',WB.c(RQ),'700 13px '+SERIF,0,a%TAU<PI?22:-14);
+  const S=strip(b[0]+bw+26,b[1],lx-18,b[3],'imaginary parts cancel · real parts add (time →, newest at left)');
+  const back=u=>a-4*PI*u;trace(S,u=>.5*Math.sin(back(u)),WB.c(RP),2);trace(S,u=>-.5*Math.sin(back(u)),WB.c(RN),2);trace(S,u=>0,WB.c(RQ,.8),1.5);trace(S,u=>Math.cos(back(u)),WB.c(RR),2.6);
+  T('+½ sin ωt',S.x1,S.ym-S.amp*.5-6,WB.c(RP),'600 11px '+MONO,'right');T('−½ sin ωt',S.x1,S.ym+S.amp*.5+14,WB.c(RN),'600 11px '+MONO,'right');T('cos ωt = sum',S.x0+4,S.ym-S.amp-2,WB.c(RR),'700 12px '+SERIF,'left');
+  dot(S.x0,S.ym-S.amp*Math.cos(a),5,WB.c(RR));bdg(v,p,1,16,10);bdg(v,sum,2,-16,-16);badge(S.x0+18,S.ym-S.amp*Math.cos(a)-14,3);
+  ledger('Two phasors, one cosine',[['+f phasor',cs(p),RP],['−f phasor',cs(m),RN],['Im sum',nf(p[1]+m[1],3),RQ],['Re sum = cos ωt',nf(sum[0],3),RR],['ω',nf(TAU*s.f,3)+' rad/s',RR]],'Im parts cancel')},
+ data(s){const a=((s.wt%TAU)+TAU)%TAU,p=cpol(.5,a),m=cpol(.5,-a);return{params:bp(s,cpol(1,a),{'ω (rad/s)':+nf(TAU*s.f,4),'f (Hz)':s.f,'+f phasor':cs(p,3),'−f phasor':cs(m,3),'sum (real)':+nf(Math.cos(a),4)}),
+  equations:[`\\cos\\omega t=\\tfrac12(e^{${J()}\\omega t}+e^{-${J()}\\omega t})`,`\\tfrac12(${ct(cpol(1,a))})+\\tfrac12(${ct(cpol(1,-a))})=${nf(Math.cos(a))}`,`\\operatorname{Im}:\\ ${nf(p[1])}+(${nf(m[1])})=0`,`\\omega t=${nf(dg(a),2)}^\\circ,\\ \\cos\\omega t=${nf(Math.cos(a))}`],
+  steps:[`The $+f$ phasor $\\tfrac12e^{${J()}\\omega t}=${ct(p)}$ turns counter-clockwise (marker 1)`,`The $-f$ phasor $\\tfrac12e^{-${J()}\\omega t}=${ct(m)}$ is its mirror image, turning clockwise`,`Tip-to-tail, their imaginary parts $\\pm ${nf(Math.abs(p[1]))}$ cancel: the sum stays on the real axis (marker 2)`,`The sum is $\\cos\\omega t=${nf(Math.cos(a))}$ — a real signal is a pair of $\\pm f$ phasors (marker 3)`],
+  derivation:[`$e^{${J()}x}=\\cos x+${J()}\\sin x$ and $e^{-${J()}x}=\\cos x-${J()}\\sin x$`,`Add: $e^{${J()}x}+e^{-${J()}x}=2\\cos x$`,`Subtract: $e^{${J()}x}-e^{-${J()}x}=2${J()}\\sin x$`,`So every real sinusoid has spectral lines at both $+f$ and $-f$`]}}
+});
+
+/* 06 — conjugate and power */
+EX.push({id:'06',name:'Conjugate z*',title:'Complex Conjugate (z* = I − jQ) & Signal Power |z|² = z·z*',get formula(){return `$$z^*=I-${J()}Q,\\qquad z\\,z^*=(I+${J()}Q)(I-${J()}Q)=I^2+Q^2=|z|^2,\\qquad \\theta+(-\\theta)=0$$`},
+ roles:[RR,RP,RN,RQ],init:()=>mk({I:1.6,Q:1.1}),
+ controls:[{k:'I',label:'I',min:-2.5,max:2.5,step:.01,fmt:v=>fx(v,2)},{k:'Q',label:'Q',min:-2.5,max:2.5,step:.01,fmt:v=>fx(v,2)}],buttons:[],
+ tick(s,dt){tickT(s,dt,3.2,1.3)},step(s){stepT(s,3)},
+ dragStart(s){s.lockR=s.v?s.v.R:0},dragEnd(s){s.lockR=0},
+ drag(s,mx,my){if(!s.v)return;const w=s.v.I(mx,my);s.I=clamp(r2(w[0]),-2.5,2.5);s.Q=clamp(r2(w[1]),-2.5,2.5)},
+ draw(s){const z=[s.I,s.Q],r=cabs(z),t=carg(z),u1=sub_(s.t,0,3),u2=sub_(s.t,1,3),ph=phaseOf(s.t,3),R=s.lockR||Math.max(1.2,r,r*r)*1.15,v=planeIn(R,region());s.v=v;axes(v);
+  header(['Phase 1 · reflect z across the real axis: z* = I − jQ','Phase 2 · multiply z by z*: lengths multiply, angles θ and −θ cancel','Phase 3 · the product is real: |z|² = I² + Q² (signal power)'][ph].replace('j',J()));
+  ln(v,[-R,0],[R,0],WB.c(RR),2.4,[8,5]);
+  const zs=[z[0],z[1]*(1-2*u1)];glowOn(RN);arrow(v,[0,0],zs,WB.c(RN),3);glowOff();if(u1>.02){ctx.setLineDash([3,4]);ln(v,z,zs,WB.c(RN,.5),1.2,[3,4])}
+  glowOn(RP);arrow(v,[0,0],z,WB.c(RP),3.2);glowOff();arcPx(v,32,0,t,WB.c(RP),2.2);if(u1>.98)arcPx(v,40,0,-t,WB.c(RN),2.2);
+  if(u2>0){const w=cpol(r*Math.pow(r,u2),t-t*u2);glowOn(RQ);arrow(v,[0,0],w,WB.c(RQ),3.6);glowOff();if(u2>.99){lb(v,[r*r,0],`z·z* = ${nf(r*r,3)}`,WB.c(RQ),'700 13px '+MONO,0,z[1]>=0?24:-14);halo(...v.P([r*r,0]))}}
+  lb(v,z,`z = ${cs(z)}`,WB.c(RP),'700 12px '+MONO,0,-14);lb(v,zs,`z* = ${cs(zs)}`,WB.c(RN),'700 12px '+MONO,0,zs[1]<0?20:-14);
+  bdg(v,z,1,16,10);bdg(v,conj(z),2,16,-10);bdg(v,[r*r,0],3,0,-26);
+  ledger('Power ledger',[['I²',nf(z[0]**2,3),RP],['Q²',nf(z[1]**2,3),RQ],['|z|² = I² + Q²',nf(r*r,3),RQ],['∠z',nf(dg(t),2)+'°',RP],['∠z*',nf(-dg(t),2)+'°',RN],['∠(z·z*)','0°',RR]],ph===2?'z·z* is real':'')},
+ data(s){const z=[s.I,s.Q],r=cabs(z),d=dg(carg(z)),ph=phaseOf(s.t,3);return{params:bp(s,z,{'z*':cs(conj(z),3),'|z|² = z·z*':+nf(r*r,4),'phase':ph+1}),
+  equations:[`z^*=I-${J()}Q=${ct(conj(z))}`,`z\\,z^*=(I+${J()}Q)(I-${J()}Q)=I^2-${J()}^2Q^2=I^2+Q^2`,`=${pn(z[0])}^2+${pn(z[1])}^2=${nf(r*r)}=|z|^2`,`\\angle z+\\angle z^*=${nf(d,2)}^\\circ+(${nf(-d,2)}^\\circ)=0^\\circ`],
+  steps:nowMark([`Start with $z=${ct(z)}$ (marker 1)`,`Mirror it in the real axis: $z^*=${ct(conj(z))}$ — same length, opposite angle (marker 2)`,`Multiply: lengths give $|z|\\cdot|z|=${nf(r*r)}$, angles give $${nf(d,1)}^\\circ-${pn(d,1)}^\\circ=0^\\circ$`,`So $zz^*=I^2+Q^2=${nf(r*r)}$ is real — the instantaneous power of an I/Q sample (marker 3)`],[0,1,3][ph]),
+  derivation:[`$z^*$: flip the sign of the imaginary part`,`$(I+${J()}Q)(I-${J()}Q)=I^2-${J()}IQ+${J()}IQ-${J()}^2Q^2$`,`Cross terms cancel and $-${J()}^2=+1$: $I^2+Q^2$`,`Polar: $re^{${J()}\\theta}\\cdot re^{-${J()}\\theta}=r^2e^{0}=r^2$`]}}
+});
+
+/* 07 — roots of unity */
+function rootsSum(N,m,upto){let s=[0,0];const pts=[[0,0]];for(let k=0;k<upto;k++){s=cadd(s,cpol(1,TAU*k*m/N));pts.push(s)}return pts}
+EX.push({id:'07',name:'Roots of unity',title:'N-th Roots of Unity (z^N = 1) & DFT Basis',get formula(){return `$$z_k=e^{${J()}2\\pi k/N},\\ k=0,\\dots,N-1,\\qquad \\sum_{k=0}^{N-1}e^{${J()}2\\pi km/N}=\\begin{cases}N,&m\\equiv0\\\\0,&\\text{otherwise}\\end{cases}$$`},
+ roles:[RR,RP,RV,RQ],init:()=>mk({N:8,m:1}),
+ controls:[{k:'N',label:'N',min:2,max:16,step:1,fmt:v=>String(v),set:(s,v)=>{s.N=v;s.m=Math.min(s.m,v-1)}},{k:'m',label:'DFT bin m',min:0,max:15,step:1,fmt:v=>String(v),set:(s,v)=>{s.m=Math.min(v,s.N-1)}}],buttons:[],
+ tick(s,dt){tickT(s,dt,3.6,1.4)},step(s){stepT(s,s.N)},
+ draw(s){const{N,m}=s,b=region(),hw=(b[2]-b[0]-20)/2,v=plane(1.3,b[0],b[1],b[0]+hw,b[3]),n=Math.min(N,Math.floor(s.t*N+1e-6)),kk=Math.min(N-1,n);axes(v,{unit:true,noTicks:true});
+  header(`The ${N} roots of z^${N} = 1 split the circle evenly; the chain of e^(${J()}2πkm/N) closes back to 0 unless m = 0`);
+  const R=[...Array(N)].map((_,k)=>cpol(1,TAU*k/N));glowOn(RV);poly(R.map(v.P),WB.c(RV,.1),WB.c(RV),2);glowOff();
+  R.forEach((p,k)=>{dot(...v.P(p),k===kk?7:5,k===kk?WB.c(RQ):WB.c(RP));if(N<=12)lb(v,cpol(1.16,TAU*k/N),'z'+String(k).split('').map(c=>'₀₁₂₃₄₅₆₇₈₉'[+c]).join(''),mu(),'600 11px '+SERIF,0,4)});
+  arcPx(v,28,0,TAU/N,WB.c(RQ),2.4);lb(v,cpol(.42,PI/N),nf(360/N,1)+'°',WB.c(RQ),'700 11px '+MONO);arrow(v,[0,0],R[kk],WB.c(RQ),2.6);
+  const full=rootsSum(N,m,N);let xa=0,xb=0,ya=0,yb=0;full.forEach(([x,y])=>{xa=Math.min(xa,x);xb=Math.max(xb,x);ya=Math.min(ya,y);yb=Math.max(yb,y)});
+  const ext=Math.max(1,(xb-xa)/2,(yb-ya)/2)*1.18,x0=b[0]+hw+20,v2=plane(ext,x0,b[1],b[2],b[3]),c0=[(xa+xb)/2,(ya+yb)/2],Q=p=>v2.P([p[0]-c0[0],p[1]-c0[1]]);
+  panelBox(x0,b[1],b[2]-x0,b[3]-b[1]);T(`chain Σ e^(${J()}2πk·${m}/${N}), k = 0…${N-1}`,x0+8,b[1]+16,mu(),'600 11px '+SANS,'left');
+  for(let k=0;k<N;k++)seg(...Q(full[k]),...Q(full[k+1]),faint(.35),1.2);
+  for(let k=0;k<n;k++)arrowS(Q(full[k]),Q(full[k+1]),WB.c(RP),2.2);
+  dot(...Q([0,0]),5,WB.c(RR));const S=full[n];if(n>0){glowOn(RQ);arrowS(Q([0,0]),Q(S),WB.c(RQ),3);glowOff()}
+  if(n===N){const q=Q(S);halo(q[0],q[1],m%N===0?`Σ = N = ${N}`:'Σ = 0')}
+  bdg(v,R[0],1,16,-12);bdg(v,R[kk],2,-16,-12);badge(Q(S)[0]+16,Q(S)[1]+14,3);
+  ledger('Roots ledger',[['N',String(N),RV],['spacing 360°/N',nf(360/N,2)+'°',RQ],['root k',String(kk),RQ],['z_k',cs(R[kk]),RP],['bin m',String(m),RR],['partial Σ ('+n+' terms)',cs(S),RQ]],n===N?(m===0?`Σ = N = ${N}`:'orthogonal: Σ = 0'):'')},
+ data(s){const{N,m}=s,n=Math.min(N,Math.floor(s.t*N+1e-6)),kk=Math.min(N-1,n),zk=cpol(1,TAU*kk/N),tot=rootsSum(N,m,N)[N],par=rootsSum(N,m,n)[n];
+  return{params:bp(s,zk,{N,'DFT bin m':m,'root k':kk,'spacing (deg)':+nf(360/N,3),'partial sum':cs(par,3),'Σ (all N)':cs(tot,3)}),
+  equations:[`z^{${N}}=1\\Rightarrow z_k=e^{${J()}2\\pi k/${N}},\\ k=0,\\dots,${N-1}`,`z_{${kk}}=e^{${J()}2\\pi\\cdot ${kk}/${N}}=${ct(zk)}`,`\\sum_{k=0}^{${N-1}}e^{${J()}2\\pi k\\cdot ${m}/${N}}=${ct(tot)}${m===0?`=N=${N}`:'=0'}`],
+  steps:[`$z^N=1$ means $|z|=1$ and $N\\theta$ is a whole turn: $\\theta_k=360^\\circ k/${N}$ (marker 1)`,`Root $k=${kk}$: $z_{${kk}}=${ct(zk)}$ (marker 2); neighbours differ by $${nf(360/N,2)}^\\circ$`,`Chain the vectors $e^{${J()}2\\pi km/N}$ tip-to-tail: after ${n} of ${N} the sum is $${ct(par)}$ (marker 3)`,m===0?`For $m=0$ every term is 1, so the sum is $N=${N}$ — the DC bin`:`For $m=${m}\\ne0$ the chain is a closed polygon, so the sum is $0$: DFT basis vectors are orthogonal`],
+  derivation:[`$z^N=1\\iff z=e^{${J()}2\\pi k/N}$, $k=0,\\dots,N-1$`,`Geometric series: $\\sum_{k=0}^{N-1}w^k=\\frac{1-w^N}{1-w}$ for $w\\ne1$`,`With $w=e^{${J()}2\\pi m/N}$, $w^N=e^{${J()}2\\pi m}=1$, so the sum is 0 when $m\\not\\equiv0$`,`When $m\\equiv0$, $w=1$ and the sum is $N$`]}}
+});
+
+/* 08 — I/Q modulation & QAM */
+const MODS=[{n:'BPSK',p:[[-1,0],[1,0]]},{n:'QPSK',p:[[1,1],[-1,1],[-1,-1],[1,-1]].map(([a,b])=>[a/Math.SQRT2,b/Math.SQRT2])},{n:'16-QAM',p:[...Array(16)].map((_,i)=>[[-3,-1,1,3][i%4]/3,[-3,-1,1,3][i>>2]/3])}];
+const symOf=s=>MODS[s.mod].p[s.sym%MODS[s.mod].p.length];
+function qamLayout(){const lx=ledgerX(),b=region(),bw=Math.min(b[3]-b[1],(lx-60)*.46);return{lx,b,bw,v:plane(1.55,b[0],b[1],b[0]+bw,b[1]+bw)}}
+EX.push({id:'08',name:'I/Q & QAM',title:'Wireless I/Q Modulation & QAM Constellation',get formula(){return `$$s(t)=I\\cos(\\omega_ct)-Q\\sin(\\omega_ct)=\\operatorname{Re}\\{(I+${J()}Q)\\,e^{${J()}\\omega_ct}\\}$$`},
+ roles:[RR,RP,RQ,RN,RV],init:()=>mk({mod:1,sym:0,po:0,sg:.05,hold:0}),
+ controls:[{k:'po',label:'phase offset φ (°)',min:-45,max:45,step:1,fmt:v=>fx(v,0)+'°'},{k:'sg',label:'noise σ',min:0,max:.3,step:.01,fmt:v=>fx(v,2)}],
+ buttons:[{label:'Modulation',fn:s=>{s.mod=(s.mod+1)%3;s.sym=0;s.hold=0},text:s=>'Modulation: '+MODS[s.mod].n},{label:'Next symbol',fn:s=>{const M=MODS[s.mod].p.length;s.sym=(s.sym*5+3)%M;s.hold=0}}],
+ tick(s,dt){s.hold+=dt;if(s.hold>1.8){const M=MODS[s.mod].p.length;s.sym=(s.sym*5+3)%M;s.hold=0}},
+ step(s){const M=MODS[s.mod].p.length;s.sym=(s.sym*5+3)%M;s.hold=0},
+ drag(s,mx,my){if(!s.v)return;const w=s.v.I(mx,my);if(Math.abs(w[0])>1.55||Math.abs(w[1])>1.55)return;let bi=0,bd=1e9;MODS[s.mod].p.forEach((p,i)=>{const d=Math.hypot(p[0]-w[0],p[1]-w[1]);if(d<bd){bd=d;bi=i}});s.sym=bi;s.hold=0},
+ draw(s){const{lx,b,bw,v}=qamLayout(),M=MODS[s.mod],z=symOf(s),phi=s.po*DEG,rx=cmul(z,cpol(1,phi)),u=clamp(s.hold/1.8,0,1);s.v=v;axes(v,{unit:true,noTicks:true});
+  header(`Click a constellation point: (I, Q) sets the carrier's amplitude and phase · ${M.n}, ${Math.log2(M.p.length)} bit/symbol`);
+  for(let i=0;i<40;i++){const n=[(Math.random()+Math.random()+Math.random()-1.5)*s.sg*1.4,(Math.random()+Math.random()+Math.random()-1.5)*s.sg*1.4];dot(...v.P(cadd(rx,n)),2.2,WB.c(RN,.55))}
+  M.p.forEach((p,i)=>{const on=i===s.sym%M.p.length;dot(...v.P(p),on?8:5,on?WB.c(RP):faint(.75));if(M.p.length<=4||on)lb(v,p,i.toString(2).padStart(Math.log2(M.p.length),'0'),on?WB.c(RP):mu(),'600 11px '+MONO,0,-12)});
+  projIQ(v,z,false);glowOn(RP);arrow(v,[0,0],z,WB.c(RP),3);glowOff();if(s.po){arrow(v,[0,0],rx,WB.c(RN),2);arcPx(v,30,carg(z),carg(z)+phi,WB.c(RV),2)}
+  bdg(v,z,1,18,10);
+  const x0=b[0]+bw+26,h=(b[3]-b[1]-16)/3,fc=3,lanes=[['I·cos(ω_c t)',t=>z[0]*Math.cos(TAU*fc*t+phi),RP],['−Q·sin(ω_c t)',t=>-z[1]*Math.sin(TAU*fc*t+phi),RQ],['s(t) = sum',t=>z[0]*Math.cos(TAU*fc*t+phi)-z[1]*Math.sin(TAU*fc*t+phi),RR]];
+  lanes.forEach(([ttl,fn,role],i)=>{const S=strip(x0,b[1]+i*(h+8),lx-18,b[1]+i*(h+8)+h,ttl);S.amp/=1.5;trace(S,fn,WB.c(role),i===2?2.6:2);const cx=S.x0+u*(S.x1-S.x0);seg(cx,S.ym-S.amp*1.4,cx,S.ym+S.amp*1.4,faint(.6),1);dot(cx,S.ym-S.amp*fn(u),4,WB.c(role))});
+  badge(x0+18,b[1]+2*(h+8)+h-14,2);
+  const r=cabs(z);ledger('Symbol',[['scheme',M.n,RR],['symbol bits',(s.sym%M.p.length).toString(2).padStart(Math.log2(M.p.length),'0'),RP],['(I, Q)',`(${nf(z[0],3)}, ${nf(z[1],3)})`,RP],['A = |z|',nf(r,3),RQ],['phase θ',nf(dg(carg(z)),1)+'°',RQ],['received',cs(rx),RN]],'')},
+ data(s){const M=MODS[s.mod],z=symOf(s),phi=s.po*DEG,rx=cmul(z,cpol(1,phi)),bits=(s.sym%M.p.length).toString(2).padStart(Math.log2(M.p.length),'0');
+  return{params:bp(s,z,{modulation:M.n,'bits/symbol':Math.log2(M.p.length),symbol:bits,'phase offset (deg)':s.po,'noise σ':s.sg,'received':cs(rx,3),'ω (rad/s)':'carrier: 3 cycles / symbol'}),
+  equations:[`s(t)=I\\cos\\omega_ct-Q\\sin\\omega_ct=\\operatorname{Re}\\{(I+${J()}Q)e^{${J()}\\omega_ct}\\}`,`(I,Q)=(${nf(z[0])},${nf(z[1])})\\Rightarrow s(t)=${nf(z[0])}\\cos\\omega_ct${z0(z[1])>0?'-':'+'}${nf(Math.abs(z[1]))}\\sin\\omega_ct`,`A=|z|=${nf(cabs(z))},\\ \\theta=${nf(dg(carg(z)),2)}^\\circ\\Rightarrow s(t)=${nf(cabs(z))}\\cos(\\omega_ct+${nf(dg(carg(z)),2)}^\\circ)`,`\\varphi=${s.po}^\\circ:\\ (I+${J()}Q)e^{${J()}\\varphi}=${ct(rx)}`],
+  steps:[`${M.n} maps ${Math.log2(M.p.length)} bit(s) to a point; symbol $${bits}$ is $(I,Q)=(${nf(z[0])},${nf(z[1])})$ (marker 1)`,`$I$ scales a cosine carrier and $Q$ scales a sine carrier, $90^\\circ$ apart — they do not interfere`,`Their sum $s(t)=${nf(cabs(z))}\\cos(\\omega_ct+${nf(dg(carg(z)),1)}^\\circ)$ is one real RF wave (marker 2)`,`A receiver phase error $\\varphi=${s.po}^\\circ$ rotates the point to $${ct(rx)}$; noise $\\sigma=${s.sg}$ blurs it into a cloud`],
+  derivation:[`$(I+${J()}Q)(\\cos\\omega t+${J()}\\sin\\omega t)=I\\cos\\omega t-Q\\sin\\omega t+${J()}(\\dots)$`,`Take the real part: $s(t)=I\\cos\\omega t-Q\\sin\\omega t$`,`Polar form: $s(t)=A\\cos(\\omega t+\\theta)$ with $A=\\sqrt{I^2+Q^2}$, $\\theta=\\operatorname{atan2}(Q,I)$`,`Demodulate: multiply by $2\\cos\\omega t$ and $-2\\sin\\omega t$, low-pass, recover $I$ and $Q$`]}}
+});
+
+/* 09 — complex impedance */
+function zrlc(s){const L=s.L*1e-3,C=s.C*1e-6,w0=1/Math.sqrt(L*C),w=w0*Math.pow(10,s.lx),XL=w*L,XC=1/(w*C);return{L,C,w0,w,XL,XC,X:XL-XC,Z:[s.R,XL-XC]}}
+EX.push({id:'09',name:'Impedance Z',title:'ECE Complex Impedance (Z = R + j(ωL − 1/ωC))',get formula(){return `$$Z=R+${J()}\\omega L+\\frac{1}{${J()}\\omega C}=R+${J()}\\left(\\omega L-\\frac{1}{\\omega C}\\right),\\qquad \\omega_0=\\frac1{\\sqrt{LC}}$$`},
+ roles:[RR,RP,RV,RN,RQ],init:()=>mk({R:50,L:10,C:10,lx:.35,sweep:true,sw:0,dwell:0}),
+ controls:[{k:'R',label:'R (Ω)',min:5,max:200,step:1,fmt:v=>fx(v,0)},{k:'L',label:'L (mH)',min:1,max:100,step:1,fmt:v=>fx(v,0)},{k:'C',label:'C (µF)',min:1,max:100,step:1,fmt:v=>fx(v,0)},
+  {k:'lx',label:'ω / ω₀',min:-.7,max:.7,step:.005,fmt:v=>fx(Math.pow(10,v),3)+'·ω₀',set:(s,v)=>{s.lx=Math.abs(v)<.012?0:v;s.sweep=false}}],
+ buttons:[{label:'Sweep ω',fn:s=>{s.sweep=!s.sweep},text:s=>s.sweep?'Sweep ω: on':'Sweep ω: off',on:()=>STATE[8].sweep},{label:'Snap to resonance',fn:s=>{s.lx=0;s.sweep=false}}],
+ tick(s,dt){if(!s.sweep)return;if(s.dwell>0){s.dwell-=dt;return}const a=s.lx;s.sw+=dt*.32;s.lx=.7*Math.sin(s.sw);if(a!==0&&Math.sign(a)!==Math.sign(s.lx)){s.lx=0;s.dwell=1.4}},
+ step(s){const L=[-.5,-.25,0,.25,.5];s.lx=L.find(x=>x>s.lx+1e-6)??L[0];s.sweep=false},
+ draw(s){const q=zrlc(s),lx=ledgerX(),b=region(),bw=(lx-60)*.56,M=Math.max(s.R,q.w0*q.L*5.1)*1.06,res=Math.abs(q.X)<1e-6*M||s.lx===0;
+  const sc=Math.min((bw-30)/(M*1.15),(b[3]-b[1]-20)/(2*M)),ox=b[0]+20+.08*M*sc,oy=(b[1]+b[3])/2,v={sc,cx:ox,cy:oy,R:M,P:p=>[ox+p[0]*sc,oy-p[1]*sc],I:(x,y)=>[(x-ox)/sc,(oy-y)/sc]};
+  header(res?'Resonance: ωL = 1/ωC, the reactances cancel and Z = R is purely real':`Sweep ω: +${J()}ωL (inductive, up) fights −${J()}/ωC (capacitive, down)`);
+  seg(ox-10,oy,ox+M*1.1*sc,oy,WB.c(RR,.85),1.4);seg(ox,oy-M*sc,ox,oy+M*sc,WB.c(RR,.85),1.4);T('R (real)',ox+M*1.1*sc,oy+16,WB.c(RR),'600 12px '+SANS,'right');T(`+${J()}X (inductive)`,ox+6,b[1]+10,WB.c(RV),'600 12px '+SANS,'left');T(`−${J()}X (capacitive)`,ox+6,b[3]-4,WB.c(RN),'600 12px '+SANS,'left');
+  glowOn(RP);arrow(v,[0,0],[s.R,0],WB.c(RP),3.2);glowOff();arrow(v,[s.R,0],[s.R,q.XL],WB.c(RV),3);arrow(v,[s.R,q.XL],[s.R,q.X],WB.c(RN),3);
+  glowOn(RQ);arrow(v,[0,0],q.Z,WB.c(RQ),3.6);glowOff();ctx.strokeStyle=WB.c(RQ);ctx.lineWidth=2;ctx.beginPath();ctx.arc(ox,oy,36,0,-Math.atan2(q.X,s.R),q.X>0);ctx.stroke();
+  lb(v,[s.R/2,0],'R = '+nf(s.R,0)+' Ω',WB.c(RP),'700 12px '+MONO,0,q.X>=0?18:-8);lb(v,[s.R,q.XL/2],`+${J()}ωL = ${nf(q.XL,1)}`,WB.c(RV),'700 12px '+MONO,8,0,'left');lb(v,[s.R,q.XL-q.XC/2],`−${J()}/ωC = ${nf(q.XC,1)}`,WB.c(RN),'700 12px '+MONO,-8,0,'right');
+  lb(v,q.Z,`Z = ${nf(cabs(q.Z),1)}∠${nf(dg(carg(q.Z)),1)}° Ω`,WB.c(RQ),'700 13px '+MONO,10,q.X>=0?-10:18,'left');if(res)halo(...v.P(q.Z),'resonance');
+  bdg(v,[s.R,0],1,10,16);bdg(v,[s.R,q.XL],2,16,-6);bdg(v,q.Z,3,-16,q.X>=0?-12:12);
+  const S={x0:b[0]+bw+20,x1:lx-18,y0:b[1],y1:b[3]};panelBox(S.x0,S.y0,S.x1-S.x0,S.y1-S.y0);T('|Z| vs ω (log), resonance at ω₀',S.x0+8,S.y0+16,mu(),'600 11px '+SANS,'left');
+  const zmax=Math.hypot(s.R,q.w0*q.L*(5.01-1/5.01)),X=l=>S.x0+10+(l+.7)/1.4*(S.x1-S.x0-20),Y=m=>S.y1-14-(m/zmax)*(S.y1-S.y0-40);
+  ctx.strokeStyle=WB.c(RR);ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=160;i++){const l=-.7+1.4*i/160,w=q.w0*Math.pow(10,l),m=Math.hypot(s.R,w*q.L-1/(w*q.C)),x=X(l),y=Y(m);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+  seg(X(0),S.y0+24,X(0),S.y1-14,WB.c(RP,.7),1.4,[4,4]);T('ω₀',X(0)+4,S.y0+34,WB.c(RP),'700 11px '+MONO,'left');dot(X(s.lx),Y(cabs(q.Z)),6,WB.c(RQ));
+  ledger('Impedance',[['ω',nf(q.w,1)+' rad/s',RR],['ωL',nf(q.XL,2)+' Ω',RV],['1/ωC',nf(q.XC,2)+' Ω',RN],['X = ωL − 1/ωC',nf(q.X,2)+' Ω',RQ],['|Z|',nf(cabs(q.Z),2)+' Ω',RQ],['∠Z',nf(dg(carg(q.Z)),2)+'°',RQ]],res?'Im(Z) = 0 → resonance':q.X>0?'inductive (+90° side)':'capacitive (−90° side)')},
+ data(s){const q=zrlc(s),z=q.Z,mag=cabs(z),d=dg(carg(z));return{params:bp(s,z,{'ω (rad/s)':+nf(q.w,2),'ω₀ (rad/s)':+nf(q.w0,2),'ω/ω₀':+nf(Math.pow(10,s.lx),4),'R (Ω)':s.R,'L (mH)':s.L,'C (µF)':s.C,'ωL (Ω)':+nf(q.XL,3),'1/ωC (Ω)':+nf(q.XC,3),character:s.lx===0?'resistive (resonance)':q.X>0?'inductive':'capacitive'}),
+  equations:[`Z=R+${J()}\\left(\\omega L-\\frac1{\\omega C}\\right)`,`\\omega=${nf(q.w,1)}\\text{ rad/s}:\\ \\omega L=${nf(q.XL,2)}\\,\\Omega,\\ \\frac1{\\omega C}=${nf(q.XC,2)}\\,\\Omega`,`Z=${nf(s.R,0)}${q.X<0?'-':'+'}${J()}\\,${nf(Math.abs(q.X),2)}\\,\\Omega=${nf(mag,2)}\\angle ${nf(d,2)}^\\circ\\,\\Omega`,`\\omega_0=\\frac1{\\sqrt{LC}}=\\frac1{\\sqrt{${nf(q.L,4)}\\cdot ${nf(q.C*1e6,1)}\\times10^{-6}}}=${nf(q.w0,1)}\\text{ rad/s}`],
+  steps:[`Resistor: $R=${nf(s.R,0)}\\,\\Omega$ lies on the real axis (marker 1)`,`Inductor: $${J()}\\omega L=+${J()}${nf(q.XL,2)}\\,\\Omega$ — the voltage leads by $90^\\circ$ (marker 2)`,`Capacitor: $\\frac1{${J()}\\omega C}=-${J()}${nf(q.XC,2)}\\,\\Omega$ — the voltage lags by $90^\\circ$`,s.lx===0?`At $\\omega_0=${nf(q.w0,1)}$ rad/s the reactances cancel: $Z=R=${nf(s.R,0)}\\,\\Omega$, phase $0^\\circ$ (marker 3)`:`Net $Z=${nf(mag,2)}\\angle ${nf(d,2)}^\\circ\\,\\Omega$ — ${q.X>0?'inductive, above':'capacitive, below'} resonance (marker 3)`],
+  derivation:[`$Z_L=${J()}\\omega L$ because $v=L\\,\\frac{di}{dt}$ and $\\frac{d}{dt}e^{${J()}\\omega t}=${J()}\\omega e^{${J()}\\omega t}$`,`$Z_C=\\frac1{${J()}\\omega C}=-\\frac{${J()}}{\\omega C}$ because $i=C\\,\\frac{dv}{dt}$`,`Series: $Z=R+${J()}(\\omega L-\\frac1{\\omega C})$`,`$\\operatorname{Im}Z=0\\iff\\omega^2LC=1\\iff\\omega=\\omega_0$`]}}
+});
+
+/* 10 — phasor target game */
+const GOPS=[['i',a=>(a+2)%8],['n',a=>(a+4)%8],['h',a=>(a+1)%8],['c',a=>(8-a)%8]];
+const GNAME=()=>({i:'×'+J(),n:'×(−1)',h:`×(1+${J()})/√2`,c:'conjugate *'});
+const GTEX=()=>({i:J(),n:'(-1)',h:`\\tfrac{1+${J()}}{\\sqrt2}`,c:'(\\cdot)^*'});
+function gPath(a,b){const prev=new Map([[a,null]]),q=[a];while(q.length){const x=q.shift();if(x===b)break;for(const[k,f]of GOPS){const y=f(x);if(!prev.has(y)){prev.set(y,[x,k]);q.push(y)}}}const p=[];let x=b;while(prev.get(x)){const[px,k]=prev.get(x);p.unshift(k);x=px}return p}
+const grand=s=>{s.seed=(s.seed*16807)%2147483647;return s.seed/2147483647};
+function gRound(s){s.a=Math.floor(grand(s)*8);do{s.tg=Math.floor(grand(s)*8)}while(s.tg===s.a);s.ang=s.goal=s.a*PI/4;s.rf=0;s.moves=0;s.best=gPath(s.a,s.tg).length;s.log=[];s.solved=false;s.wait=0;s.round++}
+function gFinish(s){if(s.rf>0){s.rf=0;s.ang=-s.ang;s.goal=-s.goal}}
+function gApply(s,k){if(s.solved)return;gFinish(s);s.a=GOPS.find(o=>o[0]===k)[1](s.a);if(k==='i')s.goal+=PI/2;else if(k==='n')s.goal+=PI;else if(k==='h')s.goal+=PI/4;else{s.ang=s.goal;s.rf=1e-4}
+  s.moves++;s.log.push(k);if(s.a===s.tg){s.solved=true;s.score+=s.moves===s.best?3:1;s.wait=0}}
+EX.push({id:'10',name:'Target arena',title:'Gamified i-Rotation & Phasor Target Arena',get formula(){return `$$\\times ${J()}=+90^\\circ,\\quad\\times(-1)=180^\\circ,\\quad\\times\\tfrac{1+${J()}}{\\sqrt2}=+45^\\circ,\\quad z\\mapsto z^*:\\ \\theta\\mapsto-\\theta$$`},
+ roles:[RR,RP,RQ,RN],init:()=>{const s=mk({seed:20261217,score:0,round:0});gRound(s);return s},controls:[],
+ buttons:[{label:'× i',fn:s=>gApply(s,'i'),text:()=>`× ${J()}  (+90°)`},{label:'× (−1)',fn:s=>gApply(s,'n'),text:()=>'× (−1)  (180°)'},{label:'× (1+i)/√2',fn:s=>gApply(s,'h'),text:()=>`× (1+${J()})/√2  (+45°)`},{label:'Conjugate (*)',fn:s=>gApply(s,'c'),text:()=>'Conjugate *  (θ → −θ)'},{label:'New target',fn:s=>gRound(s)}],
+ tick(s,dt){if(s.rf>0){s.rf+=dt*2.2;if(s.rf>=1)gFinish(s)}else s.ang+=(s.goal-s.ang)*(1-Math.exp(-7*dt));if(s.solved){s.wait+=dt;if(s.wait>2.2)gRound(s)}},
+ step(s){if(s.solved){gRound(s);return}const p=gPath(s.a,s.tg);if(p.length)gApply(s,p[0])},
+ draw(s){const v=planeIn(1.5,region());axes(v,{unit:true,noTicks:true});const ta=s.tg*PI/4;
+  header(`Steer the phasor into the glowing sector in as few cards as possible · Step = hint · par ${s.best}`);
+  for(let k=0;k<8;k++){const p=cpol(1,k*PI/4);ln(v,[0,0],p,faint(.18),1);lb(v,cpol(1.2,k*PI/4),(k*45)+'°',mu(),'600 11px '+MONO,0,4)}
+  const C=v.P([0,0]);ctx.beginPath();ctx.moveTo(C[0],C[1]);ctx.arc(C[0],C[1],v.sc*1.08,-(ta+PI/8),-(ta-PI/8));ctx.closePath();const g=WB.pulse(performance.now()/1000,1.2);ctx.fillStyle=WB.c(s.solved?RQ:RP,.18+.18*g);ctx.fill();glowOn(RP);ctx.strokeStyle=WB.c(RP);ctx.lineWidth=2;ctx.stroke();glowOff();
+  const e=ease(s.rf),z=s.rf>0?[Math.cos(s.ang),Math.sin(s.ang)*(1-2*e)]:cpol(1,s.ang);if(s.rf>0)ln(v,[-1.3,0],[1.3,0],WB.c(RN),2.2,[8,5]);
+  glowOn(RQ);arrow(v,[0,0],z,WB.c(RQ),3.6);glowOff();dot(...v.P(z),6,WB.c(RQ));
+  if(s.solved){const P=v.P(cpol(1,ta));halo(P[0],P[1],`hit in ${s.moves} (par ${s.best})`)}
+  bdg(v,cpol(1,s.a*PI/4),1,-18,-14);bdg(v,cpol(1.08,ta),2,18,10);
+  const N=GNAME();ledger('Arena',[['round',String(s.round),RR],['phasor angle',(s.a*45)+'°',RQ],['target sector',`${s.tg*45}° ± 22.5°`,RP],['moves / par',`${s.moves} / ${s.best}`,RQ],['score',String(s.score),RP],['cards played',s.log.slice(-3).map(k=>N[k]).join(', ')||'—',RR]],s.solved?(s.moves===s.best?'perfect: +3':'solved: +1'):'')},
+ data(s){const z=cpol(1,s.a*PI/4),Tx=GTEX(),N=GNAME(),hint=gPath(s.a,s.tg);return{params:bp(s,z,{round:s.round,'target (deg)':s.tg*45,moves:s.moves,'par (min moves)':s.best,score:s.score,'cards played':s.log.map(k=>N[k]).join(', ')||'none',solved:s.solved?'yes':'no'}),
+  equations:[`z=e^{${J()}\\,${s.a}\\pi/4}=${ct(z)}`,`z_0\\cdot ${s.log.length?s.log.map(k=>Tx[k]).join('\\cdot'):'1'}\\ \\to\\ ${s.a*45}^\\circ`,`\\text{target: }${s.tg*45}^\\circ\\pm22.5^\\circ,\\ \\text{par}=${s.best}`,hint.length?`\\text{best next card: }${Tx[hint[0]]}`:'\\text{target reached}'],
+  steps:[`The phasor sits at $${s.a*45}^\\circ$ (marker 1); the target sector is centred on $${s.tg*45}^\\circ$ (marker 2)`,`$\\times ${J()}$ adds $90^\\circ$, $\\times(-1)$ adds $180^\\circ$, $\\times\\frac{1+${J()}}{\\sqrt2}$ adds $45^\\circ$ — all keep $|z|=1$`,`Conjugation reflects across the real axis: $\\theta\\to-\\theta$ (it is not a multiplication)`,s.solved?`Hit in ${s.moves} card(s); the shortest route needs ${s.best}`:`Moves so far: ${s.moves}; the shortest route needs ${s.best} (Step shows the next best card)`],
+  derivation:[`$\\frac{1+${J()}}{\\sqrt2}=e^{${J()}\\pi/4}$ since $\\cos45^\\circ=\\sin45^\\circ=\\frac1{\\sqrt2}$`,`$(e^{${J()}\\pi/4})^2=e^{${J()}\\pi/2}=${J()}$: two 45° cards equal one $${J()}$ card`,`$(e^{${J()}\\theta})^*=e^{-${J()}\\theta}$`,`Par is found by breadth-first search over the 8 reachable angles`]}}
+});
+
+/* ============================ UI, transport, telemetry ============================ */
+const STATE=EX.map(e=>e.init());let ctlRefs=[];
+$('ex').innerHTML=EX.map((e,i)=>`<button class="pill" role="tab" data-i="${i}" title="${e.title} (key ${(i+1)%10})"><b>${e.id}</b>${e.name}</button>`).join('');
+document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>go(+b.dataset.i));
+const pal=$('pal');pal.innerHTML=Object.keys(WB.presets).map(id=>`<option value="${id}">${WB.presets[id].label}</option>`).join('');pal.value=WB.preset();pal.onchange=()=>WB.setPreset(pal.value);WB.onChange(()=>{pal.value=WB.preset()});
+function buildControls(){const e=EX[G.ex],s=STATE[G.ex];ctlRefs=[];
+  let h=(e.controls||[]).map((c,i)=>`<label>${c.label} <input type="range" data-c="${i}" min="${c.min}" max="${c.max}" step="${c.step}" value="${s[c.k]}"><b id="cv${i}">${c.fmt(s[c.k])}</b></label>`).join('');
+  h+=(e.buttons||[]).map((b,i)=>`<button data-b="${i}">${b.label}</button>`).join('');
+  $('params').innerHTML=h||'<span>This example is driven by the transport buttons.</span>';
+  $('params').querySelectorAll('[data-c]').forEach(inp=>{const c=e.controls[+inp.dataset.c];ctlRefs.push({inp,c,out:$('cv'+inp.dataset.c)});inp.oninput=()=>{const v=+inp.value;c.set?c.set(s,v):s[c.k]=v;render.k=''}});
+  $('params').querySelectorAll('[data-b]').forEach(btn=>{btn.onclick=()=>{e.buttons[+btn.dataset.b].fn(s);render.k=''}});
+}
+function syncControls(){const e=EX[G.ex],s=STATE[G.ex];
+  for(const r of ctlRefs){const v=s[r.c.k];if(document.activeElement!==r.inp&&+r.inp.value!==v)r.inp.value=v;const t=r.c.fmt(v);if(r.out.textContent!==t)r.out.textContent=t}
+  $('params').querySelectorAll('[data-b]').forEach(btn=>{const b=e.buttons[+btn.dataset.b];if(b.text){const t=b.text(s);if(btn.textContent!==t)btn.textContent=t}if(b.on)btn.classList.toggle('on',!!b.on())})}
+function go(i){G.ex=(i+EX.length)%EX.length;const e=EX[G.ex];
+  document.querySelectorAll('[data-i]').forEach(b=>{const on=+b.dataset.i===G.ex;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  buildControls();$('eq').textContent=e.formula;mwMath($('eq'));$('foot').textContent=`Example ${e.id} · ${e.title} — sliders and buttons above change it live; the transport bar plays, steps and resets the active example.`;render.k='';render.t=0}
+function prevEx(){go(G.ex-1)}function nextEx(){go(G.ex+1)}
+function stepEx(){EX[G.ex].step(STATE[G.ex]);render.k=''}
+function resetEx(){STATE[G.ex]=EX[G.ex].init();buildControls();render.k=''}
+function togglePlay(){G.playing=!G.playing;if(G.playing&&STATE[G.ex].hold<-1)STATE[G.ex].hold=0;if(G.playing&&STATE[G.ex].ph===null)STATE[G.ex].ph=0;$('bPlay').textContent=G.playing?'⏸ Pause':'▶ Play';$('bPlay').classList.toggle('on',G.playing)}
+function toggleStop(){G.frozen=!G.frozen;$('bStop').textContent=G.frozen?'▶ Resume':'■ Stop';$('bStop').classList.toggle('on',G.frozen)}
+function sp(v){G.speed=v;document.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',+b.dataset.sp===v))}
+window.addEventListener('keydown',ev=>{if(ev.target&&/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName))return;
+  if(/^[0-9]$/.test(ev.key)){go((+ev.key+9)%10);ev.preventDefault()}
+  else if(ev.key==='ArrowLeft'){prevEx();ev.preventDefault()}else if(ev.key==='ArrowRight'){nextEx();ev.preventDefault()}
+  else if(ev.key===' '){togglePlay();ev.preventDefault()}else if(ev.key==='s'||ev.key==='S')stepEx();else if(ev.key==='r'||ev.key==='R')resetEx()});
+let dragging=false;
+function dragAt(ev){const e=EX[G.ex];if(!e.drag)return;const r=cv.getBoundingClientRect(),z=r.width/cv.offsetWidth||1;e.drag(STATE[G.ex],(ev.clientX-r.left)/z,(ev.clientY-r.top)/z);render.k=''}
+cv.addEventListener('pointerdown',ev=>{const e=EX[G.ex];if(!e.drag)return;dragging=true;cv.setPointerCapture(ev.pointerId);if(e.dragStart){const r=cv.getBoundingClientRect(),z=r.width/cv.offsetWidth||1;e.dragStart(STATE[G.ex],(ev.clientX-r.left)/z,(ev.clientY-r.top)/z)}dragAt(ev)});
+cv.addEventListener('pointermove',ev=>{if(dragging)dragAt(ev)});
+cv.addEventListener('pointerup',()=>{dragging=false;const e=EX[G.ex];if(e.dragEnd)e.dragEnd(STATE[G.ex])});
+
+/* live telemetry for the dashboard runner (guarded: does nothing when the page is opened on its own) */
+function report(e,d){
+  if(typeof window==='undefined'||!window.wb?.report)return;
+  wb.report({title:`Imaginary Unit · ${e.id} — ${e.title}`,params:Object.assign({example:`${e.id} — ${e.title}`},d.params),equations:d.equations,steps:d.steps,derivation:d.derivation});
+}
+function render(now){const e=EX[G.ex],d=e.data(STATE[G.ex]);report(e,d);
+  if(document.documentElement.classList.contains('wb-embedded'))return;
+  const k=G.ex+'|'+d.steps.join('|');if(k===render.k||now-render.t<160)return;render.k=k;render.t=now;
+  $('calc').innerHTML=d.steps.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwMath($('calc'));
+  const dk=G.ex+'d';if(render.dk!==dk){render.dk=dk;$('der').innerHTML=d.derivation.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwMath($('der'))}}
+render.k='';render.t=0;
+
+let prev=performance.now(),fpsN=0,fpsT=prev;
+function loop(now){const dt=Math.min(.05,(now-prev)/1000)*G.speed;prev=now;
+  const e=EX[G.ex],s=STATE[G.ex];if(!G.frozen&&G.playing)e.tick(s,dt);
+  if(cv.clientWidth!==W||cv.clientHeight!==H)resize();
+  ctx.clearRect(0,0,W,H);WB.use(e.roles);e.draw(s);syncControls();render(now);
+  fpsN++;if(now-fpsT>1000){$('fps').textContent=Math.round(fpsN*1000/(now-fpsT))+' fps';fpsN=0;fpsT=now}
+  requestAnimationFrame(loop)}
+WB.legend(cv,{switcher:false});WB.onChange(()=>{render.k=''});
+resize();sp(1);go(0);requestAnimationFrame(loop);
+</script>
+</body>
+</html>

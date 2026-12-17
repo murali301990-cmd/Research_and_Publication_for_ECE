@@ -1,0 +1,34 @@
+appId: local.ece.math.workbench
+productName: ECE Math Workbench
+directories:
+  output: release
+files:
+  - src/electron/**/*
+  - package.json
+  - "!**/node_modules/**/*"
+extraResources:
+  - from: .next/standalone
+    to: standalone
+    filter:
+      - "**/*"
+npmRebuild: false
+win:
+  # Unsigned local build: skip winCodeSign/rcedit so no symlink privilege is needed.
+  signAndEditExecutable: false
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: ECE Math Workbench
+  artifactName: ECE-Math-Workbench-Setup.exe
+portable:
+  # One-file, zero-install exe: unpacks itself to %TEMP% on each start (PORTABLE_EXECUTABLE_DIR = its own folder).
+  artifactName: ECE-Math-Workbench-Portable.exe

@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mathematic World — Chapter 1 · Tau τ = 2π Master Explorer (10 interactive examples)</title>
+<script src="vendor/wb-colors.js"></script>
+<style>
+/* all colours come from the semantic tokens in vendor/wb-colors.js (animation-colors.ts) */
+:root{--bg:var(--wb-bg);--panel:var(--wb-panel);--panel2:var(--wb-panel2);--line:var(--wb-line);--text:var(--wb-text);--muted:var(--wb-muted);--accent:var(--wb-accent);--onaccent:var(--wb-onAccent);--am:var(--wb-magnitude)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh}
+header{padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:1.05rem;font-weight:600}header a{color:var(--accent);font-size:.8rem;text-decoration:none;margin-right:12px}
+header p{font-size:.78rem;color:var(--muted);margin-top:2px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;padding:8px 20px;border-bottom:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 12px 5px 6px}
+.pill b{font:700 11px/1 ui-monospace,Consolas,monospace;padding:4px 6px;border-radius:999px;background:var(--panel);color:var(--muted)}
+.pill.on b{background:var(--onaccent);color:var(--accent)}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:.85rem}
+button:hover{border-color:var(--accent)}button.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:600}
+.controls{display:flex;flex-wrap:wrap;gap:8px 12px;padding:8px 20px;border-bottom:1px solid var(--line);align-items:center;font-size:.82rem;color:var(--muted)}
+.controls label{display:flex;align-items:center;gap:6px}
+.controls label b{min-width:48px;color:var(--text);font:600 12px ui-monospace,Consolas,monospace}
+input[type=range]{accent-color:var(--accent);width:150px}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:.82rem}
+.sep{width:1px;height:24px;background:var(--line)}
+#fps{margin-left:auto;font:600 11px ui-monospace,Consolas,monospace}
+#cv{display:block;width:100%;height:clamp(340px,56vh,600px);background:var(--bg);touch-action:none}
+.eq{margin:8px 20px;padding:8px 12px;border-left:4px solid var(--accent);background:var(--panel);font-family:Cambria,Georgia,serif;font-size:16px;overflow-x:auto}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 20px;background:var(--panel);border-top:1px solid var(--line)}
+@media(max-width:900px){.info{grid-template-columns:1fr}}
+.info h2{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.info ol{list-style:none;display:grid;gap:3px}
+.info li{display:flex;gap:8px;padding:5px 8px;border-radius:6px;background:var(--bg);border-left:3px solid var(--accent);font-family:Cambria,Georgia,serif;font-size:14.5px}
+.info li b{flex:none;width:19px;height:19px;border-radius:50%;background:var(--accent);color:var(--onaccent);text-align:center;font:700 11px/19px system-ui}
+#calc li{border-left-color:var(--am)}#calc li b{background:var(--am);color:var(--bg)}
+footer{padding:6px 20px;background:var(--panel2);border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+.katex{font-size:1.05em}
+</style>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="vendor/mw-math.js"></script>
+</head>
+<body>
+<header>
+  <h1><a href="./Mathematic_World_Ch1_Euler_Mascheroni_Gamma_Master_Explorer_RevA.html">← Euler–Mascheroni γ</a>Chapter 1 · Tau τ = 2π = 6.283185307…: one full turn — wheels, radians, periods, phasors, solids, Euler, digits, the Gaussian and an angle game — ten interactive examples</h1>
+  <p>Keys 1–9, 0 pick an example · ← → previous / next · Space play / pause · S step · R reset · numbered badges match the calculation lines</p>
+</header>
+<div class="pills" id="ex" role="tablist" aria-label="Examples"></div>
+<div class="controls" id="transport">
+  <button onclick="prevEx()" title="Previous example (←)">◀ Prev</button><button id="bPlay" onclick="togglePlay()" title="Play / pause (Space)">⏸ Pause</button><button onclick="stepEx()" title="One step (S)">⏭ Step</button><button id="bStop" onclick="toggleStop()" title="Freeze the clock">■ Stop</button><button onclick="nextEx()" title="Next example (→)">Next ▶</button><button onclick="resetEx()" title="Reset this example (R)">↺ Reset</button>
+  <div class="sep"></div>
+  <span>Speed</span>
+  <button data-sp="0.1" onclick="sp(0.1)">0.1×</button><button data-sp="0.25" onclick="sp(0.25)">0.25×</button><button data-sp="0.5" onclick="sp(0.5)">0.5×</button><button data-sp="1" class="on" onclick="sp(1)">1×</button><button data-sp="2" onclick="sp(2)">2×</button>
+  <div class="sep"></div>
+  <button id="bNot" onclick="toggleNot()" title="Write angles with τ (one turn) or 2π">Notation: τ</button>
+  <div class="sep"></div>
+  <label>Palette <select id="pal" aria-label="Colour palette"></select></label>
+  <span id="fps"></span>
+</div>
+<div class="controls" id="params"></div>
+<canvas id="cv"></canvas>
+<div class="eq" id="eq"></div>
+<div class="info" data-wb-panel>
+  <div><h2>Step-by-step calculation (live, for the active example)</h2><ol id="calc"></ol></div>
+  <div><h2>Derived equations, every step</h2><ol id="der"></ol></div>
+</div>
+<footer id="foot"></footer>
+<script>
+/* ============================ core ============================ */
+const $=id=>document.getElementById(id),PI=Math.PI,TAU=2*PI,DEG=PI/180;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},lerp=(a,b,t)=>a+(b-a)*t;
+const fx=(v,d=4)=>Number.isFinite(v)?(+v).toFixed(d):'—',fe=(v,d=2)=>Number.isFinite(v)?(+v).toExponential(d):'—';
+const cv=$('cv'),ctx=cv.getContext('2d');let W=0,H=0;
+function resize(){const r=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.max(1,Math.round(W*r));cv.height=Math.max(1,Math.round(H*r));ctx.setTransform(r,0,0,r,0,0)}
+window.addEventListener('resize',resize);
+const G={ex:0,playing:true,frozen:false,speed:1};
+const DASH=[6,5];
+
+/* drawing helpers — every colour comes from WB (semantic roles) */
+const tx=()=>WB.raw('text'),mu=()=>WB.raw('muted'),faint=a=>WB.alpha(WB.raw('muted'),a);
+const SANS='Segoe UI,system-ui,sans-serif',SERIF='Cambria,Georgia,serif',MONO='Consolas,ui-monospace,monospace';
+function T(s,x,y,c,font,al,bl){ctx.fillStyle=c||tx();ctx.font=font||('13px '+SANS);ctx.textAlign=al||'center';ctx.textBaseline=bl||'alphabetic';ctx.fillText(s,x,y)}
+function seg(x1,y1,x2,y2,c,w,dash){ctx.strokeStyle=c;ctx.lineWidth=w||1.5;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([])}
+function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
+function ring(x,y,r,c,w,dash){ctx.strokeStyle=c;ctx.lineWidth=w||2;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();ctx.setLineDash([])}
+function poly(pts,fill,stroke,w){if(!pts.length)return;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=w||1.5;ctx.stroke()}}
+function badge(x,y,n){dot(x,y,10,WB.raw('accent'));T(String(n),x,y+4,WB.raw('onAccent'),'700 12px '+SANS)}
+function glowOn(k){WB.glow(ctx,k)}function glowOff(){WB.noGlow(ctx)}
+function panelBox(x,y,w,h){ctx.fillStyle=WB.raw('panel');ctx.strokeStyle=WB.raw('line');ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.stroke()}
+const pingPong=(s,dt,dur,hold)=>{s.ph=(s.ph||0)+dt;const cyc=2*dur+2*hold,u=s.ph%cyc;return u<dur?u/dur:u<dur+hold?1:u<2*dur+hold?1-(u-dur-hold)/dur:0};
+
+/* ============================ the 10 examples ============================ */
+const EX=[];
+const RR='anchor',RP='positive',RE='positiveHi',RN='negative',RQ='magnitude',RV='opScale';
+Object.assign(WB.meta.anchor,{label:'Unit circle · reference · target τ',symbol:'τ'});
+Object.assign(WB.meta.positive,{label:'Radius r · valid turn · cos t · Gaussian core',symbol:'r'});
+Object.assign(WB.meta.positiveHi,{label:'Live point · solved state',symbol:'✓',legend:true});
+Object.assign(WB.meta.negative,{label:'Negative · error · opposite phase',symbol:'−',legend:true});
+Object.assign(WB.meta.magnitude,{label:'τ arc · circumference C = τr · e^{iτ}',symbol:'τ'});
+Object.assign(WB.meta.opScale,{label:'sin t · torus · roots polygon',symbol:'sin'});
+
+function mk(o){o=o||{};o.t=0;o.ph=0;return o}
+const f10=v=>+(+v).toFixed(10),sci=(v,d=2)=>Number.isFinite(v)?(v===0?'0':(+v).toExponential(d)):'—';
+const ts=v=>{const q=sci(v);const[m,e]=q.split('e');return e===undefined?q:`${m}\\times 10^{${+e}}`};
+/* notation: τ (one full turn) or 2π — switched from the transport bar */
+let NOT='tau';const isTau=()=>NOT==='tau';
+function toggleNot(){NOT=isTau()?'2pi':'tau';const b=$('bNot');if(b){b.textContent='Notation: '+(isTau()?'τ':'2π');b.classList.toggle('on',!isTau())}go(G.ex);render.dk=''}
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
+function fracOf(q){for(let b=1;b<=48;b++){const a=Math.round(q*b);if(Math.abs(q*b-a)<1e-7){const g=gcd(a,b)||1;return[a/g,b/g]}}return null}
+/* an angle given in turns q, written in the active notation */
+function angTeX(q){const f=fracOf(q);
+  if(isTau()){if(!f)return `${fx(q,4)}\\,\\tau`;const[a,b]=f;if(a===0)return '0';const sg=a<0?'-':'',A=Math.abs(a);
+    return b===1?sg+(A===1?'':A)+'\\tau':`${sg}\\frac{${A===1?'':A}\\tau}{${b}}`}
+  if(!f)return `${fx(2*q,4)}\\,\\pi`;let[a,b]=f;a*=2;const g=gcd(a,b)||1;a/=g;b/=g;if(a===0)return '0';const sg=a<0?'-':'',A=Math.abs(a);
+  return b===1?sg+(A===1?'':A)+'\\pi':`${sg}\\frac{${A===1?'':A}\\pi}{${b}}`}
+function angTxt(q){const f=fracOf(q),sym=isTau()?'τ':'π';
+  if(!f)return isTau()?fx(q,3)+'τ':fx(2*q,3)+'π';let[a,b]=f;if(!isTau()){a*=2;const g=gcd(a,b)||1;a/=g;b/=g}if(a===0)return '0';
+  const sg=a<0?'−':'',A=Math.abs(a);return sg+(A===1?'':A)+sym+(b===1?'':'/'+b)}
+const TT=()=>isTau()?'\\tau ':'2\\pi ',TS=()=>isTau()?'τ':'2π';
+function tp(extra){return Object.assign({notation:isTau()?'τ (tau)':'2π (pi)'},extra||{})}
+function angP(q,p){p=p||'θ';const o={};o[p+' (turns)']=f10(q);o[p+' ('+TS()+' form)']=angTxt(q);o[p+' (rad)']=f10(q*TAU);o[p+' (deg)']=+(q*360).toFixed(4);return o}
+/* arcs and sectors in maths orientation (counter-clockwise, y up) */
+function arcS(cx,cy,R,a0,a1,col,w,dash){ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.setLineDash(dash||[]);ctx.beginPath();if(Math.abs(a1-a0)>=TAU-1e-9)ctx.arc(cx,cy,R,0,TAU);else ctx.arc(cx,cy,R,-a0,-a1,a1>a0);ctx.stroke();ctx.setLineDash([])}
+function sectorF(cx,cy,R,a0,a1,col){if(Math.abs(a1-a0)<1e-9)return;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(cx,cy);if(Math.abs(a1-a0)>=TAU-1e-9)ctx.arc(cx,cy,R,0,TAU);else ctx.arc(cx,cy,R,-a0,-a1,a1>a0);ctx.closePath();ctx.fill()}
+function arrowTo(x1,y1,x2,y2,col,w){if(Math.hypot(x2-x1,y2-y1)<2)return;seg(x1,y1,x2,y2,col,w);const a=Math.atan2(y2-y1,x2-x1),L=9;poly([[x2,y2],[x2-L*Math.cos(a-.4),y2-L*Math.sin(a-.4)],[x2-L*Math.cos(a+.4),y2-L*Math.sin(a+.4)]],col)}
+const PT=(cx,cy,R,a)=>[cx+R*Math.cos(a),cy-R*Math.sin(a)];
+function dial(cx,cy,R,div,labs){ring(cx,cy,R,WB.c(RR,.85),1.6);seg(cx-R-14,cy,cx+R+14,cy,faint(.45),1);seg(cx,cy-R-14,cx,cy+R+14,faint(.45),1);
+  for(let k=0;k<div;k++){const a=k/div*TAU,[x1,y1]=PT(cx,cy,R-4,a),[x2,y2]=PT(cx,cy,R+4,a);seg(x1,y1,x2,y2,faint(.7),1)}
+  if(labs)for(const q of labs){const[x,y]=PT(cx,cy,R+22,q*TAU);T(angTxt(q),x,y+4,mu(),'600 11px '+MONO)}}
+
+/* layout + panels */
+const ledgerX=()=>Math.max(W*0.69,W-320);
+function header(txt){T(txt,30,30,tx(),'600 13px '+SANS,'left')}
+function halo(x,y,txt){const p=WB.pulse(performance.now()/1000,.8);ring(x,y,9+12*p,WB.c(RQ,1-p),2);if(txt)T(txt,x+14,y-14,WB.c(RQ),'700 13px '+SERIF,'left')}
+function ledger(title,rows,foot){const x=ledgerX(),w=W-x-14,h=44+rows.length*24+(foot?30:0);panelBox(x,46,w,h);T(title,x+12,68,tx(),'700 13px '+SANS,'left');
+  rows.forEach(([k,v,r],i)=>{T(k,x+12,94+i*24,r?WB.c(r):mu(),'13px '+SERIF,'left');T(v,x+w-12,94+i*24,r?WB.c(r):tx(),'700 13px '+MONO,'right')});
+  if(foot){glowOn(RQ);T(foot,x+w/2,94+rows.length*24+12,WB.c(RQ),'700 13px '+SERIF);glowOff()}}
+/* a cartesian graph box */
+function niceStep(r,n){const raw=r/(n||5),p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;return(m<1.5?1:m<3?2:m<7?5:10)*p}
+const tfmt=(v,st)=>v.toFixed(Math.max(0,Math.ceil(-Math.log10(st)-1e-9)));
+function gbox(b,xa,xb,ya,yb){const[x0,y0,x1,y1]=b;return{x0,y0,x1,y1,xa,xb,ya,yb,X:x=>x0+(x-xa)/(xb-xa)*(x1-x0),Y:y=>y1-(y-ya)/(yb-ya)*(y1-y0)}}
+function gaxes(g,o){o=o||{};const xs=o.xs||niceStep(g.xb-g.xa,o.nx||7),ys=o.ys||niceStep(g.yb-g.ya,o.ny||5);
+  for(let k=Math.ceil(g.xa/xs-1e-9);k*xs<=g.xb+1e-9;k++){const v=k*xs,x=g.X(v);seg(x,g.y0,x,g.y1,faint(.1),1);T(o.fx?o.fx(v):tfmt(v,xs),x,g.y1+14,mu(),'10px '+MONO)}
+  for(let k=Math.ceil(g.ya/ys-1e-9);k*ys<=g.yb+1e-9;k++){const v=k*ys,y=g.Y(v);seg(g.x0,y,g.x1,y,faint(.1),1);T(o.fy?o.fy(v):tfmt(v,ys),g.x0-5,y+4,mu(),'10px '+MONO,'right')}
+  const y0=g.ya<=0&&g.yb>=0?g.Y(0):g.y1;seg(g.x0,y0,g.x1,y0,faint(.6),1.2);seg(g.x0,g.y0,g.x0,g.y1,faint(.6),1.2);
+  if(o.xl)T(o.xl,g.x1,g.y1-6,mu(),'600 11px '+SANS,'right');if(o.yl)T(o.yl,g.x0+6,g.y0+12,mu(),'600 11px '+SANS,'left')}
+function curve(g,f,a,b,col,w,n,dash){ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.setLineDash(dash||[]);ctx.beginPath();n=n||200;let pen=false;
+  for(let i=0;i<=n;i++){const x=a+(b-a)*i/n,y=f(x);if(!Number.isFinite(y)){pen=false;continue}const Y=clamp(g.Y(y),g.y0-2,g.y1+2);pen?ctx.lineTo(g.X(x),Y):ctx.moveTo(g.X(x),Y);pen=true}
+  ctx.stroke();ctx.setLineDash([])}
+function hline(g,y,col,w,dash,lab,al){const Y=g.Y(y);seg(g.x0,Y,g.x1,Y,col,w,dash);if(lab)T(lab,al==='left'?g.x0+6:g.x1-4,Y-6,col,'700 12px '+SERIF,al||'right')}
+const loopT=(s,dt,dur,hold,lead)=>{s.ph+=dt;const L=lead||0,u=s.ph%(L+dur+hold);return u<L?0:u<L+dur?(u-L)/dur:1};
+const nowMark=(arr,i)=>arr.map((x,j)=>j===i?x+'  ◀ now':x);
+
+
+
+/* 01 — wheel unroll */
+EX.push({id:'01',name:'Wheel unroll',title:'Full-Turn Wheel Unroll: C = τ·r',
+ get formula(){return isTau()?'$$C=\\tau r,\\qquad s=\\theta r\\ \\Rightarrow\\ s(\\tau)=\\tau r\\qquad(\\text{one turn}=\\tau\\ \\text{rad})$$':'$$C=2\\pi r,\\qquad s=\\theta r\\ \\Rightarrow\\ s(2\\pi)=2\\pi r\\qquad(\\text{one turn}=2\\pi\\ \\text{rad})$$'},
+ roles:[RR,RP,RQ,RE],init:()=>mk({r:1,p:0}),
+ controls:[{k:'r',label:'radius r',min:.5,max:2,step:.05,fmt:v=>fx(v,2)},{k:'p',label:'turn θ',min:0,max:1,step:.005,fmt:v=>angTxt(v),set:(s,v)=>{s.p=v;s.ph=null}}],
+ buttons:[{label:'Compare τ / 2π',fn:()=>toggleNot(),text:()=>'Compare: '+(isTau()?'show 2π':'show τ'),on:()=>!isTau()},{label:'Roll',fn:s=>{s.ph=0;s.t=0}}],
+ tick(s,dt){if(s.ph===null)return;s.p=loopT(s,dt,4,1.6,.5)},
+ step(s){s.ph=null;s.p=s.p>=1-1e-9?0:Math.min(1,Math.floor(s.p*4+1e-6)/4+.25)},
+ draw(s){const r=s.r,p=s.p,xr=ledgerX()-30,x0=70,sc=Math.min((xr-x0-20)/13.2,(H-190)/4.3),lineY=H-96,X=u=>x0+u*sc,C=TAU*r,d=p*C,R=r*sc,cx=X(d),cy=lineY-R;
+  header(`A wheel of radius r rolls one full turn: the amber rim it lays on the line is exactly ${TS()}·r long`);
+  seg(x0-10,lineY,xr,lineY,faint(.7),1.4);
+  for(let u=0;u<=13;u++){const x=X(u);if(x>xr)break;seg(x,lineY-4,x,lineY+4,faint(.6),1);T(String(u),x,lineY+16,mu(),'10px '+MONO)}
+  for(let k=1;k<=4;k++){const x=X(k*C/4);seg(x,lineY,x,lineY+24,WB.c(RQ,.55),1.2);T(angTxt(k/4)+'·r',x,lineY+34,WB.c(RQ,.9),'600 10px '+MONO)}
+  const xt=X(TAU);seg(xt,lineY-6,xt,lineY+44,WB.c(RR,.8),1.2,[3,3]);T((isTau()?'τ':'2π')+' = 6.2832 (r = 1)',xt+4,lineY+52,WB.c(RR),'600 10px '+MONO,'left');
+  glowOn(RQ);seg(X(0),lineY,X(d),lineY,WB.c(RQ),4.5);glowOff();
+  const by=lineY+70,bx1=X(C);
+  if(isTau()){seg(X(0),by,bx1,by,WB.c(RQ,.8),1.4);seg(X(0),by-5,X(0),by+5,WB.c(RQ,.8),1.4);seg(bx1,by-5,bx1,by+5,WB.c(RQ,.8),1.4);T(`C = τr = ${fx(C,3)}`,(X(0)+bx1)/2,by-5,WB.c(RQ),'700 12px '+MONO)}
+  else{const xm=X(C/2);[[X(0),xm],[xm,bx1]].forEach(([a,b])=>{seg(a,by,b,by,WB.c(RQ,.8),1.4);seg(a,by-5,a,by+5,WB.c(RQ,.8),1.4);seg(b,by-5,b,by+5,WB.c(RQ,.8),1.4);T(`πr = ${fx(C/2,3)}`,(a+b)/2,by-5,WB.c(RQ),'700 12px '+MONO)});T('2 × πr',bx1+8,by+4,WB.c(RQ),'600 11px '+SANS,'left')}
+  arcS(cx,cy,R,-PI/2-p*TAU,-PI/2,WB.c(RQ,.22),3);
+  if(p<1)arcS(cx,cy,R,-PI/2,-PI/2+TAU*(1-p),WB.c(RQ),3.4);
+  ring(cx,cy,R-3,WB.c(RP,.9),1.6);
+  for(let k=0;k<4;k++){const a=-p*TAU+k*PI/2+PI/2,[x,y]=PT(cx,cy,R-3,a);seg(cx,cy,x,y,WB.c(RP,.55),1.3)}
+  const [sx,sy]=PT(cx,cy,R,-PI/2-p*TAU);seg(cx,cy,sx,sy,WB.c(RP),2.4);T('r',(cx+sx)/2+8,(cy+sy)/2,WB.c(RP),'700 14px '+SERIF,'left');
+  dot(cx,cy,3.5,WB.c(RP));glowOn(RQ);dot(sx,sy,5,WB.c(RQ));glowOff();dot(cx,lineY,4,WB.c(RE));
+  badge(cx-R*.55-12,cy-R*.55,1);badge(sx+14,sy-12,2);badge(X(d)+(p>.9?-16:14),lineY-14,3);
+  ledger('Wheel ledger',[['radius r',fx(r,2),RP],['turn θ',angTxt(p),RQ],['θ (rad)',fx(p*TAU,4),RQ],['laid s = θr',fx(d,4),RQ],[`C = ${TS()}r`,fx(C,4),RR],['s ÷ C',fx(p,3)+' turn',RE]],p>=1?`one turn lays ${TS()}·r = ${fx(C,3)}`:'')},
+ data(s){const r=s.r,p=s.p,C=TAU*r,d=p*C;
+  return{params:tp(Object.assign({r:f10(r)},angP(p),{'s = θr':f10(d),'C = τr':f10(C),'s / C':f10(p)})),
+  equations:[`C=${TT()}\\,r=${TT()}\\times ${fx(r,2)}=${fx(C,4)}`,`\\theta=${angTeX(p)}=${fx(p*TAU,4)}\\ \\text{rad}`,`s=\\theta r=${fx(p*TAU,4)}\\times ${fx(r,2)}=${fx(d,4)}`],
+  steps:[`Radius $r=${fx(r,2)}$; one full turn is $${TT()}$ radians`,`The wheel has turned $\\theta=${angTeX(p)}=${fx(p*TAU,4)}$ rad (${fx(p*360,1)}°)`,`Rim laid on the line: $s=\\theta r=${fx(d,4)}$`,`Full circumference: $C=${TT()}r=${fx(C,4)}$, so $s/C=${fx(p,3)}$ of a turn`],
+  derivation:['A radian is the angle whose arc equals the radius, so arc length is $s=\\theta r$.',`One full turn is $${TT()}$ radians${isTau()?' — the constant τ names the turn directly':' — π alone is only half a turn'}.`,
+   `Rolling without slipping lays down exactly the arc that touched the ground: $s=\\theta r$.`,`After one turn ($\\theta=${TT()}$): $s=${TT()}r=C$, the circumference.`,'$\\tau=2\\pi=6.283185307\\ldots$ is the ratio of circumference to radius.']}}});
+
+/* 02 — fractions of a turn */
+const PRE2=[1/12,1/8,1/6,1/4,1/3,3/8,1/2,2/3,3/4,5/6,1];
+EX.push({id:'02',name:'Turn fractions',title:'Fraction-of-a-Turn Radians: k turns = k·τ',
+ get formula(){return isTau()?'$$\\theta=k\\,\\tau\\qquad \\frac{\\tau}{4}=\\text{quarter},\\ \\frac{\\tau}{3}=\\text{third},\\ \\frac{\\tau}{2}=\\text{half},\\ \\frac{3\\tau}{4},\\ \\tau=\\text{full turn}$$':'$$\\theta=2k\\,\\pi\\qquad \\frac{\\pi}{2}=\\text{quarter},\\ \\frac{2\\pi}{3}=\\text{third},\\ \\pi=\\text{half},\\ \\frac{3\\pi}{2},\\ 2\\pi=\\text{full turn}$$'},
+ roles:[RR,RP,RQ,RE],init:()=>mk({q:0,q0:0,q1:PRE2[0],u:0,i:0,hold:0}),
+ controls:[{k:'q',label:'k turns',min:0,max:1,step:1/48,fmt:v=>angTxt(v),set:(s,v)=>{s.q=s.q0=s.q1=v;s.u=1;s.ph=null}}],
+ buttons:PRE2.map((f,i)=>({label:'·',fn:s=>{s.q0=s.q;s.q1=f;s.u=0;s.i=i;s.hold=0;s.ph=null},text:()=>angTxt(f),on:()=>Math.abs(STATE[1].q1-f)<1e-9})),
+ tick(s,dt){if(s.u<1){s.u=Math.min(1,s.u+dt/1.1);s.q=lerp(s.q0,s.q1,ease(s.u));return}if(s.ph===null)return;s.hold+=dt;if(s.hold>1.3){s.hold=0;s.i=(s.i+1)%PRE2.length;s.q0=s.q;s.q1=PRE2[s.i];s.u=0}},
+ step(s){s.ph=null;s.i=(PRE2.findIndex(f=>f>s.q+1e-9)+PRE2.length)%PRE2.length;s.q0=s.q;s.q1=PRE2[s.i];s.u=0},
+ draw(s){const q=s.q,xr=ledgerX()-30,R=Math.min((H-120)/2,(xr-120)/3.2),cx=90+R,cy=58+(H-90)/2;
+  header(`k turns of the circle are k·${TS()} radians — the fraction of the turn is read straight off the symbol`);
+  sectorF(cx,cy,R,0,q*TAU,WB.c(RQ,.13));dial(cx,cy,R,24,[0,1/8,1/6,1/4,1/3,3/8,1/2,2/3,3/4,5/6,7/8]);
+  glowOn(RQ);arcS(cx,cy,R,0,q*TAU,WB.c(RQ),4);glowOff();
+  const [px,py]=PT(cx,cy,R,q*TAU);seg(cx,cy,cx+R,cy,WB.c(RR,.8),1.6);seg(cx,cy,px,py,WB.c(RP),2.6);dot(px,py,5.5,WB.c(RE));
+  if(q>0.01)arcS(cx,cy,R*.22,0,q*TAU,WB.c(RQ,.9),1.6);
+  T(`θ = ${angTxt(q)}`,cx,cy+R*.5,WB.c(RQ),'700 18px '+SERIF);T(`${fx(q*TAU,4)} rad · ${fx(q*360,1)}°`,cx,cy+R*.5+20,mu(),'12px '+MONO);
+  badge(cx+R*.3,cy-12,1);badge(px+14,py-14,2);
+  const tx0=cx+R+70,tw=xr-tx0,rows=PRE2.length,rh=Math.min(22,(H-150)/(rows+1)),ty=70;
+  if(tw>200){const cols=[0,.22,.5,.78].map(f=>tx0+f*tw);['turns k','τ form','2π form','degrees'].forEach((h,i)=>T(h,cols[i],ty,mu(),'700 11px '+SANS,'left'));
+   PRE2.forEach((f,i)=>{const y=ty+(i+1)*rh,on=Math.abs(f-s.q1)<1e-9;if(on){ctx.fillStyle=WB.c(RQ,.14);ctx.fillRect(tx0-6,y-rh+6,tw,rh)}
+    const fr=fracOf(f),tf=(fr[0]===1?'':fr[0])+'τ'+(fr[1]===1?'':'/'+fr[1]);let a=2*fr[0],b=fr[1];const g=gcd(a,b);a/=g;b/=g;const pf=(a===1?'':a)+'π'+(b===1?'':'/'+b);
+    T(fr[1]===1?'1':fr[0]+'/'+fr[1],cols[0],y,on?WB.c(RQ):tx(),'600 12px '+MONO,'left');T(tf,cols[1],y,on?WB.c(RQ):WB.c(RQ,.75),'600 12px '+MONO,'left');T(pf,cols[2],y,on?tx():mu(),'12px '+MONO,'left');T(fx(f*360,0)+'°',cols[3],y,on?tx():mu(),'12px '+MONO,'left')});
+   const sy=Math.min(H-40,ty+(rows+1)*rh+34);ctx.fillStyle=faint(.15);ctx.fillRect(tx0,sy,tw-10,12);ctx.fillStyle=WB.c(RQ,.85);ctx.fillRect(tx0,sy,(tw-10)*q,12);
+   [0,.25,.5,.75,1].forEach(f=>{const x=tx0+(tw-10)*f;seg(x,sy-4,x,sy+16,faint(.7),1);T(angTxt(f)||'0',x,sy+28,mu(),'10px '+MONO)});badge(tx0+(tw-10)*q,sy-14,3)}
+  ledger('Turn ledger',[['k (turns)',fx(q,4),RQ],[`θ = k·${TS()}`,angTxt(q),RQ],['θ (rad)',fx(q*TAU,5),RQ],['θ (deg)',fx(q*360,2),RR],['arc on unit circle',fx(q*TAU,5),RP]],Math.abs(q-1)<1e-9?`1 turn = ${TS()} rad`:'')},
+ data(s){const q=s.q;return{params:tp(angP(q)),
+  equations:[`\\theta=k\\cdot ${TT()}`,`k=${fx(q,4)}\\ \\Rightarrow\\ \\theta=${angTeX(q)}=${fx(q*TAU,5)}\\ \\text{rad}`,`\\theta^\\circ=k\\times 360^\\circ=${fx(q*360,2)}^\\circ`],
+  steps:[`Fraction of a turn: $k=${fx(q,4)}$`,`Multiply by one turn: $\\theta=k\\cdot ${TT()}=${angTeX(q)}$`,`In radians: $${fx(q*TAU,5)}$; in degrees: $${fx(q*360,2)}^\\circ$`,`Arc length on the unit circle equals the angle: $s=${fx(q*TAU,5)}$`],
+  derivation:['A full turn sweeps the whole circumference: $\\tau r$, so on the unit circle one turn is $\\tau$ radians.','A fraction $k$ of a turn sweeps a fraction $k$ of the arc: $\\theta=k\\tau$.',
+   'So $\\tfrac14$ turn $=\\tfrac{\\tau}{4}$, $\\tfrac13$ turn $=\\tfrac{\\tau}{3}$ — the fraction is visible in the symbol.','With $2\\pi$ the same angles read $\\tfrac{\\pi}{2},\\tfrac{2\\pi}{3}$: every fraction is doubled.','Degrees: $360^\\circ$ per turn, so $\\theta^\\circ=360k$.']}}});
+
+/* 03 — sin and cos over one period */
+EX.push({id:'03',name:'sin & cos period',title:'Fundamental Period of sin(t) and cos(t): [0, τ]',
+ get formula(){return `$$\\sin(t+${TT()})=\\sin t,\\quad \\cos(t+${TT()})=\\cos t\\qquad t\\in[0,${TT()}]:\\ \\text{one full period}$$`},
+ roles:[RR,RP,RV,RQ,RE],init:()=>mk({q:0}),
+ controls:[{k:'q',label:'t (turns)',min:0,max:1,step:.0025,fmt:v=>angTxt(Math.round(v*48)/48===v?v:v),set:(s,v)=>{s.q=v;s.ph=null}}],
+ buttons:[{label:'Sweep',fn:s=>{s.ph=0}},{label:'Next landmark',fn:s=>{s.ph=null;s.q=s.q>=1-1e-9?0:Math.min(1,Math.floor(s.q*4+1e-6)/4+.25)}}],
+ tick(s,dt){if(s.ph===null)return;s.q=loopT(s,dt,6,1.4,.4)},
+ step(s){s.ph=null;s.q=s.q>=1-1e-9?0:Math.min(1,Math.floor(s.q*4+1e-6)/4+.25)},
+ draw(s){const q=s.q,t=q*TAU,xr=ledgerX()-30,R=Math.min((H-130)/2,120),cx=70+R,cy=64+(H-100)/2;
+  header('Unit circle → unwrapped waves: cos t is the x-shadow (cyan), sin t the y-shadow (violet); one full period is exactly one turn');
+  dial(cx,cy,R,8,null);sectorF(cx,cy,R,0,t,WB.c(RQ,.1));arcS(cx,cy,R,0,t,WB.c(RQ),3);
+  const[px,py]=PT(cx,cy,R,t);seg(cx,cy,px,py,WB.c(RR),1.8);seg(px,py,px,cy,WB.c(RV),2.2);seg(cx,cy,px,cy,WB.c(RP),3);dot(px,py,5,WB.c(RE));
+  const g=gbox([cx+R+60,64,xr,H-40],0,TAU,-1.3,1.3);
+  for(let k=0;k<=4;k++){const x=g.X(k*TAU/4);seg(x,g.y0,x,g.y1,faint(.22),1,[3,4]);T(angTxt(k/4)||'0',x,g.y1+16,WB.c(RQ,.9),'600 11px '+MONO)}
+  [-1,0,1].forEach(v=>{const y=g.Y(v);seg(g.x0,y,g.x1,y,faint(v?.18:.6),1);T(String(v),g.x0-6,y+4,mu(),'10px '+MONO,'right')});
+  curve(g,Math.cos,0,TAU,WB.c(RP,.25),1.6,160);curve(g,Math.sin,0,TAU,WB.c(RV,.25),1.6,160);
+  if(t>0){glowOn(RP);curve(g,Math.cos,0,t,WB.c(RP),2.6,160);glowOff();glowOn(RV);curve(g,Math.sin,0,t,WB.c(RV),2.6,160);glowOff()}
+  const LM=[[0,1,'cos max',RP],[TAU/4,1,'sin peak',RV],[TAU/4,0,'cos zero',RP],[TAU/2,0,'sin zero',RV],[TAU/2,-1,'cos trough',RN],[3*TAU/4,-1,'sin trough',RN],[3*TAU/4,0,'cos zero',RP],[TAU,1,'cos max',RP],[TAU,0,'sin zero',RV]];
+  LM.forEach(([x,y,l,r])=>{const on=t>=x-1e-6;ring(g.X(x),g.Y(y),5,WB.c(r,on?1:.35),1.6)});
+  const X=g.X(t);seg(px,py,X,g.Y(Math.sin(t)),WB.c(RV,.45),1,[3,3]);seg(X,g.y0,X,g.y1,WB.c(RQ,.7),1.4);
+  dot(X,g.Y(Math.cos(t)),5,WB.c(RP));dot(X,g.Y(Math.sin(t)),5,WB.c(RV));
+  T('cos t',g.x1-4,g.Y(Math.cos(TAU*.97))-8,WB.c(RP),'700 13px '+SERIF,'right');T('sin t',g.X(TAU*.22),g.Y(1)-8,WB.c(RV),'700 13px '+SERIF);
+  badge(cx+R*.5,cy+18,1);badge(px+14,py-14,2);badge(X+14,g.y0+12,3);
+  const near=LM.filter(([x])=>Math.abs(x-t)<.02).map(l=>l[2]).join(' · ');
+  ledger('Period ledger',[['t',angTxt(q),RQ],['t (rad)',fx(t,4),RQ],['cos t',fx(Math.cos(t),4),RP],['sin t',fx(Math.sin(t),4),RV],['cos² + sin²',fx(Math.cos(t)**2+Math.sin(t)**2,4),RR],['period',TS()+' = 6.2832',RR]],near||'')},
+ data(s){const q=s.q,t=q*TAU;return{params:tp(Object.assign(angP(q,'t'),{'cos t':f10(Math.cos(t)),'sin t':f10(Math.sin(t)),period:f10(TAU)})),
+  equations:[`t=${angTeX(q)}=${fx(t,4)}`,`\\cos t=${fx(Math.cos(t),4)},\\quad \\sin t=${fx(Math.sin(t),4)}`,`\\cos^2t+\\sin^2t=${fx(Math.cos(t)**2+Math.sin(t)**2,4)}`],
+  steps:[`Point on the unit circle at angle $t=${angTeX(q)}$ (${fx(t,4)} rad)`,`x-shadow: $\\cos t=${fx(Math.cos(t),4)}$`,`y-shadow: $\\sin t=${fx(Math.sin(t),4)}$`,`After $t=${TT()}$ the point is back where it started, so both waves repeat with period $${TT()}$`],
+  derivation:['$\\cos t$ and $\\sin t$ are the $x$ and $y$ coordinates of the point at angle $t$ on the unit circle.','Adding a full turn returns the same point, so $\\cos(t+\\tau)=\\cos t$, $\\sin(t+\\tau)=\\sin t$.',
+   'No smaller positive shift works, so $\\tau$ is the fundamental period.','Landmarks fall at quarter turns: $\\tfrac{\\tau}{4}$ (sin peak), $\\tfrac{\\tau}{2}$ (cos trough), $\\tfrac{3\\tau}{4}$ (sin trough), $\\tau$ (back to start).',
+   '$\\sin t=\\cos(t-\\tfrac{\\tau}{4})$: the sine lags the cosine by a quarter turn.']}}});
+
+/* 04 — ω = τ f */
+EX.push({id:'04',name:'ω = τf',title:'ECE Angular Frequency ω = τ·f and Phasor Speed',
+ get formula(){return `$$\\omega=${TT()}\\,f,\\qquad v(t)=\\cos(\\omega t)=\\operatorname{Re}\\,e^{j${TT()} f t},\\qquad T=\\frac{1}{f}=\\frac{${TT()}}{\\omega}$$`},
+ roles:[RR,RP,RQ,RV,RE],init:()=>mk({f:1,tt:0}),
+ controls:[{k:'f',label:'frequency f (Hz)',min:.5,max:5,step:.1,fmt:v=>fx(v,1)+' Hz'}],
+ buttons:[{label:'f = 1 Hz',fn:s=>{s.f=1}},{label:'f = 2.5 Hz',fn:s=>{s.f=2.5}}],
+ tick(s,dt){s.tt+=dt},
+ step(s){s.tt=(Math.floor(s.tt*s.f*4+1e-6)+1)/(4*s.f)},
+ draw(s){const f=s.f,w=TAU*f,tt=s.tt,th=w*tt,xr=ledgerX()-30,R=Math.min((H-130)/2,110),cx=70+R,cy=64+(H-100)/2;
+  header(`The phasor turns f times a second; each turn is ${TS()} rad, so its angular speed is ω = ${TS()}·f rad/s`);
+  dial(cx,cy,R,8,null);const qa=(f*tt)%1;arcS(cx,cy,R*.3,0,qa*TAU,WB.c(RQ),2);
+  const[px,py]=PT(cx,cy,R,th);glowOn(RQ);arrowTo(cx,cy,px,py,WB.c(RQ),2.8);glowOff();seg(px,py,px,cy,faint(.5),1,[3,3]);seg(cx,cy,px,cy,WB.c(RP),3);
+  T('e^{jωt}',px+8,py-8,WB.c(RQ),'700 12px '+SERIF,'left');T(`${fx(f*tt,2)} turns`,cx,cy+R+26,mu(),'12px '+MONO);
+  const g=gbox([cx+R+60,64,xr,H-40],0,2,-1.3,1.3);
+  ctx.fillStyle=WB.raw('panel');ctx.fillRect(g.x0,g.y0,g.x1-g.x0,g.y1-g.y0);
+  for(let i=0;i<=10;i++){const x=g.x0+(g.x1-g.x0)*i/10;seg(x,g.y0,x,g.y1,faint(.13),1)}for(let i=0;i<=8;i++){const y=g.y0+(g.y1-g.y0)*i/8;seg(g.x0,y,g.x1,y,faint(i===4?.45:.13),1)}
+  for(let i=0;i<=4;i++)T(fx(i*.5,1)+' s',g.X(i*.5),g.y1+15,mu(),'10px '+MONO);
+  for(let k=1;k/f<=2+1e-9;k++){const x=g.X(k/f);seg(x,g.y0,x,g.y1,WB.c(RQ,.45),1,[4,4]);T('▼'+k,x,g.y0+11,WB.c(RQ),'600 10px '+MONO)}
+  const sw=tt%2,v=t=>Math.cos(w*t);curve(g,v,0,2,WB.c(RP,.18),1.6,400);
+  glowOn(RP);curve(g,v,0,sw,WB.c(RP),2.4,Math.max(4,Math.round(400*sw/2)));glowOff();dot(g.X(sw),g.Y(v(sw)),5,WB.c(RE));
+  seg(g.X(0),g.Y(-1.15),g.X(1/f),g.Y(-1.15),WB.c(RV),1.6);T(`T = 1/f = ${fx(1/f,3)} s`,g.X(Math.min(1/f,2))+6,g.Y(-1.15)+4,WB.c(RV),'600 11px '+MONO,'left');
+  badge(px+18,py+14,1);badge(g.X(1/f),g.y0+26,2);badge(g.X(sw)+14,g.Y(v(sw))-14,3);
+  ledger('Phasor ledger',[['f',fx(f,2)+' Hz',RP],[`ω = ${TS()}f`,fx(w,4)+' rad/s',RQ],['T = 1/f',fx(1/f,4)+' s',RV],['t',fx(tt%10,3)+' s',RR],['ωt mod '+TS(),angTxt(Math.round(qa*1000)/1000),RQ],['v = cos ωt',fx(v(tt),4),RP]],`${fx(f,1)} turns/s × ${TS()} = ${fx(w,3)} rad/s`)},
+ data(s){const f=s.f,w=TAU*f,tt=s.tt,qa=(f*tt)%1;return{params:tp(Object.assign({f:f10(f),'ω = τf (rad/s)':f10(w),'T = 1/f (s)':f10(1/f),'t (s)':f10(tt)},angP(qa,'ωt mod τ'),{'v = cos ωt':f10(Math.cos(w*tt))})),
+  equations:[`\\omega=${TT()}\\,f=${TT()}\\times ${fx(f,2)}=${fx(w,4)}\\ \\text{rad/s}`,`T=\\frac{1}{f}=\\frac{${TT()}}{\\omega}=${fx(1/f,4)}\\ \\text{s}`,`v(t)=\\cos(${fx(w,3)}\\times ${fx(tt,3)})=${fx(Math.cos(w*tt),4)}`],
+  steps:[`Frequency: $f=${fx(f,2)}$ turns per second`,`Each turn is $${TT()}$ rad, so $\\omega=${TT()}f=${fx(w,4)}$ rad/s`,`Period: $T=1/f=${fx(1/f,4)}$ s (one trigger marker per period)`,`At $t=${fx(tt,3)}$ s the phasor is at $\\omega t\\bmod ${TT()}=${angTeX(Math.round(qa*1000)/1000)}$, $v=${fx(Math.cos(w*tt),4)}$`],
+  derivation:['A phasor $e^{j\\theta}$ makes one full turn when $\\theta$ grows by $\\tau$.','At $f$ turns per second the angle grows by $\\tau f$ radians per second: $\\omega=\\tau f$.',
+   'So $\\theta(t)=\\omega t=\\tau f t$ and the signal is $v(t)=\\operatorname{Re}\\,e^{j\\tau f t}=\\cos(\\tau f t)$.','One period lasts $T=1/f$, during which $\\omega T=\\tau$ — exactly one turn.']}}});
+
+/* 05 — the ½ in ½τr² */
+EX.push({id:'05',name:'½τr² symmetry',title:'Quadratic Symmetry: A = ½·τ·r²',
+ get formula(){return isTau()?'$$s(\\theta)=\\theta r,\\quad A(\\theta)=\\tfrac12\\theta r^2\\ \\Rightarrow\\ A=\\tfrac12\\tau r^2=\\int_0^r\\tau\\rho\\,d\\rho\\qquad\\text{like }\\tfrac12mv^2,\\ \\tfrac12gt^2$$':'$$s(\\theta)=\\theta r,\\quad A(\\theta)=\\tfrac12\\theta r^2\\ \\Rightarrow\\ A=\\tfrac12(2\\pi)r^2=\\pi r^2=\\int_0^r2\\pi\\rho\\,d\\rho$$'},
+ roles:[RR,RP,RQ,RV],init:()=>mk({r:1.5,q:0}),
+ controls:[{k:'r',label:'radius r',min:.5,max:2,step:.05,fmt:v=>fx(v,2)},{k:'q',label:'sector θ (turns)',min:0,max:1,step:.005,fmt:v=>angTxt(v),set:(s,v)=>{s.q=v;s.ph=null}}],
+ buttons:[{label:'Sweep',fn:s=>{s.ph=0}}],
+ tick(s,dt){if(s.ph===null)return;s.q=loopT(s,dt,5,1.8,.4)},
+ step(s){s.ph=null;s.q=s.q>=1-1e-9?0:Math.min(1,Math.floor(s.q*4+1e-6)/4+.25)},
+ draw(s){const r=s.r,q=s.q,th=q*TAU,xr=ledgerX()-30,mid=Math.round(60+(xr-60)*.42),Rpx=Math.min((mid-90)/2,(H-140)/2),k=Rpx/2,R=r*k,cx=70+Rpx,cy=70+(H-110)/2;
+  header('Swiss view — the ½ is not decoration: integrating a linear quantity always produces ½ × (constant) × (variable)²');
+  ring(cx,cy,2*k,faint(.2),1,[2,4]);ring(cx,cy,R,WB.c(RR,.5),1);sectorF(cx,cy,R,0,th,WB.c(RP,.28));seg(cx,cy,cx+R,cy,WB.c(RP),2);
+  const[px,py]=PT(cx,cy,R,th);seg(cx,cy,px,py,WB.c(RP),2);glowOn(RQ);arcS(cx,cy,R,0,th,WB.c(RQ),3.4);glowOff();
+  T('r',cx+R/2,cy+16,WB.c(RP),'italic 700 14px '+SERIF);T(`s = θr = ${fx(th*r,3)}`,cx,cy-R-26,WB.c(RQ),'600 12px '+MONO);T(`A = ½θr² = ${fx(th*r*r/2,3)}`,cx,cy+R+30,WB.c(RP),'600 12px '+MONO);
+  badge(cx+R*.35,cy-R*.35,1);badge(px+14,py-12,2);
+  const g=gbox([mid+50,70,xr,H*.62],0,2.15,0,TAU*2.15*1.05);gaxes(g,{xl:'ρ',yl:'C(ρ) = '+TS()+'ρ',xs:.5,ys:2});
+  poly([[g.X(0),g.Y(0)],[g.X(r),g.Y(TAU*r)],[g.X(r),g.Y(0)]],WB.c(RP,.3),null);curve(g,x=>TAU*x,0,2.15,WB.c(RQ),2.4,10);
+  seg(g.X(r),g.Y(0),g.X(r),g.Y(TAU*r),WB.c(RQ,.7),1.4,[3,3]);T(`C(r) = ${fx(TAU*r,3)}`,g.X(r)+6,g.Y(TAU*r),WB.c(RQ),'600 11px '+MONO,'left');
+  T(`area = ½·${TS()}·r² = ${fx(TAU*r*r/2,3)}`,g.X(r*.62),g.Y(TAU*r*.22),tx(),'700 12px '+MONO);badge(g.X(r*.5),g.Y(TAU*r*.5)-16,3);
+  const ty=H*.62+44,rows=[['rate (linear)','accumulated (quadratic)'],[`C = ${TS()}r`,`A = ½·${TS()}·r²`],['p = mv','KE = ½·m·v²'],['v = gt','d = ½·g·t²'],['F = kx','U = ½·k·x²']];
+  rows.forEach((rw,i)=>{const y=ty+i*19;if(y>H-8)return;T(rw[0],mid+60,y,i?(i===1?WB.c(RQ):tx()):mu(),(i?'':'700 ')+'12px '+(i?MONO:SANS),'left');T(rw[1],mid+60+Math.min(220,(xr-mid)*.48),y,i?(i===1?WB.c(RP):tx()):mu(),(i?'':'700 ')+'12px '+(i?MONO:SANS),'left')});
+  ledger('Sector ledger',[['r',fx(r,2),RP],['θ',angTxt(q),RQ],['s = θr',fx(th*r,4),RQ],['A(θ) = ½θr²',fx(th*r*r/2,4),RP],[`full A = ½${TS()}r²`,fx(TAU*r*r/2,4),RR],['= πr²',fx(PI*r*r,4),RR]],q>=1?'A(τ) = ½τr² = πr²':'')},
+ data(s){const r=s.r,q=s.q,th=q*TAU;return{params:tp(Object.assign({r:f10(r)},angP(q),{'s = θr':f10(th*r),'A(θ) = ½θr²':f10(th*r*r/2),'A = ½τr²':f10(TAU*r*r/2)})),
+  equations:[`s(\\theta)=\\theta r=${fx(th,4)}\\times ${fx(r,2)}=${fx(th*r,4)}`,`A(\\theta)=\\tfrac12\\theta r^2=\\tfrac12\\times ${fx(th,4)}\\times ${fx(r,2)}^2=${fx(th*r*r/2,4)}`,`A=\\tfrac12\\,${TT()}\\,r^2=${fx(TAU*r*r/2,4)}`],
+  steps:[`Sector angle $\\theta=${angTeX(q)}$, radius $r=${fx(r,2)}$`,`Arc: $s=\\theta r=${fx(th*r,4)}$`,`Sector area: $A=\\tfrac12\\theta r^2=${fx(th*r*r/2,4)}$`,`Full circle ($\\theta=${TT()}$): $A=\\tfrac12${TT()}r^2=${fx(TAU*r*r/2,4)}$`],
+  derivation:['A thin ring at radius $\\rho$ has circumference $C(\\rho)=\\tau\\rho$ and width $d\\rho$.','Adding the rings: $A=\\int_0^r\\tau\\rho\\,d\\rho=\\tfrac12\\tau r^2$ — a triangle under the line $C=\\tau\\rho$.',
+   'The same integral gives $\\tfrac12mv^2$ from $mv$, $\\tfrac12gt^2$ from $gt$ and $\\tfrac12kx^2$ from $kx$.','With $\\tau$ the circle follows the same pattern; with $\\pi$ the ½ is hidden: $\\tfrac12(2\\pi)r^2=\\pi r^2$.']}}});
+
+/* 06 — sphere and torus */
+function P3(yaw,pitch,dist,sc,ox,oy){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  return(x,y,z)=>{const x1=x*cy+z*sy,z1=-x*sy+z*cy,y2=y*cp-z1*sp,z2=y*sp+z1*cp,k=dist/(dist+z2);return[ox+x1*sc*k,oy-y2*sc*k,z2]}}
+function wire(P,pts,role,lw,zr){ctx.lineWidth=lw;ctx.setLineDash([]);for(let i=0;i<pts.length-1;i++){const a=P(...pts[i]),b=P(...pts[i+1]),z=(a[2]+b[2])/2;ctx.strokeStyle=WB.c(role,clamp(.6-z/zr*.45,.1,1));ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}}
+const T2=()=>isTau()?'\\tau^2':'4\\pi^2';
+EX.push({id:'06',name:'Sphere & torus',title:'3D Sphere & Torus: A = 2τr², V = ⅔τr³, A_torus = τ²Rr',
+ get formula(){return isTau()?'$$A_{\\text{sphere}}=2\\tau a^2,\\ V_{\\text{sphere}}=\\tfrac23\\tau a^3\\qquad A_{\\text{torus}}=(\\tau r)(\\tau R)=\\tau^2Rr,\\ V_{\\text{torus}}=\\tfrac12\\tau^2Rr^2$$':'$$A_{\\text{sphere}}=4\\pi a^2,\\ V_{\\text{sphere}}=\\tfrac43\\pi a^3\\qquad A_{\\text{torus}}=(2\\pi r)(2\\pi R)=4\\pi^2Rr,\\ V_{\\text{torus}}=2\\pi^2Rr^2$$'},
+ roles:[RR,RP,RV,RQ],init:()=>mk({a:1,R:2,r:.7,yaw:.5}),
+ controls:[{k:'a',label:'sphere a',min:.5,max:2,step:.05,fmt:v=>fx(v,2)},{k:'R',label:'torus R',min:1,max:3,step:.05,fmt:v=>fx(v,2),set:(s,v)=>{s.R=v;s.r=Math.min(s.r,v-.1)}},{k:'r',label:'tube r',min:.2,max:1.4,step:.05,fmt:v=>fx(v,2),set:(s,v)=>{s.r=Math.min(v,s.R-.1)}}],
+ buttons:[{label:'Front view',fn:s=>{s.yaw=0;s.ph=null}},{label:'Spin',fn:s=>{s.ph=0}}],
+ tick(s,dt){if(s.ph===null)return;s.yaw=(s.yaw+dt*.45)%TAU},
+ step(s){s.ph=null;s.yaw=(Math.round(s.yaw/(TAU/8))+1)*(TAU/8)%TAU},
+ draw(s){const{a,R,r}=s,xr=ledgerX()-30,mid=Math.round(60+(xr-60)*.4),pitch=.55,sc=Math.min((mid-80)/(2.3*a),(xr-mid-40)/(2.3*(R+r)),(H-150)/(2.3*Math.max(a,(R+r)*.62+r*.5)));
+  header('Every round surface carries a factor of τ per full turn it is swept through: the torus is swept twice, so it carries τ²');
+  const oy=60+(H-120)/2,Ps=P3(s.yaw,pitch,7,sc,60+(mid-60)/2,oy),Pt=P3(s.yaw,pitch,9,sc,mid+(xr-mid)/2,oy);
+  for(let i=1;i<6;i++){const ph=-PI/2+i*PI/6,pts=[];for(let j=0;j<=40;j++){const u=j/40*TAU;pts.push([a*Math.cos(ph)*Math.cos(u),a*Math.sin(ph),a*Math.cos(ph)*Math.sin(u)])}wire(Ps,pts,RP,1.3,a)}
+  for(let i=0;i<10;i++){const u=i/10*TAU,pts=[];for(let j=0;j<=20;j++){const ph=-PI/2+j/20*PI;pts.push([a*Math.cos(ph)*Math.cos(u),a*Math.sin(ph),a*Math.cos(ph)*Math.sin(u)])}wire(Ps,pts,RP,1.1,a)}
+  for(let i=0;i<18;i++){const u=i/18*TAU,pts=[];for(let j=0;j<=20;j++){const v=j/20*TAU;pts.push([(R+r*Math.cos(v))*Math.cos(u),r*Math.sin(v),(R+r*Math.cos(v))*Math.sin(u)])}wire(Pt,pts,RV,1.1,R+r)}
+  for(let i=0;i<6;i++){const v=i/6*TAU,pts=[];for(let j=0;j<=48;j++){const u=j/48*TAU;pts.push([(R+r*Math.cos(v))*Math.cos(u),r*Math.sin(v),(R+r*Math.cos(v))*Math.sin(u)])}wire(Pt,pts,RV,1.2,R+r)}
+  {const pts=[];for(let j=0;j<=48;j++){const u=j/48*TAU;pts.push([R*Math.cos(u),0,R*Math.sin(u)])}ctx.setLineDash([5,4]);wire(Pt,pts,RR,1.4,R+r);ctx.setLineDash([])}
+  {const pts=[];for(let j=0;j<=32;j++){const v=j/32*TAU;pts.push([R+r*Math.cos(v),r*Math.sin(v),0])}glowOn(RQ);wire(Pt,pts,RQ,3,R+r*4);glowOff()}
+  {const pts=[];for(let j=0;j<=40;j++){const u=j/40*TAU;pts.push([a*Math.cos(u),0,a*Math.sin(u)])}glowOn(RQ);wire(Ps,pts,RQ,2.6,a*4);glowOff()}
+  const c1=Ps(0,-a,0),c2=Pt(0,-(r+R*.15),0);
+  T(`sphere a = ${fx(a,2)}`,c1[0],H-48,WB.c(RP),'700 13px '+SANS);T(`A = ${isTau()?'2τa²':'4πa²'} = ${fx(2*TAU*a*a,3)}   V = ${isTau()?'⅔τa³':'4/3·πa³'} = ${fx(2/3*TAU*a**3,3)}`,c1[0],H-28,tx(),'12px '+MONO);
+  T(`torus R = ${fx(R,2)}, r = ${fx(r,2)}`,c2[0],H-48,WB.c(RV),'700 13px '+SANS);T(`A = ${isTau()?'τ²Rr':'4π²Rr'} = ${fx(TAU*TAU*R*r,3)}   V = ${isTau()?'½τ²Rr²':'2π²Rr²'} = ${fx(TAU*TAU*R*r*r/2,3)}`,c2[0],H-28,tx(),'12px '+MONO);
+  const e1=Ps(a,0,0),e2=Pt(R+r,0,0);badge(c1[0],60,1);badge(e2[0]+16,e2[1]-10,2);badge(c2[0],60,3);T('amber: tube circle τr · dashed: centre circle τR',c2[0],78,mu(),'11px '+SANS);void e1;
+  ledger('Solids ledger',[['sphere a',fx(a,2),RP],[`A = ${isTau()?'2τa²':'4πa²'}`,fx(2*TAU*a*a,4),RP],[`V = ${isTau()?'⅔τa³':'4/3πa³'}`,fx(2/3*TAU*a**3,4),RP],['torus R, r',fx(R,2)+', '+fx(r,2),RV],[`A = ${isTau()?'τ²Rr':'4π²Rr'}`,fx(TAU*TAU*R*r,4),RV],[`V = ${isTau()?'½τ²Rr²':'2π²Rr²'}`,fx(TAU*TAU*R*r*r/2,4),RV]],'')},
+ data(s){const{a,R,r}=s;return{params:tp({'sphere a':f10(a),'A_sphere = 2τa²':f10(2*TAU*a*a),'V_sphere = ⅔τa³':f10(2/3*TAU*a**3),R:f10(R),r:f10(r),'A_torus = τ²Rr':f10(TAU*TAU*R*r),'V_torus = ½τ²Rr²':f10(TAU*TAU*R*r*r/2),'view yaw (deg)':+(s.yaw/DEG).toFixed(1)}),
+  equations:[`A_{\\text{sphere}}=${isTau()?'2\\tau ':'4\\pi '}a^2=${fx(2*TAU*a*a,4)},\\quad V=${isTau()?'\\tfrac23\\tau ':'\\tfrac43\\pi '}a^3=${fx(2/3*TAU*a**3,4)}`,`A_{\\text{torus}}=(${TT()}r)(${TT()}R)=${T2()}Rr=${fx(TAU*TAU*R*r,4)}`,`V_{\\text{torus}}=(\\tfrac12 r^2\\,${TT()})(${TT()}R)=${fx(TAU*TAU*R*r*r/2,4)}`],
+  steps:[`Sphere of radius $a=${fx(a,2)}$: $A=${isTau()?'2\\tau ':'4\\pi '}a^2=${fx(2*TAU*a*a,4)}$`,`Sphere volume: $V=${isTau()?'\\tfrac23\\tau ':'\\tfrac43\\pi '}a^3=${fx(2/3*TAU*a**3,4)}$`,`Torus: tube circle $${TT()}r=${fx(TAU*r,4)}$ swept along centre circle $${TT()}R=${fx(TAU*R,4)}$`,`Pappus: $A=${fx(TAU*r,4)}\\times ${fx(TAU*R,4)}=${fx(TAU*TAU*R*r,4)}$; $V=\\tfrac12${TT()}r^2\\times ${TT()}R=${fx(TAU*TAU*R*r*r/2,4)}$`],
+  derivation:['Pappus: a surface swept by a curve of length $L$ whose centroid travels $d$ has area $Ld$.','Torus: $L=\\tau r$ (tube), $d=\\tau R$ (centre circle), so $A=\\tau^2Rr$ — one τ per full turn swept.',
+   'Volume: the disc $\\tfrac12\\tau r^2$ swept through $\\tau R$ gives $V=\\tfrac12\\tau^2Rr^2$.','Sphere: $A=2\\tau a^2$ (Archimedes: the area of its cylinder band), and $V=\\int_0^a 2\\tau\\rho^2d\\rho=\\tfrac23\\tau a^3$.',
+   'In $\\pi$ form the same results read $4\\pi a^2$, $\\tfrac43\\pi a^3$, $4\\pi^2Rr$, $2\\pi^2Rr^2$.']}}});
+
+/* 07 — e^{iτ} = 1 and the roots of unity */
+EX.push({id:'07',name:'e^{iτ} = 1',title:"Euler's Full-Turn Identity e^(iτ) = 1 and Roots of Unity",
+ get formula(){return `$$e^{i${TT()}}=1,\\qquad e^{i\\theta}=\\cos\\theta+i\\sin\\theta,\\qquad z_k=e^{i${TT()}k/N},\\ \\sum_{k=0}^{N-1}z_k=0$$`},
+ roles:[RR,RP,RQ,RV,RE],init:()=>mk({q:0,N:6}),
+ controls:[{k:'q',label:'θ (turns)',min:0,max:1,step:.0025,fmt:v=>angTxt(v),set:(s,v)=>{s.q=v;s.ph=null}},{k:'N',label:'roots N',min:2,max:16,step:1,fmt:v=>String(v)}],
+ buttons:[{label:'Animate θ',fn:s=>{s.ph=0}},{label:'θ = τ',fn:s=>{s.ph=null;s.q=1},text:()=>'θ = '+TS()}],
+ tick(s,dt){if(s.ph===null)return;s.q=loopT(s,dt,5,2,.4)},
+ step(s){s.ph=null;s.q=s.q>=1-1e-9?0:Math.min(1,Math.floor(s.q*s.N+1e-6)/s.N+1/s.N)},
+ draw(s){const q=s.q,N=s.N,th=q*TAU,xr=ledgerX()-30,R=Math.min((H-130)/2,(xr-160)/4.6),c1x=80+R,cy=64+(H-100)/2,c2x=xr-R-40;
+  header(`e^{iθ} walks the unit circle; at θ = ${TS()} it is back at +1 — and the N-th roots of unity split the same turn into N equal steps`);
+  dial(c1x,cy,R,4,null);T('Re',c1x+R+14,cy-6,mu(),'11px '+SANS);T('Im',c1x+6,cy-R-10,mu(),'11px '+SANS,'left');
+  glowOn(RQ);arcS(c1x,cy,R,0,th,WB.c(RQ),3.6);glowOff();const[px,py]=PT(c1x,cy,R,th);
+  seg(c1x,cy,px,py,WB.c(RP),2.2);seg(px,py,px,cy,WB.c(RV,.6),1.4,[3,3]);seg(c1x,cy,px,cy,WB.c(RP,.6),1.4,[3,3]);dot(px,py,6,WB.c(RE));
+  T(`e^{i·${angTxt(q)}}`,px+(Math.cos(th)>=0?10:-10),py-12,WB.c(RE),'700 13px '+SERIF,Math.cos(th)>=0?'left':'right');
+  if(q>=1-1e-9){halo(c1x+R,cy,'');T(`e^{i${TS()}} = 1`,c1x+R+12,cy+26,WB.c(RQ),'700 16px '+SERIF,'left')}
+  else if(Math.abs(q-.5)<1e-3)T(`e^{i${isTau()?'τ/2':'π'}} = −1`,c1x-R-10,cy+24,WB.c(RN),'700 14px '+SERIF,'left');
+  dot(c1x+R,cy,4,WB.c(RR));badge(c1x+R*.4,cy-R*.4-16,1);badge(px+16,py+14,2);
+  dial(c2x,cy,R,N,null);const pts=[];for(let k=0;k<N;k++)pts.push(PT(c2x,cy,R,k/N*TAU));
+  poly(pts,WB.c(RV,.12),WB.c(RV),2);pts.forEach(([x,y],k)=>{seg(c2x,cy,x,y,WB.c(RV,.4),1);dot(x,y,5,k===0?WB.c(RR):WB.c(RV));T('z'+k,x+(x>=c2x?8:-8),y+(y>cy?14:-6),WB.c(RV),'600 11px '+MONO,x>=c2x?'left':'right')});
+  const kk=Math.min(N-1,Math.floor(q*N+1e-9)),[hx,hy]=PT(c2x,cy,R,kk/N*TAU);ring(hx,hy,10,WB.c(RE),2);
+  arcS(c2x,cy,R*.3,0,TAU/N,WB.c(RQ),2.4);T(`${angTxt(1/N)} per step`,c2x,cy+R+28,WB.c(RQ),'600 12px '+MONO);dot(c2x,cy,4,WB.c(RE));T('Σ z_k = 0',c2x,cy+18,WB.c(RE),'600 11px '+MONO);
+  badge(c2x+R*.3+8,cy-18,3);
+  let sx=0,sy=0;for(let k=0;k<N;k++){sx+=Math.cos(k/N*TAU);sy+=Math.sin(k/N*TAU)}
+  ledger('Euler ledger',[['θ',angTxt(q),RQ],['cos θ',fx(Math.cos(th),4),RP],['sin θ',fx(Math.sin(th),4),RV],['|e^{iθ} − 1|',fx(Math.hypot(Math.cos(th)-1,Math.sin(th)),4),RN],['N roots, step',N+', '+angTxt(1/N),RV],['|Σ z_k|',sci(Math.hypot(sx,sy)),RE]],q>=1-1e-9?`e^{i${TS()}} = 1 exactly`:'')},
+ data(s){const q=s.q,N=s.N,th=q*TAU;let sx=0,sy=0;for(let k=0;k<N;k++){sx+=Math.cos(k/N*TAU);sy+=Math.sin(k/N*TAU)}
+  return{params:tp(Object.assign(angP(q),{'Re e^{iθ}':f10(Math.cos(th)),'Im e^{iθ}':f10(Math.sin(th)),'|e^{iθ} − 1|':f10(Math.hypot(Math.cos(th)-1,Math.sin(th))),N,'root step':angTxt(1/N),'|Σ z_k|':+Math.hypot(sx,sy).toExponential(2)})),
+  equations:[`e^{i\\theta}=\\cos\\theta+i\\sin\\theta,\\quad \\theta=${angTeX(q)}`,`e^{i${angTeX(q)}}=${fx(Math.cos(th),4)}${Math.sin(th)<0?'-':'+'}${fx(Math.abs(Math.sin(th)),4)}\\,i`,`z_k=e^{i${TT()}k/${N}},\\quad \\textstyle\\sum_{k=0}^{${N-1}}z_k=0`],
+  steps:[`Angle $\\theta=${angTeX(q)}=${fx(th,4)}$ rad`,`$e^{i\\theta}=\\cos\\theta+i\\sin\\theta=${fx(Math.cos(th),4)}${Math.sin(th)<0?'-':'+'}${fx(Math.abs(Math.sin(th)),4)}i$`,`At $\\theta=${TT()}$: $\\cos ${TT()}=1$, $\\sin ${TT()}=0$, so $e^{i${TT()}}=1$`,`Roots of unity: $N=${N}$ points spaced $${angTeX(1/N)}$ apart; their sum is $${ts(Math.hypot(sx,sy))}\\approx 0$`],
+  derivation:["Euler's formula: $e^{i\\theta}=\\cos\\theta+i\\sin\\theta$, a point at angle $\\theta$ on the unit circle.",'One full turn: $e^{i\\tau}=\\cos\\tau+i\\sin\\tau=1$ — back to the start.','Half a turn gives $e^{i\\tau/2}=-1$, the $\\pi$ form $e^{i\\pi}+1=0$.',
+   '$z^N=1$ has the $N$ solutions $z_k=e^{i\\tau k/N}$: the turn split into $N$ equal parts.','They are symmetric about 0, so $\\sum_k z_k=\\frac{1-e^{i\\tau}}{1-e^{i\\tau/N}}=0$.']}}});
+
+/* 08 — τ digit microscope */
+const TAUV=6.283185307179586,TDIG='2831853071795864769252867665590057683943';
+const CF8=[6,3,1,1,7,2,146,3,6,1,1,2];
+const CONV8=(()=>{let p0=1,q0=0,p1=0,q1=1;const out=[];for(const a of CF8){const p=a*p1+p0,q=a*q1+q0;out.push({p,q,v:p/q});p0=p1;q0=q1;p1=p;q1=q}return out})();
+const MARK8=[...CONV8.map(c=>({p:c.p,q:c.q,v:c.v,role:RV,tag:''})),{p:377,q:60,v:377/60,role:RE,tag:' Ptolemy'}];
+EX.push({id:'08',name:'τ microscope',title:'Zoomable τ Digit Microscope',
+ formula:'$$\\tau=6.283185307179586\\ldots=[6;3,1,1,7,2,146,\\ldots]\\qquad \\frac{44}{7},\\ \\frac{333}{53},\\ \\frac{710}{113},\\ \\frac{103993}{16551};\\quad \\frac{377}{60}\\ (\\text{Ptolemy})$$',
+ roles:[RR,RQ,RV,RE,RN],init:()=>mk({lz:0}),
+ controls:[{k:'lz',label:'zoom 10^',min:0,max:5,step:.05,fmt:v=>Math.round(Math.pow(10,v)).toLocaleString('en-US')+'×',set:(s,v)=>{s.lz=v;s.ph=null}}],
+ buttons:[{label:'Auto-zoom',fn:s=>{s.ph=0;s.t=0}},{label:'1×',fn:s=>{s.ph=null;s.lz=0}},{label:'100,000×',fn:s=>{s.ph=null;s.lz=5}}],
+ tick(s,dt){if(s.ph===null)return;s.t=pingPong(s,dt,7,1.8);s.lz=5*ease(s.t)},
+ step(s){s.ph=null;s.lz=s.lz>=5-1e-9?0:Math.min(5,Math.floor(s.lz+1e-6)+1)},
+ draw(s){const xr=ledgerX()-30,x0=70,w=.5/Math.pow(10,s.lz),a=TAUV-w/2,b=TAUV+w/2,L=Math.round(H*.42),X=v=>x0+(v-a)/w*(xr-x0),inR=x=>x>=x0-1&&x<=xr+1;
+  header(`Zoom ${Math.round(Math.pow(10,s.lz)).toLocaleString('en-US')}× into τ: decimal brackets (amber) and best rational approximations (violet)`);
+  let dres=0;for(let d=1;d<=12;d++){if((Math.pow(10,-d)/w)*(xr-x0)>=24)dres=d}
+  ctx.font='700 22px '+MONO;let px=x0;const lead='τ = 6.';T(lead,px,92,tx(),'700 22px '+MONO,'left');px+=ctx.measureText(lead).width;
+  for(let i=0;i<24;i++){const ch=TDIG[i];ctx.font='700 22px '+MONO;T(ch,px,92,i<dres?WB.c(RQ):mu(),'700 22px '+MONO,'left');px+=ctx.measureText(ch).width+(i%5===4?6:0)}T('…',px+2,92,mu(),'700 22px '+MONO,'left');
+  T(`${dres} decimal${dres===1?'':'s'} resolved at this zoom`,x0,112,WB.c(RQ),'600 12px '+SANS,'left');
+  seg(x0,L,xr,L,faint(.8),1.6);const st=niceStep(w,10),spacing=(st/w)*(xr-x0);
+  for(let k=Math.ceil(a/st-1e-9);k*st<=b+1e-15;k++){const v=k*st,x=X(v),maj=k%5===0;seg(x,L-(maj?8:4),x,L+(maj?8:4),faint(maj?.9:.5),1);if(maj||spacing>70)T(tfmt(v,st),x,L+22,mu(),'10px '+MONO)}
+  let lev=0;for(let d=1;d<=12;d++){const lo=Math.floor(TAUV*Math.pow(10,d))/Math.pow(10,d),hi=lo+Math.pow(10,-d),wp=(hi-lo)/w*(xr-x0);if(wp<14||wp>(xr-x0)*4)continue;
+   const y=L+42+lev*22,A=clamp(X(lo),x0,xr),B=clamp(X(hi),x0,xr),fin=d===dres,col=fin?WB.c(RQ):WB.c(RP,.8);seg(A,y,B,y,col,fin?2.6:1.6);if(inR(X(lo)))seg(X(lo),y-6,X(lo),y+2,col,1.6);if(inR(X(hi)))seg(X(hi),y-6,X(hi),y+2,col,1.6);
+   T(`[${lo.toFixed(d)}, ${hi.toFixed(d)})`,clamp((A+B)/2,x0+80,xr-80),y-4,col,'600 11px '+MONO);lev++;if(lev>=5)break}
+  const used=[[],[],[],[]];MARK8.forEach(c=>{const x=X(c.v);if(!inR(x))return;const lab=`${c.p}/${c.q}${c.tag}`;ctx.font='700 12px '+MONO;const lw=ctx.measureText(lab).width+10,lv=used.findIndex(u=>u.every(([p,q])=>x+lw/2<p||x-lw/2>q)),hgt=22+Math.max(0,lv)*18;
+   seg(x,L,x,L-(lv<0?12:hgt),WB.c(c.role),1.6);dot(x,L-(lv<0?12:hgt),3,WB.c(c.role));if(lv>=0){used[lv].push([x-lw/2,x+lw/2]);T(lab,x,L-hgt-8,WB.c(c.role),'700 12px '+MONO)}});
+  const gx=X(TAUV);glowOn(RQ);dot(gx,L,5.5,WB.c(RQ));glowOff();halo(gx,L,'τ');
+  const by=H-88;panelBox(x0,by,xr-x0,56);T('τ is irrational (Lambert, 1761) and transcendental (Lindemann, 1882): no fraction and no polynomial equation reaches it.',x0+14,by+22,WB.c(RR),'700 12px '+SANS,'left');
+  T('710/113 = 2·(355/113) matches 6 decimals; 377/60 is Ptolemy’s 3;8,30 (×2) — good to 4 decimals.',x0+14,by+42,tx(),'12px '+SANS,'left');
+  badge(x0+12,70,1);badge(gx+16,L-16,2);badge(xr-12,by-12,3);
+  const vis=MARK8.filter(c=>inR(X(c.v))),best=CONV8.filter(c=>c.q<=Math.max(2,Math.pow(10,s.lz)*20)).pop()||CONV8[0];
+  ledger('Microscope',[['zoom',Math.round(Math.pow(10,s.lz)).toLocaleString('en-US')+'×',RQ],['window width',sci(w,2),RR],['decimals resolved',String(dres),RQ],['markers in view',String(vis.length),RV],['best convergent',`${best.p}/${best.q}`,RV],['|p/q − τ|',sci(Math.abs(best.v-TAUV)),RN]],'')},
+ data(s){const w=.5/Math.pow(10,s.lz),xr=ledgerX()-30;let dres=0;for(let d=1;d<=12;d++){if((Math.pow(10,-d)/w)*(xr-70)>=24)dres=d}
+  const tr=Math.floor(TAUV*Math.pow(10,dres))/Math.pow(10,dres),best=CONV8.filter(c=>c.q<=Math.max(2,Math.pow(10,s.lz)*20)).pop()||CONV8[0];
+  return{params:tp({zoom:Math.round(Math.pow(10,s.lz)),'window width':+w.toExponential(3),'decimals resolved':dres,'τ truncated':f10(tr),'best convergent':`${best.p}/${best.q}`,'|p/q − τ|':+Math.abs(best.v-TAUV).toExponential(3),'|377/60 − τ|':+Math.abs(377/60-TAUV).toExponential(3)}),
+  equations:['\\tau=[6;3,1,1,7,2,146,3,6,\\ldots]',`\\tau\\in\\left[${tr.toFixed(dres)},\\ ${(tr+Math.pow(10,-dres)).toFixed(dres)}\\right)`,`\\frac{${best.p}}{${best.q}}=${best.v.toFixed(12)},\\quad\\left|\\frac{${best.p}}{${best.q}}-\\tau\\right|=${ts(Math.abs(best.v-TAUV))}`],
+  steps:[`Zoom ${Math.round(Math.pow(10,s.lz)).toLocaleString('en-US')}×: window $${ts(w)}$ wide`,`Decimal bracket: $\\tau\\in[${tr.toFixed(dres)},${(tr+Math.pow(10,-dres)).toFixed(dres)})$ — ${dres} decimals pinned`,`Best convergent so far: $\\frac{${best.p}}{${best.q}}$, error $${ts(Math.abs(best.v-TAUV))}<\\frac{1}{q^2}=${ts(1/(best.q*best.q))}$`,`Ptolemy: $\\frac{377}{60}$ misses by $${ts(Math.abs(377/60-TAUV))}$`],
+  derivation:['Continued fraction: $\\tau=6+\\cfrac{1}{3+\\cfrac{1}{1+\\cdots}}$ with $a=[6;3,1,1,7,2,146,\\ldots]$.','Convergents: $p_k=a_kp_{k-1}+p_{k-2}$, $q_k=a_kq_{k-1}+q_{k-2}$: $6,\\tfrac{19}{3},\\tfrac{25}{4},\\tfrac{44}{7},\\tfrac{333}{53},\\tfrac{710}{113},\\ldots$',
+   'The large term 146 makes $\\frac{710}{113}$ unusually accurate: error $<10^{-6}$.','Each convergent satisfies $|\\tau-\\tfrac{p}{q}|<\\tfrac{1}{q^2}$; since $\\tau$ is irrational the expansion never ends.']}}});
+
+/* 09 — the Gaussian and √τ */
+const phi9=x=>Math.exp(-x*x/2)/Math.sqrt(TAU);
+function I9(a){if(a===0)return 0;const n=200,h=a/n;let s=phi9(0)+phi9(a);for(let i=1;i<n;i++)s+=(i%2?4:2)*phi9(i*h);return s*h/3}
+const Phi9=x=>.5+Math.sign(x)*I9(Math.abs(x));
+EX.push({id:'09',name:'Gaussian √τ',title:'Standard Normal: φ(x) = e^(−x²/2) / √τ',
+ get formula(){return `$$\\int_{-\\infty}^{\\infty}e^{-x^2/2}\\,dx=\\sqrt{${TT()}}\\ \\Rightarrow\\ \\varphi(x)=\\frac{1}{\\sqrt{${TT()}}}\\,e^{-x^2/2},\\quad \\int\\varphi=1$$`},
+ roles:[RR,RP,RN,RQ,RV],init:()=>mk({X:-4,k:1}),
+ controls:[{k:'X',label:'integrate up to x',min:-4,max:4,step:.02,fmt:v=>fx(v,2),set:(s,v)=>{s.X=v;s.ph=null}}],
+ buttons:[1,2,3].map(k=>({label:'±'+k+'σ',fn:s=>{s.k=k},on:()=>STATE[8].k===k})).concat([{label:'Sweep',fn:s=>{s.ph=0}}]),
+ tick(s,dt){if(s.ph===null)return;s.X=-4+8*loopT(s,dt,5,1.6,.4)},
+ step(s){s.ph=null;s.X=s.X>=4-1e-9?-4:Math.min(4,Math.floor(s.X+1e-6)+1)},
+ draw(s){const X=s.X,k=s.k,xr=ledgerX()-30,g=gbox([70,58,xr,H-40],-4,4,0,1.08);
+  header(`Dividing e^(−x²/2) (violet, area √${TS()}) by √${TS()} ≈ 2.5066 gives the standard normal curve (cyan) with total area exactly 1`);
+  gaxes(g,{xl:'x (σ)',yl:'density',xs:1,ys:.2});
+  const fill=(a,b,col)=>{if(b<=a)return;const pts=[[g.X(a),g.Y(0)]];for(let i=0;i<=80;i++){const x=a+(b-a)*i/80;pts.push([g.X(x),g.Y(phi9(x))])}pts.push([g.X(b),g.Y(0)]);poly(pts,col,null)};
+  fill(-4,-k,WB.c(RN,.28));fill(k,4,WB.c(RN,.28));fill(-k,k,WB.c(RP,.32));
+  curve(g,x=>Math.exp(-x*x/2),-4,4,WB.c(RV),1.8,200,[6,4]);T('e^(−x²/2): area √'+TS(),g.X(1.25),g.Y(Math.exp(-.78))-6,WB.c(RV),'600 11px '+SANS,'left');
+  glowOn(RP);curve(g,phi9,-4,4,WB.c(RP),2.6,200);glowOff();T('φ(x) = e^(−x²/2)/√'+TS(),g.X(-.2),g.Y(phi9(0))-10,WB.c(RP),'700 12px '+SERIF,'right');
+  arrowTo(g.X(0)+8,g.Y(.96),g.X(0)+8,g.Y(phi9(0))+6,WB.c(RQ),1.6);T('÷ √'+TS()+' = ÷ 2.5066',g.X(0)+16,g.Y(.7),WB.c(RQ),'700 12px '+MONO,'left');
+  for(let j=-3;j<=3;j++)if(j){seg(g.X(j),g.Y(0),g.X(j),g.Y(phi9(j))+0,faint(.6),1,[2,3])}
+  const P=2*I9(k);T(`P(|Z| < ${k}σ) = ${fx(100*P,2)} %`,g.X(0),g.Y(.03)-4,tx(),'700 13px '+MONO);
+  const xc=g.X(X),cum=Phi9(X);glowOn(RQ);seg(xc,g.y0,xc,g.Y(0),WB.c(RQ),2);glowOff();T(`Φ(${fx(X,2)}) = ${fx(cum,4)}`,xc+(X>2?-6:6),g.y0+14,WB.c(RQ),'700 12px '+MONO,X>2?'right':'left');
+  {const pts=[[g.X(-4),g.Y(0)]];for(let i=0;i<=60;i++){const x=-4+(X+4)*i/60;pts.push([g.X(x),g.Y(phi9(x))])}pts.push([xc,g.Y(0)]);ctx.strokeStyle=WB.c(RQ,.8);ctx.lineWidth=1.6;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke()}
+  badge(g.X(0)+16,g.Y(.96),1);badge(g.X(k)+14,g.Y(phi9(k))-12,2);badge(xc,g.y0+30,3);
+  ledger('Gaussian ledger',[['√'+TS(),fx(Math.sqrt(TAU),6),RQ],['∫ e^(−x²/2) dx',fx(2*I9(6)*Math.sqrt(TAU),6),RV],['∫ φ dx',fx(2*I9(6),6),RP],['±1σ / ±2σ / ±3σ',fx(2*I9(1),4)+' / '+fx(2*I9(2),4)+' / '+fx(2*I9(3),4),RP],['cursor x',fx(X,2),RQ],['Φ(x)',fx(cum,5),RQ]],`peak φ(0) = 1/√${TS()} = ${fx(phi9(0),4)}`)},
+ data(s){const X=s.X,k=s.k,P=2*I9(k);return{params:tp({'√τ':f10(Math.sqrt(TAU)),'peak φ(0) = 1/√τ':f10(phi9(0)),'band ±kσ':k,'P(|Z|<kσ)':f10(P),'tails':f10(1-P),'cursor x':f10(X),'Φ(x)':f10(Phi9(X)),'∫ e^{-x²/2} dx (±6)':f10(2*I9(6)*Math.sqrt(TAU))}),
+  equations:[`\\int_{-\\infty}^{\\infty}e^{-x^2/2}dx=\\sqrt{${TT()}}=${fx(Math.sqrt(TAU),6)}`,`P(|Z|<${k})=\\frac{1}{\\sqrt{${TT()}}}\\int_{-${k}}^{${k}}e^{-x^2/2}dx=${fx(P,6)}`,`\\Phi(${fx(X,2)})=${fx(Phi9(X),6)}`],
+  steps:[`Unnormalised area: $\\int e^{-x^2/2}dx=\\sqrt{${TT()}}=${fx(Math.sqrt(TAU),5)}$`,`Divide by $\\sqrt{${TT()}}$: peak $\\varphi(0)=1/\\sqrt{${TT()}}=${fx(phi9(0),5)}$, total area 1`,`Band $\\pm ${k}\\sigma$: probability $${fx(P,5)}$ (${fx(100*P,2)} %), tails $${fx(1-P,5)}$`,`Cumulative area up to $x=${fx(X,2)}$: $\\Phi=${fx(Phi9(X),5)}$`],
+  derivation:['Square the integral: $I^2=\\iint e^{-(x^2+y^2)/2}dx\\,dy$.','Polar coordinates: $I^2=\\int_0^{\\tau}\\!\\int_0^\\infty e^{-\\rho^2/2}\\rho\\,d\\rho\\,d\\theta=\\tau\\cdot 1$.',
+   'So $I=\\sqrt{\\tau}$: the full turn $\\tau$ enters through $d\\theta$ — the circle hidden in the bell.','Normalising: $\\varphi(x)=e^{-x^2/2}/\\sqrt{\\tau}$ has area 1.','Bands: $68.27\\%$, $95.45\\%$, $99.73\\%$ for $\\pm1,\\pm2,\\pm3\\sigma$.']}}});
+
+/* 10 — τ-fraction angle arena (angles kept in 24ths of a turn) */
+const CARD10=[{t:()=>'+'+angTxt(1/12),f:v=>v+2},{t:()=>'+'+angTxt(1/8),f:v=>v+3},{t:()=>'×2',f:v=>v*2},{t:()=>'−'+angTxt(1/4),f:v=>v-6}];
+const TGT10=[4,9,20,24];
+function bfs10(from,to){if(from===to)return[];const prev=new Map([[from,null]]),q=[from];while(q.length){const v=q.shift();for(let c=0;c<4;c++){const w=CARD10[c].f(v);if(w<-48||w>96||prev.has(w))continue;prev.set(w,[v,c]);if(w===to){const path=[];let x=w;while(prev.get(x)){const[pv,cc]=prev.get(x);path.unshift(cc);x=pv}return path}q.push(w)}}return null}
+function a10init(){return mk({v:0,shown:0,moves:[],ti:0,solved:false,demo:false,acc:0,hold:0,score:0,stars:[]})}
+function a10play(s,c){if(s.solved)return;s.v=CARD10[c].f(s.v);s.moves.push(c);if(s.v===TGT10[s.ti]){s.solved=true;const opt=bfs10(0,TGT10[s.ti]).length,st=s.moves.length<=opt?3:s.moves.length<=opt+2?2:1;s.stars[s.ti]=st;s.score+=st}}
+function a10next(s){s.ti=(s.ti+1)%TGT10.length;s.v=0;s.moves=[];s.solved=false;s.hold=0;s.acc=0}
+EX.push({id:'10',name:'Angle arena',title:'Gamified τ-Fraction Angle Arena',
+ get formula(){return `$$\\text{cards: }+${angTeX(1/12)},\\ +${angTeX(1/8)},\\ \\times 2,\\ -${angTeX(1/4)}\\qquad \\text{targets: }${angTeX(1/6)},\\ ${angTeX(3/8)},\\ ${angTeX(5/6)},\\ ${TT()}$$`},
+ roles:[RR,RP,RE,RN,RQ],init:a10init,controls:[],
+ buttons:[...CARD10.map((c,i)=>({label:'card',fn:s=>{s.demo=false;a10play(s,i)},text:()=>c.t()})),{label:'Undo',fn:s=>{if(s.solved||!s.moves.length)return;s.moves.pop();s.v=s.moves.reduce((v,c)=>CARD10[c].f(v),0)}},{label:'Demo: off',fn:s=>{s.demo=!s.demo},text:s=>'Demo: '+(s.demo?'on':'off'),on:()=>STATE[9].demo},{label:'Next target',fn:s=>a10next(s)}],
+ tick(s,dt){s.shown+=(s.v-s.shown)*Math.min(1,dt*7);if(s.solved){s.hold+=dt;if(s.hold>2.4)a10next(s);return}
+  if(s.demo){s.acc+=dt;if(s.acc>.9){s.acc=0;const p=bfs10(s.v,TGT10[s.ti]);if(p&&p.length)a10play(s,p[0])}}},
+ step(s){if(s.solved){a10next(s);return}const p=bfs10(s.v,TGT10[s.ti]);if(p&&p.length)a10play(s,p[0])},
+ draw(s){const xr=ledgerX()-30,R=Math.min((H-120)/2,(xr-120)/2.6),cx=80+R,cy=60+(H-90)/2,tg=TGT10[s.ti],opt=bfs10(0,tg).length;
+  header(`Land the needle on ${angTxt(tg/24)} using the cards — the fewest moves (optimal ${opt}) earn ★★★`);
+  dial(cx,cy,R,24,[0,1/8,1/6,1/4,1/3,3/8,1/2,5/8,2/3,3/4,5/6,7/8]);
+  const ta=tg/24*TAU,[tx1,ty1]=PT(cx,cy,R+8,ta);sectorF(cx,cy,R,ta-.05,ta+.05,WB.c(RR,.18));seg(cx,cy,tx1,ty1,WB.c(RR),2,[6,4]);T('target',tx1+(Math.cos(ta)>=0?8:-8),ty1-6,WB.c(RR),'700 11px '+SANS,Math.cos(ta)>=0?'left':'right');
+  let v=0;s.moves.forEach((c,i)=>{const w=CARD10[c].f(v),rr=R*(.3+.5*(i+1)/Math.max(4,s.moves.length+1));arcS(cx,cy,rr,v/24*TAU,w/24*TAU,WB.c(c===3?RN:RQ,.85),2.4);v=w});
+  const na=s.shown/24*TAU,[nx,ny]=PT(cx,cy,R*.92,na),role=s.solved?RE:s.v<0||s.v>24?RN:RP;glowOn(role);seg(cx,cy,nx,ny,WB.c(role),3.6);glowOff();dot(cx,cy,6,WB.c(role));
+  if(s.solved){halo(nx,ny,'');T('LANDED!  '+'★'.repeat(s.stars[s.ti]||0),cx,cy+R*.45,WB.c(RE),'700 18px '+SANS)}
+  T(`needle = ${angTxt(s.v/24)}`,cx,cy-R*.35,WB.c(role),'700 15px '+SERIF);if(Math.abs(s.v)>24)T(`(${s.v>0?'more':'less'} than one turn)`,cx,cy-R*.35+18,WB.c(RN),'11px '+SANS);
+  badge(cx+18,cy+18,1);badge(nx+14,ny-12,2);badge(tx1+14,ty1+14,3);
+  const lx=cx+R+60;if(xr-lx>160){T('Move log',lx,80,mu(),'700 12px '+SANS,'left');let vv=0;
+   s.moves.slice(-12).forEach((c,i)=>{const w=CARD10[c].f(vv);T(`${i+1}. ${CARD10[c].t()}  →  ${angTxt(w/24)}`,lx,102+i*19,WB.c(c===3?RN:RQ),'600 12px '+MONO,'left');vv=w});
+   TGT10.forEach((t,i)=>T(`${i===s.ti?'▶':' '} ${angTxt(t/24)}  ${'★'.repeat(s.stars[i]||0)||'·'}`,lx,H-110+i*19,i===s.ti?WB.c(RR):mu(),'600 12px '+MONO,'left'))}
+  ledger('Arena',[['target',angTxt(tg/24),RR],['needle',angTxt(s.v/24),role],['moves',String(s.moves.length),RQ],['optimal',String(opt),RE],['score',s.score+' ★',RE],['last card',s.moves.length?CARD10[s.moves[s.moves.length-1]].t():'—',RQ]],s.solved?'target hit — next in 2 s':'')},
+ data(s){const tg=TGT10[s.ti],opt=bfs10(0,tg),rest=bfs10(s.v,tg)||[];let v=0;const log=s.moves.map(c=>{const w=CARD10[c].f(v);const r=`${angTeX(v/24)}\\xrightarrow{${CARD10[c].t().replace('×','\\times ').replace('−','-').replace('τ','\\tau ').replace('π','\\pi ')}}${angTeX(w/24)}`;v=w;return r});
+  return{params:tp(Object.assign({target:angTxt(tg/24),'target (turns)':f10(tg/24)},angP(s.v/24,'needle'),{moves:s.moves.length,optimal:opt.length,'moves left (best)':rest.length,solved:s.solved?'yes':'no',score:s.score})),
+  equations:[`\\text{target}=${angTeX(tg/24)}=${fx(tg/24*TAU,4)}\\ \\text{rad}`,`\\text{needle}=${angTeX(s.v/24)}=${fx(s.v/24*TAU,4)}\\ \\text{rad}`,log.length?log.slice(-3).join(',\\ '):'\\text{no moves yet: needle at }0'],
+  steps:[`Target: $${angTeX(tg/24)}$ (${fx(tg/24*360,0)}°); best solution uses ${opt.length} cards`,`Needle now at $${angTeX(s.v/24)}$ after ${s.moves.length} move${s.moves.length===1?'':'s'}`,s.solved?`Landed: ${s.moves.length} moves vs optimal ${opt.length} → ${'★'.repeat(s.stars[s.ti]||0)}`:`Best continuation: ${rest.map(c=>CARD10[c].t()).join(', ')||'—'} (${rest.length} more)`,`Score so far: ${s.score} ★`],
+  derivation:[`Each card adds or scales a fraction of a turn: $+\\tfrac{\\tau}{12}$, $+\\tfrac{\\tau}{8}$, $\\times2$, $-\\tfrac{\\tau}{4}$.`,'Working in 24ths of a turn turns every card into integer arithmetic: $+2$, $+3$, $\\times2$, $-6$.',
+   'The optimal move count comes from a breadth-first search over the reachable angles.','With $\\tau$ the target fraction of the turn is the coefficient itself: $\\tfrac{3\\tau}{8}$ is three eighths of a turn.']}}});
+
+/* ============================ UI, transport, telemetry ============================ */
+const STATE=EX.map(e=>e.init());let ctlRefs=[];
+$('ex').innerHTML=EX.map((e,i)=>`<button class="pill" role="tab" data-i="${i}" title="${e.title} (key ${(i+1)%10})"><b>${e.id}</b>${e.name}</button>`).join('');
+document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>go(+b.dataset.i));
+const pal=$('pal');pal.innerHTML=Object.keys(WB.presets).map(id=>`<option value="${id}">${WB.presets[id].label}</option>`).join('');pal.value=WB.preset();pal.onchange=()=>WB.setPreset(pal.value);WB.onChange(()=>{pal.value=WB.preset()});
+function buildControls(){const e=EX[G.ex],s=STATE[G.ex];ctlRefs=[];
+  let h=(e.controls||[]).map((c,i)=>`<label>${c.label} <input type="range" data-c="${i}" min="${c.min}" max="${c.max}" step="${c.step}" value="${s[c.k]}"><b id="cv${i}">${c.fmt(s[c.k])}</b></label>`).join('');
+  h+=(e.buttons||[]).map((b,i)=>`<button data-b="${i}">${b.label}</button>`).join('');
+  $('params').innerHTML=h||'<span>This example is driven by the transport buttons.</span>';
+  $('params').querySelectorAll('[data-c]').forEach(inp=>{const c=e.controls[+inp.dataset.c];ctlRefs.push({inp,c,out:$('cv'+inp.dataset.c)});inp.oninput=()=>{const v=+inp.value;c.set?c.set(s,v):s[c.k]=v;render.k=''}});
+  $('params').querySelectorAll('[data-b]').forEach(btn=>{btn.onclick=()=>{e.buttons[+btn.dataset.b].fn(s);render.k=''}});
+}
+function syncControls(){const e=EX[G.ex],s=STATE[G.ex];
+  for(const r of ctlRefs){const v=s[r.c.k];if(document.activeElement!==r.inp&&+r.inp.value!==v)r.inp.value=v;const t=r.c.fmt(v);if(r.out.textContent!==t)r.out.textContent=t}
+  $('params').querySelectorAll('[data-b]').forEach(btn=>{const b=e.buttons[+btn.dataset.b];if(b.text){const t=b.text(s);if(btn.textContent!==t)btn.textContent=t}if(b.on)btn.classList.toggle('on',!!b.on())})}
+function go(i){G.ex=(i+EX.length)%EX.length;const e=EX[G.ex];
+  document.querySelectorAll('[data-i]').forEach(b=>{const on=+b.dataset.i===G.ex;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  buildControls();$('eq').textContent=e.formula;mwMath($('eq'));$('foot').textContent=`Example ${e.id} · ${e.title} — sliders and buttons above change it live; the transport bar plays, steps and resets the active example.`;render.k='';render.t=0}
+function prevEx(){go(G.ex-1)}function nextEx(){go(G.ex+1)}
+function stepEx(){EX[G.ex].step(STATE[G.ex]);render.k=''}
+function resetEx(){STATE[G.ex]=EX[G.ex].init();buildControls();render.k=''}
+function togglePlay(){G.playing=!G.playing;if(G.playing&&STATE[G.ex].hold<-1)STATE[G.ex].hold=0;if(G.playing&&STATE[G.ex].ph===null)STATE[G.ex].ph=0;$('bPlay').textContent=G.playing?'⏸ Pause':'▶ Play';$('bPlay').classList.toggle('on',G.playing)}
+function toggleStop(){G.frozen=!G.frozen;$('bStop').textContent=G.frozen?'▶ Resume':'■ Stop';$('bStop').classList.toggle('on',G.frozen)}
+function sp(v){G.speed=v;document.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',+b.dataset.sp===v))}
+window.addEventListener('keydown',ev=>{if(ev.target&&/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName))return;
+  if(/^[0-9]$/.test(ev.key)){go((+ev.key+9)%10);ev.preventDefault()}
+  else if(ev.key==='ArrowLeft'){prevEx();ev.preventDefault()}else if(ev.key==='ArrowRight'){nextEx();ev.preventDefault()}
+  else if(ev.key===' '){togglePlay();ev.preventDefault()}else if(ev.key==='s'||ev.key==='S')stepEx();else if(ev.key==='r'||ev.key==='R')resetEx()});
+let dragging=false;
+function dragAt(ev){const e=EX[G.ex];if(!e.drag)return;const r=cv.getBoundingClientRect(),z=r.width/cv.offsetWidth||1;e.drag(STATE[G.ex],(ev.clientX-r.left)/z,(ev.clientY-r.top)/z);render.k=''}
+cv.addEventListener('pointerdown',ev=>{const e=EX[G.ex];if(!e.drag)return;dragging=true;cv.setPointerCapture(ev.pointerId);if(e.dragStart){const r=cv.getBoundingClientRect(),z=r.width/cv.offsetWidth||1;e.dragStart(STATE[G.ex],(ev.clientX-r.left)/z,(ev.clientY-r.top)/z)}dragAt(ev)});
+cv.addEventListener('pointermove',ev=>{if(dragging)dragAt(ev)});
+cv.addEventListener('pointerup',()=>{dragging=false;const e=EX[G.ex];if(e.dragEnd)e.dragEnd(STATE[G.ex])});
+
+/* live telemetry for the dashboard runner (guarded: does nothing when the page is opened on its own) */
+function report(e,d){
+  if(typeof window==='undefined'||!window.wb?.report)return;
+  wb.report({title:`Tau τ · ${e.id} — ${e.title}`,params:Object.assign({example:`${e.id} — ${e.title}`},d.params),equations:d.equations,steps:d.steps,derivation:d.derivation});
+}
+function render(now){const e=EX[G.ex],d=e.data(STATE[G.ex]);report(e,d);
+  if(document.documentElement.classList.contains('wb-embedded'))return;
+  const k=G.ex+'|'+d.steps.join('|');if(k===render.k||now-render.t<160)return;render.k=k;render.t=now;
+  $('calc').innerHTML=d.steps.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwMath($('calc'));
+  const dk=G.ex+'d';if(render.dk!==dk){render.dk=dk;$('der').innerHTML=d.derivation.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwMath($('der'))}}
+render.k='';render.t=0;
+
+let prev=performance.now(),fpsN=0,fpsT=prev;
+function loop(now){const dt=Math.min(.05,(now-prev)/1000)*G.speed;prev=now;
+  const e=EX[G.ex],s=STATE[G.ex];if(!G.frozen&&G.playing)e.tick(s,dt);
+  if(cv.clientWidth!==W||cv.clientHeight!==H)resize();
+  ctx.clearRect(0,0,W,H);WB.use(e.roles);e.draw(s);syncControls();render(now);
+  fpsN++;if(now-fpsT>1000){$('fps').textContent=Math.round(fpsN*1000/(now-fpsT))+' fps';fpsN=0;fpsT=now}
+  requestAnimationFrame(loop)}
+WB.legend(cv,{switcher:false});WB.onChange(()=>{render.k=''});
+resize();sp(1);go(0);requestAnimationFrame(loop);
+</script>
+</body>
+</html>

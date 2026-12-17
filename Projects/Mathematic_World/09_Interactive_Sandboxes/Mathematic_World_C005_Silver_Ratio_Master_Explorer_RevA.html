@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mathematic World — Chapter 1 · Silver Ratio δS = 1 + √2 Master Explorer (10 interactive examples)</title>
+<script src="vendor/wb-colors.js"></script>
+<style>
+/* all colours come from the semantic tokens in vendor/wb-colors.js (animation-colors.ts) */
+:root{--bg:var(--wb-bg);--panel:var(--wb-panel);--panel2:var(--wb-panel2);--line:var(--wb-line);--text:var(--wb-text);--muted:var(--wb-muted);--accent:var(--wb-accent);--onaccent:var(--wb-onAccent);--am:var(--wb-magnitude)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh}
+header{padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:1.05rem;font-weight:600}header a{color:var(--accent);font-size:.8rem;text-decoration:none;margin-right:12px}
+header p{font-size:.78rem;color:var(--muted);margin-top:2px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;padding:8px 20px;border-bottom:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 12px 5px 6px}
+.pill b{font:700 11px/1 ui-monospace,Consolas,monospace;padding:4px 6px;border-radius:999px;background:var(--panel);color:var(--muted)}
+.pill.on b{background:var(--onaccent);color:var(--accent)}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:.85rem}
+button:hover{border-color:var(--accent)}button.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:600}
+.controls{display:flex;flex-wrap:wrap;gap:8px 12px;padding:8px 20px;border-bottom:1px solid var(--line);align-items:center;font-size:.82rem;color:var(--muted)}
+.controls label{display:flex;align-items:center;gap:6px}
+.controls label b{min-width:48px;color:var(--text);font:600 12px ui-monospace,Consolas,monospace}
+input[type=range]{accent-color:var(--accent);width:150px}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:.82rem}
+.sep{width:1px;height:24px;background:var(--line)}
+#fps{margin-left:auto;font:600 11px ui-monospace,Consolas,monospace}
+#cv{display:block;width:100%;height:clamp(340px,56vh,600px);background:var(--bg);touch-action:none}
+.eq{margin:8px 20px;padding:8px 12px;border-left:4px solid var(--accent);background:var(--panel);font-family:Cambria,Georgia,serif;font-size:16px;overflow-x:auto}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 20px;background:var(--panel);border-top:1px solid var(--line)}
+@media(max-width:900px){.info{grid-template-columns:1fr}}
+.info h2{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.info ol{list-style:none;display:grid;gap:3px}
+.info li{display:flex;gap:8px;padding:5px 8px;border-radius:6px;background:var(--bg);border-left:3px solid var(--accent);font-family:Cambria,Georgia,serif;font-size:14.5px}
+.info li b{flex:none;width:19px;height:19px;border-radius:50%;background:var(--accent);color:var(--onaccent);text-align:center;font:700 11px/19px system-ui}
+#calc li{border-left-color:var(--am)}#calc li b{background:var(--am);color:var(--bg)}
+footer{padding:6px 20px;background:var(--panel2);border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+.katex{font-size:1.05em}
+</style>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="vendor/mw-math.js"></script>
+</head>
+<body>
+<header>
+  <h1><a href="./Mathematic_World_Ch1_Tau_Constant_Master_Explorer_RevA.html">← Tau τ</a>Chapter 1 · Silver ratio δS = 1 + √2 = 2.41421356…: segments, rectangles, Pell numbers, octagons, continued fractions, quasi-crystals, cobwebs, digits, metallic ladders and a race — ten interactive examples</h1>
+  <p>Keys 1–9, 0 pick an example · ← → previous / next · Space play / pause · S step · R reset · numbered badges match the calculation lines</p>
+</header>
+<div class="pills" id="ex" role="tablist" aria-label="Examples"></div>
+<div class="controls" id="transport">
+  <button onclick="prevEx()" title="Previous example (←)">◀ Prev</button><button id="bPlay" onclick="togglePlay()" title="Play / pause (Space)">⏸ Pause</button><button onclick="stepEx()" title="One step (S)">⏭ Step</button><button id="bStop" onclick="toggleStop()" title="Freeze the clock">■ Stop</button><button onclick="nextEx()" title="Next example (→)">Next ▶</button><button onclick="resetEx()" title="Reset this example (R)">↺ Reset</button>
+  <div class="sep"></div>
+  <span>Speed</span>
+  <button data-sp="0.1" onclick="sp(0.1)">0.1×</button><button data-sp="0.25" onclick="sp(0.25)">0.25×</button><button data-sp="0.5" onclick="sp(0.5)">0.5×</button><button data-sp="1" class="on" onclick="sp(1)">1×</button><button data-sp="2" onclick="sp(2)">2×</button>
+  <div class="sep"></div>
+  <label>Palette <select id="pal" aria-label="Colour palette"></select></label>
+  <span id="fps"></span>
+</div>
+<div class="controls" id="params"></div>
+<canvas id="cv"></canvas>
+<div class="eq" id="eq"></div>
+<div class="info" data-wb-panel>
+  <div><h2>Step-by-step calculation (live, for the active example)</h2><ol id="calc"></ol></div>
+  <div><h2>Derived equations, every step</h2><ol id="der"></ol></div>
+</div>
+<footer id="foot"></footer>
+<script>
+/* ============================ core ============================ */
+const $=id=>document.getElementById(id),PI=Math.PI,TAU=2*PI,DEG=PI/180;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},lerp=(a,b,t)=>a+(b-a)*t;
+const fx=(v,d=4)=>Number.isFinite(v)?(+v).toFixed(d):'—',fe=(v,d=2)=>Number.isFinite(v)?(+v).toExponential(d):'—';
+const cv=$('cv'),ctx=cv.getContext('2d');let W=0,H=0;
+function resize(){const r=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.max(1,Math.round(W*r));cv.height=Math.max(1,Math.round(H*r));ctx.setTransform(r,0,0,r,0,0)}
+window.addEventListener('resize',resize);
+const G={ex:0,playing:true,frozen:false,speed:1};
+const DASH=[6,5];
+
+/* drawing helpers — every colour comes from WB (semantic roles) */
+const tx=()=>WB.raw('text'),mu=()=>WB.raw('muted'),faint=a=>WB.alpha(WB.raw('muted'),a);
+const SANS='Segoe UI,system-ui,sans-serif',SERIF='Cambria,Georgia,serif',MONO='Consolas,ui-monospace,monospace';
+function T(s,x,y,c,font,al,bl){ctx.fillStyle=c||tx();ctx.font=font||('13px '+SANS);ctx.textAlign=al||'center';ctx.textBaseline=bl||'alphabetic';ctx.fillText(s,x,y)}
+function seg(x1,y1,x2,y2,c,w,dash){ctx.strokeStyle=c;ctx.lineWidth=w||1.5;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([])}
+function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
+function ring(x,y,r,c,w,dash){ctx.strokeStyle=c;ctx.lineWidth=w||2;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();ctx.setLineDash([])}
+function poly(pts,fill,stroke,w){if(!pts.length)return;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=w||1.5;ctx.stroke()}}
+function badge(x,y,n){dot(x,y,10,WB.raw('accent'));T(String(n),x,y+4,WB.raw('onAccent'),'700 12px '+SANS)}
+function glowOn(k){WB.glow(ctx,k)}function glowOff(){WB.noGlow(ctx)}
+function panelBox(x,y,w,h){ctx.fillStyle=WB.raw('panel');ctx.strokeStyle=WB.raw('line');ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.stroke()}
+const pingPong=(s,dt,dur,hold)=>{s.ph=(s.ph||0)+dt;const cyc=2*dur+2*hold,u=s.ph%cyc;return u<dur?u/dur:u<dur+hold?1:u<2*dur+hold?1-(u-dur-hold)/dur:0};
+
+/* ============================ the 10 examples ============================ */
+const EX=[];
+const RR='anchor',RP='positive',RE='positiveHi',RN='negative',RQ='magnitude',RV='opScale';
+Object.assign(WB.meta.anchor,{label:'Reference · target δS line · octagon frame',symbol:'δS'});
+Object.assign(WB.meta.positive,{label:'Major segment a · unit squares · valid interval',symbol:'a'});
+Object.assign(WB.meta.positiveHi,{label:'Live point · converged state',symbol:'✓',legend:true});
+Object.assign(WB.meta.negative,{label:'Minor remainder b · error · overshoot',symbol:'b',legend:true});
+Object.assign(WB.meta.magnitude,{label:'δS lock · silver rectangle · inradius',symbol:'δS'});
+Object.assign(WB.meta.opScale,{label:'Total 2a+b · cobweb curve · quasi-crystal',symbol:'2a+b'});
+
+const DS=1+Math.SQRT2;            // silver ratio δS = 1 + √2
+const DSTR='2.41421356237309504880168872420969807856967187537694';
+function mk(o){o=o||{};o.t=0;o.ph=0;return o}
+const f10=v=>+(+v).toFixed(10),sci=(v,d=2)=>Number.isFinite(v)?(v===0?'0':(+v).toExponential(d)):'—';
+const ts=v=>{const q=sci(v);const[m,e]=q.split('e');return e===undefined?q:`${m}\\times 10^{${+e}}`};
+const errOf=v=>Math.abs(v-DS);
+const digitsOf=v=>{const e=errOf(v);return e<1e-15?15:Math.max(0,Math.min(15,Math.floor(-Math.log10(e))))};
+const PELL=(()=>{const p=[0,1];for(let i=2;i<40;i++)p.push(2*p[i-1]+p[i-2]);return p})();
+const CONVS=(()=>{const o=[];for(let k=1;k<30;k++)o.push({p:PELL[k+1],q:PELL[k],v:PELL[k+1]/PELL[k]});return o})(); // [2;2,…] convergents
+function arrowTo(x1,y1,x2,y2,col,w){if(Math.hypot(x2-x1,y2-y1)<2)return;seg(x1,y1,x2,y2,col,w);const a=Math.atan2(y2-y1,x2-x1),L=9;poly([[x2,y2],[x2-L*Math.cos(a-.4),y2-L*Math.sin(a-.4)],[x2-L*Math.cos(a+.4),y2-L*Math.sin(a+.4)]],col)}
+function rect(x,y,w,h,fill,stroke,lw,dash){if(fill){ctx.fillStyle=fill;ctx.fillRect(x,y,w,h)}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1.5;ctx.setLineDash(dash||[]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([])}}
+function bracket(x1,x2,y,col,lab,up){const d=up?-6:6;seg(x1,y,x2,y,col,1.4);seg(x1,y,x1,y-d,col,1.4);seg(x2,y,x2,y-d,col,1.4);if(lab)T(lab,(x1+x2)/2,y+(up?-8:16),col,'700 12px '+MONO)}
+function P3(yaw,pitch,dist,sc,ox,oy){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  return(x,y,z)=>{const x1=x*cy+z*sy,z1=-x*sy+z*cy,y2=y*cp-z1*sp,z2=y*sp+z1*cp,k=dist/(dist+z2);return[ox+x1*sc*k,oy-y2*sc*k,z2]}}
+
+/* layout + panels */
+const ledgerX=()=>Math.max(W*0.69,W-320);
+function header(txt){T(txt,30,30,tx(),'600 13px '+SANS,'left')}
+function halo(x,y,txt){const p=WB.pulse(performance.now()/1000,.8);ring(x,y,9+12*p,WB.c(RQ,1-p),2);if(txt)T(txt,x+14,y-14,WB.c(RQ),'700 13px '+SERIF,'left')}
+function ledger(title,rows,foot){const x=ledgerX(),w=W-x-14,h=44+rows.length*24+(foot?30:0);panelBox(x,46,w,h);T(title,x+12,68,tx(),'700 13px '+SANS,'left');
+  rows.forEach(([k,v,r],i)=>{T(k,x+12,94+i*24,r?WB.c(r):mu(),'13px '+SERIF,'left');T(v,x+w-12,94+i*24,r?WB.c(r):tx(),'700 13px '+MONO,'right')});
+  if(foot){glowOn(RQ);T(foot,x+w/2,94+rows.length*24+12,WB.c(RQ),'700 13px '+SERIF);glowOff()}}
+/* a cartesian graph box */
+function niceStep(r,n){const raw=r/(n||5),p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;return(m<1.5?1:m<3?2:m<7?5:10)*p}
+const tfmt=(v,st)=>v.toFixed(Math.max(0,Math.ceil(-Math.log10(st)-1e-9)));
+function gbox(b,xa,xb,ya,yb){const[x0,y0,x1,y1]=b;return{x0,y0,x1,y1,xa,xb,ya,yb,X:x=>x0+(x-xa)/(xb-xa)*(x1-x0),Y:y=>y1-(y-ya)/(yb-ya)*(y1-y0)}}
+function gaxes(g,o){o=o||{};const xs=o.xs||niceStep(g.xb-g.xa,o.nx||7),ys=o.ys||niceStep(g.yb-g.ya,o.ny||5);
+  for(let k=Math.ceil(g.xa/xs-1e-9);k*xs<=g.xb+1e-9;k++){const v=k*xs,x=g.X(v);seg(x,g.y0,x,g.y1,faint(.1),1);T(o.fx?o.fx(v):tfmt(v,xs),x,g.y1+14,mu(),'10px '+MONO)}
+  for(let k=Math.ceil(g.ya/ys-1e-9);k*ys<=g.yb+1e-9;k++){const v=k*ys,y=g.Y(v);seg(g.x0,y,g.x1,y,faint(.1),1);T(o.fy?o.fy(v):tfmt(v,ys),g.x0-5,y+4,mu(),'10px '+MONO,'right')}
+  const y0=g.ya<=0&&g.yb>=0?g.Y(0):g.y1;seg(g.x0,y0,g.x1,y0,faint(.6),1.2);seg(g.x0,g.y0,g.x0,g.y1,faint(.6),1.2);
+  if(o.xl)T(o.xl,g.x1,g.y1-6,mu(),'600 11px '+SANS,'right');if(o.yl)T(o.yl,g.x0+6,g.y0+12,mu(),'600 11px '+SANS,'left')}
+function curve(g,f,a,b,col,w,n,dash){ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.setLineDash(dash||[]);ctx.beginPath();n=n||200;let pen=false;
+  for(let i=0;i<=n;i++){const x=a+(b-a)*i/n,y=f(x);if(!Number.isFinite(y)){pen=false;continue}const Y=clamp(g.Y(y),g.y0-2,g.y1+2);pen?ctx.lineTo(g.X(x),Y):ctx.moveTo(g.X(x),Y);pen=true}
+  ctx.stroke();ctx.setLineDash([])}
+function hline(g,y,col,w,dash,lab,al){const Y=g.Y(y);seg(g.x0,Y,g.x1,Y,col,w,dash);if(lab)T(lab,al==='left'?g.x0+6:g.x1-4,Y-6,col,'700 12px '+SERIF,al||'right')}
+const loopT=(s,dt,dur,hold,lead)=>{s.ph+=dt;const L=lead||0,u=s.ph%(L+dur+hold);return u<L?0:u<L+dur?(u-L)/dur:1};
+const nowMark=(arr,i)=>arr.map((x,j)=>j===i?x+'  ◀ now':x);
+
+
+
+/* 01 — silver segment division */
+const U01=DS/(1+DS); // = 1/√2
+EX.push({id:'01',name:'Silver segment',title:'Silver Segment Division: (2a + b)/a = a/b = δS',
+ formula:'$$\\frac{2a+b}{a}=\\frac{a}{b}=\\delta_S\\iff r=2+\\frac1r\\iff r^2-2r-1=0\\iff r=1+\\sqrt2\\approx 2.41421356$$',
+ roles:[RR,RP,RN,RQ,RV],init:()=>mk({u:.62}),
+ controls:[{k:'u',label:'divider a/(a+b)',min:.55,max:.85,step:.0005,fmt:v=>fx(v,4),set:(s,v)=>{s.u=v;s.ph=null}}],
+ buttons:[{label:'Snap to δS',fn:s=>{s.u=U01;s.ph=null}},{label:'Sweep',fn:s=>{s.ph=0}}],
+ tick(s,dt){if(s.ph===null)return;s.u=lerp(.57,.83,ease(pingPong(s,dt,7,1.2)))},
+ step(s){s.ph=null;const t=[.6,.66,U01,.76,.82];s.u=t[(t.findIndex(v=>v>s.u+1e-6)+t.length)%t.length]},
+ drag(s,x){const g=s._g;if(!g)return;s.u=clamp((x-g.x0)/g.L,.55,.85);s.ph=null},
+ draw(s){const u=s.u,a=u,b=1-u,r=a/b,q=(2*a+b)/a,lock=errOf(r)<.02,xr=ledgerX()-30,x0=70,L=(xr-x0-20)/1.9,y1=110,y2=176;s._g={x0,L};
+  header('Drag the divider: the silver cut is where a : b equals (a + a + b) : a — both ratios meet at δS = 1 + √2');
+  const xd=x0+a*L,xe=x0+L;
+  if(lock){glowOn(RQ);rect(x0-4,y1-14,L+8,28,null,WB.c(RQ),2);glowOff()}
+  glowOn(RP);seg(x0,y1,xd,y1,WB.c(RP),10);glowOff();seg(xd,y1,xe,y1,WB.c(RN),10);
+  bracket(x0,xd,y1-16,WB.c(RP),`a = ${fx(a,4)}`,true);bracket(xd,xe,y1-16,WB.c(RN),`b = ${fx(b,4)}`,true);
+  dot(xd,y1,9,WB.c(RE));ring(xd,y1,13,WB.c(RE,.5),1.5);T('drag',xd,y1+28,mu(),'11px '+SANS);
+  const xa1=x0+a*L,xa2=x0+2*a*L,xb=xa2+b*L;
+  seg(x0,y2,xa1-2,y2,WB.c(RP),8);seg(xa1+2,y2,xa2-2,y2,WB.c(RP,.75),8);seg(xa2+2,y2,xb,y2,WB.c(RN),8);
+  bracket(x0,xb,y2+16,WB.c(RV),`2a + b = ${fx(2*a+b,4)}`,false);T('a',(x0+xa1)/2,y2-10,WB.c(RP),'700 12px '+SERIF);T('a',(xa1+xa2)/2,y2-10,WB.c(RP),'700 12px '+SERIF);T('b',(xa2+xb)/2,y2-10,WB.c(RN),'700 12px '+SERIF);
+  const g=gbox([x0+30,236,xr,H-40],.55,.85,1,6);gaxes(g,{xl:'a/(a+b)',yl:'ratio',xs:.05,ys:1});
+  curve(g,v=>v/(1-v),.55,.85,WB.c(RP),2.4,160);curve(g,v=>2+(1-v)/v,.55,.85,WB.c(RV),2.4,160);
+  hline(g,DS,WB.c(RQ),1.6,DASH,'δS = 2.41421',lock?'left':'right');
+  seg(g.X(u),g.y0,g.X(u),g.y1,WB.c(RE,.6),1.2,[3,3]);dot(g.X(u),g.Y(r),5,WB.c(RP));dot(g.X(u),g.Y(q),5,WB.c(RV));
+  T('a/b',g.X(.84),g.Y(Math.min(5.8,.84/.16))+14,WB.c(RP),'700 12px '+SERIF,'right');T('(2a+b)/a',g.X(.56)+4,g.Y(2+.45/.55)-8,WB.c(RV),'700 12px '+SERIF,'left');
+  const gx=g.X(U01),gy=g.Y(DS);if(lock){halo(gx,gy,'LOCKED  δS');}else ring(gx,gy,6,WB.c(RQ,.6),1.4);
+  badge(xd+18,y1-30,1);badge(xb+16,y2,2);badge(gx+16,gy+18,3);
+  ledger('Segment ledger',[['a',fx(a,5),RP],['b',fx(b,5),RN],['a/b',fx(r,5),RP],['(2a+b)/a',fx(q,5),RV],['δS',fx(DS,5),RQ],['|a/b − δS|',fx(errOf(r),5),RN]],lock?'both ratios = δS — silver cut':'')},
+ data(s){const a=s.u,b=1-a,r=a/b,q=(2*a+b)/a;return{params:{example:'01 Silver segment',a:f10(a),b:f10(b),'a/b':f10(r),'(2a+b)/a':f10(q),'δS':f10(DS),'approximation δ̂ = a/b':f10(r),'error |δ̂ − δS|':f10(errOf(r)),locked:errOf(r)<.02?'yes':'no'},
+  equations:[`\\frac{a}{b}=\\frac{${fx(a,4)}}{${fx(b,4)}}=${fx(r,5)}`,`\\frac{2a+b}{a}=2+\\frac{b}{a}=${fx(q,5)}`,`\\delta_S=1+\\sqrt2=${fx(DS,8)},\\quad |\\hat\\delta-\\delta_S|=${fx(errOf(r),5)}`],
+  steps:[`Cut a unit segment into $a=${fx(a,4)}$ and $b=${fx(b,4)}$`,`Ratio of the parts: $a/b=${fx(r,5)}$`,`Ratio of $2a+b$ to $a$: $2+b/a=${fx(q,5)}$`,errOf(r)<.02?`Both are $\\approx\\delta_S=${fx(DS,5)}$: the silver cut ($a/(a+b)=1/\\sqrt2$)`:`Not equal yet: move the divider toward $a/(a+b)=1/\\sqrt2\\approx0.7071$`],
+  derivation:['Set $r=a/b$. Then $\\frac{2a+b}{a}=2+\\frac{b}{a}=2+\\frac1r$.','Equal ratios: $r=2+\\frac1r\\Rightarrow r^2-2r-1=0$.','Positive root: $r=\\frac{2+\\sqrt{8}}{2}=1+\\sqrt2=\\delta_S$.','The cut sits at $\\frac{a}{a+b}=\\frac{r}{1+r}=\\frac{1}{\\sqrt2}$.']}}});
+
+/* 02 — silver rectangle, two-square subdivision */
+function silverRects(x,y,w,h,D){const out=[];let dir=0;for(let d=0;d<D;d++){const sq=[],hz=w>=h,S=hz?h:w;
+  if(hz){if(dir%4===0){sq.push([x,y,S,S],[x+S,y,S,S]);x+=2*S}else{sq.push([x+w-S,y,S,S],[x+w-2*S,y,S,S])}w-=2*S}
+  else{if(dir%4===1){sq.push([x,y,S,S],[x,y+S,S,S]);y+=2*S}else{sq.push([x,y+h-S,S,S],[x,y+h-2*S,S,S])}h-=2*S}
+  out.push({sq,rem:[x,y,w,h]});dir++}return out}
+EX.push({id:'02',name:'Silver rectangle',title:'Silver Rectangle & Recursive Two-Square Subdivision',
+ formula:'$$\\delta_S\\times1\\ \\xrightarrow{\\ -\\,2\\ \\text{unit squares}\\ }\\ (\\delta_S-2)\\times1=\\tfrac1{\\delta_S}\\times1\\ \\sim\\ 1\\times\\delta_S\\qquad \\delta_S-2=\\tfrac{1}{\\delta_S}$$',
+ roles:[RR,RP,RE,RQ],init:()=>mk({D:6,p:1}),
+ controls:[{k:'D',label:'depth',min:1,max:10,step:1,fmt:v=>String(v)},{k:'p',label:'reveal',min:0,max:1,step:.01,fmt:v=>fx(v,2),set:(s,v)=>{s.p=v;s.ph=null}}],
+ buttons:[{label:'Animate',fn:s=>{s.ph=0}}],
+ tick(s,dt){if(s.ph===null)return;s.p=loopT(s,dt,5,1.6,.3)},
+ step(s){s.ph=null;const n=Math.round(s.p*s.D);s.p=n>=s.D?0:(n+1)/s.D},
+ draw(s){const D=s.D,xr=ledgerX()-30,aw=xr-110,ah=H-150,sc=Math.min(aw/DS,ah),W0=DS*sc,H0=sc,x0=70+(aw-W0)/2,y0=70+(ah-H0)/2,shown=s.p*D;
+  header('Remove TWO unit squares from a δS × 1 rectangle: what remains is a smaller silver rectangle — repeat forever');
+  const L=silverRects(x0,y0,W0,H0,D);
+  rect(x0,y0,W0,H0,WB.c(RQ,.06),WB.c(RR,.9),2);
+  L.forEach((lv,d)=>{const a=clamp(shown-d,0,1);if(a<=0)return;lv.sq.forEach((q,i)=>{const rl=d%2?RE:RP;rect(q[0],q[1],q[2],q[3],WB.c(rl,.22*a),WB.c(rl,.9*a),1.4);if(d<3&&q[2]>36)T(d===0?'1 × 1':'',q[0]+q[2]/2,q[1]+q[3]/2+4,WB.c(rl,a),'600 12px '+MONO)})});
+  const cur=Math.min(D-1,Math.max(0,Math.ceil(shown)-1)),rm=L[cur].rem;
+  if(shown>0){glowOn(RQ);rect(rm[0],rm[1],rm[2],rm[3],WB.c(RQ,.14),WB.c(RQ),2.4);glowOff();if(Math.min(rm[2],rm[3])>18)T('δS',rm[0]+rm[2]/2,rm[1]+rm[3]/2+5,WB.c(RQ),'700 14px '+SERIF)}
+  T(`δS = ${fx(DS,5)}`,x0+W0/2,y0+H0+22,WB.c(RR),'600 12px '+MONO);T('1',x0-12,y0+H0/2+4,WB.c(RR),'600 12px '+MONO,'right');
+  badge(x0+H0/2,y0-14,1);badge(x0+2*H0+(W0-2*H0)/2,y0-14,2);if(shown>0)badge(rm[0]+rm[2]+14,rm[1]+12,3);
+  const Ld=Math.pow(DS,-cur),Sd=Math.pow(DS,-cur-1);
+  ledger('Rectangle ledger',[['depth shown',String(Math.max(0,Math.ceil(shown)))+' / '+D,RQ],['remainder long side',fx(Ld,6),RQ],['remainder short side',fx(Sd,6),RQ],['long ÷ short',fx(Ld/Sd,6),RQ],['squares removed',String(2*Math.max(0,Math.ceil(shown))),RP],['area left',fx(DS*Math.pow(DS,-2*Math.max(0,Math.ceil(shown))),6),RR]],'every remainder is similar: ratio δS')},
+ data(s){const n=Math.max(0,Math.ceil(s.p*s.D)),Ld=Math.pow(DS,-(Math.max(1,n)-1)),Sd=Ld/DS,area=DS*Math.pow(DS,-2*n);
+  return{params:{example:'02 Silver rectangle',depth:s.D,'levels shown':n,'remainder long':f10(Ld),'remainder short':f10(Sd),'approximation δ̂ = long/short':f10(Ld/Sd),'error |δ̂ − δS|':+errOf(Ld/Sd).toExponential(2),'δS':f10(DS),'area left':f10(area)},
+  equations:['\\delta_S-2=\\sqrt2-1=\\frac1{\\delta_S}',`\\text{level }${n}:\\ \\frac{${fx(Ld,5)}}{${fx(Sd,5)}}=${fx(Ld/Sd,6)}`,`A_{\\text{left}}=\\delta_S\\cdot\\delta_S^{-2\\cdot ${n}}=${fx(area,6)}`],
+  steps:['Start with a $\\delta_S\\times1$ rectangle (area $\\delta_S$)','Cut off two $1\\times1$ squares: width left $\\delta_S-2=0.41421=1/\\delta_S$',`The remainder is $1\\times\\tfrac1{\\delta_S}$, again in ratio $\\delta_S$ — scaled by $1/\\delta_S$`,`After ${n} level${n===1?'':'s'}: ${2*n} squares removed, area left $${fx(area,6)}$`],
+  derivation:['Similarity requires $\\frac{1}{\\delta-2}=\\delta$, i.e. $\\delta^2-2\\delta-1=0$.','So $\\delta=1+\\sqrt2$ and $\\delta-2=\\sqrt2-1=1/\\delta$.','Each level scales lengths by $1/\\delta_S$ and areas by $1/\\delta_S^2\\approx0.1716$.','Total removed: $\\delta_S$ — the squares tile the whole rectangle in the limit.']}}});
+
+/* 03 — Pell numbers */
+EX.push({id:'03',name:'Pell ratios',title:'Pell Number Ratio Convergence: P(n+1)/P(n) → δS',
+ formula:'$$P_n=2P_{n-1}+P_{n-2},\\ P_0=0,\\ P_1=1:\\ 1,2,5,12,29,70,169,\\ldots\\qquad \\frac{P_{n+1}}{P_n}\\to\\delta_S$$',
+ roles:[RR,RP,RN,RQ,RV],init:()=>mk({n:6}),
+ controls:[{k:'n',label:'n',min:2,max:14,step:1,fmt:v=>String(v),set:(s,v)=>{s.n=v;s.ph=null}}],
+ buttons:[{label:'Grow',fn:s=>{s.ph=0}}],
+ tick(s,dt){if(s.ph===null)return;s.n=2+Math.floor(12*loopT(s,dt,8,1.5,.2)+1e-9)},
+ step(s){s.ph=null;s.n=s.n>=14?2:s.n+1},
+ draw(s){const n=s.n,xr=ledgerX()-30,mid=Math.round(70+(xr-70)*.45);
+  header('Pell numbers grow by ≈ δS each step; their ratios zig-zag around δS, the error shrinking by ≈ δS² ≈ 5.83 every term');
+  const gb=gbox([70,70,mid-20,H-50],.4,n+.6,0,Math.log10(PELL[n])*1.12+.2);
+  T('Pₙ (log scale)',gb.x0,gb.y0-8,mu(),'600 11px '+SANS,'left');seg(gb.x0,gb.y1,gb.x1,gb.y1,faint(.7),1);
+  for(let k=1;k<=n;k++){const bw=Math.max(4,(gb.x1-gb.x0)/(n+1)*.7),x=gb.X(k),y=gb.Y(Math.log10(PELL[k])+.2);rect(x-bw/2,y,bw,gb.y1-y,WB.c(k===n?RQ:RP,.35),WB.c(k===n?RQ:RP),1.4);
+   if(bw>16||k===n)T(String(PELL[k]),x,y-6,k===n?WB.c(RQ):tx(),'600 10px '+MONO);T(String(k),x,gb.y1+14,mu(),'10px '+MONO)}
+  const g=gbox([mid+40,70,xr,H-50],.5,14.5,1.9,2.6);gaxes(g,{xl:'n',yl:'Pₙ₊₁/Pₙ',xs:1,ys:.1});hline(g,DS,WB.c(RQ),1.6,DASH,'δS','right');
+  const pts=[];for(let k=1;k<n;k++){const r=PELL[k+1]/PELL[k];pts.push([g.X(k),g.Y(r)]);seg(g.X(k),g.Y(r),g.X(k),g.Y(DS),WB.c(RN,.7),2)}
+  ctx.strokeStyle=WB.c(RV);ctx.lineWidth=2;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+  pts.forEach(([x,y],i)=>dot(x,y,i===pts.length-1?6:4,i===pts.length-1?WB.c(RE):WB.c(RV)));
+  const r=PELL[n]/PELL[n-1];badge(gb.X(n)+16,gb.Y(Math.log10(PELL[n])+.2)-14,1);badge(g.X(n-1)+16,g.Y(r)-14,2);badge(g.X(n-1)+16,(g.Y(r)+g.Y(DS))/2+12,3);
+  ledger('Pell ledger',[['n',String(n),RR],['Pₙ₋₁',String(PELL[n-1]),RP],['Pₙ',String(PELL[n]),RQ],['Pₙ/Pₙ₋₁',fx(r,9),RV],['error',sci(errOf(r)),RN],['side',r>DS?'above δS':'below δS',r>DS?RN:RP]],'')},
+ data(s){const n=s.n,r=PELL[n]/PELL[n-1];return{params:{example:'03 Pell ratios',n,'P(n−1)':PELL[n-1],'P(n)':PELL[n],'approximation δ̂ = Pₙ/Pₙ₋₁':f10(r),'δS':f10(DS),'error |δ̂ − δS|':+errOf(r).toExponential(3),side:r>DS?'above':'below'},
+  equations:[`P_{${n}}=2P_{${n-1}}+P_{${n-2}}=2\\times ${PELL[n-1]}+${PELL[n-2]}=${PELL[n]}`,`\\frac{P_{${n}}}{P_{${n-1}}}=\\frac{${PELL[n]}}{${PELL[n-1]}}=${fx(r,9)}`,`|\\hat\\delta-\\delta_S|=${ts(errOf(r))}`],
+  steps:[`Recurrence: $P_{${n}}=2\\cdot ${PELL[n-1]}+${PELL[n-2]}=${PELL[n]}$`,`Ratio: $${PELL[n]}/${PELL[n-1]}=${fx(r,9)}$`,`It lies ${r>DS?'above':'below'} $\\delta_S=${fx(DS,9)}$ by $${ts(errOf(r))}$`,`Next ratio lands on the other side, about $\\delta_S^2\\approx5.83$ times closer`],
+  derivation:['Try $P_n=x^n$: $x^2=2x+1$, roots $\\delta_S=1+\\sqrt2$ and $-1/\\delta_S=1-\\sqrt2$.','Binet form: $P_n=\\frac{\\delta_S^n-(1-\\sqrt2)^n}{2\\sqrt2}$.','The second root has $|1-\\sqrt2|<1$, so $P_{n+1}/P_n\\to\\delta_S$.','Its sign alternates, which is why the ratios zig-zag above and below.']}}});
+
+/* 04 — regular octagon */
+const OCT=[['side s',1,RP],['short diagonal √(2+√2)·s',Math.sqrt(2+Math.SQRT2),RE],['diagonal δS·s',DS,RQ],['long diagonal √(4+2√2)·s',Math.sqrt(4+2*Math.SQRT2),RV]];
+EX.push({id:'04',name:'Octagon',title:'Regular Octagon Geometry: inradius = (δS/2)·s',
+ formula:'$$r_{\\text{in}}=\\frac{\\delta_S}{2}s,\\quad \\text{width}=s+2\\cdot\\frac{s}{\\sqrt2}=(1+\\sqrt2)s=\\delta_S s,\\quad A=2\\delta_S s^2,\\quad d_3=\\delta_S s$$',
+ roles:[RR,RP,RE,RN,RQ,RV],init:()=>mk({s:1,hl:2}),
+ controls:[{k:'s',label:'side s',min:.5,max:2,step:.05,fmt:v=>fx(v,2)}],
+ buttons:OCT.map((d,i)=>({label:d[0].split(' ')[0],fn:s=>{s.hl=i;s.ph=null},text:()=>['s','d₂','d₃ = δS·s','d₄'][i],on:()=>STATE[3].hl===i})),
+ tick(s,dt){if(s.ph===null)return;s.ph+=dt;s.hl=Math.floor(s.ph/2.2)%4},
+ step(s){s.ph=null;s.hl=(s.hl+1)%4},
+ draw(s){const sd=s.s,xr=ledgerX()-30,k=Math.min(xr-160,H-150)/(DS*2),cx=80+(xr-80)/2,cy=64+(H-100)/2;
+  const sp=k*sd,Rc=sp/(2*Math.sin(PI/8)),V=[];for(let i=0;i<8;i++){const a=PI/8+i*PI/4;V.push([cx+Rc*Math.cos(a),cy-Rc*Math.sin(a)])}
+  header('Width across the flats is s + √2·s = δS·s, so the inradius is (δS/2)·s and the area is 2δS·s²');
+  const half=DS*sp/2;rect(cx-half,cy-half,2*half,2*half,null,WB.c(RR,.55),1.2,DASH);
+  poly(V,WB.c(RQ,.07),WB.c(RR),2.2);
+  const c1=[cx+half,cy-half];poly([V[0],c1,V[1]],WB.c(RN,.18),WB.c(RN,.8),1.2);T('s/√2',c1[0]+6,c1[1]+(V[0][1]-c1[1])/2+4,WB.c(RN),'600 11px '+MONO,'left');
+  bracket(cx-half,cx+half,cy+half+18,WB.c(RR),`δS·s = s + √2·s = ${fx(DS*sd,3)}`,false);
+  const ym=cy+half;glowOn(RQ);arrowTo(cx,cy,cx,ym-2,WB.c(RQ),2.6);glowOff();T(`r = (δS/2)·s = ${fx(DS*sd/2,3)}`,cx+8,(cy+ym)/2,WB.c(RQ),'700 12px '+MONO,'left');dot(cx,cy,4,WB.c(RR));
+  const B0=5,col=OCT[s.hl][2];
+  for(let m=1;m<=4;m++){if(m-1===s.hl)continue;const Q=V[(B0+m)%8];seg(V[B0][0],V[B0][1],Q[0],Q[1],WB.c(OCT[m-1][2],.28),1.2,[4,4])}
+  const A=V[B0],B=V[(B0+s.hl+1)%8];glowOn(col);seg(A[0],A[1],B[0],B[1],WB.c(col),3.4);glowOff();dot(A[0],A[1],5,WB.c(col));dot(B[0],B[1],5,WB.c(col));
+  T(`${OCT[s.hl][0]} = ${fx(OCT[s.hl][1]*sd,4)}`,(A[0]+B[0])/2+10,(A[1]+B[1])/2-10,WB.c(col),'700 12px '+MONO,'left');
+  badge(c1[0]+14,c1[1]-12,1);badge(cx-16,(cy+ym)/2,2);badge((A[0]+B[0])/2-14,(A[1]+B[1])/2+14,3);
+  ledger('Octagon ledger',[['side s',fx(sd,4),RP],['inradius (δS/2)s',fx(DS*sd/2,5),RQ],['circumradius',fx(sd/(2*Math.sin(PI/8)),5),RR],['d₂ = √(2+√2)s',fx(OCT[1][1]*sd,5),RE],['d₃ = δS·s',fx(DS*sd,5),RQ],['area 2δS·s²',fx(2*DS*sd*sd,5),RV]],'width across flats = d₃ = δS·s')},
+ data(s){const sd=s.s;return{params:{example:'04 Octagon',s:f10(sd),'inradius = (δS/2)s':f10(DS*sd/2),circumradius:f10(sd/(2*Math.sin(PI/8))),'d2 = √(2+√2)s':f10(OCT[1][1]*sd),'d3 = δS·s':f10(DS*sd),'d4 = √(4+2√2)s':f10(OCT[3][1]*sd),area:f10(2*DS*sd*sd),highlight:OCT[s.hl][0],'δS':f10(DS),'approximation δ̂ = 2r/s':f10(2*(DS*sd/2)/sd),'error |δ̂ − δS|':0},
+  equations:[`r_{\\text{in}}=\\frac{s}{2\\tan(\\pi/8)}=\\frac{\\delta_S}{2}s=${fx(DS*sd/2,5)}`,`\\text{width}=s+\\sqrt2\\,s=${fx(sd,3)}+${fx(Math.SQRT2*sd,4)}=${fx(DS*sd,5)}`,`A=2\\delta_S s^2=2\\times ${fx(DS,5)}\\times ${fx(sd,2)}^2=${fx(2*DS*sd*sd,5)}`],
+  steps:[`Side $s=${fx(sd,2)}$; each cut corner is a right isosceles triangle with legs $s/\\sqrt2=${fx(sd/Math.SQRT2,4)}$`,`Width across the flats: $s+2\\cdot s/\\sqrt2=(1+\\sqrt2)s=${fx(DS*sd,5)}$`,`Inradius = half the width: $(\\delta_S/2)s=${fx(DS*sd/2,5)}$`,`Highlighted: ${OCT[s.hl][0]} $=${fx(OCT[s.hl][1]*sd,5)}$`],
+  derivation:['A regular octagon is a square of side $w$ with four corners cut off.','Each cut corner has hypotenuse $s$, so its legs are $s/\\sqrt2$.','Hence $w=s+2\\cdot s/\\sqrt2=(1+\\sqrt2)s=\\delta_S s$ and $r_{\\text{in}}=w/2$.','Area $=w^2-4\\cdot\\tfrac12(s/\\sqrt2)^2=\\delta_S^2s^2-s^2=2\\delta_S s^2$ (since $\\delta_S^2-1=2\\delta_S$).','Diagonals skipping 1, 2, 3 vertices: $\\sqrt{2+\\sqrt2}\\,s$, $\\delta_S s$, $\\sqrt{4+2\\sqrt2}\\,s$.']}}});
+
+/* 05 — continued fraction [2;2,2,…] (Swiss editorial) */
+function cfDraw(x,y,depth,maxd,sz){ // draws 2 + 1/(2 + 1/(…)) ; returns width
+  ctx.font=`500 ${sz}px ${SERIF}`;const two='2',plus=' + ';
+  if(depth>=maxd){T('2 + ⋯',x,y,tx(),`500 ${sz}px ${SERIF}`,'left');ctx.font=`500 ${sz}px ${SERIF}`;return ctx.measureText('2 + ⋯').width}
+  T(two+plus,x,y,depth===0?WB.c(RQ):tx(),`500 ${sz}px ${SERIF}`,'left');const w0=ctx.measureText(two+plus).width;
+  const sub=sz*.84,xs=x+w0,ys=y+sz*.95;const wd=depth+1>=maxd?(ctx.font=`500 ${sub}px ${SERIF}`,ctx.measureText('2').width):cfWidth(depth+1,maxd,sub);
+  T('1',xs+wd/2,y-sz*.55,tx(),`500 ${sub}px ${SERIF}`);seg(xs,y-sz*.32,xs+wd,y-sz*.32,tx(),1.2);
+  if(depth+1>=maxd)T('2',xs,ys,tx(),`500 ${sub}px ${SERIF}`,'left');else cfDraw(xs,ys,depth+1,maxd,sub);return w0+wd}
+function cfWidth(depth,maxd,sz){ctx.font=`500 ${sz}px ${SERIF}`;const w0=ctx.measureText('2 + ').width;if(depth+1>=maxd){ctx.font=`500 ${sz*.84}px ${SERIF}`;return w0+ctx.measureText('2').width}return w0+cfWidth(depth+1,maxd,sz*.84)}
+EX.push({id:'05',name:'[2; 2, 2, …]',title:'Continued Fraction [2; 2, 2, …] & Pell Convergents',
+ formula:'$$\\delta_S=2+\\cfrac{1}{2+\\cfrac{1}{2+\\cfrac{1}{2+\\ddots}}}=[2;\\overline{2}]\\qquad \\frac21,\\ \\frac52,\\ \\frac{12}5,\\ \\frac{29}{12},\\ \\frac{70}{29},\\ldots$$',
+ roles:[RR,RP,RN,RQ],init:()=>mk({k:4}),
+ controls:[{k:'k',label:'terms k',min:1,max:12,step:1,fmt:v=>String(v),set:(s,v)=>{s.k=v;s.ph=null}}],
+ buttons:[{label:'Squeeze',fn:s=>{s.ph=0}}],
+ tick(s,dt){if(s.ph===null)return;s.k=1+Math.floor(11*loopT(s,dt,9,1.5,.2)+1e-9)},
+ step(s){s.ph=null;s.k=s.k>=12?1:s.k+1},
+ draw(s){const k=s.k,c=CONVS[k-1],xr=ledgerX()-30,mid=Math.round(60+(xr-60)*.44);
+  header('Swiss view — every truncation of [2; 2, 2, …] is a ratio of Pell numbers; they alternate below and above δS');
+  cfDraw(70,120,0,Math.min(k,6),30);if(k>6)T(`(${k} terms)`,70,96,mu(),'11px '+SANS,'left');
+  T(`[2; ${Array(k-1).fill('2').join(', ')}${k>1?'':''}] = ${c.p}/${c.q} = ${c.v.toFixed(10)}`,70,H*.6,tx(),'600 13px '+MONO,'left');
+  const prev=k>1?CONVS[k-2].v:2.6,span=Math.max(Math.abs(c.v-prev)*1.6,4e-15),g=gbox([70,H*.68,mid-10,H*.68+10],DS-span,DS+span,0,1);
+  seg(g.x0,g.y1,g.x1,g.y1,faint(.8),1.4);
+  const lo=Math.min(c.v,prev),hi=Math.max(c.v,prev);glowOn(RP);seg(g.X(lo),g.y1,g.X(hi),g.y1,WB.c(RP),6);glowOff();
+  seg(g.X(DS),g.y1-14,g.X(DS),g.y1+14,WB.c(RQ),2);T('δS',g.X(DS),g.y1-20,WB.c(RQ),'700 12px '+SERIF);
+  [[prev,k-1],[c.v,k]].forEach(([v,j],i)=>{if(j<1)return;const x=g.X(v);dot(x,g.y1,5,v>DS?WB.c(RN):WB.c(RP));T(`${CONVS[j-1].p}/${CONVS[j-1].q}`,x,g.y1+(i?24:38),v>DS?WB.c(RN):WB.c(RP),'600 11px '+MONO)});
+  T(`window ±${sci(span,1)}`,g.x1,g.y1+56,mu(),'10px '+MONO,'right');
+  const ge=gbox([mid+50,70,xr,H-40],.5,12.5,-17,0.5);gaxes(ge,{xl:'k',yl:'log₁₀ |p/q − δS|',xs:1,ys:2});
+  curve(ge,j=>Math.log10(errOf(CONVS[0].v))-(j-1)*Math.log10(DS*DS),1,12,WB.c(RR,.5),1.2,20,DASH);
+  for(let j=1;j<=k;j++){const v=CONVS[j-1].v,e=Math.max(errOf(v),1e-17);dot(ge.X(j),ge.Y(Math.log10(e)),j===k?6:4,v>DS?WB.c(RN):WB.c(RP))}
+  T('slope −log₁₀ δS² ≈ −0.766',ge.X(6),ge.Y(-3),WB.c(RR),'600 11px '+SANS,'left');
+  badge(60,92,1);badge(g.X(DS)+16,g.y1-28,2);badge(ge.X(k)+16,ge.Y(Math.log10(Math.max(errOf(c.v),1e-17)))-14,3);
+  ledger('Convergent ledger',[['terms k',String(k),RR],['p/q',`${c.p}/${c.q}`,RQ],['value',c.v.toFixed(11),RQ],['error',sci(errOf(c.v)),RN],['side',c.v>DS?'above':'below',c.v>DS?RN:RP],['q²·error',fx(c.q*c.q*errOf(c.v),5),RR]],'q²·error → 1/(2√2) ≈ 0.35355')},
+ data(s){const k=s.k,c=CONVS[k-1];return{params:{example:'05 Continued fraction',k,'p/q':`${c.p}/${c.q}`,'approximation δ̂':f10(c.v),'δS':f10(DS),'error |δ̂ − δS|':+errOf(c.v).toExponential(3),side:c.v>DS?'above':'below','q²·error':f10(c.q*c.q*errOf(c.v))},
+  equations:[`[2;${Array(k-1).fill('2').join(',')}]=\\frac{${c.p}}{${c.q}}=${c.v.toFixed(10)}`,`\\left|\\frac{${c.p}}{${c.q}}-\\delta_S\\right|=${ts(errOf(c.v))}`,`q^2\\,|p/q-\\delta_S|=${fx(c.q*c.q*errOf(c.v),5)}\\to\\frac{1}{2\\sqrt2}`],
+  steps:[`Truncate after ${k} term${k===1?'':'s'}: $[2;${Array(k-1).fill('2').join(',')}]$`,`Evaluate from the inside: $\\frac{${c.p}}{${c.q}}$ (consecutive Pell numbers)`,`Value $${c.v.toFixed(10)}$, ${c.v>DS?'above':'below'} $\\delta_S$ by $${ts(errOf(c.v))}$`,'Each extra term cuts the error by about $\\delta_S^2\\approx5.83$'],
+  derivation:['$\\delta_S=2+(\\delta_S-2)=2+\\frac{1}{\\delta_S}$, so $\\delta_S=2+\\cfrac{1}{\\delta_S}$ repeats forever.','Convergents obey $p_k=2p_{k-1}+p_{k-2}$, $q_k=2q_{k-1}+q_{k-2}$ — the Pell recurrence.','Successive convergents bracket $\\delta_S$ (even below, odd above).','Error: $|p/q-\\delta_S|\\approx\\frac{1}{2\\sqrt2\\,q^2}$.']}}});
+
+/* 06 — Ammann–Beenker quasi-crystal (de Bruijn multigrid) + octagonal prism */
+let AB06=null;
+function abTiles(){if(AB06)return AB06;const c=Math.SQRT1_2,E=[[1,0],[c,c],[0,1],[-c,c]],G=[.5,.5,.5,.5],RM=36,M=Math.ceil(RM/2)+3,out=[];
+  for(let j=0;j<4;j++)for(let k=j+1;k<4;k++){const det=E[j][0]*E[k][1]-E[j][1]*E[k][0];
+   for(let nj=-M;nj<=M;nj++)for(let nk=-M;nk<=M;nk++){const bj=nj-G[j],bk=nk-G[k],px=(bj*E[k][1]-bk*E[j][1])/det,py=(E[j][0]*bk-E[k][0]*bj)/det;if(px*px+py*py>(RM/2+1)**2)continue;
+    const K=[0,0,0,0];for(let i=0;i<4;i++)K[i]=i===j?nj:i===k?nk:Math.ceil(px*E[i][0]+py*E[i][1]+G[i]);
+    const vs=[[0,0],[1,0],[1,1],[0,1]].map(([a,b])=>{const Q=K.slice();Q[j]+=a;Q[k]+=b;let x=0,y=0;for(let i=0;i<4;i++){x+=Q[i]*E[i][0];y+=Q[i]*E[i][1]}return[x,y]});
+    const cx=(vs[0][0]+vs[2][0])/2,cy=(vs[0][1]+vs[2][1])/2;out.push({vs,sq:k-j===2,r:Math.hypot(cx,cy)})}}
+  let mx=0,my=0;out.forEach(t=>{mx+=t.vs[0][0];my+=t.vs[0][1]});mx/=out.length;my/=out.length; // recentre
+  out.forEach(t=>{t.vs=t.vs.map(([x,y])=>[x-mx,y-my]);const cx=(t.vs[0][0]+t.vs[2][0])/2,cy=(t.vs[0][1]+t.vs[2][1])/2;t.r=Math.hypot(cx,cy)});
+  out.sort((a,b)=>a.r-b.r);AB06=out;return out}
+EX.push({id:'06',name:'Quasi-crystal',title:'Ammann–Beenker Quasi-Crystal & Octagonal Prism (scale δS)',
+ formula:'$$\\text{Ammann–Beenker tiling: squares + }45^\\circ\\text{ rhombi, 8-fold symmetry, inflation factor }\\delta_S=1+\\sqrt2\\qquad \\frac{\\#\\text{squares}}{\\#\\text{rhombi}}\\to\\frac{1}{\\sqrt2}$$',
+ roles:[RR,RP,RV,RQ],init:()=>mk({N:1,z:1,yaw:.4}),
+ controls:[{k:'N',label:'inflation steps N',min:0,max:3,step:1,fmt:v=>String(v)}],
+ buttons:[{label:'Deflate −1',fn:s=>{s.N=Math.max(0,s.N-1)}},{label:'Inflate +1',fn:s=>{s.N=Math.min(3,s.N+1)}}],
+ tick(s,dt){s.z+=(s.N-s.z)*Math.min(1,dt*3);if(s.ph!==null)s.yaw=(s.yaw+dt*.5)%TAU},
+ step(s){s.N=(s.N+1)%4},
+ draw(s){const T6=abTiles(),xr=ledgerX()-30,mid=Math.round(60+(xr-60)*.62),cx=60+(mid-60)/2,cy=60+(H-90)/2,Rp=Math.min((mid-80)/2,(H-110)/2),R0=2.4,Rv=R0*Math.pow(DS,s.z),k=Rp/Rv;
+  header('Zooming out by δS reproduces the same pattern — the Ammann–Beenker tiling is self-similar with inflation factor δS');
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,Rp,0,TAU);ctx.clip();let nsq=0,nrh=0;
+  for(const t of T6){if(t.r>Rv*1.05)break;const P=t.vs.map(([x,y])=>[cx+x*k,cy-y*k]);if(t.sq)nsq++;else nrh++;poly(P,t.sq?WB.c(RP,.32):WB.c(RV,.28),k>5?WB.c(t.sq?RP:RV,.85):null,1)}
+  ctx.restore();ring(cx,cy,Rp,WB.c(RR,.6),1.4);
+  for(let j=0;j<=3;j++){const rr=R0*Math.pow(DS,j)*k;if(rr<Rp*1.01&&rr>8)ring(cx,cy,rr,WB.c(RQ,.75),1.4,DASH)}
+  T(`view radius ${fx(Rv,2)} edges = ${fx(R0,1)}·δS^${fx(s.z,2)}`,cx,cy+Rp+22,mu(),'11px '+MONO);
+  const Pp=P3(s.yaw,.55,8,Math.min((xr-mid)/4.6,(H-120)/5.2),mid+(xr-mid)/2+10,60+(H-90)/2),oct=[];for(let i=0;i<8;i++){const a=PI/8+i*PI/4,rc=1/(2*Math.sin(PI/8));oct.push([rc*Math.cos(a),rc*Math.sin(a)])}
+  const hh=DS/2;for(const yy of[-hh,hh]){const P=oct.map(([x,z])=>Pp(x,yy,z));poly(P,yy>0?WB.c(RQ,.12):null,WB.c(RQ,yy>0?1:.55),2)}
+  oct.forEach(([x,z])=>{const a=Pp(x,-hh,z),b=Pp(x,hh,z);seg(a[0],a[1],b[0],b[1],WB.c(RR,.6),1.3)});
+  const L1=Pp(oct[0][0],-hh,oct[0][1]),L2=Pp(oct[0][0],hh,oct[0][1]);T('height δS·s',L1[0]+8,(L1[1]+L2[1])/2,WB.c(RQ),'600 11px '+MONO,'left');
+  T('octagonal prism: s = 1, height = width across flats = δS',mid+(xr-mid)/2+10,H-30,mu(),'11px '+SANS);
+  badge(cx,cy-Rp-2,1);badge(cx+R0*DS*k*Math.SQRT1_2+12,cy-R0*DS*k*Math.SQRT1_2-12,2);badge(L2[0]+16,L2[1]-12,3);
+  ledger('Tiling ledger',[['inflation N',String(s.N),RQ],['scale δS^N',fx(Math.pow(DS,s.N),4),RQ],['squares in view',String(nsq),RP],['rhombi in view',String(nrh),RV],['squares ÷ rhombi',fx(nsq/Math.max(1,nrh),4),RR],['1/√2',fx(Math.SQRT1_2,4),RR]],'')},
+ data(s){const T6=abTiles(),Rv=2.4*Math.pow(DS,s.N);let a=0,b=0;for(const t of T6){if(t.r>Rv*1.05)break;if(t.sq)a++;else b++}const rat=a/Math.max(1,b);
+  return{params:{example:'06 Quasi-crystal',N:s.N,'scale δS^N':f10(Math.pow(DS,s.N)),'view radius (edges)':f10(Rv),squares:a,rhombi:b,'squares/rhombi':f10(rat),'δS':f10(DS),'approximation δ̂ = 1 + rh/sq':f10(1+1/Math.max(rat,1e-9)),'error |δ̂ − δS|':f10(errOf(1+1/Math.max(rat,1e-9)))},
+  equations:[`R_{\\text{view}}=2.4\\,\\delta_S^{${s.N}}=${fx(Rv,3)}`,`\\frac{\\#\\square}{\\#\\lozenge}=\\frac{${a}}{${b}}=${fx(rat,4)}\\approx\\frac1{\\sqrt2}=${fx(Math.SQRT1_2,4)}`,'\\text{prism: height}=\\text{width}=\\delta_S\\,s'],
+  steps:[`Build the tiling from 4 grids at $45^\\circ$ (de Bruijn): every grid crossing becomes a square or a $45^\\circ$ rhombus`,`Inflation step ${s.N}: view radius $2.4\\,\\delta_S^{${s.N}}=${fx(Rv,2)}$ edges`,`In view: ${a} squares, ${b} rhombi, ratio $${fx(rat,4)}$ (limit $1/\\sqrt2$)`,'Dashed rings: successive $\\delta_S$ scalings show the same 8-fold motif'],
+  derivation:['Inflation rule: each tile is cut into smaller squares and rhombi with edge $1/\\delta_S$.','Substitution matrix $\\begin{pmatrix}3&2\\\\4&3\\end{pmatrix}$ has leading eigenvalue $3+2\\sqrt2=\\delta_S^2$ (areas), so lengths scale by $\\delta_S$.','Its eigenvector gives tile frequencies squares : rhombi $=1:\\sqrt2$.','The regular octagon (prism cross-section) has width $\\delta_S s$ — the same $\\delta_S$.']}}});
+
+/* 07 — cobweb x = 2 + 1/x */
+const f07=x=>2+1/x;
+EX.push({id:'07',name:'Cobweb',title:'Fixed-Point Cobweb Diagram: x = 2 + 1/x',
+ formula:'$$x_{n+1}=f(x_n)=2+\\frac{1}{x_n},\\quad x^*=\\delta_S,\\quad f\\,\'(\\delta_S)=-\\frac{1}{\\delta_S^2}\\approx-0.1716\\ \\Rightarrow\\ \\text{spiral convergence}$$',
+ roles:[RR,RP,RN,RQ,RV],init:()=>mk({x0:.35,n:0}),
+ controls:[{k:'x0',label:'seed x₀',min:.2,max:6,step:.05,fmt:v=>fx(v,2),set:(s,v)=>{s.x0=v;s.n=0;s.ph=0}}],
+ buttons:[{label:'Restart',fn:s=>{s.n=0;s.ph=0}},{label:'x₀ = 0.35',fn:s=>{s.x0=.35;s.n=0;s.ph=0}},{label:'x₀ = 5.5',fn:s=>{s.x0=5.5;s.n=0;s.ph=0}}],
+ tick(s,dt){if(s.ph===null)return;s.n=Math.min(10,s.n+dt*1.1);if(s.n>=10){s.ph+=dt;if(s.ph>3){s.n=0;s.ph=0}}},
+ step(s){s.ph=null;s.n=Math.min(10,Math.floor(s.n+1e-9)+1)},
+ draw(s){const xr=ledgerX()-30,mid=Math.round(60+(xr-60)*.56),g=gbox([80,64,mid-10,H-44],0,6.5,0,7.2),xs=[s.x0];for(let i=0;i<10;i++)xs.push(f07(xs[i]));
+  header('Bounce between the curve y = 2 + 1/x (violet) and the line y = x: the cobweb spirals into δS from any positive seed');
+  gaxes(g,{xl:'x',yl:'y',xs:1,ys:1});curve(g,x=>x,0,6.5,WB.c(RR,.8),1.4,2);curve(g,f07,.14,6.5,WB.c(RV),2.6,300);
+  const nn=s.n,full=Math.floor(nn);ctx.lineWidth=2;
+  for(let i=0;i<=Math.min(full,9);i++){const a=xs[i],b=xs[i+1],fr=i<full?1:nn-full;if(fr<=0)break;const y0=i===0?0:a,v1=lerp(y0,b,Math.min(1,fr*2)),col=b>DS?RN:RP;
+   seg(g.X(a),g.Y(y0),g.X(a),g.Y(v1),WB.c(col,.9),2);if(fr>.5)seg(g.X(a),g.Y(b),g.X(lerp(a,b,Math.min(1,(fr-.5)*2))),g.Y(b),WB.c(col,.9),2)}
+  const xc=xs[Math.min(10,full)];dot(g.X(xc),g.Y(xc),5,WB.c(RE));halo(g.X(DS),g.Y(DS),'δS');dot(g.X(s.x0),g.Y(0),5,WB.c(RP));T('x₀',g.X(s.x0),g.Y(0)+28,WB.c(RP),'700 12px '+SERIF);
+  const g2=gbox([mid+50,64,xr,H-44],0,10,Math.min(1.5,Math.min(...xs)-.2),Math.max(3.4,Math.min(7.2,Math.max(...xs)+.2)));gaxes(g2,{xl:'n',yl:'xₙ',xs:1});hline(g2,DS,WB.c(RQ),1.6,DASH,'δS','right');
+  ctx.strokeStyle=WB.c(RV);ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=full;i++){const X=g2.X(i),Y=g2.Y(clamp(xs[i],g2.ya,g2.yb));i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)}ctx.stroke();
+  for(let i=0;i<=full;i++)dot(g2.X(i),g2.Y(clamp(xs[i],g2.ya,g2.yb)),4,xs[i]>DS?WB.c(RN):WB.c(RP));
+  badge(g.X(s.x0)+16,g.Y(0)-14,1);badge(g.X(xc)+16,g.Y(xc)+16,2);badge(g2.X(full)+16,g2.Y(clamp(xs[full],g2.ya,g2.yb))-14,3);
+  const e1=xs[full]-DS,e0=full?xs[full-1]-DS:NaN;
+  ledger('Cobweb ledger',[['seed x₀',fx(s.x0,3),RP],['n',String(full),RR],['xₙ',fx(xs[full],9),RV],['error',sci(Math.abs(e1)),RN],['eₙ/eₙ₋₁',full?fx(e1/e0,4):'—',RR],['f′(δS)',fx(-1/(DS*DS),4),RQ]],'eₙ/eₙ₋₁ → −1/δS²')},
+ data(s){const xs=[s.x0];for(let i=0;i<10;i++)xs.push(f07(xs[i]));const n=Math.floor(s.n),x=xs[n],pv=n?xs[n-1]:null;
+  return{params:{example:'07 Cobweb','x0':f10(s.x0),n,'approximation δ̂ = xₙ':f10(x),'δS':f10(DS),'error |δ̂ − δS|':+errOf(x).toExponential(3),"f'(δS)":f10(-1/(DS*DS)),'error ratio':n?f10((x-DS)/(pv-DS)):'—'},
+  equations:['x_{n+1}=2+\\frac{1}{x_n}',n?`x_{${n}}=2+\\frac{1}{${fx(pv,6)}}=${fx(x,9)}`:`x_0=${fx(s.x0,4)}`,`|x_{${n}}-\\delta_S|=${ts(errOf(x))}`],
+  steps:[`Seed $x_0=${fx(s.x0,3)}$ on the $x$-axis`,'Go up (or down) to the curve $y=2+1/x$, then across to the line $y=x$',`After ${n} step${n===1?'':'s'}: $x_{${n}}=${fx(x,9)}$`,`Error $${ts(errOf(x))}$; each step multiplies it by about $-1/\\delta_S^2=-0.1716$ (sign flip = spiral)`],
+  derivation:['Fixed point: $x=2+1/x\\iff x^2-2x-1=0\\iff x=1+\\sqrt2=\\delta_S$ (taking $x>0$).','Slope there: $f\'(x)=-1/x^2$, so $|f\'(\\delta_S)|=1/\\delta_S^2<1$: attracting.','The negative slope makes consecutive iterates alternate sides — a cobweb spiral.','This iteration is exactly the continued fraction $[2;2,2,\\ldots]$ with tail $x_0$.']}}});
+
+/* 08 — δS digit microscope */
+EX.push({id:'08',name:'δS microscope',title:'Zoomable δS Digit Microscope',
+ formula:'$$\\delta_S=2.41421356237309504880\\ldots=[2;2,2,2,\\ldots]\\qquad \\frac{5}{2},\\ \\frac{12}{5},\\ \\frac{29}{12},\\ \\frac{70}{29},\\ \\frac{169}{70},\\ \\frac{408}{169},\\ldots$$',
+ roles:[RR,RQ,RV,RE,RN],init:()=>mk({lz:0}),
+ controls:[{k:'lz',label:'zoom 10^',min:0,max:5,step:.05,fmt:v=>Math.round(Math.pow(10,v)).toLocaleString('en-US')+'×',set:(s,v)=>{s.lz=v;s.ph=null}}],
+ buttons:[{label:'Auto-zoom',fn:s=>{s.ph=0;s.t=0}},{label:'1×',fn:s=>{s.ph=null;s.lz=0}},{label:'100,000×',fn:s=>{s.ph=null;s.lz=5}}],
+ tick(s,dt){if(s.ph===null)return;s.t=pingPong(s,dt,7,1.8);s.lz=5*ease(s.t)},
+ step(s){s.ph=null;s.lz=s.lz>=5-1e-9?0:Math.min(5,Math.floor(s.lz+1e-6)+1)},
+ draw(s){const xr=ledgerX()-30,x0=70,w=.5/Math.pow(10,s.lz),a=DS-w/2,b=DS+w/2,L=Math.round(H*.42),X=v=>x0+(v-a)/w*(xr-x0),inR=x=>x>=x0-1&&x<=xr+1;
+  header(`Zoom ${Math.round(Math.pow(10,s.lz)).toLocaleString('en-US')}× into δS: nested decimal brackets (amber) and Pell convergents (violet)`);
+  let dres=0;for(let d=1;d<=12;d++){if((Math.pow(10,-d)/w)*(xr-x0)>=24)dres=d}
+  let px=x0;const lead='δS = 2.';T(lead,px,92,tx(),'700 22px '+MONO,'left');ctx.font='700 22px '+MONO;px+=ctx.measureText(lead).width;
+  for(let i=0;i<24;i++){const ch=DSTR[i+2];ctx.font='700 22px '+MONO;T(ch,px,92,i<dres?WB.c(RQ):mu(),'700 22px '+MONO,'left');px+=ctx.measureText(ch).width+(i%5===4?6:0)}T('…',px+2,92,mu(),'700 22px '+MONO,'left');
+  T(`${dres} decimal${dres===1?'':'s'} resolved at this zoom`,x0,112,WB.c(RQ),'600 12px '+SANS,'left');
+  seg(x0,L,xr,L,faint(.8),1.6);const st=niceStep(w,10),spacing=(st/w)*(xr-x0);
+  for(let k=Math.ceil(a/st-1e-9);k*st<=b+1e-15;k++){const v=k*st,x=X(v),maj=k%5===0;seg(x,L-(maj?8:4),x,L+(maj?8:4),faint(maj?.9:.5),1);if(maj||spacing>70)T(tfmt(v,st),x,L+22,mu(),'10px '+MONO)}
+  let lev=0;for(let d=1;d<=12;d++){const lo=Math.floor(DS*Math.pow(10,d))/Math.pow(10,d),hi=lo+Math.pow(10,-d),wp=(hi-lo)/w*(xr-x0);if(wp<14||wp>(xr-x0)*4)continue;
+   const y=L+42+lev*22,A=clamp(X(lo),x0,xr),B=clamp(X(hi),x0,xr),fin=d===dres,col=fin?WB.c(RQ):WB.c(RP,.8);seg(A,y,B,y,col,fin?2.6:1.6);if(inR(X(lo)))seg(X(lo),y-6,X(lo),y+2,col,1.6);if(inR(X(hi)))seg(X(hi),y-6,X(hi),y+2,col,1.6);
+   T(`[${lo.toFixed(d)}, ${hi.toFixed(d)}]`,clamp((A+B)/2,x0+80,xr-80),y-4,col,'600 11px '+MONO);lev++;if(lev>=5)break}
+  const used=[[],[],[],[]];CONVS.slice(0,14).forEach(c=>{const x=X(c.v);if(!inR(x))return;const lab=`${c.p}/${c.q}`;ctx.font='700 12px '+MONO;const lw=ctx.measureText(lab).width+10,lv=used.findIndex(u=>u.every(([p,q])=>x+lw/2<p||x-lw/2>q)),hgt=22+Math.max(0,lv)*18,col=c.v>DS?RN:RV;
+   seg(x,L,x,L-(lv<0?12:hgt),WB.c(col),1.6);dot(x,L-(lv<0?12:hgt),3,WB.c(col));if(lv>=0){used[lv].push([x-lw/2,x+lw/2]);T(lab,x,L-hgt-8,WB.c(col),'700 12px '+MONO)}});
+  const gx=X(DS);glowOn(RQ);dot(gx,L,5.5,WB.c(RQ));glowOff();halo(gx,L,'δS');
+  const by=H-88;panelBox(x0,by,xr-x0,56);T('δS = 1 + √2 is irrational and algebraic (root of x² − 2x − 1): its continued fraction repeats 2 forever.',x0+14,by+22,WB.c(RR),'700 12px '+SANS,'left');
+  T('Convergents alternate: violet ones sit below δS, coral ones above; each is a ratio of consecutive Pell numbers.',x0+14,by+42,tx(),'12px '+SANS,'left');
+  badge(x0+12,70,1);badge(gx+16,L-16,2);badge(xr-12,by-12,3);
+  const best=CONVS.filter(c=>c.q<=Math.max(2,Math.pow(10,s.lz)*20)).pop()||CONVS[0],vis=CONVS.slice(0,14).filter(c=>inR(X(c.v)));
+  ledger('Microscope',[['zoom',Math.round(Math.pow(10,s.lz)).toLocaleString('en-US')+'×',RQ],['window width',sci(w,2),RR],['decimals resolved',String(dres),RQ],['convergents in view',String(vis.length),RV],['best convergent',`${best.p}/${best.q}`,RV],['|p/q − δS|',sci(errOf(best.v)),RN]],'')},
+ data(s){const w=.5/Math.pow(10,s.lz),xr=ledgerX()-30;let dres=0;for(let d=1;d<=12;d++){if((Math.pow(10,-d)/w)*(xr-70)>=24)dres=d}
+  const tr=Math.floor(DS*Math.pow(10,dres))/Math.pow(10,dres),best=CONVS.filter(c=>c.q<=Math.max(2,Math.pow(10,s.lz)*20)).pop()||CONVS[0];
+  return{params:{example:'08 δS microscope',zoom:Math.round(Math.pow(10,s.lz)),'window width':+w.toExponential(3),'decimals resolved':dres,'δS truncated':f10(tr),'δS':f10(DS),'best convergent':`${best.p}/${best.q}`,'approximation δ̂':f10(best.v),'error |δ̂ − δS|':+errOf(best.v).toExponential(3)},
+  equations:['\\delta_S=[2;2,2,2,\\ldots]',`\\delta_S\\in\\left[${tr.toFixed(dres)},\\ ${(tr+Math.pow(10,-dres)).toFixed(dres)}\\right)`,`\\frac{${best.p}}{${best.q}}=${best.v.toFixed(12)},\\quad\\left|\\frac{${best.p}}{${best.q}}-\\delta_S\\right|=${ts(errOf(best.v))}`],
+  steps:[`Zoom ${Math.round(Math.pow(10,s.lz)).toLocaleString('en-US')}×: window $${ts(w)}$ wide`,`Decimal bracket: $\\delta_S\\in[${tr.toFixed(dres)},${(tr+Math.pow(10,-dres)).toFixed(dres)})$ — ${dres} decimals pinned`,`Best Pell convergent in range: $\\frac{${best.p}}{${best.q}}$, error $${ts(errOf(best.v))}$`,'Next convergent lands on the opposite side of $\\delta_S$'],
+  derivation:['$\\delta_S=1+\\sqrt2$, and $\\sqrt2=1.41421356\\ldots$ is irrational, so the decimals never repeat.','Continued fraction $[2;\\overline{2}]$ is periodic, as for every quadratic irrational (Lagrange).','Convergents $P_{n+1}/P_n$ satisfy $|P_{n+1}/P_n-\\delta_S|<1/P_n^2$.','No fraction with denominator $\\le P_n$ is closer than $P_{n+1}/P_n$ (best approximation).']}}});
+
+/* 09 — metallic means & ECE ladder network */
+const mu09=n=>(n+Math.sqrt(n*n+4))/2,NAME09=['','golden φ','silver δS','bronze','copper','nickel'];
+function ladderZ(n,k){const a=n,b=1/n;let z=a+b;for(let i=1;i<k;i++)z=a+b*z/(b+z);return z}
+EX.push({id:'09',name:'Metallic means',title:'Metallic Means & ECE Ladder Network: x² − n·x − 1 = 0',
+ formula:'$$\\mu_n=\\frac{n+\\sqrt{n^2+4}}{2}=[n;\\overline{n}]\\qquad Z_{\\text{in}}=nR+\\left(\\tfrac{R}{n}\\parallel Z_{\\text{in}}\\right)\\ \\Rightarrow\\ \\left(\\tfrac{Z}{R}\\right)^2-n\\tfrac{Z}{R}-1=0$$',
+ roles:[RR,RP,RQ,RV,RN],init:()=>mk({n:2,k:1}),
+ controls:[{k:'n',label:'metallic index n',min:1,max:5,step:1,fmt:v=>`${v} · ${NAME09[v]}`},{k:'k',label:'ladder sections k',min:1,max:10,step:1,fmt:v=>String(v),set:(s,v)=>{s.k=v;s.ph=null}}],
+ buttons:[1,2,3].map(n=>({label:NAME09[n],fn:s=>{s.n=n},on:()=>STATE[8].n===n})).concat([{label:'Grow ladder',fn:s=>{s.ph=0}}]),
+ tick(s,dt){if(s.ph===null)return;s.k=1+Math.floor(9*loopT(s,dt,6,1.5,.2)+1e-9)},
+ step(s){s.ph=null;s.k=s.k>=10?1:s.k+1},
+ draw(s){const n=s.n,k=s.k,mu=mu09(n),Z=ladderZ(n,k),xr=ledgerX()-30;
+  header(`An endless ladder of nR series and R/n shunt resistors has Z_in = μₙ·R — for n = 2 that is δS·R = ${fx(DS,4)} R`);
+  const y1=86,y2=176,x0=110,secW=Math.min(110,(xr-x0-40)/k);seg(x0-40,y1,x0,y1,tx(),1.6);T('Z_in',x0-46,y1+4,WB.c(RQ),'700 13px '+SERIF,'right');dot(x0-40,y1,3.5,tx());seg(x0-40,y2,x0,y2,tx(),1.6);dot(x0-40,y2,3.5,tx());
+  arrowTo(x0-26,y2-10,x0-26,y1+10,WB.c(RQ),1.6);
+  for(let i=0;i<k;i++){const xa=x0+i*secW,xb=xa+secW,rw=Math.min(46,secW*.5),rx=xa+(secW-rw)/2-secW*.15;
+   seg(xa,y1,rx,y1,tx(),1.6);rect(rx,y1-8,rw,16,WB.c(RP,.22),WB.c(RP),1.6);seg(rx+rw,y1,xb,y1,tx(),1.6);if(secW>60)T(`${n}R`,rx+rw/2,y1-14,WB.c(RP),'600 11px '+MONO);
+   const sx=xb-6;seg(sx,y1,sx,y1+20,tx(),1.6);rect(sx-8,y1+20,16,y2-y1-50,WB.c(RV,.22),WB.c(RV),1.6);seg(sx,y2-30,sx,y2,tx(),1.6);if(secW>60)T(n===1?'R':`R/${n}`,sx+12,(y1+y2)/2,WB.c(RV),'600 11px '+MONO,'left');
+   seg(xa,y2,xb,y2,tx(),1.6);dot(sx,y1,3,tx());dot(sx,y2,3,tx())}
+  T(`k = ${k}: Z_in = ${fx(Z,6)} R`,x0+k*secW+12,(y1+y2)/2,WB.c(RQ),'700 12px '+MONO,'left');
+  const mid=Math.round(60+(xr-60)*.5),gp=gbox([80,y2+46,mid-20,H-40],-1.5,4,-4,4);gaxes(gp,{xl:'x',yl:'x² − nx − 1',xs:1,ys:2});
+  [[1,RP],[2,RQ],[3,RV]].forEach(([m,r])=>{const on=m===n;curve(gp,x=>x*x-m*x-1,-1.5,4,WB.c(r,on?1:.4),on?2.6:1.4,160);dot(gp.X(mu09(m)),gp.Y(0),on?6:4,WB.c(r));if(on)T(`μ${m} = ${fx(mu09(m),4)}`,gp.X(mu09(m)),gp.Y(0)+20,WB.c(r),'700 11px '+MONO)});
+  if(n>3){curve(gp,x=>x*x-n*x-1,-1.5,4,WB.c(RN),2.4,160)}
+  const gz=gbox([mid+40,y2+46,xr,H-40],.5,10.5,Math.min(mu,ladderZ(n,1))-.3,ladderZ(n,1)+.3);gaxes(gz,{xl:'sections k',yl:'Z_in / R',xs:1});hline(gz,mu,WB.c(RQ),1.6,DASH,`μ${n}`,'right');
+  ctx.strokeStyle=WB.c(RV);ctx.lineWidth=2;ctx.beginPath();for(let j=1;j<=k;j++){const X=gz.X(j),Y=gz.Y(ladderZ(n,j));j>1?ctx.lineTo(X,Y):ctx.moveTo(X,Y)}ctx.stroke();for(let j=1;j<=k;j++)dot(gz.X(j),gz.Y(ladderZ(n,j)),j===k?6:4,j===k?WB.c(RE):WB.c(RV));
+  badge(x0-62,y1-16,1);badge(gp.X(mu)+16,gp.Y(0)-14,2);badge(gz.X(k)+16,gz.Y(Z)-14,3);
+  ledger('Metallic ledger',[['n',`${n} (${NAME09[n]})`,RR],['μₙ = [n; n, n, …]',fx(mu,8),RQ],['sections k',String(k),RV],['Z_in / R',fx(Z,8),RV],['error',sci(Math.abs(Z-mu)),RN],['φ · δS · bronze',`${fx(mu09(1),3)} · ${fx(DS,3)} · ${fx(mu09(3),3)}`,RP]],n===2?'silver: Z_in → δS·R':'')},
+ data(s){const n=s.n,k=s.k,mu=mu09(n),Z=ladderZ(n,k);return{params:{example:'09 Metallic means',n,name:NAME09[n],'μn':f10(mu),'δS':f10(DS),'ladder sections k':k,'series R (×R)':n,'shunt R (×R)':f10(1/n),'approximation Z_in/R':f10(Z),'error |Z/R − μn|':+Math.abs(Z-mu).toExponential(3),golden:f10(mu09(1)),bronze:f10(mu09(3))},
+  equations:[`\\mu_{${n}}=\\frac{${n}+\\sqrt{${n*n+4}}}{2}=${fx(mu,8)}`,`Z_{k+1}=${n}R+\\frac{(R/${n})\\,Z_k}{R/${n}+Z_k},\\quad Z_1=${fx(n+1/n,4)}R`,`Z_{${k}}=${fx(Z,8)}R,\\quad |Z_{${k}}/R-\\mu_{${n}}|=${ts(Math.abs(Z-mu))}`],
+  steps:[`Metallic index $n=${n}$ (${NAME09[n]}): root of $x^2-${n}x-1=0$ is $\\mu_{${n}}=${fx(mu,6)}$`,`Ladder section: series $${n}R$, shunt $R/${n}$ (product of the two $=R^2$)`,`With ${k} section${k===1?'':'s'}: $Z_{\\text{in}}=${fx(Z,6)}R$`,`Error $${ts(Math.abs(Z-mu))}$ — adding sections converges to $\\mu_{${n}}R$${n===2?' = \\delta_S R':''}`],
+  derivation:['Infinite ladder: adding one section changes nothing, so $Z=aR+\\frac{bR\\,Z}{bR+Z}$.','With $z=Z/R$: $z^2-az-ab=0$. Choose $a=n$, $b=1/n$: $z^2-nz-1=0$.','Positive root: $z=\\mu_n=\\frac{n+\\sqrt{n^2+4}}{2}$ — golden ($n=1$), silver $\\delta_S$ ($n=2$), bronze ($n=3$).','Equivalently $\\mu_n=n+1/\\mu_n=[n;n,n,\\ldots]$.']}}});
+
+/* 10 — approximation race */
+const RACE=[{name:'Pell ratio Pₙ₊₁/Pₙ',role:RP,seq:k=>PELL[k+2]/PELL[k+1]},
+ {name:'Continued fraction x → 2 + 1/x (x₀ = 1)',role:RV,seq:(()=>{const c=[1];for(let i=1;i<60;i++)c.push(2+1/c[i-1]);return k=>c[k]})()},
+ {name:"Newton on x² − 2x − 1 (x₀ = 3)",role:RQ,seq:(()=>{const c=[3];for(let i=1;i<60;i++){const x=c[i-1];c.push(x-(x*x-2*x-1)/(2*x-2))}return k=>c[k]})()}];
+EX.push({id:'10',name:'Race arena',title:'Gamified δS Approximation Race Arena',
+ formula:'$$\\frac{P_{n+1}}{P_n}\\quad\\text{vs}\\quad x\\mapsto2+\\frac1x\\quad\\text{vs}\\quad x\\mapsto x-\\frac{x^2-2x-1}{2x-2}\\qquad \\text{target }\\delta_S=2.414213562$$',
+ roles:[RR,RP,RV,RQ,RN,RE],init:()=>mk({k:0,acc:0,boost:false,shown:[0,0,0],done:0}),controls:[],
+ buttons:[{label:'+1 Step',fn:s=>{s.k=Math.min(40,s.k+1)}},{label:'+5 Steps',fn:s=>{s.k=Math.min(40,s.k+5)}},{label:'Boost',fn:s=>{s.boost=!s.boost},text:s=>'Boost: '+(s.boost?'on':'off'),on:()=>STATE[9].boost},{label:'New race',fn:s=>{s.k=0;s.acc=0;s.done=0}}],
+ tick(s,dt){RACE.forEach((r,i)=>{s.shown[i]+=(digitsOf(r.seq(s.k))-s.shown[i])*Math.min(1,dt*6)});if(s.ph===null)return;
+  if(RACE.every(r=>digitsOf(r.seq(s.k))>=12)){s.done+=dt;if(s.done>3){s.k=0;s.done=0}return}
+  s.acc+=dt;const per=s.boost?.3:1;if(s.acc>per){s.acc=0;s.k=Math.min(40,s.k+1)}},
+ step(s){s.k=Math.min(40,s.k+1)},
+ draw(s){const xr=ledgerX()-30,x0=70,x1=xr-20,top=78,lane=Math.min(110,(H-130)/3),X=d=>x0+d/12*(x1-x0);
+  header(`Race to δS = 2.414213562: each lane advances by correct decimal digits — step ${s.k}${s.boost?' · BOOST':''}`);
+  for(let d=0;d<=12;d++){const x=X(d);seg(x,top-10,x,top+3*lane-10,faint(d%3===0?.4:.15),1);T(String(d),x,top-16,mu(),'10px '+MONO)}
+  const fx10=X(10);seg(fx10,top-10,fx10,top+3*lane-10,WB.c(RQ),2,DASH);T('finish: 10 digits',fx10+4,top+3*lane+4,WB.c(RQ),'600 11px '+SANS,'left');
+  const lead=Math.max(...RACE.map(r=>digitsOf(r.seq(s.k))));
+  RACE.forEach((r,i)=>{const y=top+i*lane+lane*.35,v=r.seq(s.k),d=digitsOf(v),e=errOf(v),xp=X(Math.min(12,s.shown[i]));
+   ctx.fillStyle=faint(.08);ctx.fillRect(x0,y-lane*.3,x1-x0,lane*.6);T(r.name,x0+4,y-lane*.3-4,WB.c(r.role),'700 12px '+SANS,'left');
+   const eb=e<1e-16?0:clamp((Math.log10(e)+16)/17,0,1);ctx.fillStyle=WB.c(RN,.5);ctx.fillRect(x0,y+lane*.18,(x1-x0)*eb*.5,5);
+   glowOn(r.role);seg(x0,y,xp,y,WB.c(r.role),4);dot(xp,y,9,WB.c(r.role));glowOff();T(String(i+1),xp,y+4,WB.raw('onAccent'),'700 10px '+SANS);
+   T(`${v.toFixed(12)}   err ${sci(e)}`,xp+14,y+4,tx(),'600 11px '+MONO,'left');
+   [3,6,10].forEach(m=>{if(d>=m){const bx=X(m);poly([[bx-6,y-lane*.3+4],[bx+6,y-lane*.3+4],[bx,y-lane*.3+14]],WB.c(RE));}});
+   if(d>=10)T('🏁 Digits Locked',x1-4,y-lane*.3+14,WB.c(RE),'700 11px '+SANS,'right');else if(d===lead&&d>0)T('leading',x1-4,y-lane*.3+14,WB.c(r.role),'600 11px '+SANS,'right')});
+  badge(x0-22,top+lane*.35,1);badge(x0-22,top+lane*1.35,2);badge(x0-22,top+lane*2.35,3);
+  ledger('Race ledger',RACE.map((r,i)=>[['Pell','CF iterate','Newton'][i],`${digitsOf(r.seq(s.k))} digits`,r.role]).concat([['step',String(s.k),RR],['target δS',fx(DS,9),RQ],['boost',s.boost?'on (×3)':'off',RE]]),RACE.every(r=>digitsOf(r.seq(s.k))>=10)?'all lanes locked 10 digits':'')},
+ data(s){const v=RACE.map(r=>r.seq(s.k)),d=v.map(digitsOf),best=d.indexOf(Math.max(...d));
+  return{params:{example:'10 Race arena',step:s.k,'δS':f10(DS),'Pell δ̂':f10(v[0]),'CF δ̂':f10(v[1]),'Newton δ̂':f10(v[2]),'Pell digits':d[0],'CF digits':d[1],'Newton digits':d[2],'approximation (leader)':f10(v[best]),'error |δ̂ − δS| (leader)':+errOf(v[best]).toExponential(3),boost:s.boost?'on':'off'},
+  equations:[`\\frac{P_{${s.k+2}}}{P_{${s.k+1}}}=\\frac{${PELL[s.k+2]}}{${PELL[s.k+1]}}=${v[0].toFixed(12)}`,`x_{${s.k}}=2+\\frac{1}{x_{${s.k-1}}}=${v[1].toFixed(12)}`,`x_{${s.k}}^{\\text{Newton}}=${v[2].toFixed(12)},\\quad |e|=${ts(errOf(v[2]))}`],
+  steps:[`Step ${s.k}: Pell ratio $${v[0].toFixed(10)}$ — ${d[0]} correct digits`,`Continued-fraction iterate $${v[1].toFixed(10)}$ — ${d[1]} digits`,`Newton $${v[2].toFixed(10)}$ — ${d[2]} digits (digits roughly double each step)`,`Leader: ${['Pell ratio','continued fraction','Newton'][best]}; Pell and CF gain ≈ 0.77 digits per step ($\\log_{10}\\delta_S^2$)`],
+  derivation:['Pell ratios are the convergents of $[2;\\overline2]$: error $\\sim 1/(2\\sqrt2\\,P_n^2)$, linear convergence with rate $\\delta_S^{-2}$.','The iteration $x\\mapsto2+1/x$ from $x_0=1$ is the same continued fraction with a different tail — also linear, rate $1/\\delta_S^2$.','Newton: $x\\mapsto x-\\frac{x^2-2x-1}{2x-2}=\\frac{x^2+1}{2x-2}$ converges quadratically: digits double each step.','So Newton wins after ~4 steps; the linear methods need ~13 steps for 10 digits.']}}});
+
+/* ============================ UI, transport, telemetry ============================ */
+const STATE=EX.map(e=>e.init());let ctlRefs=[];
+$('ex').innerHTML=EX.map((e,i)=>`<button class="pill" role="tab" data-i="${i}" title="${e.title} (key ${(i+1)%10})"><b>${e.id}</b>${e.name}</button>`).join('');
+document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>go(+b.dataset.i));
+const pal=$('pal');pal.innerHTML=Object.keys(WB.presets).map(id=>`<option value="${id}">${WB.presets[id].label}</option>`).join('');pal.value=WB.preset();pal.onchange=()=>WB.setPreset(pal.value);WB.onChange(()=>{pal.value=WB.preset()});
+function buildControls(){const e=EX[G.ex],s=STATE[G.ex];ctlRefs=[];
+  let h=(e.controls||[]).map((c,i)=>`<label>${c.label} <input type="range" data-c="${i}" min="${c.min}" max="${c.max}" step="${c.step}" value="${s[c.k]}"><b id="cv${i}">${c.fmt(s[c.k])}</b></label>`).join('');
+  h+=(e.buttons||[]).map((b,i)=>`<button data-b="${i}">${b.label}</button>`).join('');
+  $('params').innerHTML=h||'<span>This example is driven by the transport buttons.</span>';
+  $('params').querySelectorAll('[data-c]').forEach(inp=>{const c=e.controls[+inp.dataset.c];ctlRefs.push({inp,c,out:$('cv'+inp.dataset.c)});inp.oninput=()=>{const v=+inp.value;c.set?c.set(s,v):s[c.k]=v;render.k=''}});
+  $('params').querySelectorAll('[data-b]').forEach(btn=>{btn.onclick=()=>{e.buttons[+btn.dataset.b].fn(s);render.k=''}});
+}
+function syncControls(){const e=EX[G.ex],s=STATE[G.ex];
+  for(const r of ctlRefs){const v=s[r.c.k];if(document.activeElement!==r.inp&&+r.inp.value!==v)r.inp.value=v;const t=r.c.fmt(v);if(r.out.textContent!==t)r.out.textContent=t}
+  $('params').querySelectorAll('[data-b]').forEach(btn=>{const b=e.buttons[+btn.dataset.b];if(b.text){const t=b.text(s);if(btn.textContent!==t)btn.textContent=t}if(b.on)btn.classList.toggle('on',!!b.on())})}
+function go(i){G.ex=(i+EX.length)%EX.length;const e=EX[G.ex];
+  document.querySelectorAll('[data-i]').forEach(b=>{const on=+b.dataset.i===G.ex;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  buildControls();$('eq').textContent=e.formula;mwMath($('eq'));$('foot').textContent=`Example ${e.id} · ${e.title} — sliders and buttons above change it live; the transport bar plays, steps and resets the active example.`;render.k='';render.t=0}
+function prevEx(){go(G.ex-1)}function nextEx(){go(G.ex+1)}
+function stepEx(){EX[G.ex].step(STATE[G.ex]);render.k=''}
+function resetEx(){STATE[G.ex]=EX[G.ex].init();buildControls();render.k=''}
+function togglePlay(){G.playing=!G.playing;if(G.playing&&STATE[G.ex].hold<-1)STATE[G.ex].hold=0;if(G.playing&&STATE[G.ex].ph===null)STATE[G.ex].ph=0;$('bPlay').textContent=G.playing?'⏸ Pause':'▶ Play';$('bPlay').classList.toggle('on',G.playing)}
+function toggleStop(){G.frozen=!G.frozen;$('bStop').textContent=G.frozen?'▶ Resume':'■ Stop';$('bStop').classList.toggle('on',G.frozen)}
+function sp(v){G.speed=v;document.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',+b.dataset.sp===v))}
+window.addEventListener('keydown',ev=>{if(ev.target&&/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName))return;
+  if(/^[0-9]$/.test(ev.key)){go((+ev.key+9)%10);ev.preventDefault()}
+  else if(ev.key==='ArrowLeft'){prevEx();ev.preventDefault()}else if(ev.key==='ArrowRight'){nextEx();ev.preventDefault()}
+  else if(ev.key===' '){togglePlay();ev.preventDefault()}else if(ev.key==='s'||ev.key==='S')stepEx();else if(ev.key==='r'||ev.key==='R')resetEx()});
+let dragging=false;
+function dragAt(ev){const e=EX[G.ex];if(!e.drag)return;const r=cv.getBoundingClientRect(),z=r.width/cv.offsetWidth||1;e.drag(STATE[G.ex],(ev.clientX-r.left)/z,(ev.clientY-r.top)/z);render.k=''}
+cv.addEventListener('pointerdown',ev=>{const e=EX[G.ex];if(!e.drag)return;dragging=true;cv.setPointerCapture(ev.pointerId);if(e.dragStart){const r=cv.getBoundingClientRect(),z=r.width/cv.offsetWidth||1;e.dragStart(STATE[G.ex],(ev.clientX-r.left)/z,(ev.clientY-r.top)/z)}dragAt(ev)});
+cv.addEventListener('pointermove',ev=>{if(dragging)dragAt(ev)});
+cv.addEventListener('pointerup',()=>{dragging=false;const e=EX[G.ex];if(e.dragEnd)e.dragEnd(STATE[G.ex])});
+
+/* live telemetry for the dashboard runner (guarded: does nothing when the page is opened on its own) */
+function report(e,d){
+  if(typeof window==='undefined'||!window.wb?.report)return;
+  wb.report({title:`Silver ratio δS · ${e.id} — ${e.title}`,params:Object.assign({example:`${e.id} — ${e.title}`},d.params),equations:d.equations,steps:d.steps,derivation:d.derivation});
+}
+function render(now){const e=EX[G.ex],d=e.data(STATE[G.ex]);report(e,d);
+  if(document.documentElement.classList.contains('wb-embedded'))return;
+  const k=G.ex+'|'+d.steps.join('|');if(k===render.k||now-render.t<160)return;render.k=k;render.t=now;
+  $('calc').innerHTML=d.steps.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwMath($('calc'));
+  const dk=G.ex+'d';if(render.dk!==dk){render.dk=dk;$('der').innerHTML=d.derivation.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwMath($('der'))}}
+render.k='';render.t=0;
+
+let prev=performance.now(),fpsN=0,fpsT=prev;
+function loop(now){const dt=Math.min(.05,(now-prev)/1000)*G.speed;prev=now;
+  const e=EX[G.ex],s=STATE[G.ex];if(!G.frozen&&G.playing)e.tick(s,dt);
+  if(cv.clientWidth!==W||cv.clientHeight!==H)resize();
+  ctx.clearRect(0,0,W,H);WB.use(e.roles);e.draw(s);syncControls();render(now);
+  fpsN++;if(now-fpsT>1000){$('fps').textContent=Math.round(fpsN*1000/(now-fpsT))+' fps';fpsN=0;fpsT=now}
+  requestAnimationFrame(loop)}
+WB.legend(cv,{switcher:false});WB.onChange(()=>{render.k=''});
+resize();sp(1);go(0);requestAnimationFrame(loop);
+</script>
+</body>
+</html>

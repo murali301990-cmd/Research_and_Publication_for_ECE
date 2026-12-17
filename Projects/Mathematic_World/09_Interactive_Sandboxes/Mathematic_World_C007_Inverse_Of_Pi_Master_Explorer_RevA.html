@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mathematic World — Chapter 1 · Inverse of Pi 1/π Master Explorer (10 interactive examples)</title>
+<script src="vendor/wb-colors.js"></script>
+<style>
+/* all colours come from the semantic tokens in vendor/wb-colors.js (animation-colors.ts) */
+:root{--bg:var(--wb-bg);--panel:var(--wb-panel);--panel2:var(--wb-panel2);--line:var(--wb-line);--text:var(--wb-text);--muted:var(--wb-muted);--accent:var(--wb-accent);--onaccent:var(--wb-onAccent);--am:var(--wb-magnitude)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh}
+header{padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:1.05rem;font-weight:600}header a{color:var(--accent);font-size:.8rem;text-decoration:none;margin-right:12px}
+header p{font-size:.78rem;color:var(--muted);margin-top:2px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;padding:8px 20px;border-bottom:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 12px 5px 6px}
+.pill b{font:700 11px/1 ui-monospace,Consolas,monospace;padding:4px 6px;border-radius:999px;background:var(--panel);color:var(--muted)}
+.pill.on b{background:var(--onaccent);color:var(--accent)}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:.85rem}
+button:hover{border-color:var(--accent)}button.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:600}
+.controls{display:flex;flex-wrap:wrap;gap:8px 12px;padding:8px 20px;border-bottom:1px solid var(--line);align-items:center;font-size:.82rem;color:var(--muted)}
+.controls label{display:flex;align-items:center;gap:6px}
+.controls label b{min-width:48px;color:var(--text);font:600 12px ui-monospace,Consolas,monospace}
+input[type=range]{accent-color:var(--accent);width:150px}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:.82rem}
+.sep{width:1px;height:24px;background:var(--line)}
+#fps{margin-left:auto;font:600 11px ui-monospace,Consolas,monospace}
+#cv{display:block;width:100%;height:clamp(340px,56vh,600px);background:var(--bg);touch-action:none}
+.eq{margin:8px 20px;padding:8px 12px;border-left:4px solid var(--accent);background:var(--panel);font-family:Cambria,Georgia,serif;font-size:16px;overflow-x:auto}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 20px;background:var(--panel);border-top:1px solid var(--line)}
+@media(max-width:900px){.info{grid-template-columns:1fr}}
+.info h2{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.info ol{list-style:none;display:grid;gap:3px}
+.info li{display:flex;gap:8px;padding:5px 8px;border-radius:6px;background:var(--bg);border-left:3px solid var(--accent);font-family:Cambria,Georgia,serif;font-size:14.5px}
+.info li b{flex:none;width:19px;height:19px;border-radius:50%;background:var(--accent);color:var(--onaccent);text-align:center;font:700 11px/19px system-ui}
+#calc li{border-left-color:var(--am)}#calc li b{background:var(--am);color:var(--bg)}
+footer{padding:6px 20px;background:var(--panel2);border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+.katex{font-size:1.05em}
+</style>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="vendor/mw-math.js"></script>
+</head>
+<body>
+<header>
+  <h1><a href="./Mathematic_World_C005_Silver_Ratio_Master_Explorer_RevA.html">← Silver δS</a>Chapter 1 · Inverse of π, 1/π = 0.31830988618…: unit wheel, Buffon needle, Ramanujan series, rectifier average, Wallis &amp; Viète products, cylinder, Chudnovsky convergence, digit microscope, noodles and a race — ten interactive examples</h1>
+  <p>Keys 1–9, 0 pick an example · ← → previous / next · Space play / pause · S step · R reset · numbered badges match the calculation lines</p>
+</header>
+<div class="pills" id="ex" role="tablist" aria-label="Examples"></div>
+<div class="controls" id="transport">
+  <button onclick="prevEx()" title="Previous example (←)">◀ Prev</button><button id="bPlay" onclick="togglePlay()" title="Play / pause (Space)">⏸ Pause</button><button onclick="stepEx()" title="One step (S)">⏭ Step</button><button id="bStop" onclick="toggleStop()" title="Freeze the clock">■ Stop</button><button onclick="nextEx()" title="Next example (→)">Next ▶</button><button onclick="resetEx()" title="Reset this example (R)">↺ Reset</button>
+  <div class="sep"></div>
+  <span>Speed</span>
+  <button data-sp="0.1" onclick="sp(0.1)">0.1×</button><button data-sp="0.25" onclick="sp(0.25)">0.25×</button><button data-sp="0.5" onclick="sp(0.5)">0.5×</button><button data-sp="1" class="on" onclick="sp(1)">1×</button><button data-sp="2" onclick="sp(2)">2×</button>
+  <div class="sep"></div>
+  <label>Palette <select id="pal" aria-label="Colour palette"></select></label>
+  <span id="fps"></span>
+</div>
+<div class="controls" id="params"></div>
+<canvas id="cv"></canvas>
+<div class="eq" id="eq"></div>
+<div class="info" data-wb-panel>
+  <div><h2>Step-by-step calculation (live, for the active example)</h2><ol id="calc"></ol></div>
+  <div><h2>Derived equations, every step</h2><ol id="der"></ol></div>
+</div>
+<footer id="foot"></footer>
+<script>
+/* ============================ core ============================ */
+const $=id=>document.getElementById(id),PI=Math.PI,TAU=2*PI,DEG=PI/180;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},lerp=(a,b,t)=>a+(b-a)*t;
+const fx=(v,d=4)=>Number.isFinite(v)?(+v).toFixed(d):'—',fe=(v,d=2)=>Number.isFinite(v)?(+v).toExponential(d):'—';
+const cv=$('cv'),ctx=cv.getContext('2d');let W=0,H=0;
+function resize(){const r=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.max(1,Math.round(W*r));cv.height=Math.max(1,Math.round(H*r));ctx.setTransform(r,0,0,r,0,0)}
+window.addEventListener('resize',resize);
+const G={ex:0,playing:true,frozen:false,speed:1};
+const DASH=[6,5];
+
+/* drawing helpers — every colour comes from WB (semantic roles) */
+const tx=()=>WB.raw('text'),mu=()=>WB.raw('muted'),faint=a=>WB.alpha(WB.raw('muted'),a);
+const SANS='Segoe UI,system-ui,sans-serif',SERIF='Cambria,Georgia,serif',MONO='Consolas,ui-monospace,monospace';
+function T(s,x,y,c,font,al,bl){ctx.fillStyle=c||tx();ctx.font=font||('13px '+SANS);ctx.textAlign=al||'center';ctx.textBaseline=bl||'alphabetic';ctx.fillText(s,x,y)}
+function seg(x1,y1,x2,y2,c,w,dash){ctx.strokeStyle=c;ctx.lineWidth=w||1.5;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([])}
+function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
+function ring(x,y,r,c,w,dash){ctx.strokeStyle=c;ctx.lineWidth=w||2;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();ctx.setLineDash([])}
+function poly(pts,fill,stroke,w){if(!pts.length)return;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=w||1.5;ctx.stroke()}}
+function badge(x,y,n){dot(x,y,10,WB.raw('accent'));T(String(n),x,y+4,WB.raw('onAccent'),'700 12px '+SANS)}
+function glowOn(k){WB.glow(ctx,k)}function glowOff(){WB.noGlow(ctx)}
+function panelBox(x,y,w,h){ctx.fillStyle=WB.raw('panel');ctx.strokeStyle=WB.raw('line');ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.stroke()}
+const pingPong=(s,dt,dur,hold)=>{s.ph=(s.ph||0)+dt;const cyc=2*dur+2*hold,u=s.ph%cyc;return u<dur?u/dur:u<dur+hold?1:u<2*dur+hold?1-(u-dur-hold)/dur:0};
+
+/* ============================ the 10 examples ============================ */
+const EX=[];
+const RR='anchor',RP='positive',RE='positiveHi',RN='negative',RQ='magnitude',RV='opScale';
+Object.assign(WB.meta.anchor,{label:'Reference · unit circumference · target 1/π line',symbol:'1/π'});
+Object.assign(WB.meta.positive,{label:'Crossing needles · valid DC area · positive terms',symbol:'✓'});
+Object.assign(WB.meta.positiveHi,{label:'Live point · locked digit',symbol:'✓',legend:true});
+Object.assign(WB.meta.negative,{label:'Non-crossing needles · error |est − 1/π|',symbol:'✗',legend:true});
+Object.assign(WB.meta.magnitude,{label:'Diameter d = 1/π · V_avg = Vp/π · Ramanujan lock',symbol:'d'});
+Object.assign(WB.meta.opScale,{label:'Wallis factors · cylinder · error curve',symbol:'×'});
+const REFS120='318309886183790671537767526745028724068919291480912897495334688117793595268453070180227605532506171912145685453515916073';
+function mk(o){o=o||{};o.t=0;o.ph=0;return o}
+const f10=v=>+(+v).toFixed(10),sci=(v,d=2)=>Number.isFinite(v)?(v===0?'0':(+v).toExponential(d)):'—';
+const ts=v=>{const q=sci(v);const[m,e]=q.split('e');return e===undefined?q:`${m}\\times 10^{${+e}}`};
+function arrowTo(x1,y1,x2,y2,col,w){if(Math.hypot(x2-x1,y2-y1)<2)return;seg(x1,y1,x2,y2,col,w);const a=Math.atan2(y2-y1,x2-x1),L=9;poly([[x2,y2],[x2-L*Math.cos(a-.4),y2-L*Math.sin(a-.4)],[x2-L*Math.cos(a+.4),y2-L*Math.sin(a+.4)]],col)}
+function rect(x,y,w,h,fill,stroke,lw,dash){if(fill){ctx.fillStyle=fill;ctx.fillRect(x,y,w,h)}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1.5;ctx.setLineDash(dash||[]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([])}}
+function bracket(x1,x2,y,col,lab,up){const d=up?-6:6;seg(x1,y,x2,y,col,1.4);seg(x1,y,x1,y-d,col,1.4);seg(x2,y,x2,y-d,col,1.4);if(lab)T(lab,(x1+x2)/2,y+(up?-8:16),col,'700 12px '+MONO)}
+function P3(yaw,pitch,dist,sc,ox,oy){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  return(x,y,z)=>{const x1=x*cy+z*sy,z1=-x*sy+z*cy,y2=y*cp-z1*sp,z2=y*sp+z1*cp,k=dist/(dist+z2);return[ox+x1*sc*k,oy-y2*sc*k,z2]}}
+
+/* layout + panels */
+const ledgerX=()=>Math.max(W*0.69,W-320);
+function header(txt){T(txt,30,30,tx(),'600 13px '+SANS,'left')}
+function halo(x,y,txt){const p=WB.pulse(performance.now()/1000,.8);ring(x,y,9+12*p,WB.c(RQ,1-p),2);if(txt)T(txt,x+14,y-14,WB.c(RQ),'700 13px '+SERIF,'left')}
+function ledger(title,rows,foot){const x=ledgerX(),w=W-x-14,h=44+rows.length*24+(foot?30:0);panelBox(x,46,w,h);T(title,x+12,68,tx(),'700 13px '+SANS,'left');
+  rows.forEach(([k,v,r],i)=>{T(k,x+12,94+i*24,r?WB.c(r):mu(),'13px '+SERIF,'left');T(v,x+w-12,94+i*24,r?WB.c(r):tx(),'700 13px '+MONO,'right')});
+  if(foot){glowOn(RQ);T(foot,x+w/2,94+rows.length*24+12,WB.c(RQ),'700 13px '+SERIF);glowOff()}}
+/* a cartesian graph box */
+function niceStep(r,n){const raw=r/(n||5),p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;return(m<1.5?1:m<3?2:m<7?5:10)*p}
+const tfmt=(v,st)=>v.toFixed(Math.max(0,Math.ceil(-Math.log10(st)-1e-9)));
+function gbox(b,xa,xb,ya,yb){const[x0,y0,x1,y1]=b;return{x0,y0,x1,y1,xa,xb,ya,yb,X:x=>x0+(x-xa)/(xb-xa)*(x1-x0),Y:y=>y1-(y-ya)/(yb-ya)*(y1-y0)}}
+function gaxes(g,o){o=o||{};const xs=o.xs||niceStep(g.xb-g.xa,o.nx||7),ys=o.ys||niceStep(g.yb-g.ya,o.ny||5);
+  for(let k=Math.ceil(g.xa/xs-1e-9);k*xs<=g.xb+1e-9;k++){const v=k*xs,x=g.X(v);seg(x,g.y0,x,g.y1,faint(.1),1);T(o.fx?o.fx(v):tfmt(v,xs),x,g.y1+14,mu(),'10px '+MONO)}
+  for(let k=Math.ceil(g.ya/ys-1e-9);k*ys<=g.yb+1e-9;k++){const v=k*ys,y=g.Y(v);seg(g.x0,y,g.x1,y,faint(.1),1);T(o.fy?o.fy(v):tfmt(v,ys),g.x0-5,y+4,mu(),'10px '+MONO,'right')}
+  const y0=g.ya<=0&&g.yb>=0?g.Y(0):g.y1;seg(g.x0,y0,g.x1,y0,faint(.6),1.2);seg(g.x0,g.y0,g.x0,g.y1,faint(.6),1.2);
+  if(o.xl)T(o.xl,g.x1,g.y1-6,mu(),'600 11px '+SANS,'right');if(o.yl)T(o.yl,g.x0+6,g.y0+12,mu(),'600 11px '+SANS,'left')}
+function curve(g,f,a,b,col,w,n,dash){ctx.strokeStyle=col;ctx.lineWidth=w||2;ctx.setLineDash(dash||[]);ctx.beginPath();n=n||200;let pen=false;
+  for(let i=0;i<=n;i++){const x=a+(b-a)*i/n,y=f(x);if(!Number.isFinite(y)){pen=false;continue}const Y=clamp(g.Y(y),g.y0-2,g.y1+2);pen?ctx.lineTo(g.X(x),Y):ctx.moveTo(g.X(x),Y);pen=true}
+  ctx.stroke();ctx.setLineDash([])}
+function hline(g,y,col,w,dash,lab,al){const Y=g.Y(y);seg(g.x0,Y,g.x1,Y,col,w,dash);if(lab)T(lab,al==='left'?g.x0+6:g.x1-4,Y-6,col,'700 12px '+SERIF,al||'right')}
+const loopT=(s,dt,dur,hold,lead)=>{s.ph+=dt;const L=lead||0,u=s.ph%(L+dur+hold);return u<L?0:u<L+dur?(u-L)/dur:1};
+const nowMark=(arr,i)=>arr.map((x,j)=>j===i?x+'  ◀ now':x);
+
+
+const IP=1/PI;                        // 1/π = 0.31830988618379067…
+const R1=1/(2*PI);                     // radius of the unit-circumference wheel
+const IPSTR='0.'+REFS120;              // 1/π to 120 decimals (string)
+const f5=v=>fx(v,5);
+const errOf=v=>Math.abs(v-IP);
+const digitsOf=v=>{const e=errOf(v);return e<1e-16?16:Math.max(0,Math.min(16,Math.floor(-Math.log10(e))))};
+const dF=e=>e<=1e-16?16:clamp(-Math.log10(e),0,16);   // fractional digits of agreement
+/* exact big-integer series (scaled by 10^120) — Ramanujan 8 digits/term, Chudnovsky 14 digits/term */
+const BSC=10n**120n,BREF=BigInt(REFS120);
+const FACT=[1n];for(let i=1;i<=100;i++)FACT.push(FACT[i-1]*BigInt(i));
+function isq(n){let x=1n<<BigInt((n.toString(2).length>>1)+1);for(;;){const y=(x+n/x)>>1n;if(y>=x)return x;x=y}}
+const SQ2=isq(2n*BSC*BSC),SQC=isq(640320n*BSC*BSC);
+const RAMT=[],RAME=[0n],CHT=[],CHE=[0n];
+(()=>{let s=0n;for(let n=0;n<14;n++){const N=BigInt(n),t=FACT[4*n]*(1103n+26390n*N)*BSC/(FACT[n]**4n*396n**(4n*N));RAMT.push(t);s+=t;RAME.push(2n*SQ2*s/(9801n*BSC))}
+ let c=0n;for(let k=0;k<9;k++){const K=BigInt(k),t=FACT[6*k]*(13591409n+545140134n*K)*BSC/(FACT[3*k]*FACT[k]**3n*640320n**(3n*K)),u=k%2?-t:t;CHT.push(u);c+=u;CHE.push(12n*c*BSC/(640320n*SQC))}})();
+const BSTR=x=>(x<0n?-x:x).toString().padStart(120,'0');
+const bDig=x=>{const a=BSTR(x);let i=0;while(i<120&&a[i]===REFS120[i])i++;return i};          // leading identical decimals
+const bAbsErr=x=>x>BREF?x-BREF:BREF-x;
+const bLog10=d=>{const s=d.toString(),L=s.length;return L<16?Math.log10(Number(s)):Math.log10(Number(s.slice(0,16)))+(L-16)};
+const bDigF=x=>{const d=bAbsErr(x);return d===0n?120:Math.max(0,120-bLog10(d))};               // −log10|error|
+const bNum=x=>Number(x)/1e120,bErrNum=x=>Number(bAbsErr(x))/1e120;
+/* Wallis / Viète partial products (½ ∏ → 1/π) */
+const WALL=[.5],VIET=[.5];(()=>{let w=.5,v=.5;for(let k=1;k<=60;k++){w*=1-1/(4*k*k);v*=Math.cos(PI/Math.pow(2,k+1));WALL.push(w);VIET.push(v)}})();
+const WALLM=[.5];(()=>{let p=.5,t=10,i=1;for(let k=1;k<=1000000;k++){p*=1-1/(4*k*k);if(k===t){WALLM[i++]=p;t*=10}}})();
+const WALLK=[.5];(()=>{let p=.5;for(let k=1;k<=30000;k++){p*=1-1/(4*k*k);if(k%1000===0)WALLK.push(p)}})();
+function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+function newSim(seed){return{r:rng(seed),n:0,hits:0,list:[],hist:[]}}
+function dropN(sim,Lr,noodle,k,cap){for(let i=0;i<k&&sim.n<cap;i++){const yc=sim.r()*5,xc=sim.r(),th=sim.r()*PI,c=Math.cos(th),s=Math.sin(th),h=Lr/2;let cr;
+  if(!noodle)cr=Math.abs(Math.floor(yc+h*s)-Math.floor(yc-h*s));
+  else cr=Math.abs(Math.floor(yc)-Math.floor(yc+h*s))+Math.abs(Math.floor(yc)-Math.floor(yc+h*c));
+  sim.n++;sim.hits+=cr;sim.list.push([xc,yc,th,cr]);if(sim.list.length>400)sim.list.shift();sim.hist.push(sim.hits)}}
+function drawTable(x,y,w,h,sim,Lr,noodle){const D=h/5,hl=Lr/2*D;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle=faint(.05);ctx.fillRect(x,y,w,h);
+  for(let i=0;i<=5;i++)seg(x,y+i*D,x+w,y+i*D,WB.c(RR,.6),1.4);
+  const nl=sim.list.length;sim.list.forEach(([xc,yc,th,cr],idx)=>{const a=Math.max(.25,1-(nl-idx)/260),px=x+xc*w,py=y+yc*D,c=Math.cos(th),s=Math.sin(th),col=cr>0?RP:RN;
+    ctx.strokeStyle=WB.c(col,a);ctx.lineWidth=cr>0?2.2:1.4;ctx.setLineDash(cr>0?[]:[3,3]);ctx.beginPath();
+    if(noodle){ctx.moveTo(px+hl*c,py+hl*s);ctx.lineTo(px,py);ctx.lineTo(px-hl*s,py+hl*c)}else{ctx.moveTo(px-hl*c,py-hl*s);ctx.lineTo(px+hl*c,py+hl*s)}ctx.stroke()});
+  ctx.setLineDash([]);ctx.restore();ctx.strokeStyle=WB.raw('line');ctx.lineWidth=1;ctx.strokeRect(x,y,w,h);
+  seg(x-14,y,x-14,y+D,WB.c(RQ),2);seg(x-19,y,x-9,y,WB.c(RQ),2);seg(x-19,y+D,x-9,y+D,WB.c(RQ),2);T('d',x-24,y+D/2+4,WB.c(RQ),'700 13px '+SERIF,'right');
+  T(`${noodle?'noodle':'needle'} L = ${Lr.toFixed(2)} d`,x+w/2,y+h+16,mu(),'600 12px '+MONO);return D}
+function dStrip(str,m,x,y,fs){ctx.font='700 '+fs+'px '+MONO;const cw=ctx.measureText('0').width;
+  for(let i=0;i<str.length;i++){const c=str[i],col=m<0?WB.c(RR):c==='.'?mu():i<m?WB.c(RQ):i===m?WB.c(RN):mu();T(c,x+i*cw,y,col,'700 '+fs+'px '+MONO,'left')}return cw}
+
+/* 01 — unit-circumference wheel */
+EX.push({id:'01',name:'Unit wheel',title:'Unit-Circumference Wheel: C = 1, so the diameter is d = 1/π',
+ formula:'$$C=\\pi d=1\\ \\Longrightarrow\\ d=\\frac1\\pi\\approx0.318309886\\qquad r=\\frac{1}{2\\pi}\\approx0.159155$$',
+ roles:[RR,RP,RN,RQ,RV,RE],init:()=>mk({p:.35,c:.27}),
+ controls:[{k:'p',label:'distance rolled',min:0,max:1,step:.001,fmt:v=>fx(v,3),set:(s,v)=>{s.p=v;s.ph=null}},{k:'c',label:'caliper opening',min:.24,max:.4,step:.0005,fmt:v=>fx(v,4),set:(s,v)=>{s.c=v}}],
+ buttons:[{label:'Roll',fn:s=>{s.ph=0}},{label:'Snap caliper to 1/π',fn:s=>{s.c=IP}}],
+ tick(s,dt){if(s.ph===null)return;s.p=loopT(s,dt,6,1.4,.3)},
+ step(s){s.ph=null;const t=[0,IP,2*IP,3*IP,1],i=t.findIndex(v=>v>s.p+1e-6);s.p=i<0?0:t[i]},
+ drag(s,x,y){if(s._cy==null)return;s.c=clamp(2*Math.abs(y-s._cy)/s._sc,.24,.4)},
+ draw(s){const xr=ledgerX()-30,x0=70,sc=Math.min((xr-x0-10)/1.15,(H-250)/(2*R1)),X=v=>x0+v*sc,Rp=R1*sc,yl=70+2*Rp+10,cx=X(s.p),cy=yl-Rp,lock=Math.abs(s.c-IP)<.0015;s._cy=cy;s._sc=sc;
+  header('Roll a wheel of circumference 1 along the number line: its diameter caliper must read exactly 1/π');
+  seg(x0-10,yl,xr,yl,faint(.7),2);for(let k=0;k<=1.001;k+=.1){const x=X(k);seg(x,yl,x,yl+6,faint(.8),1);T(k.toFixed(1),x,yl+19,mu(),'10px '+MONO)}
+  glowOn(RP);seg(X(0),yl,X(s.p),yl,WB.c(RP),5);glowOff();
+  bracket(X(0),X(1),yl+32,WB.c(RR),'C = 1',false);
+  ring(cx,cy,Rp,WB.c(RV),2.6);const th=s.p/R1,mx=cx-Rp*Math.sin(th),my=cy+Rp*Math.cos(th);
+  for(let i=0;i<8;i++){const a=th+i*PI/4;seg(cx,cy,cx-Rp*Math.sin(a),cy+Rp*Math.cos(a),WB.c(RV,.35),1)}
+  seg(cx,cy,mx,my,WB.c(RV),2);dot(mx,my,6,WB.c(RE));dot(cx,cy,3,WB.c(RR));seg(cx,cy,cx,yl,WB.c(RR,.4),1,[3,3]);
+  const jy=s.c*sc/2,jx=Rp+34;
+  glowOn(lock?RQ:RN);seg(cx-jx,cy-jy,cx+jx,cy-jy,WB.c(lock?RQ:RN),2.4,lock?[]:DASH);seg(cx-jx,cy+jy,cx+jx,cy+jy,WB.c(lock?RQ:RN),2.4,lock?[]:DASH);glowOff();
+  arrowTo(cx+jx-8,cy,cx+jx-8,cy-jy,WB.c(lock?RQ:RN),1.6);arrowTo(cx+jx-8,cy,cx+jx-8,cy+jy,WB.c(lock?RQ:RN),1.6);T(`c = ${fx(s.c,4)}`,cx+jx+2,cy+4,WB.c(lock?RQ:RN),'700 12px '+MONO,'left');
+  if(lock)halo(cx,cy-Rp,'d = 1/π');
+  const yc=yl+66;T('laid along C:',x0,yc+4,mu(),'600 12px '+SANS,'left');
+  for(let i=0;i<3;i++){const a=i*IP,b=a+IP;if(s.p>a){seg(X(a)+2,yc+30,X(Math.min(b,s.p))-2,yc+30,WB.c(RQ,i%2?.7:1),8);if(s.p>=b)T('d',X((a+b)/2),yc+20,WB.c(RQ),'700 12px '+SERIF)}}
+  if(s.p>3*IP){seg(X(3*IP)+2,yc+30,X(s.p),yc+30,WB.c(RV),8);T('0.14159 d',X((3*IP+1)/2),yc+20,WB.c(RV),'700 11px '+MONO)}
+  T('3 diameters + 0.14159 d = π d = C = 1',X(.5),yc+52,mu(),'600 12px '+SANS);
+  badge(mx+14,my-12,1);badge(X(1)+14,yl+32,2);badge(cx+jx+12,cy-jy-10,3);
+  ledger('Wheel ledger',[['C = πd',fx(1,5),RR],['distance rolled',fx(s.p,4),RP],['turns',fx(s.p,4),RV],['d = 1/π',f5(IP),RQ],['caliper c',fx(s.c,5),lock?RQ:RN],['|c − 1/π|',fx(Math.abs(s.c-IP),5),RN]],lock?'caliper locked on d = 1/π':'')},
+ data(s){const e=Math.abs(s.c-IP);return{params:{example:'01 Unit wheel',C:1,'distance rolled':f10(s.p),turns:f10(s.p),'d = 1/π':f10(IP),'r = 1/(2π)':f10(R1),'caliper c':f10(s.c),'approximation 1/π̂ = c':f10(s.c),'error |c − 1/π|':f10(e),locked:e<.0015?'yes':'no'},
+  equations:['C=\\pi d=1',`d=\\frac{C}{\\pi}=\\frac{1}{\\pi}=${fx(IP,8)}`,`\\hat d=${fx(s.c,4)},\\quad |\\hat d-\\tfrac{1}{\\pi}|=${fx(e,5)}`],
+  steps:[`Wheel of circumference $C=1$ has rolled $${fx(s.p,3)}$ — that is $${fx(s.p,3)}$ turn(s)`,'Rolling lays the rim flat: $\\pi d=C=1$','Dividing: $d=C/\\pi=1/\\pi\\approx0.31831$',e<.0015?`Caliper $c=${fx(s.c,4)}$ matches the diameter: locked`:`Caliper $c=${fx(s.c,4)}$ vs $1/\\pi=${f5(IP)}$ — adjust it`],
+  derivation:['Circumference of a circle of diameter $d$: $C=\\pi d$.','Set $C=1$ (the wheel unrolls to a unit length): $d=\\frac1\\pi$.','Radius $r=\\frac d2=\\frac{1}{2\\pi}\\approx0.159155$.','Laid along the unit segment, $d$ fits $\\pi=3.14159\\ldots$ times: 3 whole diameters and a remainder $0.14159\\,d$.']}}});
+
+/* 02 — Buffon's needle with L = d/2 */
+EX.push({id:'02',name:'Buffon needle',title:"Buffon's Needle with L = d/2: crossing probability is 1/π directly",
+ formula:'$$P=\\frac{2L}{\\pi d}\\ \\xrightarrow{\\ L=d/2\\ }\\ P=\\frac{2\\,(d/2)}{\\pi d}=\\frac1\\pi\\approx0.3183\\qquad \\frac{\\text{crossings}}{\\text{drops}}\\to\\frac1\\pi$$',
+ roles:[RR,RP,RN,RQ,RV,RE],init:()=>mk({sim:newSim(11),auto:false}),controls:[],
+ buttons:[{label:'+10',fn:s=>dropN(s.sim,.5,false,10,20000)},{label:'+100',fn:s=>dropN(s.sim,.5,false,100,20000)},{label:'Auto',fn:s=>{s.auto=!s.auto},text:s=>'Auto: '+(s.auto?'on':'off'),on:()=>STATE[1].auto},{label:'Clear',fn:s=>{s.sim=newSim(11)}}],
+ tick(s,dt){if(s.auto)dropN(s.sim,.5,false,Math.max(1,Math.round(dt*90)),20000)},
+ step(s){dropN(s.sim,.5,false,1,20000)},
+ draw(s){const sim=s.sim,n=sim.n,xr=ledgerX()-30,tx0=60,th=H-100,tw=Math.min(300,(xr-tx0)*.42),ty=54,est=n?sim.hits/n:0;
+  header('Needle length L = d/2: a needle crosses a line with probability 2L/(πd) = 1/π — no division by π needed');
+  drawTable(tx0,ty,tw,th,sim,.5,false);
+  const g=gbox([tx0+tw+64,ty+16,xr,ty+th-26],0,4.4,0,.8);gaxes(g,{xs:1,ys:.2,fx:v=>'10^'+v,xl:'drops n',yl:'hits / n'});
+  hline(g,IP,WB.c(RR),1.6,DASH,'1/π = 0.31831');
+  for(const sg of[1,-1]){ctx.strokeStyle=WB.c(RV,.7);ctx.lineWidth=1.4;ctx.setLineDash([4,4]);ctx.beginPath();for(let i=0;i<=120;i++){const v=i/120*4.4,k=Math.pow(10,v),y=IP+sg*Math.sqrt(IP*(1-IP)/k);i?ctx.lineTo(g.X(v),clamp(g.Y(y),g.y0,g.y1)):ctx.moveTo(g.X(v),clamp(g.Y(y),g.y0,g.y1))}ctx.stroke();ctx.setLineDash([])}
+  T('±1σ = √(p(1−p)/n)',g.X(3.2),g.Y(IP+Math.sqrt(IP*(1-IP)/1500))-8,WB.c(RV),'600 11px '+SANS);
+  if(n>1){glowOn(RP);ctx.strokeStyle=WB.c(RP);ctx.lineWidth=2.2;ctx.beginPath();let pen=false;for(let px=g.x0;px<=g.x1;px+=2){const v=(px-g.x0)/(g.x1-g.x0)*4.4,i=Math.max(1,Math.round(Math.pow(10,v)));if(i>n)break;const y=sim.hist[i-1]/i;pen?ctx.lineTo(px,g.Y(y)):ctx.moveTo(px,g.Y(y));pen=true}ctx.stroke();glowOff();
+    const lx=g.X(Math.log10(n));dot(lx,g.Y(est),5,WB.c(RE));ring(lx,g.Y(est),9,WB.c(RE,.5),1.4)}
+  if(n>0&&errOf(est)<.004)halo(g.X(Math.log10(Math.max(1,n))),g.Y(est),'≈ 1/π');
+  badge(tx0+tw-12,ty+16,1);badge(g.X(Math.log10(Math.max(1,n)))+14,g.Y(est)-14,2);badge(g.x0+18,g.Y(IP)-16,3);
+  ledger('Buffon ledger',[['needles n',String(n),RR],['crossings',String(sim.hits),RP],['misses',String(n-sim.hits),RN],['hits / n',n?fx(est,5):'—',RE],['1/π',f5(IP),RQ],['|hits/n − 1/π|',n?fx(errOf(est),5):'—',RN]],n?'':'drop some needles')},
+ data(s){const n=s.sim.n,hits=s.sim.hits,est=n?hits/n:0,e=n?errOf(est):IP;
+  return{params:{example:'02 Buffon needle',n,'L/d':.5,crossings:hits,'P = 2L/(πd)':f10(IP),'approximation 1/π̂ = hits/n':f10(est),'1/π':f10(IP),'error |1/π̂ − 1/π|':f10(e)},
+  equations:['P=\\frac{2L}{\\pi d},\\quad L=\\frac d2\\ \\Rightarrow\\ P=\\frac{1}{\\pi}',`\\hat P=\\frac{\\text{hits}}{n}=\\frac{${hits}}{${n}}=${n?fx(est,5):'0'}`,`|\\hat P-\\tfrac1\\pi|=${fx(e,5)}`],
+  steps:['Rule: a needle of length $L=d/2$ dropped on lines a distance $d$ apart',`Dropped $n=${n}$ needles: ${hits} crossed (cyan), ${n-hits} missed (coral)`,`Estimate $\\hat P=${n?fx(est,5):'0'}$ against $1/\\pi=${f5(IP)}$`,'Error shrinks like $1/\\sqrt n$ — roughly 1 more digit per 100× more needles'],
+  derivation:['A needle centre is $y\\in[0,d/2]$ from the nearest line, angle $\\theta\\in[0,\\pi]$ uniform.','It crosses iff $y<\\frac L2\\sin\\theta$.','$P=\\frac{2}{\\pi}\\cdot\\frac{1}{d/2}\\int_0^{\\pi/2}\\frac L2\\sin\\theta\\,d\\theta\\cdot$ simplified $=\\frac{2L}{\\pi d}$.','With $L=d/2$: $P=\\frac{1}{\\pi}$, so $\\text{crossings}/\\text{drops}\\to1/\\pi$ (law of large numbers).']}}});
+
+/* 03 — Ramanujan's 1/π series */
+EX.push({id:'03',name:'Ramanujan',title:"Ramanujan's 1/π Series: 8 new digits per term",
+ formula:'$$\\frac1\\pi=\\frac{2\\sqrt2}{9801}\\sum_{n=0}^{\\infty}\\frac{(4n)!\\,(1103+26390\\,n)}{(n!)^4\\,396^{4n}}$$',
+ roles:[RR,RQ,RN,RE,RP],init:()=>mk({N:1}),
+ controls:[{k:'N',label:'terms N',min:1,max:5,step:1,fmt:v=>String(v),set:(s,v)=>{s.N=v;s.ph=null}}],buttons:[{label:'Animate',fn:s=>{s.ph=0}}],
+ tick(s,dt){if(s.ph===null)return;s.N=Math.min(5,1+Math.floor(loopT(s,dt,9,2,.3)*5))},
+ step(s){s.ph=null;s.N=s.N>=5?1:s.N+1},
+ draw(s){const xr=ledgerX()-30,x0=70,fs=17;header('Each Ramanujan term adds eight more correct digits: amber = locked digit, coral = first wrong digit');
+  const cw=dStrip(IPSTR.slice(0,40),-1,x0+60,82,fs);T('1/π',x0,82,WB.c(RR),'700 15px '+SERIF,'left');
+  for(let N=1;N<=5;N++){const y=82+N*34,e=RAME[N],m=bDig(e),on=N===s.N;ctx.globalAlpha=on?1:.5;if(on){ctx.strokeStyle=WB.c(RQ,.8);ctx.lineWidth=1.4;ctx.strokeRect(x0-8,y-22,cw*40+80,30)}
+    T('N = '+N,x0,y,on?WB.c(RQ):mu(),'700 13px '+MONO,'left');dStrip(('0.'+BSTR(e)).slice(0,40),m+2,x0+60,y,fs);ctx.globalAlpha=1;if(on&&m>=8){glowOn(RQ);T(m+' digits locked',x0+60+cw*40+14,y,WB.c(RQ),'700 13px '+SERIF,'left');glowOff()}}
+  const g=gbox([x0+40,300,x0+40+Math.min(380,(xr-x0)*.5),H-50],0,5.5,0,44);gaxes(g,{xs:1,ys:8,xl:'terms N',yl:'correct digits'});
+  seg(g.X(0),g.Y(0),g.X(5.5),g.Y(44),WB.c(RR,.5),1.4,DASH);T('≈ 8 digits / term',g.X(3.2),g.Y(28)-8,WB.c(RR),'600 11px '+SANS);
+  ctx.strokeStyle=WB.c(RQ);ctx.lineWidth=2.4;ctx.beginPath();for(let N=1;N<=5;N++){const x=g.X(N),y=g.Y(bDig(RAME[N]));N>1?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+  for(let N=1;N<=5;N++)dot(g.X(N),g.Y(bDig(RAME[N])),N===s.N?7:4,N===s.N?WB.c(RE):WB.c(RQ));
+  const tx1=g.x1+40,k=2*Math.SQRT2/9801;T('term n',tx1,320,mu(),'700 12px '+SANS,'left');T('contribution to 1/π',tx1+80,320,mu(),'700 12px '+SANS,'left');
+  for(let n=0;n<5;n++){const v=Number(RAMT[n])*k/1e120;T(String(n),tx1+8,346+n*22,n<s.N?WB.c(RQ):mu(),'700 12px '+MONO,'left');T(n?sci(v,3):fx(v,10),tx1+80,346+n*22,n<s.N?tx():mu(),'600 12px '+MONO,'left')}
+  badge(x0-22,82+s.N*34-6,1);badge(g.X(s.N)+12,g.Y(bDig(RAME[s.N]))-14,2);badge(tx1-12,346,3);
+  ledger('Series ledger',[['terms N',String(s.N),RR],['digits locked',String(bDig(RAME[s.N])),RQ],['digits / term',fx(bDig(RAME[s.N])/s.N,2),RQ],['|est − 1/π|',sci(bErrNum(RAME[s.N]),2),RN],['term ratio t₁/t₀',sci(Number(RAMT[1])/Number(RAMT[0]),2),RE],['factor 2√2/9801',sci(k,4),RR]],bDig(RAME[s.N])>=8?'8 digits for every term':'')},
+ data(s){const N=s.N,e=RAME[N],m=bDig(e),er=bErrNum(e),k=2*Math.SQRT2/9801;
+  return{params:{example:'03 Ramanujan',N,'digits locked':m,'digits per term':+(m/N).toFixed(2),'term t_N':sci(Number(RAMT[N-1])/1e120,4),'approximation 1/π̂':f10(bNum(e)),'1/π':f10(IP),'error |1/π̂ − 1/π|':+er.toExponential(3)},
+  equations:['\\frac1\\pi=\\frac{2\\sqrt2}{9801}\\sum_{n\\ge0}\\frac{(4n)!(1103+26390n)}{(n!)^4\\,396^{4n}}',`n=0:\\ \\frac{2\\sqrt2}{9801}\\cdot1103=${fx(k*1103,10)}`,`S_{${N}}\\ \\Rightarrow\\ \\hat\\pi^{-1}=${bNum(e).toFixed(14)},\\ |e|=${ts(er)}`],
+  steps:[`Term $n=0$: $\\frac{2\\sqrt2}{9801}\\cdot1103=${fx(k*1103,10)}$ — already 8 digits`,`Each further term is $\\approx10^{-8}$ times the last: $t_1/t_0=${ts(Number(RAMT[1])/Number(RAMT[0]))}$`,`After $N=${N}$ term(s): ${m} decimals identical to $1/\\pi$`,`Average ${fx(m/N,1)} digits per term`],
+  derivation:['Ramanujan (1914) found series for $1/\\pi$ from modular equations.','Here $a_n=\\frac{(4n)!(1103+26390n)}{(n!)^4396^{4n}}$, and $a_{n+1}/a_n\\to\\frac{256}{396^4}=1.04\\times10^{-8}$.','So the error is multiplied by $\\approx10^{-8}$ at every term: $\\log_{10}$ gives $\\approx8$ digits.','Partial sums here are exact big-integer values, not floating-point.']}}});
+
+/* 04 — half-wave rectifier */
+const halfI=u=>{const k=Math.floor(u/TAU),r=u-TAU*k;return 2*k+(r<=PI?1-Math.cos(r):2)};   // ∫0^u max(0,sin)
+EX.push({id:'04',name:'Rectifier',title:'ECE Half-Wave Rectifier: V_avg = V_peak / π',
+ formula:'$$V_{avg}=\\frac1T\\int_0^{T/2}V_p\\sin\\omega t\\,dt=\\frac{V_p}{\\pi}\\approx0.3183\\,V_p$$',
+ roles:[RR,RP,RE,RQ,RV,RN],init:()=>mk({Vp:5,sw:.4}),
+ controls:[{k:'Vp',label:'V_peak (V)',min:1,max:12,step:.1,fmt:v=>fx(v,1)+' V'},{k:'sw',label:'sweep',min:.02,max:1,step:.002,fmt:v=>fx(v*3,2)+' T',set:(s,v)=>{s.sw=v;s.ph=null}}],
+ buttons:[{label:'Sweep',fn:s=>{s.ph=0}}],
+ tick(s,dt){if(s.ph===null)return;s.sw=.02+.98*loopT(s,dt,10,1.6,.3)},
+ step(s){s.ph=null;const c=[1/3,2/3,1],i=c.findIndex(v=>v>s.sw+1e-4);s.sw=i<0?1/3:c[i]},
+ draw(s){const Vp=s.Vp,xr=ledgerX()-30,x0=70,g=gbox([x0+36,64,xr,H-70],0,3,0,12.5),xc=s.sw*3;
+  header('Half-wave rectifier: the DC average of V_p·max(0, sin ωt) equals V_p/π — the running mean settles on the amber line');
+  gaxes(g,{xs:.5,ys:2,xl:'time (periods T)',yl:'volts'});
+  const v=x=>Vp*Math.max(0,Math.sin(TAU*x)),Vavg=Vp*IP;
+  rect(g.X(0),g.Y(Vavg),g.X(1)-g.X(0),g.Y(0)-g.Y(Vavg),WB.c(RQ,.08),WB.c(RQ,.7),1.4,DASH);
+  ctx.beginPath();ctx.moveTo(g.X(0),g.Y(0));for(let i=0;i<=300;i++){const x=xc*i/300;ctx.lineTo(g.X(x),g.Y(v(x)))}ctx.lineTo(g.X(xc),g.Y(0));ctx.closePath();ctx.fillStyle=WB.c(RP,.22);ctx.fill();
+  glowOn(RE);ctx.strokeStyle=WB.c(RE);ctx.lineWidth=2.6;ctx.beginPath();for(let i=0;i<=400;i++){const x=xc*i/400;i?ctx.lineTo(g.X(x),g.Y(v(x))):ctx.moveTo(g.X(x),g.Y(v(x)))}ctx.stroke();glowOff();
+  hline(g,Vavg,WB.c(RQ),2,DASH,`V_avg = V_p/π = ${fx(Vavg,3)} V`,'right');
+  ctx.strokeStyle=WB.c(RV);ctx.lineWidth=2.2;ctx.beginPath();for(let i=1;i<=400;i++){const x=Math.max(xc*i/400,.004),m=Vp*halfI(TAU*x)/(TAU*x);i>1?ctx.lineTo(g.X(x),g.Y(m)):ctx.moveTo(g.X(x),g.Y(m))}ctx.stroke();
+  const mn=Vp*halfI(TAU*xc)/(TAU*xc);seg(g.X(xc),g.y0,g.X(xc),g.y1,WB.c(RE,.5),1.2,[3,3]);dot(g.X(xc),g.Y(v(xc)),5,WB.c(RE));dot(g.X(xc),g.Y(mn),5,WB.c(RV));
+  if(Math.abs(mn-Vavg)<.02*Vp)halo(g.X(xc),g.Y(mn),'running mean = V_p/π');
+  T('running mean',g.X(2.52),g.Y(Vavg)+26,WB.c(RV),'700 12px '+SERIF,'left');
+  badge(g.X(.25),g.Y(Vp)-14,1);badge(g.X(.5),g.Y(Vp*.35),2);badge(g.X(2.7),g.Y(Vavg)-16,3);
+  ledger('Rectifier ledger',[['V_peak',fx(Vp,2)+' V',RE],['V_avg = V_p/π',fx(Vavg,4)+' V',RQ],['running mean',fx(mn,4)+' V',RV],['mean / V_p',fx(mn/Vp,5),RV],['1/π',f5(IP),RR],['|mean/V_p − 1/π|',fx(Math.abs(mn/Vp-IP),5),RN]],'')},
+ data(s){const xc=s.sw*3,I=halfI(TAU*xc),est=I/(TAU*xc),Vavg=s.Vp*IP,e=errOf(est);
+  return{params:{example:'04 Rectifier',V_peak:f10(s.Vp),'t / T':f10(xc),'V_avg = V_p/π':f10(Vavg),'running mean':f10(s.Vp*est),'approximation 1/π̂ = mean/V_p':f10(est),'1/π':f10(IP),'error |1/π̂ − 1/π|':+e.toExponential(3)},
+  equations:['V_{avg}=\\frac{V_p}{\\pi}',`V_{avg}=\\frac{${fx(s.Vp,1)}}{\\pi}=${fx(Vavg,4)}\\,\\text{V}`,`\\frac1t\\int_0^t v\\,du=${fx(s.Vp*est,4)}\\,\\text{V}\\ \\text{at}\\ t=${fx(xc,2)}\\,T`],
+  steps:[`Only the positive half-cycle conducts: $v=V_p\\max(0,\\sin\\omega t)$ with $V_p=${fx(s.Vp,1)}$ V`,`Area of one positive half-sine: $\\int_0^{T/2}V_p\\sin\\omega t\\,dt=\\frac{2V_p}{\\omega}$`,`Divide by the whole period $T=2\\pi/\\omega$: $V_{avg}=\\frac{V_p}{\\pi}=${fx(Vavg,4)}$ V`,`Running mean now ${fx(s.Vp*est,4)} V (ratio $${fx(est,4)}$ vs $1/\\pi=${f5(IP)}$)`],
+  derivation:['$V_{avg}=\\frac1T\\int_0^{T}v(t)\\,dt=\\frac1T\\int_0^{T/2}V_p\\sin\\omega t\\,dt$.','$\\int_0^{T/2}\\sin\\omega t\\,dt=\\frac{1-\\cos\\pi}{\\omega}=\\frac{2}{\\omega}$.','$V_{avg}=\\frac{V_p}{T}\\cdot\\frac{2}{\\omega}=\\frac{V_p}{2\\pi/\\omega}\\cdot\\frac{2}{\\omega}=\\frac{V_p}{\\pi}$.','Equal-area picture: the amber rectangle $T\\times V_p/\\pi$ has the same area as the half-sine.']}}});
+
+
+/* 05 — Wallis & Viète products */
+const mIdx=str=>{let i=0;while(i<str.length&&str[i]===IPSTR[i])i++;return i};
+EX.push({id:'05',name:'Wallis & Viète',title:'Swiss Editorial: Wallis & Viète Products for 1/π',
+ formula:'$$\\frac2\\pi=\\prod_{k\\ge1}\\frac{(2k-1)(2k+1)}{(2k)^2}\\ (\\text{Wallis})\\qquad\\frac2\\pi=\\prod_{k\\ge1}\\cos\\frac{\\pi}{2^{k+1}}\\ (\\text{Viete})\\qquad\\text{half of either product}=\\frac1\\pi$$',
+ roles:[RR,RP,RQ,RV,RN],init:()=>mk({N:8}),
+ controls:[{k:'N',label:'factors N',min:1,max:50,step:1,fmt:v=>String(v),set:(s,v)=>{s.N=v;s.ph=null}}],buttons:[{label:'Animate',fn:s=>{s.ph=0}}],
+ tick(s,dt){if(s.ph===null)return;s.N=1+Math.round(49*loopT(s,dt,10,1.6,.3))},
+ step(s){s.ph=null;const t=[1,2,3,5,8,13,21,34,50],i=t.findIndex(v=>v>s.N);s.N=i<0?1:t[i]},
+ draw(s){const N=s.N,xr=ledgerX()-30,x0=70,w=WALL[N],v=VIET[N],ws=w.toFixed(12),vs=v.toFixed(12);
+  header('Two infinite products, halved, read 1/π: Wallis (violet) creeps in, Viète (cyan) races ahead');
+  T('Wallis',x0,86,WB.c(RV),'700 13px '+SANS,'left');dStrip(ws,mIdx(ws),x0+70,88,26);
+  T('Viète',x0+380,86,WB.c(RP),'700 13px '+SANS,'left');dStrip(vs,mIdx(vs),x0+440,88,26);
+  const xm=x0+34+(xr-x0-34)*.5-20,g1=gbox([x0+34,160,xm,H-56],1,50,.31,.38),g2=gbox([xm+64,160,xr,H-56],1,50,0,16);
+  T('1/π estimate = ½ ∏',g1.x0,g1.y0-10,mu(),'700 12px '+SANS,'left');T('correct digits −log₁₀|error|',g2.x0,g2.y0-10,mu(),'700 12px '+SANS,'left');
+  gaxes(g1,{xs:10,ys:.02,xl:'factors N'});gaxes(g2,{xs:10,ys:4,xl:'factors N'});
+  hline(g1,IP,WB.c(RR),1.6,DASH,'1/π');
+  const pl=(g,f,col)=>{ctx.strokeStyle=col;ctx.lineWidth=2.2;ctx.beginPath();for(let k=1;k<=N;k++){const x=g.X(k),y=clamp(g.Y(f(k)),g.y0,g.y1);k>1?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()};
+  pl(g1,k=>WALL[k],WB.c(RV));pl(g1,k=>VIET[k],WB.c(RP));pl(g2,k=>dF(errOf(WALL[k])),WB.c(RV));pl(g2,k=>dF(errOf(VIET[k])),WB.c(RP));
+  [[g1,k=>WALL[k],RV],[g1,k=>VIET[k],RP],[g2,k=>dF(errOf(WALL[k])),RV],[g2,k=>dF(errOf(VIET[k])),RP]].forEach(([g,f,r])=>dot(g.X(N),clamp(g.Y(f(N)),g.y0,g.y1),5,WB.c(r)));
+  seg(g1.X(N),g1.y0,g1.X(N),g1.y1,faint(.5),1,[3,3]);seg(g2.X(N),g2.y0,g2.X(N),g2.y1,faint(.5),1,[3,3]);
+  badge(x0-22,80,1);badge(x0+358,80,2);badge(g2.X(N)+14,g2.y0+14,3);
+  ledger('Product ledger',[['factors N',String(N),RR],['Wallis ½∏',fx(w,8),RV],['Viète ½∏',fx(v,10),RP],['Wallis error',sci(errOf(w),2),RN],['Viète error',sci(errOf(v),2),RN],['1/π',f5(IP),RQ]],'')},
+ data(s){const N=s.N,w=WALL[N],v=VIET[N],fw=(2*N-1)*(2*N+1)/(4*N*N);
+  return{params:{example:'05 Wallis & Viète',N,'Wallis ½∏':f10(w),'Viète ½∏':f10(v),'approximation 1/π̂ (Wallis)':f10(w),'1/π':f10(IP),'error |1/π̂ − 1/π| (Wallis)':+errOf(w).toExponential(3),'Viète error':+errOf(v).toExponential(3),'Wallis factor w_N':f10(fw)},
+  equations:[`\\tfrac12\\prod_{k=1}^{${N}}\\frac{(2k-1)(2k+1)}{(2k)^2}=${fx(w,8)}`,`\\tfrac12\\prod_{k=1}^{${N}}\\cos\\frac{\\pi}{2^{k+1}}=${fx(v,10)}`,`\\frac1\\pi=${fx(IP,10)},\\quad |e_{W}|=${ts(errOf(w))},\\ |e_{V}|=${ts(errOf(v))}`],
+  steps:[`Wallis factor $k=${N}$: $\\frac{${2*N-1}\\cdot ${2*N+1}}{${2*N}^2}=${fx(fw,6)}$`,`Wallis after $N=${N}$: $\\tfrac12\\prod=${fx(w,6)}$ (error $${ts(errOf(w))}$, about $\\frac{1}{4N\\pi}$)`,`Viète after $N=${N}$: $\\tfrac12\\prod=${fx(v,8)}$ (error $${ts(errOf(v))}$, halves twice per factor)`,'Wallis gains $\\log_{10}N$ digits; Viète gains about 0.6 digits per factor'],
+  derivation:['Wallis: $\\frac{\\sin x}{x}=\\prod\\left(1-\\frac{x^2}{k^2\\pi^2}\\right)$ at $x=\\frac\\pi2$ gives $\\frac2\\pi=\\prod\\left(1-\\frac1{4k^2}\\right)$.','$1-\\frac{1}{4k^2}=\\frac{(2k-1)(2k+1)}{(2k)^2}$, so half the product is $\\frac1\\pi$.','Viète: $\\sin x=2^n\\sin\\frac{x}{2^n}\\prod_{k=1}^n\\cos\\frac{x}{2^k}$; at $x=\\frac\\pi2$ and $n\\to\\infty$: $\\frac2\\pi=\\prod\\cos\\frac{\\pi}{2^{k+1}}$.','Error: Wallis $\\approx\\frac{1}{4\\pi N}$ (slow), Viète $\\approx\\frac{\\pi^2}{3\\cdot4^{N+1}}$-type geometric decay.']}}});
+
+/* 06 — isometric 3D perimeter-1 prism → cylinder */
+EX.push({id:'06',name:'Cylinder',title:'Isometric 3D Unit-Circumference Cylinder: r = 1/(2π)',
+ formula:'$$C=1\\Rightarrow r=\\frac1{2\\pi},\\ d=\\frac1\\pi\\qquad V=\\pi r^2h=\\frac{h}{4\\pi}\\qquad d_n=\\frac{1}{n\\sin(\\pi/n)}\\to\\frac1\\pi\\ (n\\to\\infty)$$',
+ roles:[RR,RQ,RV,RP,RN],init:()=>mk({n:6,h:.35,yaw:.5}),
+ controls:[{k:'n',label:'facets n',min:3,max:96,step:1,fmt:v=>String(v),set:(s,v)=>{s.n=v;s.grow=false}},{k:'h',label:'height h',min:.1,max:.6,step:.005,fmt:v=>fx(v,3)}],
+ buttons:[{label:'Polygon → cylinder',fn:s=>{s.grow=true;s.gt=0}}],
+ tick(s,dt){if(s.grow){s.gt+=dt;s.n=Math.min(96,Math.round(3*Math.pow(32,Math.min(1,s.gt/8))));if(s.gt>9.5)s.grow=false}if(s.ph===null)return;s.yaw+=dt*.55},
+ step(s){s.grow=false;const t=[3,4,6,12,24,48,96],i=t.findIndex(v=>v>s.n);s.n=i<0?3:t[i]},
+ drag(s,x){s.yaw=x/90;s.ph=null},
+ draw(s){const n=s.n,h=s.h,xr=ledgerX()-30,x0=70,mid=x0+(xr-x0)*.3,sc=Math.min(760,(H-190)/.95*1.55),Rn=1/(2*n*Math.sin(PI/n)),dn=2*Rn,Pp=P3(.35,.5,4,sc,mid,H*.64);
+  header('Perimeter-1 prism: as the facets multiply it becomes the cylinder r = 1/(2π); the amber caliper d_n tends to 1/π');
+  const ring3=(y,r)=>{const o=[];for(let i=0;i<n;i++){const a=s.yaw+TAU*i/n;o.push(Pp(r*Math.cos(a),y,r*Math.sin(a)))}return o};
+  const bot=ring3(0,Rn),top=ring3(h,Rn);poly(bot,null,WB.c(RV,.5),1.6);
+  for(let i=0;i<n;i++)seg(bot[i][0],bot[i][1],top[i][0],top[i][1],WB.c(RV,.55),1.2);
+  poly(top,WB.c(RV,.14),WB.c(RV),2);
+  ctx.strokeStyle=WB.c(RR,.85);ctx.lineWidth=1.4;ctx.setLineDash(DASH);ctx.beginPath();for(let i=0;i<=64;i++){const a=TAU*i/64,p=Pp(R1*Math.cos(a),h,R1*Math.sin(a));i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])}ctx.stroke();ctx.setLineDash([]);
+  const a0=Pp(Rn*Math.cos(s.yaw),h,Rn*Math.sin(s.yaw)),a1=Pp(-Rn*Math.cos(s.yaw),h,-Rn*Math.sin(s.yaw));
+  glowOn(RQ);seg(a0[0],a0[1],a1[0],a1[1],WB.c(RQ),3);glowOff();dot(a0[0],a0[1],4,WB.c(RQ));dot(a1[0],a1[1],4,WB.c(RQ));
+  T(`d_n = ${fx(dn,5)}`,(a0[0]+a1[0])/2,Math.min(a0[1],a1[1])-16,WB.c(RQ),'700 12px '+MONO);
+  T(`dashed circle: r = 1/(2π) = ${fx(R1,5)}`,mid,H-24,WB.c(RR),'600 11px '+SANS);
+  const sx0=Math.max(mid+150,xr-300),su=Math.min(260,xr-10-sx0),sy=96,sh=h*su;
+  T('lateral sheet unrolled: 1 × h',sx0+su/2,sy-12,mu(),'600 12px '+SANS);
+  rect(sx0,sy,su,sh,WB.c(RV,.1),WB.c(RV),1.8);if(n<=48)for(let i=1;i<n;i++)seg(sx0+i/n*su,sy,sx0+i/n*su,sy+sh,WB.c(RP,.5),1);
+  bracket(sx0,sx0+su,sy+sh+8,WB.c(RR),'perimeter = 1',false);T(`h = ${fx(h,3)}`,sx0-8,sy+sh/2+4,WB.c(RV),'700 12px '+MONO,'right');
+  const gy=sy+sh+54,g=gbox([sx0+10,gy,xr-10,H-44],3,96,.30,.40);gaxes(g,{xs:20,ys:.05,xl:'facets n',yl:'d_n'});
+  hline(g,IP,WB.c(RR),1.4,DASH,'1/π','left');curve(g,k=>1/(k*Math.sin(PI/k)),3,96,WB.c(RV),2.2,93);dot(g.X(n),g.Y(dn),5,WB.c(RQ));
+  badge(a0[0]-16,a0[1]-14,1);badge(sx0+su+14,sy+sh/2,2);badge(g.X(n)+14,g.Y(dn)-12,3);
+  const Vn=h/(4*n*Math.tan(PI/n)),Vc=h/(4*PI);
+  ledger('Prism ledger',[['facets n',String(n),RV],['side 1/n',fx(1/n,5),RV],['d_n',fx(dn,6),RQ],['1/π',f5(IP),RR],['|d_n − 1/π|',sci(errOf(dn),2),RN],['V_n',fx(Vn,6),RP],['V = h/(4π)',fx(Vc,6),RR]],'')},
+ data(s){const n=s.n,h=s.h,Rn=1/(2*n*Math.sin(PI/n)),dn=2*Rn,Vn=h/(4*n*Math.tan(PI/n)),Vc=h/(4*PI);
+  return{params:{example:'06 Cylinder',n,h:f10(h),'d_n = 1/(n sin(π/n))':f10(dn),'r = 1/(2π)':f10(R1),'V_n':f10(Vn),'V = h/(4π)':f10(Vc),'approximation 1/π̂ = d_n':f10(dn),'1/π':f10(IP),'error |d_n − 1/π|':+errOf(dn).toExponential(3)},
+  equations:['r=\\frac{C}{2\\pi}=\\frac{1}{2\\pi},\\quad V=\\pi r^2h=\\frac{h}{4\\pi}',`d_n=\\frac{1}{n\\sin(\\pi/n)}=\\frac{1}{${n}\\sin(\\pi/${n})}=${fx(dn,6)}`,`V_n=\\frac{h}{4n\\tan(\\pi/n)}=${fx(Vn,6)},\\quad V=${fx(Vc,6)}`],
+  steps:[`Prism of perimeter $1$ with $n=${n}$ facets: each side is $1/${n}=${fx(1/n,4)}$`,`Circumscribed caliper $d_n=\\frac{1}{n\\sin(\\pi/n)}=${fx(dn,5)}$ (amber)`,`Limit $n\\to\\infty$: $d_n\\to\\frac1\\pi=${f5(IP)}$, error now $${ts(errOf(dn))}$`,`Volume $V_n=${fx(Vn,5)}$ approaches $\\frac{h}{4\\pi}=${fx(Vc,5)}$`],
+  derivation:['Circumference $C=2\\pi r=1\\Rightarrow r=\\frac1{2\\pi}$ and $d=2r=\\frac1\\pi$.','Cylinder volume $V=\\pi r^2h=\\pi\\cdot\\frac{1}{4\\pi^2}\\cdot h=\\frac{h}{4\\pi}$.','Regular $n$-gon of perimeter 1: circumradius $R=\\frac{1}{2n\\sin(\\pi/n)}$, apothem $a=\\frac{1}{2n\\tan(\\pi/n)}$.','As $n\\to\\infty$: $n\\sin\\frac\\pi n\\to\\pi$ and $n\\tan\\frac\\pi n\\to\\pi$, so $d_n\\to\\frac1\\pi$, $V_n\\to\\frac{h}{4\\pi}$.']}}});
+
+/* 07 — Chudnovsky vs Ramanujan vs slow series */
+EX.push({id:'07',name:'Convergence',title:'Chudnovsky vs. Ramanujan Convergence Inspector',
+ formula:'$$\\frac1\\pi=12\\sum_{k\\ge0}\\frac{(-1)^k(6k)!\\,(13591409+545140134k)}{(3k)!\\,(k!)^3\\,640320^{3k+3/2}}\\qquad\\approx14.18\\ \\text{digits per term}$$',
+ roles:[RR,RP,RQ,RV,RN,RE],init:()=>mk({n:3,m:3}),
+ controls:[{k:'n',label:'fast terms n',min:1,max:8,step:1,fmt:v=>String(v),set:(s,v)=>{s.n=v;s.ph=null}},{k:'m',label:'slow terms',min:1,max:6,step:1,fmt:v=>'10^'+v,set:(s,v)=>{s.m=v;s.ph=null}}],
+ buttons:[{label:'Animate',fn:s=>{s.ph=0}}],
+ tick(s,dt){if(s.ph===null)return;const q=loopT(s,dt,10,2,.3);s.n=Math.min(8,1+Math.floor(q*8));s.m=Math.min(6,1+Math.floor(q*6))},
+ step(s){s.ph=null;s.n=s.n>=8?1:s.n+1;s.m=s.m>=6?1:s.m+1},
+ draw(s){const xr=ledgerX()-30,x0=70,xm=x0+(xr-x0)*.44,g1=gbox([x0+34,120,xm-14,H-64],0,6,0,9),g2=gbox([xm+60,120,xr,H-64],0,9,0,125);
+  header('Split view of −log₁₀|error|: a slow O(1/N) product needs a million factors for 7 digits; Chudnovsky has 113 digits after 8 terms');
+  T('slow: Wallis product, error ≈ 1/(4πN)',g1.x0,g1.y0-12,WB.c(RV),'700 12px '+SANS,'left');T('fast: Ramanujan 8 / term · Chudnovsky 14 / term',g2.x0,g2.y0-12,WB.c(RQ),'700 12px '+SANS,'left');
+  gaxes(g1,{xs:1,ys:2,fx:v=>'10^'+v,xl:'terms N',yl:'digits'});gaxes(g2,{xs:1,ys:25,xl:'terms n',yl:'digits'});
+  seg(g1.X(0),g1.Y(1.1),g1.X(6),g1.Y(7.1),WB.c(RR,.6),1.3,DASH);T('1 digit per 10× terms',g1.X(2.6),g1.Y(4)-10,WB.c(RR),'600 11px '+SANS);
+  ctx.strokeStyle=WB.c(RV);ctx.lineWidth=2.4;ctx.beginPath();for(let m=1;m<=6;m++){const x=g1.X(m),y=g1.Y(dF(errOf(WALLM[m])));m>1?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+  for(let m=1;m<=6;m++)dot(g1.X(m),g1.Y(dF(errOf(WALLM[m]))),m===s.m?7:4,m===s.m?WB.c(RE):WB.c(RV));
+  const ln=(E,col)=>{ctx.strokeStyle=col;ctx.lineWidth=2.4;ctx.beginPath();for(let n=1;n<=8;n++){const x=g2.X(n),y=g2.Y(Math.min(125,bDigF(E[n])));n>1?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();for(let n=1;n<=8;n++)dot(g2.X(n),g2.Y(Math.min(125,bDigF(E[n]))),n===s.n?7:4,n===s.n?WB.c(RE):col)};
+  ln(RAME,WB.c(RP));ln(CHE,WB.c(RQ));seg(g2.X(s.n),g2.y0,g2.X(s.n),g2.y1,faint(.5),1,[3,3]);
+  T('Chudnovsky',g2.X(5.6),g2.Y(88)-6,WB.c(RQ),'700 12px '+SERIF,'right');T('Ramanujan',g2.X(7.4),g2.Y(46)-10,WB.c(RP),'700 12px '+SERIF,'right');
+  badge(g1.X(s.m)+14,g1.Y(dF(errOf(WALLM[s.m])))-12,1);badge(g2.X(s.n)+14,g2.Y(Math.min(125,bDigF(RAME[s.n])))-14,2);badge(g2.X(s.n)+14,g2.Y(Math.min(125,bDigF(CHE[s.n])))-14,3);
+  const rd=Math.floor(Math.min(125,bDigF(RAME[s.n]))),cd=Math.floor(Math.min(125,bDigF(CHE[s.n])));
+  ledger('Convergence ledger',[['slow terms N','10^'+s.m,RV],['slow digits',fx(dF(errOf(WALLM[s.m])),1),RV],['fast terms n',String(s.n),RR],['Ramanujan digits',String(rd),RP],['Chudnovsky digits',String(cd),RQ],['Chud ÷ Ram',fx(cd/Math.max(1,rd),2),RE]],'')},
+ data(s){const rd=Math.floor(bDigF(RAME[s.n])),cd=Math.floor(bDigF(CHE[s.n])),sd=dF(errOf(WALLM[s.m]));
+  return{params:{example:'07 Convergence',n:s.n,'slow terms N':Math.pow(10,s.m),'slow digits':f10(sd),'Ramanujan digits':rd,'Chudnovsky digits':cd,'approximation 1/π̂ (Chudnovsky)':f10(bNum(CHE[s.n])),'1/π':f10(IP),'error |1/π̂ − 1/π| (Chudnovsky)':+bErrNum(CHE[s.n]).toExponential(3)},
+  equations:['-\\log_{10}|e_N|\\approx\\log_{10}N+1.1\\quad(\\text{slow})',`\\text{Ramanujan: }${rd}\\ \\text{digits}=8.2\\cdot${s.n}`,`\\text{Chudnovsky: }${cd}\\ \\text{digits}\\approx14.18\\cdot${s.n}`],
+  steps:[`Slow: $N=10^{${s.m}}$ factors give only ${fx(sd,1)} correct digits`,`Ramanujan with $n=${s.n}$ term(s): ${rd} digits (about 8 per term)`,`Chudnovsky with $n=${s.n}$ term(s): ${cd} digits (about 14 per term)`,`One Chudnovsky term is worth ${fx(14.18/8,2)} Ramanujan terms`],
+  derivation:['Slow product: the error behaves like $c/N$, so each extra digit costs ten times more terms.','Ramanujan: ratio of successive terms $\\to256/396^4\\approx1.04\\times10^{-8}$.','Chudnovsky: ratio $\\to\\frac{1}{151931373056000}\\approx6.6\\times10^{-15}$, i.e. 14.18 digits per term.','Both partial sums here are exact big-integer values (120 digits), not doubles.']}}});
+
+/* 08 — 1/π digit microscope */
+const CQ=[[1,3],[7,22],[106,333],[113,355],[33102,103993],[33215,104348],[66317,208341],[99532,312689],[265381,833719]].map(([p,q])=>({p,q,v:p/q}));
+EX.push({id:'08',name:'1/π microscope',title:'Zoomable 1/π Digit Microscope',
+ formula:'$$\\frac1\\pi=0.31830988618379067\\ldots=[0;3,7,15,1,292,\\ldots]\\qquad\\frac13,\\ \\frac{7}{22},\\ \\frac{106}{333},\\ \\frac{113}{355},\\ \\frac{33102}{103993}$$',
+ roles:[RR,RQ,RV,RE,RN],init:()=>mk({lz:0}),
+ controls:[{k:'lz',label:'zoom 10^',min:0,max:5,step:.05,fmt:v=>Math.round(Math.pow(10,v)).toLocaleString('en-US')+'×',set:(s,v)=>{s.lz=v;s.ph=null}}],
+ buttons:[{label:'Auto-zoom',fn:s=>{s.ph=0;s.t=0}},{label:'1×',fn:s=>{s.ph=null;s.lz=0}},{label:'100,000×',fn:s=>{s.ph=null;s.lz=5}}],
+ tick(s,dt){if(s.ph===null)return;s.t=pingPong(s,dt,7,1.8);s.lz=5*ease(s.t)},
+ step(s){s.ph=null;s.lz=s.lz>=5-1e-9?0:Math.min(5,Math.floor(s.lz+1e-6)+1)},
+ draw(s){const xr=ledgerX()-30,x0=70,w=.5/Math.pow(10,s.lz),a=IP-w/2,b=IP+w/2,L=Math.round(H*.42),X=v=>x0+(v-a)/w*(xr-x0),inR=x=>x>=x0-1&&x<=xr+1;
+  header(`Zoom ${Math.round(Math.pow(10,s.lz)).toLocaleString('en-US')}× into 1/π: nested decimal brackets (amber) and convergents of the continued fraction (violet / coral)`);
+  let dres=0;for(let d=1;d<=12;d++){if((Math.pow(10,-d)/w)*(xr-x0)>=24)dres=d}
+  let px=x0;const lead='1/π = 0.';T(lead,px,92,tx(),'700 22px '+MONO,'left');ctx.font='700 22px '+MONO;px+=ctx.measureText(lead).width;
+  for(let i=0;i<24;i++){const ch=IPSTR[i+2];ctx.font='700 22px '+MONO;T(ch,px,92,i<dres?WB.c(RQ):mu(),'700 22px '+MONO,'left');px+=ctx.measureText(ch).width+(i%5===4?6:0)}T('…',px+2,92,mu(),'700 22px '+MONO,'left');
+  T(`${dres} decimal${dres===1?'':'s'} resolved at this zoom`,x0,112,WB.c(RQ),'600 12px '+SANS,'left');
+  seg(x0,L,xr,L,faint(.8),1.6);const st=niceStep(w,10),spacing=(st/w)*(xr-x0);
+  for(let k=Math.ceil(a/st-1e-9);k*st<=b+1e-15;k++){const v=k*st,x=X(v),maj=k%5===0;seg(x,L-(maj?8:4),x,L+(maj?8:4),faint(maj?.9:.5),1);if(maj||spacing>70)T(tfmt(v,st),x,L+22,mu(),'10px '+MONO)}
+  let lev=0;for(let d=1;d<=12;d++){const lo=Math.floor(IP*Math.pow(10,d))/Math.pow(10,d),hi=lo+Math.pow(10,-d),wp=(hi-lo)/w*(xr-x0);if(wp<14||wp>(xr-x0)*4)continue;
+   const y=L+42+lev*22,A=clamp(X(lo),x0,xr),B=clamp(X(hi),x0,xr),fin=d===dres,col=fin?WB.c(RQ):WB.c(RP,.8);seg(A,y,B,y,col,fin?2.6:1.6);if(inR(X(lo)))seg(X(lo),y-6,X(lo),y+2,col,1.6);if(inR(X(hi)))seg(X(hi),y-6,X(hi),y+2,col,1.6);
+   T(`[${lo.toFixed(d)}, ${hi.toFixed(d)}]`,clamp((A+B)/2,x0+80,xr-80),y-4,col,'600 11px '+MONO);lev++;if(lev>=5)break}
+  const used=[[],[],[],[]];CQ.forEach(c=>{const x=X(c.v);if(!inR(x))return;const lab=`${c.p}/${c.q}`;ctx.font='700 12px '+MONO;const lw=ctx.measureText(lab).width+10,lv=used.findIndex(u=>u.every(([p,q])=>x+lw/2<p||x-lw/2>q)),hgt=22+Math.max(0,lv)*18,col=c.v>IP?RN:RV;
+   seg(x,L,x,L-(lv<0?12:hgt),WB.c(col),1.6);dot(x,L-(lv<0?12:hgt),3,WB.c(col));if(lv>=0){used[lv].push([x-lw/2,x+lw/2]);T(lab,x,L-hgt-8,WB.c(col),'700 12px '+MONO)}});
+  const gx=X(IP);glowOn(RQ);dot(gx,L,5.5,WB.c(RQ));glowOff();halo(gx,L,'1/π');
+  const by=H-88;panelBox(x0,by,xr-x0,56);T('1/π is irrational (indeed transcendental): its decimals never repeat or terminate.',x0+14,by+22,WB.c(RR),'700 12px '+SANS,'left');
+  T('Marked fractions are reciprocals of the famous π approximations 22/7, 333/106, 355/113, 103993/33102; violet sit below 1/π, coral above.',x0+14,by+42,tx(),'12px '+SANS,'left');
+  badge(x0+12,70,1);badge(gx+16,L-16,2);badge(xr-12,by-12,3);
+  const best=CQ.filter(c=>errOf(c.v)>w*.002).pop()||CQ[0],vis=CQ.filter(c=>inR(X(c.v)));
+  ledger('Microscope',[['zoom',Math.round(Math.pow(10,s.lz)).toLocaleString('en-US')+'×',RQ],['window width',sci(w,2),RR],['decimals resolved',String(dres),RQ],['fractions in view',String(vis.length),RV],['best fraction',`${best.p}/${best.q}`,RV],['|p/q − 1/π|',sci(errOf(best.v)),RN]],'')},
+ data(s){const w=.5/Math.pow(10,s.lz),xr=ledgerX()-30;let dres=0;for(let d=1;d<=12;d++){if((Math.pow(10,-d)/w)*(xr-70)>=24)dres=d}
+  const tr=Math.floor(IP*Math.pow(10,dres))/Math.pow(10,dres),best=CQ.filter(c=>errOf(c.v)>w*.002).pop()||CQ[0];
+  return{params:{example:'08 1/π microscope',zoom:Math.round(Math.pow(10,s.lz)),'window width':+w.toExponential(3),'decimals resolved':dres,'1/π truncated':f10(tr),'1/π':f10(IP),'best fraction':`${best.p}/${best.q}`,'approximation 1/π̂':f10(best.v),'error |1/π̂ − 1/π|':+errOf(best.v).toExponential(3)},
+  equations:['\\frac1\\pi=[0;3,7,15,1,292,1,1,\\ldots]',`\\frac1\\pi\\in\\left[${tr.toFixed(dres)},\\ ${(tr+Math.pow(10,-dres)).toFixed(dres)}\\right)`,`\\frac{${best.p}}{${best.q}}=${best.v.toFixed(12)},\\quad\\left|\\frac{${best.p}}{${best.q}}-\\frac1\\pi\\right|=${ts(errOf(best.v))}`],
+  steps:[`Zoom ${Math.round(Math.pow(10,s.lz)).toLocaleString('en-US')}×: window $${ts(w)}$ wide`,`Decimal bracket: $\\frac1\\pi\\in[${tr.toFixed(dres)},${(tr+Math.pow(10,-dres)).toFixed(dres)})$ — ${dres} decimals pinned`,`Best fraction in range: $\\frac{${best.p}}{${best.q}}$, error $${ts(errOf(best.v))}$`,'The huge partial quotient 292 makes $113/355$ unusually good'],
+  derivation:['$\\pi=[3;7,15,1,292,1,1,1,2,\\ldots]$ and $1/\\pi=[0;3,7,15,1,292,\\ldots]$ — the same quotients shifted.','Convergents $\\frac13,\\frac{7}{22},\\frac{106}{333},\\frac{113}{355},\\frac{33102}{103993}$ are reciprocals of those of $\\pi$.','Each convergent $p/q$ satisfies $|1/\\pi-p/q|<1/q^2$ and alternates sides of $1/\\pi$.','The large quotient 292 means the next convergent after $113/355$ improves by a factor of about $292^2$.']}}});
+
+/* 09 — Buffon's noodle & L/d ratio */
+EX.push({id:'09',name:'Noodle & L/d',title:"Buffon's Noodle & L/d Ratio Explorer",
+ formula:'$$E[\\text{crossings}]=\\frac{2L}{\\pi d}=\\frac2\\pi\\cdot\\frac Ld\\qquad\\frac Ld=\\frac12\\ \\Rightarrow\\ \\frac1\\pi\\qquad\\hat{\\pi}^{-1}=\\frac{\\text{mean crossings}}{2\\,L/d}$$',
+ roles:[RR,RP,RN,RQ,RV,RE],init:()=>mk({r:.5,noodle:false,sim:newSim(7),auto:false}),
+ controls:[{k:'r',label:'L / d',min:.1,max:1,step:.01,fmt:v=>fx(v,2),set:(s,v)=>{s.r=v;s.sim=newSim(7)}}],
+ buttons:[{label:'+10',fn:s=>dropN(s.sim,s.r,s.noodle,10,20000)},{label:'+100',fn:s=>dropN(s.sim,s.r,s.noodle,100,20000)},{label:'Auto',fn:s=>{s.auto=!s.auto},text:s=>'Auto: '+(s.auto?'on':'off'),on:()=>STATE[8].auto},{label:'Shape',fn:s=>{s.noodle=!s.noodle;s.sim=newSim(7)},text:s=>'Shape: '+(s.noodle?'noodle':'needle')},{label:'Clear',fn:s=>{s.sim=newSim(7)}}],
+ tick(s,dt){if(s.auto)dropN(s.sim,s.r,s.noodle,Math.max(1,Math.round(dt*90)),20000)},
+ step(s){dropN(s.sim,s.r,s.noodle,1,20000)},
+ draw(s){const sim=s.sim,n=sim.n,r=s.r,xr=ledgerX()-30,tx0=60,th=H-100,tw=Math.min(300,(xr-tx0)*.42),ty=54,mean=n?sim.hits/n:0,est=n?mean/(2*r):0;
+  header(`Vary L/d: the expected crossings grow linearly as (2/π)(L/d) — for a ${s.noodle?'bent noodle':'straight needle'} alike — and equal 1/π at L/d = ½`);
+  drawTable(tx0,ty,tw,th,sim,r,s.noodle);
+  const g=gbox([tx0+tw+64,ty+16,xr,ty+th-26],0,1.05,0,.75);gaxes(g,{xs:.1,ys:.1,xl:'L / d',yl:'mean crossings'});
+  seg(g.X(.5),g.y0,g.X(.5),g.y1,WB.c(RR,.5),1.2,DASH);hline(g,IP,WB.c(RR),1.4,DASH,'1/π','left');
+  glowOn(RP);seg(g.X(0),g.Y(0),g.X(1.05),g.Y(IP*2*1.05),WB.c(RP),2.6);glowOff();T('(2/π)(L/d)',g.X(.8),g.Y(IP*2*.8)+22,WB.c(RP),'700 12px '+SERIF);
+  const lock=Math.abs(r-.5)<.005;if(lock)halo(g.X(.5),g.Y(IP),'L/d = ½ → 1/π');else dot(g.X(.5),g.Y(IP),5,WB.c(RQ));
+  if(n>0){seg(g.X(r),g.Y(IP*2*r),g.X(r),g.Y(mean),WB.c(RN),1.6);dot(g.X(r),g.Y(IP*2*r),4,WB.c(RP));glowOn(RE);dot(g.X(r),g.Y(mean),6,WB.c(RE));glowOff()}
+  badge(tx0+tw-12,ty+16,1);badge(g.X(.5)+16,g.Y(IP)+18,2);badge(g.X(r)+14,g.Y(mean)-14,3);
+  ledger('Noodle ledger',[['L / d',fx(r,2),RR],['drops n',String(n),RR],['mean crossings',n?fx(mean,5):'—',RE],['(2/π)(L/d)',fx(IP*2*r,5),RP],['1/π̂ = mean / (2L/d)',n?fx(est,5):'—',RQ],['|1/π̂ − 1/π|',n?fx(errOf(est),5):'—',RN]],lock?'L/d = ½ locks 1/π':'')},
+ data(s){const n=s.sim.n,mean=n?s.sim.hits/n:0,est=n?mean/(2*s.r):0,e=n?errOf(est):IP;
+  return{params:{example:'09 Noodle & L/d',n,'L/d':f10(s.r),shape:s.noodle?'noodle':'needle','mean crossings':f10(mean),'theory (2/π)(L/d)':f10(IP*2*s.r),'approximation 1/π̂':f10(est),'1/π':f10(IP),'error |1/π̂ − 1/π|':f10(e)},
+  equations:['E[\\text{crossings}]=\\frac{2L}{\\pi d}',`\\frac{2}{\\pi}\\cdot ${fx(s.r,2)}=${fx(IP*2*s.r,5)}`,`\\hat{\\pi}^{-1}=\\frac{${n?fx(mean,4):'0'}}{2\\cdot ${fx(s.r,2)}}=${n?fx(est,5):'0'}`],
+  steps:[`Length ratio $L/d=${fx(s.r,2)}$ — a ${s.noodle?'bent noodle (two segments)':'straight needle'}`,`Theory: expected crossings $\\frac{2}{\\pi}\\cdot${fx(s.r,2)}=${fx(IP*2*s.r,5)}$ (linear in $L/d$)`,`Simulation: $n=${n}$ drops, mean crossings $${n?fx(mean,4):'0'}$`,`Divide by $2L/d$ to read $1/\\pi\\approx${n?fx(est,5):'0'}$; at $L/d=\\frac12$ the mean itself is $1/\\pi$`],
+  derivation:['For a straight needle of length $L\\le d$: $P=\\frac{2L}{\\pi d}$ (Buffon).','Any curve of length $L$ is a sum of tiny needles, and expectation is additive: $E[N]=\\frac{2L}{\\pi d}$ (Barbier) — the shape does not matter.','So $E[N]$ grows linearly in $L/d$ with slope $\\frac2\\pi$.','Setting $L=\\frac d2$ makes the expected crossing count exactly $\\frac1\\pi$.']}}});
+
+/* 10 — approximation race */
+const KMAX=30;
+const lane=(s,i)=>{if(i===0){const n=s.sim.n,v=n?s.sim.hits/n:0;return{v,d:digitsOf(v),e:errOf(v)}}
+  if(i===1){const v=WALLK[s.k];return{v,d:digitsOf(v),e:errOf(v)}}
+  const E=RAME[Math.min(13,s.k)];return{v:bNum(E),d:Math.min(16,Math.floor(bDigF(E))),e:bErrNum(E)}};
+const RNAME=[{name:'Buffon needle L = d/2 (1000 needles / step)',role:RP},{name:'Wallis product (1000 factors / step)',role:RV},{name:'Ramanujan series (1 term / step)',role:RQ}];
+EX.push({id:'10',name:'Race arena',title:'Gamified 1/π Approximation Race Arena',
+ formula:'$$\\frac{\\text{crossings}}{\\text{drops}}\\quad\\text{vs}\\quad\\tfrac12\\prod\\frac{(2k-1)(2k+1)}{(2k)^2}\\quad\\text{vs}\\quad\\frac{2\\sqrt2}{9801}\\sum\\frac{(4n)!(1103+26390n)}{(n!)^4396^{4n}}\\qquad\\text{target }\\frac1\\pi=0.318309886$$',
+ roles:[RR,RP,RV,RQ,RN,RE],init:()=>mk({k:0,acc:0,boost:false,shown:[0,0,0],done:0,sim:newSim(2026)}),controls:[],
+ buttons:[{label:'+1 Step',fn:s=>{raceStep(s,1)}},{label:'+5 Steps',fn:s=>{raceStep(s,5)}},{label:'Boost',fn:s=>{s.boost=!s.boost},text:s=>'Boost: '+(s.boost?'on':'off'),on:()=>STATE[9].boost},{label:'New race',fn:s=>{s.k=0;s.acc=0;s.done=0;s.sim=newSim(2026)}}],
+ tick(s,dt){for(let i=0;i<3;i++)s.shown[i]+=(lane(s,i).d-s.shown[i])*Math.min(1,dt*6);if(s.ph===null)return;
+  if(s.k>=KMAX){s.done+=dt;if(s.done>3){s.k=0;s.done=0;s.sim=newSim(2026)}return}
+  s.acc+=dt;const per=s.boost?.25:1;if(s.acc>per){s.acc=0;raceStep(s,1)}},
+ step(s){raceStep(s,1)},
+ draw(s){const xr=ledgerX()-30,x0=70,x1=xr-20,top=78,laneH=Math.min(110,(H-130)/3),X=d=>x0+d/16*(x1-x0),L=[0,1,2].map(i=>lane(s,i));
+  header(`Race to 1/π = 0.318309886: each lane advances by correct decimal digits — step ${s.k} · ${s.sim.n} needles${s.boost?' · BOOST':''}`);
+  for(let d=0;d<=16;d++){const x=X(d);seg(x,top-10,x,top+3*laneH-10,faint(d%4===0?.4:.15),1);T(String(d),x,top-16,mu(),'10px '+MONO)}
+  const fx10=X(10);seg(fx10,top-10,fx10,top+3*laneH-10,WB.c(RQ),2,DASH);T('finish: 10 digits',fx10+4,top+3*laneH+4,WB.c(RQ),'600 11px '+SANS,'left');
+  const lead=Math.max(...L.map(l=>l.d));
+  RNAME.forEach((r,i)=>{const y=top+i*laneH+laneH*.35,{v,d,e}=L[i],xp=X(Math.min(16,s.shown[i]));
+   ctx.fillStyle=faint(.08);ctx.fillRect(x0,y-laneH*.3,x1-x0,laneH*.6);T(r.name,x0+4,y-laneH*.3-4,WB.c(r.role),'700 12px '+SANS,'left');
+   const eb=e<1e-16?0:clamp((Math.log10(e)+16)/17,0,1);ctx.fillStyle=WB.c(RN,.5);ctx.fillRect(x0,y+laneH*.18,(x1-x0)*eb*.5,5);
+   glowOn(r.role);seg(x0,y,xp,y,WB.c(r.role),4);dot(xp,y,9,WB.c(r.role));glowOff();T(String(i+1),xp,y+4,WB.raw('onAccent'),'700 10px '+SANS);
+   T(`${v.toFixed(12)}   err ${sci(e)}`,xp+14,y+4,tx(),'600 11px '+MONO,'left');
+   [3,6,10].forEach(m=>{if(d>=m){const bx=X(m);poly([[bx-6,y-laneH*.3+4],[bx+6,y-laneH*.3+4],[bx,y-laneH*.3+14]],WB.c(RE))}});
+   if(d>=10)T('🏁 Digits Locked',x1-4,y-laneH*.3+14,WB.c(RE),'700 11px '+SANS,'right');else if(d===lead&&d>0)T('leading',x1-4,y-laneH*.3+14,WB.c(r.role),'600 11px '+SANS,'right')});
+  badge(x0-22,top+laneH*.35,1);badge(x0-22,top+laneH*1.35,2);badge(x0-22,top+laneH*2.35,3);
+  ledger('Race ledger',RNAME.map((r,i)=>[['Buffon','Wallis','Ramanujan'][i],`${L[i].d} digits`,r.role]).concat([['step',String(s.k),RR],['target 1/π',fx(IP,9),RQ],['boost',s.boost?'on (×4)':'off',RE]]),L.every(l=>l.d>=10)?'all lanes locked 10 digits':'')},
+ data(s){const L=[0,1,2].map(i=>lane(s,i)),best=L.map(l=>l.d).indexOf(Math.max(...L.map(l=>l.d)));
+  return{params:{example:'10 Race arena',step:s.k,needles:s.sim.n,'1/π':f10(IP),'Buffon 1/π̂':f10(L[0].v),'Wallis 1/π̂':f10(L[1].v),'Ramanujan 1/π̂':f10(L[2].v),'Buffon digits':L[0].d,'Wallis digits':L[1].d,'Ramanujan digits':L[2].d,'approximation (leader)':f10(L[best].v),'error |1/π̂ − 1/π| (leader)':+L[best].e.toExponential(3),boost:s.boost?'on':'off'},
+  equations:[`\\frac{${s.sim.hits}}{${s.sim.n}}=${L[0].v.toFixed(10)}`,`\\tfrac12\\prod_{k=1}^{${1000*s.k}}\\cdots=${L[1].v.toFixed(10)}`,`\\text{Ramanujan }n=${s.k}:\\ ${L[2].v.toFixed(14)},\\ |e|=${ts(L[2].e)}`],
+  steps:[`Step ${s.k}: Buffon $${L[0].v.toFixed(8)}$ — ${L[0].d} digits (random, $\\sim1/\\sqrt n$)`,`Wallis $${L[1].v.toFixed(8)}$ — ${L[1].d} digits (slow, $\\sim1/(4\\pi N)$)`,`Ramanujan $${L[2].v.toFixed(14)}$ — ${L[2].d} digits (8 new digits per term)`,`Leader: ${['Buffon needle','Wallis product','Ramanujan series'][best]}; Ramanujan needs only 2 terms for 16 digits`],
+  derivation:['Buffon: error $\\sim\\sqrt{p(1-p)/n}$ — 100× more needles buys one digit.','Wallis: error $\\approx\\frac{1}{4\\pi N}$ — 10× more factors buys one digit.','Ramanujan: error multiplies by $\\approx10^{-8}$ per term — 8 digits per term.','So the three lanes need $\\sim10^{2d}$, $\\sim10^{d}$ and $\\sim d/8$ units of work for $d$ digits.']}}});
+function raceStep(s,k){for(let i=0;i<k&&s.k<KMAX;i++){s.k++;dropN(s.sim,.5,false,1000,40000)}}
+
+
+/* ============================ UI, transport, telemetry ============================ */
+const STATE=EX.map(e=>e.init());let ctlRefs=[];
+$('ex').innerHTML=EX.map((e,i)=>`<button class="pill" role="tab" data-i="${i}" title="${e.title} (key ${(i+1)%10})"><b>${e.id}</b>${e.name}</button>`).join('');
+document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>go(+b.dataset.i));
+const pal=$('pal');pal.innerHTML=Object.keys(WB.presets).map(id=>`<option value="${id}">${WB.presets[id].label}</option>`).join('');pal.value=WB.preset();pal.onchange=()=>WB.setPreset(pal.value);WB.onChange(()=>{pal.value=WB.preset()});
+function buildControls(){const e=EX[G.ex],s=STATE[G.ex];ctlRefs=[];
+  let h=(e.controls||[]).map((c,i)=>`<label>${c.label} <input type="range" data-c="${i}" min="${c.min}" max="${c.max}" step="${c.step}" value="${s[c.k]}"><b id="cv${i}">${c.fmt(s[c.k])}</b></label>`).join('');
+  h+=(e.buttons||[]).map((b,i)=>`<button data-b="${i}">${b.label}</button>`).join('');
+  $('params').innerHTML=h||'<span>This example is driven by the transport buttons.</span>';
+  $('params').querySelectorAll('[data-c]').forEach(inp=>{const c=e.controls[+inp.dataset.c];ctlRefs.push({inp,c,out:$('cv'+inp.dataset.c)});inp.oninput=()=>{const v=+inp.value;c.set?c.set(s,v):s[c.k]=v;render.k=''}});
+  $('params').querySelectorAll('[data-b]').forEach(btn=>{btn.onclick=()=>{e.buttons[+btn.dataset.b].fn(s);render.k=''}});
+}
+function syncControls(){const e=EX[G.ex],s=STATE[G.ex];
+  for(const r of ctlRefs){const v=s[r.c.k];if(document.activeElement!==r.inp&&+r.inp.value!==v)r.inp.value=v;const t=r.c.fmt(v);if(r.out.textContent!==t)r.out.textContent=t}
+  $('params').querySelectorAll('[data-b]').forEach(btn=>{const b=e.buttons[+btn.dataset.b];if(b.text){const t=b.text(s);if(btn.textContent!==t)btn.textContent=t}if(b.on)btn.classList.toggle('on',!!b.on())})}
+function go(i){G.ex=(i+EX.length)%EX.length;const e=EX[G.ex];
+  document.querySelectorAll('[data-i]').forEach(b=>{const on=+b.dataset.i===G.ex;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  buildControls();$('eq').textContent=e.formula;mwMath($('eq'));$('foot').textContent=`Example ${e.id} · ${e.title} — sliders and buttons above change it live; the transport bar plays, steps and resets the active example.`;render.k='';render.t=0}
+function prevEx(){go(G.ex-1)}function nextEx(){go(G.ex+1)}
+function stepEx(){EX[G.ex].step(STATE[G.ex]);render.k=''}
+function resetEx(){STATE[G.ex]=EX[G.ex].init();buildControls();render.k=''}
+function togglePlay(){G.playing=!G.playing;if(G.playing&&STATE[G.ex].hold<-1)STATE[G.ex].hold=0;if(G.playing&&STATE[G.ex].ph===null)STATE[G.ex].ph=0;$('bPlay').textContent=G.playing?'⏸ Pause':'▶ Play';$('bPlay').classList.toggle('on',G.playing)}
+function toggleStop(){G.frozen=!G.frozen;$('bStop').textContent=G.frozen?'▶ Resume':'■ Stop';$('bStop').classList.toggle('on',G.frozen)}
+function sp(v){G.speed=v;document.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',+b.dataset.sp===v))}
+window.addEventListener('keydown',ev=>{if(ev.target&&/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName))return;
+  if(/^[0-9]$/.test(ev.key)){go((+ev.key+9)%10);ev.preventDefault()}
+  else if(ev.key==='ArrowLeft'){prevEx();ev.preventDefault()}else if(ev.key==='ArrowRight'){nextEx();ev.preventDefault()}
+  else if(ev.key===' '){togglePlay();ev.preventDefault()}else if(ev.key==='s'||ev.key==='S')stepEx();else if(ev.key==='r'||ev.key==='R')resetEx()});
+let dragging=false;
+function dragAt(ev){const e=EX[G.ex];if(!e.drag)return;const r=cv.getBoundingClientRect(),z=r.width/cv.offsetWidth||1;e.drag(STATE[G.ex],(ev.clientX-r.left)/z,(ev.clientY-r.top)/z);render.k=''}
+cv.addEventListener('pointerdown',ev=>{const e=EX[G.ex];if(!e.drag)return;dragging=true;cv.setPointerCapture(ev.pointerId);if(e.dragStart){const r=cv.getBoundingClientRect(),z=r.width/cv.offsetWidth||1;e.dragStart(STATE[G.ex],(ev.clientX-r.left)/z,(ev.clientY-r.top)/z)}dragAt(ev)});
+cv.addEventListener('pointermove',ev=>{if(dragging)dragAt(ev)});
+cv.addEventListener('pointerup',()=>{dragging=false;const e=EX[G.ex];if(e.dragEnd)e.dragEnd(STATE[G.ex])});
+
+/* live telemetry for the dashboard runner (guarded: does nothing when the page is opened on its own) */
+function report(e,d){
+  if(typeof window==='undefined'||!window.wb?.report)return;
+  wb.report({title:`Inverse of π · ${e.id} — ${e.title}`,params:Object.assign({example:`${e.id} — ${e.title}`},d.params),equations:d.equations,steps:d.steps,derivation:d.derivation});
+}
+function render(now){const e=EX[G.ex],d=e.data(STATE[G.ex]);report(e,d);
+  if(document.documentElement.classList.contains('wb-embedded'))return;
+  const k=G.ex+'|'+d.steps.join('|');if(k===render.k||now-render.t<160)return;render.k=k;render.t=now;
+  $('calc').innerHTML=d.steps.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwMath($('calc'));
+  const dk=G.ex+'d';if(render.dk!==dk){render.dk=dk;$('der').innerHTML=d.derivation.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwMath($('der'))}}
+render.k='';render.t=0;
+
+let prev=performance.now(),fpsN=0,fpsT=prev;
+function loop(now){const dt=Math.min(.05,(now-prev)/1000)*G.speed;prev=now;
+  const e=EX[G.ex],s=STATE[G.ex];if(!G.frozen&&G.playing)e.tick(s,dt);
+  if(cv.clientWidth!==W||cv.clientHeight!==H)resize();
+  ctx.clearRect(0,0,W,H);WB.use(e.roles);e.draw(s);syncControls();render(now);
+  fpsN++;if(now-fpsT>1000){$('fps').textContent=Math.round(fpsN*1000/(now-fpsT))+' fps';fpsN=0;fpsT=now}
+  requestAnimationFrame(loop)}
+WB.legend(cv,{switcher:false});WB.onChange(()=>{render.k=''});
+resize();sp(1);go(0);requestAnimationFrame(loop);
+</script>
+</body>
+</html>

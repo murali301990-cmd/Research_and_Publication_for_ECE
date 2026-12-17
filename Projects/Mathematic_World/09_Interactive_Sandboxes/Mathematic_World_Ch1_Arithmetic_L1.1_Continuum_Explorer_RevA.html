@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mathematic World — Continuum Explorer (ℤ → ℚ → ℝ)</title>
+<style>
+/* all colours come from the semantic tokens in vendor/wb-colors.js (animation-colors.ts) */
+:root{--bg:var(--wb-bg);--panel:var(--wb-panel);--panel2:var(--wb-panel2);--border:var(--wb-line);--text:var(--wb-text);--muted:var(--wb-muted);--accent:var(--wb-accent);--onaccent:var(--wb-onAccent);--rat:var(--wb-opScale);--irr:var(--wb-equality);--real:var(--wb-positive)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;min-height:100vh}
+header{padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h1{font-size:1.05rem;font-weight:600}header a{color:var(--accent);font-size:.8rem;text-decoration:none;margin-right:12px}
+.badge{font-size:.78rem;padding:3px 8px;border-radius:4px;background:var(--panel2);color:var(--accent);font-family:monospace}
+.controls{display:flex;flex-wrap:wrap;gap:8px;padding:8px 20px;background:var(--bg);border-bottom:1px solid var(--border);align-items:center}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--border);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:.85rem}
+button:hover{border-color:var(--accent)}button.active{background:var(--accent);color:var(--onaccent);font-weight:600;border-color:var(--accent)}
+.sep{width:1px;height:24px;background:var(--border);margin:0 4px}
+.sl{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted)}input[type=range]{accent-color:var(--accent)}
+canvas{flex:none;height:54vh;min-height:320px;width:100%;display:block;cursor:grab;background:var(--bg)}canvas:active{cursor:grabbing}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:8px 20px;background:var(--panel);border-top:1px solid var(--border);}
+@media(max-width:900px){.info{grid-template-columns:1fr}}
+.info h2{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.info ol{list-style:none;display:grid;gap:3px}
+.info li{display:flex;gap:8px;padding:4px 8px;border-radius:6px;background:var(--bg);border-left:3px solid var(--accent);font-family:Cambria,Georgia,serif;font-size:14.5px}
+.info li b{flex:none;width:19px;height:19px;border-radius:50%;background:var(--accent);color:var(--onaccent);text-align:center;font:700 11px/19px system-ui}
+#calc li{border-left-color:var(--rat)}#calc li b{background:var(--rat)}
+footer{padding:6px 20px;background:var(--panel2);border-top:1px solid var(--border);font-size:.8rem;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.katex svg{display:block;position:absolute;width:100%;height:inherit;max-height:none;background:none}
+.katex{font-size:1.05em}
+</style>
+<script src="vendor/wb-colors.js"></script>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="vendor/mw-math.js"></script>
+</head>
+<body>
+<header>
+  <h1><a href="./Mathematic_World_Ch1_Arithmetic_L1.1_Example2_Completeness_Sqrt2_RevA.html">Example 2 →</a>Continuum Explorer: from discrete sets to the real numbers ℝ</h1>
+  <div><span class="badge" id="rC">Center</span> <span class="badge" id="rZ">Zoom</span></div>
+</header>
+<div class="controls">
+  <button id="btnZ" onclick="setMode('Z')">1. Integers (ℤ)</button>
+  <button id="btnQ" onclick="setMode('Q')">2. Rationals (ℚ) + holes</button>
+  <button id="btnR" class="active" onclick="setMode('R')">3. Real continuum (ℝ)</button>
+  <div class="sep"></div>
+  <button id="btnSqrt2" class="active" onclick="toggle('sqrt2')">√2 geometry</button>
+  <button id="btnPi" onclick="toggle('pi')">π unroll</button>
+  <div class="sep"></div>
+  <div class="sl"><label for="zs">Log zoom</label><input type="range" id="zs" min="1.2" max="12" step="0.05" value="1.9"></div>
+  <button onclick="focusOn(Math.SQRT2,5.5)">Zoom to √2</button>
+  <button onclick="focusOn(Math.PI,5.5)">Zoom to π</button>
+  <button onclick="focusOn(Math.E,5.5)">Zoom to e</button>
+  <button onclick="focusOn((1+Math.sqrt(5))/2,5.5)">Zoom to φ</button>
+  <button onclick="focusOn(1.5,1.9)">Reset</button>
+  <button id="btnStop" onclick="toggleStop()">■ Stop animation</button>
+  <div class="sl">Speed <button data-sp="0.25" onclick="sp(0.25)">0.25×</button><button data-sp="0.5" onclick="sp(0.5)">0.5×</button><button data-sp="1" class="active" onclick="sp(1)">1×</button><button data-sp="2" onclick="sp(2)">2×</button></div>
+</div>
+<canvas id="cv"></canvas>
+<div class="info" data-wb-panel>
+  <div><h2>Step-by-step calculation for this view (updates as you zoom)</h2><ol id="calc"></ol></div>
+  <div><h2>Derived equation of the landmark</h2><ol id="der"></ol></div>
+</div>
+<footer><span>Drag to pan · scroll wheel to zoom at the cursor · colour key under the stage (hover a pill to highlight)</span><span id="desc"></span></footer>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),zs=document.getElementById('zs');
+const PHI=(1+Math.sqrt(5))/2;
+const S={center:1.5,lz:1.9,mode:'R',sq:true,pi:false,drag:false,lx:0,anim:null,stop:false,speed:1,clock:0};
+const LM=[
+ {id:'sqrt2',v:Math.SQRT2,l:'√2 ≈ 1.41421356…',d:['x² = 2, x > 0  ⇒  x = √2','Unit square: d² = 1² + 1² = 2  ⇒  d = √2','If √2 = p/q (lowest terms): p² = 2q² ⇒ p, q both even: contradiction ⇒ √2 ∉ ℚ','Continued fraction [1; 2, 2, 2, …]: convergents 1, 3/2, 7/5, 17/12, 41/29']},
+ {id:'phi',v:PHI,l:'φ ≈ 1.61803398…',d:['x² = x + 1, x > 0  ⇒  x = (1 + √5)/2','x = 1 + 1/x  ⇒ continued fraction [1; 1, 1, 1, …]','Convergents are ratios of Fibonacci numbers: 1, 2, 3/2, 5/3, 8/5, 13/8','φ is irrational because √5 is irrational']},
+ {id:'e',v:Math.E,l:'e ≈ 2.71828182…',d:['e = 1/0! + 1/1! + 1/2! + 1/3! + … = 1 + 1 + 0.5 + 0.1667 + …','Partial sums: 2, 2.5, 2.6667, 2.7083, 2.7167, … → 2.71828…','Continued fraction [2; 1, 2, 1, 1, 4, 1, 1, 6, …]: convergents 2, 3, 8/3, 11/4, 19/7','e is irrational (Euler, 1737)']},
+ {id:'pi',v:Math.PI,l:'π ≈ 3.14159265…',d:['π = circumference / diameter; circle d = 1 has circumference π','One full turn of a circle with radius r = ½ rolls 2πr = 2π·½ = π','Continued fraction [3; 7, 15, 1, 292, …]: convergents 3, 22/7, 333/106, 355/113','π is irrational (Lambert, 1761)']}];
+function size(){const r=devicePixelRatio||1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;ctx.setTransform(r,0,0,r,0,0)}
+addEventListener('resize',size);size();
+const $=id=>document.getElementById(id);
+function setMode(m){S.mode=m;['Z','Q','R'].forEach(k=>$('btn'+k).classList.toggle('active',k===m));
+  $('desc').textContent={Z:'ℤ: isolated points with unit gaps',Q:'ℚ: dense everywhere, yet hollow rings (irrational holes) remain',R:'ℝ: complete, every gap is filled'}[m]}
+function toggle(k){if(k==='sqrt2'){S.sq=!S.sq;$('btnSqrt2').classList.toggle('active',S.sq)}else{S.pi=!S.pi;$('btnPi').classList.toggle('active',S.pi)}}
+function focusOn(c,z){S.anim={c,z}}
+function toggleStop(){S.stop=!S.stop;$('btnStop').textContent=S.stop?'▶ Resume animation':'■ Stop animation';$('btnStop').classList.toggle('active',S.stop)}
+function sp(v){S.speed=v;document.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('active',+b.dataset.sp===v))}
+zs.addEventListener('input',e=>{S.lz=+e.target.value;S.anim=null});
+cv.addEventListener('mousedown',e=>{S.drag=true;S.lx=e.clientX;S.anim=null});
+addEventListener('mouseup',()=>S.drag=false);
+addEventListener('mousemove',e=>{if(!S.drag)return;S.center-=(e.clientX-S.lx)/Math.pow(10,S.lz);S.lx=e.clientX});
+cv.addEventListener('wheel',e=>{e.preventDefault();S.anim=null;const mx=e.clientX-cv.getBoundingClientRect().left,w=cv.clientWidth,o=Math.pow(10,S.lz),wx=S.center+(mx-w/2)/o;
+  S.lz=Math.min(12,Math.max(1.2,S.lz-e.deltaY*.0012));zs.value=S.lz;S.center=wx-(mx-w/2)/Math.pow(10,S.lz)},{passive:false});
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b)[a,b]=[b,a%b];return a};
+function cf(x,n=8){const o=[];let a=Math.floor(x),p0=1,q0=0,p1=a,q1=1;o.push([p1,q1]);let f=x-a;
+  for(let i=0;i<n&&f>1e-9;i++){x=1/f;a=Math.floor(x);f=x-a;[p0,p1]=[p1,a*p1+p0];[q0,q1]=[q1,a*q1+q0];if(q1>1e7)break;o.push([p1,q1])}return o}
+function T(s,x,y,c,font,al='center'){ctx.fillStyle=c;ctx.font=font;ctx.textAlign=al;ctx.fillText(s,x,y)}
+let lastCalc='',lastDer='';
+function updateInfo(c,W,ppu){
+  let L=LM[0];LM.forEach(m=>{if(Math.abs(m.v-c)<Math.abs(L.v-c))L=m});
+  const dist=Math.abs(L.v-c),inView=dist<W/2,k=Math.max(0,Math.floor(-Math.log10(W))),dec=Math.min(12,Math.max(3,k+3));
+  const cs=cf(L.v).slice(0,5).map(([p,q])=>`${p}/${q} (err ${Math.abs(L.v-p/q).toExponential(1)})`).join(',  ');
+  const lines=[
+   `View: centre c = ${c.toFixed(dec)}, window width W = ${W.toExponential(2)}, ${ppu.toFixed(0)} px per unit`,
+   `Nearest landmark ${L.l}: |c − L| = ${dist.toExponential(2)} → ${inView?'inside the window':'outside the window (pan or press Zoom to …)'}`,
+   `Window of width 10^−${k} fixes ${k} decimals: L = ${L.v.toFixed(Math.min(12,k+1))}…`,
+   `Fractions closing in on L (continued fraction): ${cs}`,
+   S.mode==='Z'?'Mode ℤ: only whole numbers are points; L lies strictly between two integers, e.g. '+Math.floor(L.v)+' < L < '+(Math.floor(L.v)+1):
+   S.mode==='Q'?`Mode ℚ: every p/q has |L − p/q| > 0, so L is a hole: no fraction equals it (e.g. q² · error ≥ constant)`:
+   `Mode ℝ: L is a genuine point: the limit of the convergents above, with zero gap`];
+  const a=lines.join('|'),d=L.d.join('|');updateInfo.last={L,dist,inView,k,W,ppu,lines};
+  if(a!==lastCalc){lastCalc=a;$('calc').innerHTML=lines.map((x,i)=>`<li><b>${i+1}</b><span>${x.replace(/</g,'&lt;')}</span></li>`).join('');mwTypeset($('calc'))}
+  if(d!==lastDer){lastDer=d;$('der').innerHTML=L.d.map((x,i)=>`<li><b>${i+1}</b><span>${x.replace(/</g,'&lt;')}</span></li>`).join('');mwTypeset($('der'))}}
+const LMEQ={sqrt2:'\\sqrt{2}',phi:'\\varphi=\\dfrac{1+\\sqrt{5}}{2}',e:'e=\\sum_{k\\ge 0}\\dfrac{1}{k!}',pi:'\\pi=\\dfrac{C}{d}'};
+/* live telemetry for the dashboard runner (guarded: does nothing when the page is opened on its own) */
+function report(geo){
+  if(!window.wb?.report)return;
+  const I=updateInfo.last;if(!I)return;const L=I.L,cs=cf(L.v).slice(0,5),best=cs.filter(([p,q])=>q<=Math.max(1,Math.round(Math.min(400,Math.max(6,I.ppu/6))))).pop()||cs[0];
+  const mode={Z:'ℤ integers',Q:'ℚ rationals + holes',R:'ℝ real continuum'}[S.mode],dec=Math.min(10,I.k+3);
+  const eq=[];
+  if(S.mode==='Z')eq.push('\\mathbb{Z}=\\{\\dots,-2,-1,0,1,2,\\dots\\}',`${Math.floor(L.v)}<${LMEQ[L.id].split('=')[0]}<${Math.floor(L.v)+1}`);
+  else if(S.mode==='Q')eq.push('\\mathbb{Q}=\\left\\{\\tfrac{p}{q}: p\\in\\mathbb{Z},\\ q\\in\\mathbb{N}\\right\\}',`\\left|${LMEQ[L.id].split('=')[0]}-\\tfrac{${best[0]}}{${best[1]}}\\right|=${Math.abs(L.v-best[0]/best[1]).toExponential(2)}>0`);
+  else eq.push('\\mathbb{R}=\\overline{\\mathbb{Q}}\\ (\\text{complete})',`${LMEQ[L.id].split('=')[0]}=\\lim_{n\\to\\infty}\\tfrac{p_n}{q_n}=${L.v.toFixed(dec)}\\ldots`);
+  eq.push(`${LMEQ[L.id]}=${L.v.toFixed(8)}\\ldots`);
+  if(geo&&S.sq)eq.push('d=\\sqrt{1^2+1^2}=\\sqrt{2}=1.41421356\\ldots');
+  if(geo&&S.pi)eq.push('C=\\pi\\cdot d=\\pi\\cdot 1=3.14159265\\ldots');
+  const steps=I.lines.slice();
+  if(geo&&S.sq)steps.push('√2 geometry: unit square side 1 ⇒ diagonal d² = 1² + 1² = 2 ⇒ d = √2 = 1.41421356…, swung down onto the axis');
+  if(geo&&S.pi)steps.push('π unroll: circle of diameter d = 1 rolls one turn ⇒ distance = C = π·d = 3.14159265…');
+  if(!geo&&(S.sq||S.pi)&&S.mode!=='Z')steps.push('Geometry overlays appear when one unit fits above the axis (zoom out to about 15–300 px per unit)');
+  wb.report({title:'Continuum Explorer · '+mode,
+    params:{mode,'centre c':+S.center.toFixed(dec),'log zoom':+S.lz.toFixed(3),'px per unit':Math.round(I.ppu),'window W':+I.W.toPrecision(4),
+      'nearest landmark':L.l,'|c − L|':+I.dist.toPrecision(3),'in window':I.inView?'yes':'no','best p/q':best[0]+'/'+best[1],
+      '√2 geometry':S.sq?'on':'off','π unroll':S.pi?'on':'off',speed:S.speed+'×',animation:S.stop?'stopped':'running'},
+    equations:eq,steps,derivation:L.d.map(x=>String(x).replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&'))})}
+let prev=performance.now();
+function draw(now){
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;if(!S.stop)S.clock+=dt*S.speed;
+  if(S.anim){S.center+=(S.anim.c-S.center)*.12;S.lz+=(S.anim.z-S.lz)*.12;zs.value=S.lz;
+    if(Math.abs(S.anim.c-S.center)<1e-10&&Math.abs(S.anim.z-S.lz)<.01)S.anim=null}
+  const w=cv.clientWidth,h=cv.clientHeight,ay=h*.56,ppu=Math.pow(10,S.lz);ctx.clearRect(0,0,w,h);
+  const lo=S.center-w/2/ppu,hi=S.center+w/2/ppu,W=hi-lo,X=v=>w/2+(v-S.center)*ppu;
+  let step=Math.pow(10,Math.floor(Math.log10(90/ppu)));const nm=90/ppu/step;if(nm>5)step*=10;else if(nm>2)step*=5;else if(nm>1)step*=2;
+  const dec=Math.max(0,-Math.floor(Math.log10(step))+1);
+  const geo=S.mode!=='Z'&&ppu<ay-70&&ppu>14;
+  const roles=S.mode==='Z'?['anchor']:S.mode==='Q'?['opScale','negative']:['positive','equality'];
+  if(geo&&S.sq)roles.push('opScale','magnitude');if(geo&&S.pi)roles.push('opAdd','magnitude');
+  WB.use([...new Set(roles)]);
+  /* axis: ℝ is the complete, valid continuum (cyan→mint); ℤ/ℚ show a dashed, gappy guide */
+  if(S.mode==='R'){WB.glow(ctx,'positive');ctx.strokeStyle=WB.grad(ctx,0,ay,w,ay,'positive');ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,ay);ctx.lineTo(w,ay);ctx.stroke();WB.noGlow(ctx)}
+  else{ctx.strokeStyle=WB.raw('line');ctx.lineWidth=1.5;ctx.setLineDash([4,6]);ctx.beginPath();ctx.moveTo(0,ay);ctx.lineTo(w,ay);ctx.stroke();ctx.setLineDash([])}
+  for(let v=Math.floor(lo/step)*step;v<=hi+step;v+=step){const val=+v.toFixed(12),sx=X(val),isInt=Math.abs(val-Math.round(val))<1e-9;
+    ctx.strokeStyle=WB.alpha(WB.raw('muted'),isInt?.22:.08);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(sx,0);ctx.lineTo(sx,h);ctx.stroke();
+    if(S.mode==='Z'){if(isInt){WB.glow(ctx,'anchor');ctx.fillStyle=WB.c('anchor');ctx.beginPath();ctx.arc(sx,ay,7,0,7);ctx.fill();WB.noGlow(ctx);T(String(Math.round(val)),sx,ay+28,WB.c('anchor'),'600 13px monospace')}}
+    else{const th=isInt?14:8;ctx.strokeStyle=isInt?WB.raw('text'):WB.raw('muted');ctx.lineWidth=isInt?2:1;ctx.beginPath();ctx.moveTo(sx,ay-th);ctx.lineTo(sx,ay+th);ctx.stroke();
+      T(val.toFixed(isInt?0:dec),sx,ay+34,isInt?WB.raw('text'):WB.raw('muted'),'12px monospace')}}
+  if(S.mode==='Q'){const Q=Math.round(Math.min(400,Math.max(6,ppu/6)));
+    for(let q=Q;q>=1;q--){const p0=Math.ceil(lo*q),p1=Math.floor(hi*q);if(p1-p0>1500)continue;
+      for(let p=p0;p<=p1;p++){if(q>1&&gcd(p,q)!==1)continue;const sx=X(p/q),th=Math.max(5,22-q*.7);
+        ctx.strokeStyle=WB.c('opScale');ctx.lineWidth=q<=3?2.4:1.1;ctx.beginPath();ctx.moveTo(sx,ay-th);ctx.lineTo(sx,ay);ctx.stroke();
+        if(q>1&&q<=4&&ppu>60)T(p+'/'+q,sx,ay-th-6,WB.c('opScale'),'12px Cambria,serif')}}}
+  /* landmarks: holes of ℚ (excluded, dashed coral ring) or exact points of ℝ (equality spark with a pulsing halo) */
+  const pl=WB.pulse(S.clock,.8);
+  LM.forEach((m,mi)=>{const sx=X(m.v),ly=ay-((geo&&(S.sq||S.pi))?ppu+18:52)-mi*17;if(sx<-40||sx>w+40||S.mode==='Z')return;
+    const role=S.mode==='Q'?'negative':'equality';ctx.lineWidth=3;
+    if(S.mode==='Q'){ctx.fillStyle=WB.raw('bg');ctx.strokeStyle=WB.c(role);ctx.setLineDash([4,3]);ctx.beginPath();ctx.arc(sx,ay,9,0,7);ctx.fill();ctx.stroke();ctx.setLineDash([]);T('hole: '+m.l,sx,ly,WB.c(role),'600 13px Cambria,serif')}
+    else{ctx.strokeStyle=WB.c(role,.5*(1-pl));ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,ay,9+10*pl,0,7);ctx.stroke();
+      WB.glow(ctx,role);ctx.fillStyle=WB.c(role);ctx.beginPath();ctx.arc(sx,ay,8,0,7);ctx.fill();WB.noGlow(ctx);T(m.l,sx,ly,WB.c(role),'600 14px Cambria,serif')}
+    ctx.strokeStyle=WB.c(role);ctx.setLineDash([3,4]);ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(sx,ly+8);ctx.lineTo(sx,ay-10);ctx.stroke();ctx.setLineDash([])});
+  /* geometry overlays when 1 unit fits above the axis */
+  if(geo){
+    const x0=X(0),cyc=(S.clock%6)/6,s=Math.min(1,cyc*1.6);
+    if(S.sq){const e=s*s*(3-2*s),ang=Math.PI/4*(1-e),dx=x0+Math.SQRT2*ppu*Math.cos(ang),dy=ay-Math.SQRT2*ppu*Math.sin(ang);
+      /* unit square = 1×1 scaling (violet); diagonal = distance √2 (amber→gold) */
+      ctx.fillStyle=WB.c('opScale',.10);ctx.strokeStyle=WB.c('opScale');ctx.lineWidth=2;ctx.fillRect(x0,ay-ppu,ppu,ppu);ctx.strokeRect(x0,ay-ppu,ppu,ppu);
+      WB.glow(ctx,'magnitude');ctx.strokeStyle=WB.grad(ctx,x0,ay,dx,dy,'magnitude');ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(x0,ay);ctx.lineTo(dx,dy);ctx.stroke();
+      ctx.fillStyle=WB.c('magnitude');ctx.beginPath();ctx.arc(dx,dy,5,0,7);ctx.fill();WB.noGlow(ctx);
+      T('1',x0+ppu/2,ay+14,WB.c('opScale'),'12px Cambria,serif');T('d = √(1²+1²) = '+(Math.SQRT2*e+1*(1-e)).toFixed(4),x0+ppu*.5,ay-ppu*.55,WB.c('magnitude'),'12px Cambria,serif')}
+    if(S.pi){const r=ppu/2,th=2*Math.PI*Math.min(1,(S.clock%8)/6.5),cx=x0+r*th,cy=ay-r;
+      /* rolling = translation along the axis (sky indigo); rim marker carries the distance travelled (gold) */
+      ctx.strokeStyle=WB.c('opAdd');ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x0,ay);ctx.lineTo(x0+Math.PI*ppu*Math.min(1,th/(2*Math.PI)),ay);ctx.stroke();
+      ctx.lineWidth=2.5;ctx.fillStyle=WB.c('opAdd',.12);ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.stroke();
+      WB.glow(ctx,'magnitude');ctx.fillStyle=WB.c('magnitude');ctx.beginPath();ctx.arc(cx-r*Math.sin(th),cy+r*Math.cos(th),5,0,7);ctx.fill();WB.noGlow(ctx);
+      T('d = 1',cx,cy+4,WB.raw('text'),'12px Cambria,serif');
+      if(th>=2*Math.PI-1e-3)T('circumference = π·d = π',X(Math.PI),ay-ppu-8,WB.c('opAdd'),'600 13px Cambria,serif')}}
+  $('rC').textContent='Centre: '+S.center.toFixed(Math.min(12,Math.max(4,Math.floor(S.lz)+2)));$('rZ').textContent='Zoom: '+(ppu/79).toExponential(2)+'×';
+  updateInfo(S.center,W,ppu);report(geo);requestAnimationFrame(draw)}
+WB.legend(cv);
+setMode('R');requestAnimationFrame(draw);
+</script>
+</body>
+</html>

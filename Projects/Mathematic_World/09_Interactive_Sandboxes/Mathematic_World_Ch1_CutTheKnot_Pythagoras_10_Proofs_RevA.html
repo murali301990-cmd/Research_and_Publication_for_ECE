@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mathematic World — Chapter 1 · Pythagorean Theorem: 10 Visual Proofs</title>
+<script src="vendor/wb-colors.js"></script>
+<style>
+/* all colours come from the semantic tokens in vendor/wb-colors.js (animation-colors.ts) */
+:root{--bg:var(--wb-bg);--panel:var(--wb-panel);--panel2:var(--wb-panel2);--line:var(--wb-line);--text:var(--wb-text);--muted:var(--wb-muted);--accent:var(--wb-accent);--onaccent:var(--wb-onAccent);--am:var(--wb-magnitude)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh}
+header{padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:1.05rem;font-weight:600}header a{color:var(--accent);font-size:.8rem;text-decoration:none;margin-right:12px}
+header p{font-size:.78rem;color:var(--muted);margin-top:2px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;padding:8px 20px;border-bottom:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 12px 5px 6px}
+.pill b{font:700 11px/1 ui-monospace,Consolas,monospace;padding:4px 6px;border-radius:999px;background:var(--panel);color:var(--muted)}
+.pill.on b{background:var(--onaccent);color:var(--accent)}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:.85rem}
+button:hover{border-color:var(--accent)}button.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:600}
+.controls{display:flex;flex-wrap:wrap;gap:8px 12px;padding:8px 20px;border-bottom:1px solid var(--line);align-items:center;font-size:.82rem;color:var(--muted)}
+.controls label{display:flex;align-items:center;gap:6px}
+.controls label b{min-width:48px;color:var(--text);font:600 12px ui-monospace,Consolas,monospace}
+input[type=range]{accent-color:var(--accent);width:150px}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:.82rem}
+.sep{width:1px;height:24px;background:var(--line)}
+#fps{margin-left:auto;font:600 11px ui-monospace,Consolas,monospace}
+#cv{display:block;width:100%;height:clamp(340px,56vh,600px);background:var(--bg);touch-action:none}
+.eq{margin:8px 20px;padding:8px 12px;border-left:4px solid var(--accent);background:var(--panel);font-family:Cambria,Georgia,serif;font-size:16px;overflow-x:auto}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 20px;background:var(--panel);border-top:1px solid var(--line)}
+@media(max-width:900px){.info{grid-template-columns:1fr}}
+.info h2{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.info ol{list-style:none;display:grid;gap:3px}
+.info li{display:flex;gap:8px;padding:5px 8px;border-radius:6px;background:var(--bg);border-left:3px solid var(--accent);font-family:Cambria,Georgia,serif;font-size:14.5px}
+.info li b{flex:none;width:19px;height:19px;border-radius:50%;background:var(--accent);color:var(--onaccent);text-align:center;font:700 11px/19px system-ui}
+#calc li{border-left-color:var(--am)}#calc li b{background:var(--am);color:var(--bg)}
+footer{padding:6px 20px;background:var(--panel2);border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+.katex{font-size:1.05em}
+</style>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="vendor/mw-math.js"></script>
+</head>
+<body>
+<header>
+  <h1><a href="./Mathematic_World_Ch1_Golden_Ratio_Phi_Master_Explorer_RevA.html">← φ Explorer</a>Chapter 1 · Pythagorean Theorem: ten visual proofs of a² + b² = c² (after Cut-the-Knot’s collection)</h1>
+  <p>Keys 1–9, 0 pick an example · ← → previous / next · Space play / pause · S step · R reset · drag points on the canvas where a slider says “or drag” · numbered badges match the calculation lines</p>
+</header>
+<div class="pills" id="ex" role="tablist" aria-label="Examples"></div>
+<div class="controls" id="transport">
+  <button onclick="prevEx()" title="Previous example (←)">◀ Prev</button><button id="bPlay" onclick="togglePlay()" title="Play / pause (Space)">⏸ Pause</button><button onclick="stepEx()" title="One step (S)">⏭ Step</button><button id="bStop" onclick="toggleStop()" title="Freeze the clock">■ Stop</button><button onclick="nextEx()" title="Next example (→)">Next ▶</button><button onclick="resetEx()" title="Reset this example (R)">↺ Reset</button>
+  <div class="sep"></div>
+  <span>Speed</span>
+  <button data-sp="0.1" onclick="sp(0.1)">0.1×</button><button data-sp="0.25" onclick="sp(0.25)">0.25×</button><button data-sp="0.5" onclick="sp(0.5)">0.5×</button><button data-sp="1" class="on" onclick="sp(1)">1×</button><button data-sp="2" onclick="sp(2)">2×</button>
+  <div class="sep"></div>
+  <label>Palette <select id="pal" aria-label="Colour palette"></select></label>
+  <span id="fps"></span>
+</div>
+<div class="controls" id="params"></div>
+<canvas id="cv"></canvas>
+<div class="eq" id="eq"></div>
+<div class="info" data-wb-panel>
+  <div><h2>Step-by-step calculation (live, for the active example)</h2><ol id="calc"></ol></div>
+  <div><h2>Derived equations, every step</h2><ol id="der"></ol></div>
+</div>
+<footer id="foot"></footer>
+<script>
+/* ============================ core ============================ */
+const $=id=>document.getElementById(id),PI=Math.PI,TAU=2*PI,DEG=PI/180;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},lerp=(a,b,t)=>a+(b-a)*t;
+const fx=(v,d=4)=>Number.isFinite(v)?(+v).toFixed(d):'—',fe=(v,d=2)=>Number.isFinite(v)?(+v).toExponential(d):'—';
+const E=Math.E,PHI=(1+Math.sqrt(5))/2,PHI_STR='1.61803398874989484820';
+const cv=$('cv'),ctx=cv.getContext('2d');let W=0,H=0;
+function resize(){const r=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.max(1,Math.round(W*r));cv.height=Math.max(1,Math.round(H*r));ctx.setTransform(r,0,0,r,0,0)}
+window.addEventListener('resize',resize);
+const G={ex:0,playing:true,frozen:false,speed:1};
+const DASH=[6,5];
+
+/* drawing helpers — every colour comes from WB (semantic roles) */
+const tx=()=>WB.raw('text'),mu=()=>WB.raw('muted'),faint=a=>WB.alpha(WB.raw('muted'),a);
+const SANS='Segoe UI,system-ui,sans-serif',SERIF='Cambria,Georgia,serif',MONO='Consolas,ui-monospace,monospace';
+function T(s,x,y,c,font,al,bl){ctx.fillStyle=c||tx();ctx.font=font||('13px '+SANS);ctx.textAlign=al||'center';ctx.textBaseline=bl||'alphabetic';ctx.fillText(s,x,y)}
+function seg(x1,y1,x2,y2,c,w,dash){ctx.strokeStyle=c;ctx.lineWidth=w||1.5;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([])}
+function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
+function ring(x,y,r,c,w,dash){ctx.strokeStyle=c;ctx.lineWidth=w||2;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();ctx.setLineDash([])}
+function poly(pts,fill,stroke,w){if(!pts.length)return;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=w||1.5;ctx.stroke()}}
+function badge(x,y,n){dot(x,y,10,WB.raw('accent'));T(String(n),x,y+4,WB.raw('onAccent'),'700 12px '+SANS)}
+function glowOn(k){WB.glow(ctx,k)}function glowOff(){WB.noGlow(ctx)}
+function panelBox(x,y,w,h){ctx.fillStyle=WB.raw('panel');ctx.strokeStyle=WB.raw('line');ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.stroke()}
+/* convergence plot: hist = [[N, estimate], …] on a log-N axis, π as the anchor line */
+function convPlot(x,y,w,h,hist,title,span,tg,tl){
+  panelBox(x,y,w,h);T(title,x+10,y+18,tx(),'600 12px '+SANS,'left');
+  const x0=x+44,x1=x+w-12,y0=y+30,y1=y+h-26,nMax=Math.max(10,hist.length?hist[hist.length-1][0]:10),lmax=Math.log10(nMax);
+  const X=n=>x0+(x1-x0)*Math.log10(Math.max(1,n))/lmax,Y=v=>y0+(y1-y0)*(0.5-(v-tg)/(2*span));
+  for(let k=0;k<=Math.floor(lmax);k++){seg(X(10**k),y0,X(10**k),y1,faint(.18),1);T(['1','10','100','1k','10k','100k','1M'][k]||('1e'+k),X(10**k),y1+14,mu(),'10px '+MONO)}
+  for(const v of[tg-span,tg+span])T(fx(v,3),x0-4,Y(v)+4,mu(),'10px '+MONO,'right');
+  seg(x0,Y(tg),x1,Y(tg),WB.c('anchor'),1.5,DASH);T(tl,x1-4,Y(tg)-5,WB.c('anchor'),'600 12px '+SERIF,'right');
+  ctx.save();ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);ctx.clip();
+  ctx.strokeStyle=WB.c('positive');ctx.lineWidth=2;ctx.beginPath();hist.forEach(([n,v],i)=>{const px=X(n),py=Y(v);i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.stroke();ctx.restore();
+  if(hist.length){const [n,v]=hist[hist.length-1];dot(X(n),clamp(Y(v),y0,y1),4,WB.c('positive'))}
+}
+function pushHist(h,n,v){if(!Number.isFinite(v))return;if(h.length&&h[h.length-1][0]===n){h[h.length-1][1]=v;return}h.push([n,v]);if(h.length>1500){const k=[];for(let i=0;i<h.length;i+=2)k.push(h[i]);k.push(h[h.length-1]);h.length=0;h.push(...k)}}
+/* correct decimals of an estimate against φ */
+function digits(v){if(!Number.isFinite(v))return 0;const s=v.toFixed(16);let k=0;for(let i=2;i<18;i++){if(s[i]===PHI_STR[i])k++;else break}return s.slice(0,2)==='1.'?k:0}
+const pingPong=(s,dt,dur,hold)=>{s.ph=(s.ph||0)+dt;const cyc=2*dur+2*hold,u=s.ph%cyc;return u<dur?u/dur:u<dur+hold?1:u<2*dur+hold?1-(u-dur-hold)/dur:0};
+
+/* ============================ the 10 examples ============================ */
+const EX=[];
+/* shared legs: every proof reads AB, so a/b sliders and presets drive all ten */
+const AB={a:3,b:4};
+const RA='positive',RB='positiveHi',RC='magnitude',RV='opScale',RL='anchor',ROLES=[RL,RA,RB,RC,RV];
+Object.assign(WB.meta.anchor,{label:'Legs · reference lines',symbol:'a · b'});
+Object.assign(WB.meta.positive,{label:'Square a² · pieces of a',symbol:'a²',gradient:undefined});
+Object.assign(WB.meta.positiveHi,{label:'Square b² · pieces of b',symbol:'b²',legend:true});
+Object.assign(WB.meta.magnitude,{label:'Square c² · target',symbol:'c²',gradient:undefined});
+Object.assign(WB.meta.opScale,{label:'Hole · altitude · circle',symbol:'(b−a)²'});
+function halo(x,y,txt){const p=WB.pulse(performance.now()/1000,.8);ring(x,y,9+12*p,WB.c('magnitude',1-p),2);if(txt)T(txt,x+14,y-14,WB.c('magnitude'),'700 13px '+SERIF,'left')}
+const nums=()=>{const a=AB.a,b=AB.b;return{a,b,c:Math.hypot(a,b),a2:a*a,b2:b*b,c2:a*a+b*b}};
+const nf=v=>String(+(+v).toFixed(3));
+function mk(o){o=o||{};for(const k of['a','b'])Object.defineProperty(o,k,{get:()=>AB[k],set:v=>{AB[k]=v},enumerable:true});o.t=0;o.ph=0;return o}
+const LEGS=[{k:'a',label:'Leg a',min:1,max:6,step:.01,fmt:v=>fx(v,2)},{k:'b',label:'Leg b',min:1,max:6,step:.01,fmt:v=>fx(v,2)}];
+const PRESETS=[{label:'3–4–5',fn:()=>{AB.a=3;AB.b=4}},{label:'5–12–13 (×½)',fn:()=>{AB.a=2.5;AB.b=6}},{label:'a = b = 1 (√2)',fn:()=>{AB.a=1;AB.b=1}}];
+function tickT(s,dt,dur,hold){if(s.ph===null)return;s.t=pingPong(s,dt,dur||3.4,hold==null?1.2:hold)}
+function stepT(s,n){s.ph=null;s.t=s.t>=1-1e-6?0:Math.min(1,(Math.floor(s.t*n+1e-6)+1)/n)}
+const sub_=(t,i,n)=>ease(clamp(t*n-i,0,1)),phaseOf=(t,n)=>Math.min(n-1,Math.floor(t*n+1e-9));
+const nowMark=(arr,i)=>arr.map((x,j)=>j===i?x+'  ◀ now':x);
+function baseParams(s,name){const{a,b,c,a2,b2,c2}=nums();return{proof:name,a:+a.toFixed(3),b:+b.toFixed(3),'c = √(a²+b²)':+c.toFixed(5),'a²':+a2.toFixed(4),'b²':+b2.toFixed(4),'c²':+c2.toFixed(4),'t (progress)':+s.t.toFixed(3)}}
+
+/* 2-D vector / polygon kit (world units, y up) */
+const va=(p,q)=>[p[0]+q[0],p[1]+q[1]],vs=(p,q)=>[p[0]-q[0],p[1]-q[1]],vm=(p,k)=>[p[0]*k,p[1]*k],vd=(p,q)=>p[0]*q[0]+p[1]*q[1],vl=p=>Math.hypot(p[0],p[1]);
+const vr=(p,t)=>{const c=Math.cos(t),s=Math.sin(t);return[p[0]*c-p[1]*s,p[0]*s+p[1]*c]},vlp=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+const lerpPoly=(A,B,t)=>A.map((p,i)=>vlp(p,B[i],t)),rotAbout=(P,c,t)=>P.map(p=>va(c,vr(vs(p,c),t))),shift=(P,d)=>P.map(p=>va(p,d));
+const areaP=P=>{let s=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];s+=p[0]*q[1]-q[0]*p[1]}return Math.abs(s)/2};
+const cen=P=>{let x=0,y=0;for(const p of P){x+=p[0];y+=p[1]}return[x/P.length,y/P.length]};
+function clipHalf(P,o,n){const out=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],dp=vd(vs(p,o),n),dq=vd(vs(q,o),n);if(dp>=-1e-12)out.push(p);if((dp>=-1e-12)!==(dq>=-1e-12)){out.push(vlp(p,q,dp/(dp-dq)))}}return out}
+function pip(P,x,y){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+const reflectPt=(p,a,b)=>{const d=vs(b,a),u=vm(d,1/vl(d)),pr=va(a,vm(u,vd(vs(p,a),u)));return vs(vm(pr,2),p)};
+const angD=(a,b)=>{let d=b-a;while(d>PI)d-=TAU;while(d<-PI)d+=TAU;return d};
+/* rigid motion of a triangle [R, Pa, Pb] onto a congruent, same-handed one */
+function rigidTri(S,E,u){const a0=Math.atan2(S[1][1]-S[0][1],S[1][0]-S[0][0]),a1=Math.atan2(E[1][1]-E[0][1],E[1][0]-E[0][0]),th=angD(a0,a1)*u,R=vlp(S[0],E[0],u);return S.map(p=>va(R,vr(vs(p,S[0]),th)))}
+/* rigid motion of any polygon: reference point ref→ref2, rotation th */
+const rigid=(P,ref,ref2,th,u)=>{const R=vlp(ref,ref2,u);return P.map(p=>va(R,vr(vs(p,ref),th*u)))};
+function chainPoly(K,types,t){const n=types.length,x=clamp(t,0,1)*n,i=Math.min(n-1,Math.floor(x)),u=ease(x-i),ty=types[i];return ty.rot!=null?rotAbout(K[i],ty.c,ty.rot*u):lerpPoly(K[i],K[i+1],u)}
+
+/* world → screen fitting and drawing helpers */
+function fit(pts,x0,y0,x1,y1){let xa=1e9,xb=-1e9,ya=1e9,yb=-1e9;for(const[x,y]of pts){xa=Math.min(xa,x);xb=Math.max(xb,x);ya=Math.min(ya,y);yb=Math.max(yb,y)}
+  const k=Math.min((x1-x0)/Math.max(1e-6,xb-xa),(y1-y0)/Math.max(1e-6,yb-ya)),cx=(x0+x1)/2,cy=(y0+y1)/2,mx=(xa+xb)/2,my=(ya+yb)/2;
+  return{k,P:p=>[cx+(p[0]-mx)*k,cy-(p[1]-my)*k],I:(sx,sy)=>[mx+(sx-cx)/k,my+(cy-sy)/k]}}
+const ledgerX=()=>Math.max(W*0.69,W-320);
+function view(pts){return fit(pts,30,54,Math.max(220,ledgerX()-24),H-34)}
+function fp(v,P,role,al,w){poly(P.map(v.P),WB.c(role,al==null?.3:al),WB.c(role),w||1.6)}
+function fpc(v,P,hex,al,w){poly(P.map(v.P),WB.alpha(hex,al),hex,w||1.6)}
+function outline(v,P,c,w,dash){ctx.setLineDash(dash||[]);poly(P.map(v.P),null,c,w||1.6);ctx.setLineDash([])}
+function ln(v,p,q,c,w,dash){const A=v.P(p),B=v.P(q);seg(A[0],A[1],B[0],B[1],c,w,dash)}
+function lb(v,p,s,c,font,dx,dy){const q=v.P(p);T(s,q[0]+(dx||0),q[1]+(dy||0),c||tx(),font||('600 13px '+SERIF))}
+function bdg(v,p,n,dx,dy){const q=v.P(p);badge(q[0]+(dx||0),q[1]+(dy||0),n)}
+function header(txt){T(txt,30,30,tx(),'600 13px '+SANS,'left')}
+function ledger(title,rows,foot){const x=ledgerX(),w=W-x-14,h=44+rows.length*26+(foot?30:0);panelBox(x,46,w,h);T(title,x+12,68,tx(),'700 13px '+SANS,'left');
+  rows.forEach(([k,v,r],i)=>{T(k,x+12,96+i*26,r?WB.c(r):mu(),'13px '+SERIF,'left');T(v,x+w-12,96+i*26,r?WB.c(r):tx(),'700 13px '+MONO,'right')});
+  if(foot){glowOn(RC);T(foot,x+w/2,96+rows.length*26+12,WB.c(RC),'700 13px '+SERIF);glowOff()}}
+function legTri(v,C,Pa,Pb,al){fp(v,[C,Pa,Pb],RL,al==null?.1:al,1);ln(v,C,Pa,WB.c(RA),3);ln(v,C,Pb,WB.c(RB),3);ln(v,Pa,Pb,WB.c(RL),2)}
+
+/* shared constructions */
+function bhGeom(){const{a,b}=nums(),V=[[0,0],[b,a],[b-a,a+b],[-a,b]],R=[[0,a],[b-a,a],[b-a,b],[0,b]];return{V,R,T:[0,1,2,3].map(i=>[R[i],V[i],V[(i+1)%4]]),hole:R}}
+function hypBase(){const{a,b,c}=nums(),A=[0,0],B=[c,0],C=[b*b/c,a*b/c],D=[b*b/c,0];return{A,B,C,D,A2:[0,-c],B2:[c,-c],D2:[b*b/c,-c],n:[-a*b/c,b*b/c],m:[a*b/c,a*a/c]}}
+function perigal(){const{a,b,c}=nums(),C=[0,0],Pa=[a,0],Pb=[0,b],h=[-a/c,b/c],p=[b/c,a/c],Oc=va(vm(va(Pa,Pb),.5),vm(p,c/2));
+  const bSq=[[0,0],[0,b],[-b,b],[-b,0]],aSq=[[0,0],[a,0],[a,-a],[0,-a]],bigIsB=b>=a,big=bigIsB?bSq:aSq,small=bigIsB?aSq:bSq,O=cen(big);
+  const Q=[[h,p],[p,vm(h,-1)],[vm(h,-1),vm(p,-1)],[vm(p,-1),h]];
+  const pieces=Q.map(([u,w])=>({poly:clipHalf(clipHalf(big,O,u),O,w),vec:vs(vs(Oc,vm(va(u,w),c/2)),O)}));
+  const cSq=[va(Oc,vm(va(h,p),-c/2)),va(Oc,vm(vs(h,p),c/2)),va(Oc,vm(va(h,p),c/2)),va(Oc,vm(vs(p,h),c/2))];
+  return{C,Pa,Pb,h,p,Oc,bSq,aSq,big,small,bigIsB,O,pieces,hole:{poly:small,vec:vs(Oc,cen(small))},cSq}}
+
+/* 01 — Bhaskara II "Behold!" */
+EX.push({id:'01',name:'Behold!',title:'Bhaskara II’s “Behold!” Proof',formula:'$$4\\cdot\\tfrac12ab+(b-a)^2=c^2\\;\\Longrightarrow\\;2ab+(b-a)^2=a^2+b^2=c^2$$',
+ roles:ROLES,init:()=>mk(),controls:LEGS,buttons:PRESETS,
+ tick(s,dt){tickT(s,dt)},step(s){stepT(s,3)},
+ draw(s){const{a,b,c}=nums(),g=bhGeom(),O=cen(g.V),d=Math.abs(b-a),gap=.35*c,lw=b+gap+d,x0=O[0]-lw/2,y0=O[1]-a;
+  const tgt=[[[x0+b,y0],[x0+b,y0+a],[x0,y0]],[[x0,y0+a],[x0,y0],[x0+b,y0+a]],[[x0+b,y0+a],[x0+b,y0+2*a],[x0,y0+a]],[[x0,y0+2*a],[x0,y0+a],[x0+b,y0+2*a]]];
+  const hm=[Math.min(0,b-a),Math.min(a,b)],hv=vs([x0+b+gap,y0],hm),u1=sub_(s.t,0,3),u2=sub_(s.t,1,3),ph=phaseOf(s.t,3);
+  const v=view([...g.V.map(p=>va(O,vm(vs(p,O),1.75))),...tgt.flat(),[x0+b+gap+d,y0+d]]);
+  header(['Phase 1 · four triangles close in on the square of side c','Phase 2 · slide them into two a × b rectangles','Phase 3 · 2ab + (b − a)² = a² + b²'][ph]);
+  outline(v,g.V,WB.c(RC),2.4,DASH);if(u2>0)tgt.forEach(P=>outline(v,P,faint(.5),1,[3,4]));
+  const hole=shift(g.hole,vm(hv,u2));if(d>1e-6){glowOn(RV);fp(v,hole,RV,.45,2);glowOff();lb(v,cen(hole),'(b−a)²',WB.c(RV),'700 13px '+SERIF,0,4)}
+  g.T.forEach((Tr,i)=>{let P;if(u2>0)P=rigidTri(Tr,tgt[i],u2);else{const dir=vs(cen(Tr),O),L=vl(dir)||1;P=shift(Tr,vm(dir,.6*c*(1-u1)/L))}
+    fp(v,P,RL,.1,1);ln(v,P[0],P[1],WB.c(RA),3);ln(v,P[0],P[2],WB.c(RB),3);lb(v,cen(P),'½ab',tx(),'600 12px '+SERIF,0,4)});
+  const m0=vlp(g.V[0],g.V[1],.5),off=vs(m0,O);lb(v,va(m0,vm(off,.18)),'c',WB.c(RC),'700 15px '+SERIF);
+  bdg(v,g.V[0],1,-16,8);if(d>1e-6)bdg(v,cen(hole),2,0,-22);
+  ledger('Area ledger',[['4 · ½ab',fx(2*a*b,3),RL],['(b − a)²',fx(d*d,3),RV],['4·½ab + (b − a)²',fx(2*a*b+d*d,3),RC],['a² + b²',fx(a*a+b*b,3),RA],['c²',fx(c*c,3),RC]],ph===2?'Behold!  a² + b² = c²':'');
+  if(ph===2)bdg(v,[x0+b,y0+2*a],3,12,-10)},
+ data(s){const{a,b,c,a2,b2,c2}=nums(),d=b-a,ph=phaseOf(s.t,3);return{params:Object.assign(baseParams(s,'01 — Bhaskara “Behold!”'),{'4·½ab':+(2*a*b).toFixed(4),'(b−a)²':+(d*d).toFixed(4),phase:ph+1}),
+  equations:['4\\cdot\\tfrac12ab+(b-a)^2=c^2',`4\\cdot(\\tfrac12\\cdot${nf(a)}\\cdot${nf(b)})+(${nf(b)}-${nf(a)})^2=${nf(2*a*b)}+${nf(d*d)}=${nf(c2)}=${nf(c)}^2`,'2ab+(b-a)^2=2ab+b^2-2ab+a^2=a^2+b^2',`a^2+b^2=${nf(a2)}+${nf(b2)}=${nf(c2)}=c^2`],
+  steps:nowMark([`Four copies of the right triangle (legs $a=${nf(a)}$, $b=${nf(b)}$) fit inside the square on the hypotenuse $c=${nf(c)}$ (marker 1)`,`They leave a central hole of side $|b-a|=${nf(Math.abs(d))}$: $c^2=4\\cdot\\tfrac12ab+(b-a)^2=${nf(2*a*b)}+${nf(d*d)}$ (marker 2)`,`Slide the triangles into two $a\\times b$ rectangles beside the hole: same area $2ab+(b-a)^2$`,`Expand: $2ab+b^2-2ab+a^2=a^2+b^2$, so $a^2+b^2=c^2=${nf(c2)}$ — Behold! (marker 3)`],[0,2,3][ph]),
+  derivation:['Area of the big square: $c^2$','It is made of 4 triangles $\\tfrac12ab$ and a square of side $b-a$','$c^2=2ab+(b-a)^2=2ab+a^2-2ab+b^2$','$c^2=a^2+b^2$']}}
+});
+
+/* 02 — Euclid I.47 */
+function euclidFrames(){const g=hypBase(),{A,B,C,D,A2,B2,D2,n,m}=g,Q1=[A,B,va(B,n),va(A,n)],P1=[B,A,va(A,m),va(B,m)];
+  return{g,bK:[[A,C,va(C,n),va(A,n)],Q1,rotAbout(Q1,A,-PI/2),[A,A2,D2,D]],aK:[[B,C,va(C,m),va(B,m)],P1,rotAbout(P1,B,PI/2),[B,B2,D2,D]],bT:[{},{rot:-PI/2,c:A},{}],aT:[{},{rot:PI/2,c:B},{}]}}
+function hypScene(v,g,ua){const{A,B,C,D,A2,B2,D2}=g;outline(v,[A,B,B2,A2],WB.c(RC),2.4,DASH);ln(v,C,vlp(C,D2,ua),WB.c(RV),2,[5,4]);
+  lb(v,A,'A',tx(),'700 13px '+SERIF,-12,4);lb(v,B,'B',tx(),'700 13px '+SERIF,12,4);lb(v,C,'C',tx(),'700 13px '+SERIF,0,-10);if(ua>.95)lb(v,D,'D',WB.c(RV),'700 12px '+SERIF,8,14)}
+EX.push({id:'02',name:'Euclid I.47',title:'Euclid’s Proposition I.47 (Windmill / Bride’s Chair)',formula:'$$b^2=AD\\cdot c,\\qquad a^2=DB\\cdot c,\\qquad a^2+b^2=(AD+DB)\\,c=c^2$$',
+ roles:ROLES,init:()=>mk(),controls:LEGS,buttons:PRESETS,
+ tick(s,dt){tickT(s,dt,5,1.4)},step(s){stepT(s,4)},
+ draw(s){const F=euclidFrames(),g=F.g,{a,b,c}=nums(),ua=sub_(s.t,0,4),ct=clamp((s.t-.25)/.75,0,1),ph=phaseOf(s.t,4);
+  const v=view([...F.bK.flat(),...F.aK.flat()]);
+  header(['Phase 1 · drop the altitude from C through c²','Phase 2 · shear each leg square (base and height kept)','Phase 3 · rotate 90° about A and B (congruent)','Phase 4 · shear into the rectangles AD·c and DB·c'][ph]);
+  outline(v,F.bK[0],WB.c(RB,.6),1.2,[4,4]);outline(v,F.aK[0],WB.c(RA,.6),1.2,[4,4]);fp(v,F.bK[3],RB,.08,1);fp(v,F.aK[3],RA,.08,1);hypScene(v,g,ua);
+  glowOn(RB);fp(v,chainPoly(F.bK,F.bT,ct),RB,.42,2);glowOff();glowOn(RA);fp(v,chainPoly(F.aK,F.aT,ct),RA,.42,2);glowOff();
+  legTri(v,g.C,g.B,g.A,.14);lb(v,cen(F.bK[3]),'b²',WB.c(RB),'700 16px '+SERIF);lb(v,cen(F.aK[3]),'a²',WB.c(RA),'700 16px '+SERIF);
+  bdg(v,g.D2,1,0,16);bdg(v,F.bK[0][2],2,-14,-12);bdg(v,F.aK[0][2],3,14,-12);
+  ledger('Areas',[['AD = b²/c',fx(b*b/c,4),RB],['DB = a²/c',fx(a*a/c,4),RA],['AD · c',fx(b*b,3),RB],['DB · c',fx(a*a,3),RA],['c² = (AD + DB)·c',fx(c*c,3),RC]],ph===3?'a² + b² = c²':'')},
+ data(s){const{a,b,c,a2,b2,c2}=nums(),ph=phaseOf(s.t,4);return{params:Object.assign(baseParams(s,'02 — Euclid I.47'),{'AD = b²/c':+(b2/c).toFixed(5),'DB = a²/c':+(a2/c).toFixed(5),phase:ph+1}),
+  equations:[`AD=\\frac{b^2}{c}=\\frac{${nf(b2)}}{${nf(c)}}=${nf(b2/c)},\\quad DB=\\frac{a^2}{c}=${nf(a2/c)}`,`AD\\cdot c=${nf(b2)}=b^2,\\quad DB\\cdot c=${nf(a2)}=a^2`,`c^2=(AD+DB)\\,c=${nf(b2)}+${nf(a2)}=${nf(c2)}`],
+  steps:nowMark([`Drop the altitude from $C$; it splits $c^2$ into rectangles $AD\\cdot c$ and $DB\\cdot c$ (marker 1)`,`Shear the square $b^2$ along $BC$ into a parallelogram on $AB$: same base, same height, area $b^2=${nf(b2)}$ (marker 2)`,`Rotate it $90^\\circ$ about $A$ (Euclid's congruent triangles $\\triangle ABK\\cong\\triangle AHC$); the square $a^2$ does the same about $B$ (marker 3)`,`Shear down onto the rectangles: $b^2=AD\\cdot c=${nf(b2)}$, $a^2=DB\\cdot c=${nf(a2)}$, total $c^2=${nf(c2)}$`],ph),
+  derivation:['Shearing a parallelogram parallel to one side keeps its area','A rotation keeps area','So $b^2=$ area of rectangle $AD\\times c$, and likewise $a^2=DB\\times c$','$a^2+b^2=(AD+DB)c=c\\cdot c=c^2$']}}
+});
+
+/* 03 — Perigal */
+EX.push({id:'03',name:'Perigal',title:'Henry Perigal’s Dissection (1872)',formula:'$$\\underbrace{4\\text{ pieces of }b^2}_{b^2}+a^2=c^2\\qquad(\\text{cuts through the centre, parallel and perpendicular to }c)$$',
+ roles:ROLES,init:()=>mk(),controls:LEGS,buttons:PRESETS,
+ tick(s,dt){tickT(s,dt,4.2,1.3)},step(s){stepT(s,3)},
+ draw(s){const g=perigal(),{a,b,c}=nums(),u0=sub_(s.t,0,3),u1=sub_(s.t,1,3),u2=sub_(s.t,2,3),ph=phaseOf(s.t,3),bigR=g.bigIsB?RB:RA,smR=g.bigIsB?RA:RB;
+  const v=view([...g.bSq,...g.aSq,...g.cSq]);header(['Phase 1 · cut the larger leg square through its centre, parallel and perpendicular to c','Phase 2 · translate the four pieces (no rotation) into c²','Phase 3 · the smaller square fills the hole exactly'][ph]);
+  outline(v,g.cSq,WB.c(RC),2.4,DASH);outline(v,g.big,WB.c(bigR,.5),1,[4,4]);outline(v,g.small,WB.c(smR,.5),1,[4,4]);legTri(v,g.C,g.Pa,g.Pb);
+  g.pieces.forEach((pc,i)=>{const w=ease(clamp(u1*1.6-i*.2,0,1));fp(v,shift(pc.poly,vm(pc.vec,w)),bigR,.24+.1*(i%2),1.6)});
+  if(u1<1){const Lc=c/2*u0;for(const d of[g.h,g.p])ln(v,vs(g.O,vm(d,Lc)),va(g.O,vm(d,Lc)),WB.c(RV),2.2,[5,4]);dot(...v.P(g.O),4,WB.c(RV))}
+  glowOn(smR);fp(v,shift(g.hole.poly,vm(g.hole.vec,u2)),smR,.42,1.8);glowOff();
+  lb(v,cen(g.small),g.bigIsB?'a²':'b²',WB.c(smR),'700 15px '+SERIF,0,5);lb(v,g.Oc,'c²',WB.c(RC),'700 15px '+SERIF,0,-8);
+  bdg(v,g.O,1,14,-14);bdg(v,g.cSq[2],2,10,-10);bdg(v,g.Oc,3,0,22);
+  const B2=g.bigIsB?b*b:a*a,S2=g.bigIsB?a*a:b*b;
+  ledger('Areas',[[`4 pieces of ${g.bigIsB?'b²':'a²'}`,fx(B2,3),bigR],[`${g.bigIsB?'a²':'b²'} (moved whole)`,fx(S2,3),smR],['c²',fx(c*c,3),RC]],ph===2?'a² + b² = c²':'')},
+ data(s){const{a,b,c,a2,b2,c2}=nums(),ph=phaseOf(s.t,3),g=perigal(),ar=g.pieces.map(p=>areaP(p.poly));return{params:Object.assign(baseParams(s,'03 — Perigal dissection'),{'cut square':g.bigIsB?'b²':'a²','piece areas':ar.map(x=>+x.toFixed(3)).join(', '),'Σ pieces':+ar.reduce((x,y)=>x+y,0).toFixed(4),phase:ph+1}),
+  equations:[`\\sum_{k=1}^4 P_k=${ar.map(nf).join('+')}=${nf(ar.reduce((x,y)=>x+y,0))}=${g.bigIsB?'b^2':'a^2'}`,`\\text{each cut through the centre has length }c=${nf(c)}`,`${nf(Math.max(a2,b2))}+${nf(Math.min(a2,b2))}=${nf(c2)}=c^2`],
+  steps:nowMark([`Find the centre of the larger leg square and cut it by two lines, parallel and perpendicular to the hypotenuse (marker 1); each cut is exactly $c=${nf(c)}$ long`,`The four pieces slide without turning to the four corners of the square on $c$ (marker 2)`,`They leave a central hole the size of the smaller leg square, which slides in whole (marker 3)`,`Areas add: $${nf(Math.max(a2,b2))}+${nf(Math.min(a2,b2))}=${nf(c2)}=c^2$`],[0,1,3][ph]),
+  derivation:['A line through the square centre at angle $\\theta$ to a side has length $b/\\cos\\theta$; here $\\cos\\theta=b/c$, so length $c$','So every piece carries two half-cuts of length $c/2$ meeting at a right angle: it fits a corner of $c^2$','The leftover in $c^2$ is a square of side $a$ (from $b-$ and $c-$ offsets)','Hence $b^2+a^2=c^2$']}}
+});
+
+/* 04 — Garfield */
+EX.push({id:'04',name:'Garfield',title:'James A. Garfield’s Trapezoid Proof (1876)',formula:'$$\\tfrac12(a+b)(a+b)=2\\cdot\\tfrac12ab+\\tfrac12c^2\\;\\Longrightarrow\\;a^2+b^2=c^2$$',
+ roles:ROLES,init:()=>mk(),controls:LEGS,buttons:PRESETS,
+ tick(s,dt){tickT(s,dt)},step(s){stepT(s,3)},
+ draw(s){const{a,b,c}=nums(),S=a+b,T1=[[0,0],[a,0],[0,b]],T2=[[S,0],[S,a],[a,0]],T3=[[a,0],[S,a],[0,b]],u1=sub_(s.t,0,3),u2=sub_(s.t,2,3),ph=phaseOf(s.t,3);
+  const o1=[-.5*c,-.45*c],o2=[.5*c,-.45*c],o3=[0,.6*c],trap=[[0,0],[S,0],[S,a],[0,b]],Sc=[S/2,S/2];
+  const v=view([[-.6*c,-.6*c],[S+.6*c,-.6*c],[S,S+.2],[0,S+.6*c],[-.6*c,S]]);
+  header(['Phase 1 · two right triangles and one isosceles right triangle (legs c) build a trapezoid','Phase 2 · trapezoid area ½(a + b)(a + b)','Phase 3 · its 180° copy completes the (a + b)² square'][ph]);
+  if(u2>0){const cp=rotAbout(trap,Sc,PI*u2);fp(v,cp,RL,.06,1.2);outline(v,cp,faint(.6),1.2,[4,4]);if(u2>.98)outline(v,[[0,0],[S,0],[S,S],[0,S]],WB.c(RC,.6),1.4,[6,4])}
+  const sh=(P,o)=>shift(P,vm(o,1-u1));const P3=sh(T3,o3);glowOn(RC);fp(v,P3,RC,.3,2);glowOff();
+  const P1=sh(T1,o1),P2=sh(T2,o2);legTri(v,P1[0],P1[1],P1[2]);legTri(v,P2[0],P2[1],P2[2]);
+  lb(v,cen(P3),'½c²',WB.c(RC),'700 15px '+SERIF,0,5);lb(v,cen(P1),'½ab',tx(),'600 12px '+SERIF,0,4);lb(v,cen(P2),'½ab',tx(),'600 12px '+SERIF,0,4);
+  if(u1>.98){outline(v,trap,WB.c(RL),2.2);lb(v,[S/2,0],'a + b',tx(),'600 13px '+SERIF,0,18);lb(v,[0,b/2],'b',WB.c(RB),'700 13px '+SERIF,-12,4);lb(v,[S,a/2],'a',WB.c(RA),'700 13px '+SERIF,12,4)}
+  bdg(v,cen(P3),1,0,-24);bdg(v,[S/2,0],2,0,36);if(u2>0)bdg(v,[S,S],3,14,-6);
+  const tr=.5*S*S;ledger('Trapezoid',[['½(a + b)·(a + b)',fx(tr,3),RL],['2 · ½ab',fx(a*b,3),RL],['½c²',fx(c*c/2,3),RC],['ab + ½c²',fx(a*b+c*c/2,3),RC]],ph>=1?'⇒ a² + b² = c²':'')},
+ data(s){const{a,b,c,a2,b2,c2}=nums(),S=a+b,ph=phaseOf(s.t,3);return{params:Object.assign(baseParams(s,'04 — Garfield trapezoid'),{'trapezoid ½(a+b)²':+(S*S/2).toFixed(4),'ab':+(a*b).toFixed(4),'½c²':+(c2/2).toFixed(4),phase:ph+1}),
+  equations:['\\tfrac12(a+b)^2=ab+\\tfrac12c^2',`\\tfrac12(${nf(a)}+${nf(b)})^2=${nf(S*S/2)}=${nf(a*b)}+${nf(c2/2)}`,'\\tfrac12(a^2+2ab+b^2)=ab+\\tfrac12c^2\\;\\Rightarrow\\;a^2+b^2=c^2'],
+  steps:nowMark([`Place two copies of the triangle with their legs on one line and join their hypotenuses: the angle between them is $90^\\circ$, giving an isosceles right triangle of area $\\tfrac12c^2=${nf(c2/2)}$ (marker 1)`,`The figure is a trapezoid with parallel sides $a$, $b$ and height $a+b$: area $\\tfrac12(a+b)^2=${nf(S*S/2)}$ (marker 2)`,`Equate: $\\tfrac12(a+b)^2=ab+\\tfrac12c^2$, i.e. $\\tfrac12a^2+ab+\\tfrac12b^2=ab+\\tfrac12c^2$`,`Cancel $ab$ and double: $a^2+b^2=c^2=${nf(c2)}$ (the 180° copy shows it is half of the square $(a+b)^2$, marker 3)`],[0,1,3][ph]),
+  derivation:['Trapezoid area $=\\tfrac12(\\text{sum of parallel sides})\\times\\text{height}=\\tfrac12(a+b)(a+b)$','Pieces: $\\tfrac12ab+\\tfrac12ab+\\tfrac12c^2$','$\\tfrac12a^2+ab+\\tfrac12b^2=ab+\\tfrac12c^2$','$a^2+b^2=c^2$']}}
+});
+
+/* 05 — Zhoubi Suanjing */
+function zhou(){const{a,b}=nums(),S=a+b;
+  return{S,A:[[[S,0],[S,a],[a,0]],[[a,a],[a,0],[S,a]],[[0,a],[a,a],[0,S]],[[a,S],[0,S],[a,a]]],B:[[[S,0],[S,a],[a,0]],[[0,0],[a,0],[0,b]],[[0,S],[0,b],[b,S]],[[S,S],[b,S],[S,a]]],
+    aSq:[[0,0],[a,0],[a,a],[0,a]],bSq:[[a,a],[S,a],[S,S],[a,S]],cSq:[[a,0],[S,a],[b,S],[0,b]]}}
+EX.push({id:'05',name:'Zhoubi',title:'Zhoubi Suanjing — Dual (a + b)² Rearrangement',formula:'$$(a+b)^2-4\\cdot\\tfrac12ab=a^2+b^2\\quad\\text{and}\\quad(a+b)^2-4\\cdot\\tfrac12ab=c^2$$',
+ roles:ROLES,init:()=>mk(),controls:LEGS,buttons:PRESETS,
+ tick(s,dt){tickT(s,dt)},step(s){stepT(s,3)},
+ draw(s){const z=zhou(),{a,b,c}=nums(),S=z.S,R=[S*1.3,0],u=sub_(s.t,1,3),ph=phaseOf(s.t,3);
+  const v=view([[0,-.1*S],[S*2.3,S*1.08]]);header(['Phase 1 · same (a + b)² frame, layout with a² and b²','Phase 2 · slide the four triangles','Phase 3 · what is left is the tilted square c²'][ph]);
+  const box=[[0,0],[S,0],[S,S],[0,S]];outline(v,box,faint(.7),1.6);outline(v,shift(box,R),faint(.7),1.6);
+  fp(v,z.aSq,RA,.4,2);fp(v,z.bSq,RB,.4,2);z.A.forEach(P=>legTri(v,P[0],P[1],P[2],.14));
+  lb(v,cen(z.aSq),'a²',WB.c(RA),'700 15px '+SERIF,0,5);lb(v,cen(z.bSq),'b²',WB.c(RB),'700 15px '+SERIF,0,5);
+  if(1-u>.02){fp(v,shift(z.aSq,R),RA,.4*(1-u),1);fp(v,shift(z.bSq,R),RB,.4*(1-u),1)}
+  if(u>.02){glowOn(RC);fp(v,shift(z.cSq,R),RC,.4*u,2);glowOff()}else outline(v,shift(z.cSq,R),WB.c(RC,.5),1.2,[4,4]);
+  z.A.forEach((P,i)=>{const Q=shift(rigidTri(P,z.B[i],u),R);legTri(v,Q[0],Q[1],Q[2],.16)});
+  if(u>.98)lb(v,va(cen(z.cSq),R),'c²',WB.c(RC),'700 16px '+SERIF,0,5);
+  lb(v,[S/2,0],'a + b',tx(),'600 12px '+SERIF,0,16);lb(v,[S/2+R[0],0],'a + b',tx(),'600 12px '+SERIF,0,16);
+  bdg(v,[0,S],1,-12,-12);bdg(v,[R[0]+S/2,S],2,0,-14);if(ph===2)bdg(v,[R[0]+S,S],3,12,-12);
+  ledger('Two equal frames',[['(a + b)²',fx(S*S,3),RL],['− 4 · ½ab',fx(-2*a*b,3),RL],['left: a² + b²',fx(a*a+b*b,3),RA],['right: c²',fx(c*c,3),RC]],ph===2?'a² + b² = c²':'')},
+ data(s){const{a,b,c,a2,b2,c2}=nums(),S=a+b,ph=phaseOf(s.t,3);return{params:Object.assign(baseParams(s,'05 — Zhoubi Suanjing'),{'(a+b)²':+(S*S).toFixed(4),'4·½ab':+(2*a*b).toFixed(4),phase:ph+1}),
+  equations:[`(a+b)^2=(${nf(a)}+${nf(b)})^2=${nf(S*S)}`,`${nf(S*S)}-4\\cdot\\tfrac12\\cdot${nf(a)}\\cdot${nf(b)}=${nf(S*S-2*a*b)}`,`a^2+b^2=${nf(a2)}+${nf(b2)}=${nf(c2)}=c^2`],
+  steps:nowMark([`Left frame: the $(a+b)^2$ square holds $a^2$, $b^2$ and four triangles $\\tfrac12ab$ (marker 1)`,`Right frame: the same four triangles slide and turn into its corners (marker 2)`,`They now leave the tilted square $c^2$ (marker 3)`,`Equal frames minus equal triangles: $a^2+b^2=${nf(S*S)}-${nf(2*a*b)}=c^2$`],[0,1,2][ph]),
+  derivation:['Both frames have area $(a+b)^2$','Both contain the same four triangles, total $2ab$','Left remainder $a^2+b^2$; right remainder $c^2$','$a^2+b^2=c^2$']}}
+});
+
+/* 06 — Leonardo da Vinci */
+function vinci(){const{a,b}=nums(),C=[0,0],X=[a,0],Y=[0,b],K1=[-b,b],K2=[a,-a],Bl=[-b,0],Al=[0,-a];
+  const Sa=[C,X,[a,-a],[0,-a]],Sb=[C,Y,[-b,b],[-b,0]],Tt=[C,X,Y],Tc=[C,Bl,Al],X2=[a+b,a],Y2=[b,a+b],C2=[a+b,a+b];
+  const dc=vs(K2,K1),uc=vm(dc,1/vl(dc));let nc=[-uc[1],uc[0]];if(vd(vs(X,K1),nc)<0)nc=vm(nc,-1);
+  const parts=[[Sa,RA],[Sb,RB],[Tt,RL],[Tc,RL]],half=n=>parts.map(([P,r])=>[clipHalf(P,K1,n),r]).filter(x=>x[0].length>=3&&areaP(x[0])>1e-9);
+  return{C,X,Y,K1,K2,X2,Y2,C2,uc,nc,H1:half(nc),H2:half(vm(nc,-1)),hex1:[X,Y,K1,Bl,Al,K2],hex2:[C,X,X2,C2,Y2,Y],cSq:[X,X2,Y2,Y]}}
+EX.push({id:'06',name:'da Vinci',title:'Leonardo da Vinci’s Symmetry Proof',formula:'$$\\underbrace{a^2+b^2+2\\cdot\\tfrac12ab}_{\\text{hexagon 1}}=\\underbrace{c^2+2\\cdot\\tfrac12ab}_{\\text{hexagon 2}}$$',
+ roles:ROLES,init:()=>mk(),controls:LEGS,buttons:PRESETS,
+ tick(s,dt){tickT(s,dt,5.4,1.4)},step(s){stepT(s,4)},
+ draw(s){const g=vinci(),{a,b,c}=nums(),u1=sub_(s.t,1,4),u2=sub_(s.t,2,4),ph=phaseOf(s.t,4);
+  const v=view([...g.hex1,...g.hex2]);header(['Phase 1 · hexagon 1: squares on the legs + two triangles, cut on its symmetry line','Phase 2 · rotate one half 90°; mirror the other half','Phase 3 · turn the mirrored half 90° into place','Phase 4 · hexagon 2 = c² + the same two triangles'][ph]);
+  outline(v,g.hex1,faint(.55),1.2,[3,4]);outline(v,g.hex2,WB.c(RC,.7),1.6,DASH);outline(v,g.cSq,WB.c(RC),2.2,DASH);
+  ln(v,va(g.K1,vm(g.uc,-.2)),va(g.K2,vm(g.uc,.2)),WB.c(RV),2,[6,4]);
+  const flip=(p,sg)=>{const w=vs(p,g.K1);return va(g.K1,va(vm(g.uc,vd(w,g.uc)),vm(g.nc,vd(w,g.nc)*sg)))};
+  const sg=1-2*u1,M1=P=>rigid(P,g.K2,g.C,-PI/2,u1),M2=P=>rigid(P.map(p=>flip(p,sg)),g.K2,g.C2,PI/2,u2);
+  for(const[P,r]of g.H2){const Q=M2(P);r===RL?fp(v,Q,RL,.14,1.2):fp(v,Q,r,.36,1.4)}
+  for(const[P,r]of g.H1){const Q=M1(P);r===RL?fp(v,Q,RL,.14,1.2):fp(v,Q,r,.36,1.4)}
+  if(ph===3){glowOn(RC);outline(v,g.cSq,WB.c(RC),3);glowOff();lb(v,cen(g.cSq),'c²',WB.c(RC),'700 16px '+SERIF,0,5)}
+  if(ph===0){lb(v,[a/2,-a/2],'a²',WB.c(RA),'700 15px '+SERIF,0,5);lb(v,[-b/2,b/2],'b²',WB.c(RB),'700 15px '+SERIF,0,5)}
+  bdg(v,g.K1,1,-14,-10);bdg(v,g.K2,2,14,10);bdg(v,g.C2,3,14,-10);
+  ledger('Hexagons',[['a² + b²',fx(a*a+b*b,3),RA],['+ 2 · ½ab',fx(a*b,3),RL],['hexagon 1',fx(a*a+b*b+a*b,3),RL],['c² + 2 · ½ab',fx(c*c+a*b,3),RC]],ph===3?'equal halves ⇒ a² + b² = c²':'')},
+ data(s){const{a,b,c,a2,b2,c2}=nums(),ph=phaseOf(s.t,4),g=vinci(),h1=areaP(g.hex1),h2=areaP(g.hex2);return{params:Object.assign(baseParams(s,'06 — Leonardo da Vinci'),{'hexagon 1 area':+h1.toFixed(4),'hexagon 2 area':+h2.toFixed(4),'2·½ab':+(a*b).toFixed(4),phase:ph+1}),
+  equations:[`\\text{hex}_1=a^2+b^2+ab=${nf(a2)}+${nf(b2)}+${nf(a*b)}=${nf(h1)}`,`\\text{hex}_2=c^2+ab=${nf(c2)}+${nf(a*b)}=${nf(h2)}`,`\\text{hex}_1=\\text{hex}_2\\Rightarrow a^2+b^2=c^2=${nf(c2)}`],
+  steps:nowMark([`Hexagon 1: squares $a^2$, $b^2$ and two copies of the triangle; its symmetry line through the square corners splits it into two congruent halves (marker 1)`,`Turn the upper half $90^\\circ$ about the right-angle vertex region (marker 2); mirror the lower half across the cut line`,`Turn the mirrored half $90^\\circ$ (marker 3): the halves rebuild hexagon 2 = $c^2$ + the same two triangles`,`Equal hexagons minus equal triangles: $a^2+b^2=c^2=${nf(c2)}$`],ph),
+  derivation:['Each half of hexagon 1 has sides $a$, $c$, $b$ and the diagonal $(a+b)\\sqrt2$, in that order','Each half of hexagon 2 has the same sides in the same order, so the halves are congruent','So area(hex 1) = area(hex 2): $a^2+b^2+ab=c^2+ab$','$a^2+b^2=c^2$']}}
+});
+
+/* 07 — shearing */
+function shearFrames(){const g=hypBase(),{A,B,C,A2,B2,D,D2,n,m}=g,{c}=nums(),up=[0,c],dn=[0,-c],Q1=[A,C,va(C,up),va(A,up)],P1=[B,C,va(C,up),va(B,up)];
+  return{g,bK:[[A,C,va(C,n),va(A,n)],Q1,shift(Q1,dn),[A2,D2,D,A]],aK:[[B,C,va(C,m),va(B,m)],P1,shift(P1,dn),[B2,D2,D,B]],T:[{},{},{}]}}
+EX.push({id:'07',name:'Shearing',title:'Dynamic Parallelogram Shearing Proof',formula:'$$\\text{shear}\\;\\to\\;\\text{translate}\\;\\to\\;\\text{shear}:\\quad a^2+b^2\\;\\mapsto\\;c^2\\ \\text{(no cutting)}$$',
+ roles:ROLES,init:()=>mk(),controls:LEGS,buttons:PRESETS,
+ tick(s,dt){tickT(s,dt,4.6,1.3)},step(s){stepT(s,3)},
+ draw(s){const F=shearFrames(),g=F.g,{a,b,c}=nums(),ph=phaseOf(s.t,3);
+  const v=view([...F.bK.flat(),...F.aK.flat()]);header(['Phase 1 · shear each leg square upward along its leg (area kept)','Phase 2 · translate both parallelograms straight down by c','Phase 3 · shear them vertically into the two rectangles of c²'][ph]);
+  outline(v,F.bK[0],WB.c(RB,.6),1.2,[4,4]);outline(v,F.aK[0],WB.c(RA,.6),1.2,[4,4]);fp(v,F.bK[3],RB,.07,1);fp(v,F.aK[3],RA,.07,1);hypScene(v,g,1);
+  glowOn(RB);fp(v,chainPoly(F.bK,F.T,s.t),RB,.4,2);glowOff();glowOn(RA);fp(v,chainPoly(F.aK,F.T,s.t),RA,.4,2);glowOff();
+  legTri(v,g.C,g.B,g.A,.14);bdg(v,F.bK[1][3],1,-14,-6);bdg(v,F.aK[1][3],1,14,-6);bdg(v,g.A2,2,-14,0);bdg(v,g.D2,3,0,16);
+  ledger('Areas (unchanged by shear / shift)',[['b² → parallelogram',fx(b*b,3),RB],['a² → parallelogram',fx(a*a,3),RA],['rect AD × c',fx(b*b,3),RB],['rect DB × c',fx(a*a,3),RA],['c²',fx(c*c,3),RC]],ph===2?'a² + b² = c²':'')},
+ data(s){const{a,b,c,a2,b2,c2}=nums(),ph=phaseOf(s.t,3);return{params:Object.assign(baseParams(s,'07 — Parallelogram shearing'),{'vertical side of parallelograms':+c.toFixed(4),'AD':+(b2/c).toFixed(4),'DB':+(a2/c).toFixed(4),phase:ph+1}),
+  equations:['\\text{shear parallel to a side keeps base and height}',`b^2=${nf(b2)}=AD\\cdot c=${nf(b2/c)}\\cdot${nf(c)}`,`a^2=${nf(a2)}=DB\\cdot c=${nf(a2/c)}\\cdot${nf(c)}`,`a^2+b^2=${nf(c2)}=c^2`],
+  steps:nowMark([`Shear $b^2$ parallel to leg $b$ until its free side is vertical and of length $c=${nf(c)}$; area stays $${nf(b2)}$. Same for $a^2$ (marker 1)`,`Translate both parallelograms down by $c$ (marker 2): their vertical sides now line up with the square on $c$`,`Shear vertically: they become the rectangles $AD\\times c$ and $DB\\times c$ that tile $c^2$ (marker 3)`,`No cutting, no area change: $a^2+b^2=c^2=${nf(c2)}$`],ph),
+  derivation:['The leg square has side $b$ along $AC$ and height $b$ measured perpendicular to $AC$','A vertical vector of length $c$ has component $c\\cdot\\frac bc=b$ across $AC$, so the shear reaches it exactly','Translation keeps area; the final vertical shear moves $C$ straight down onto $D$','Total: $a^2+b^2=(AD+DB)c=c^2$']}}
+});
+
+/* 08 — Euclid VI.31 */
+const SHAPES=['squares','semicircles','equilateral triangles'],SHK=[1,PI/8,Math.sqrt(3)/4],SHK_TEX=['1','\\tfrac{\\pi}{8}','\\tfrac{\\sqrt3}{4}'];
+function shapeOn(P,Q,N,mode){const L=vl(vs(Q,P)),M=vlp(P,Q,.5);if(mode===0)return[P,Q,va(Q,vm(N,L)),va(P,vm(N,L))];
+  if(mode===2)return[P,Q,va(M,vm(N,L*Math.sqrt(3)/2))];const u=vm(vs(Q,M),2/L),out=[];for(let i=0;i<=40;i++){const t=PI*i/40;out.push(va(M,va(vm(u,Math.cos(t)*L/2),vm(N,Math.sin(t)*L/2))))}return out}
+EX.push({id:'08',name:'Euclid VI.31',title:'Euclid VI.31 — Similar Figures & Altitude Projection',formula:'$$\\frac{a^2}{c}+\\frac{b^2}{c}=c\\quad\\Longrightarrow\\quad k\\,a^2+k\\,b^2=k\\,c^2\\ \\text{for any similar figures}$$',
+ roles:ROLES,init:()=>mk({mode:0}),controls:LEGS,buttons:[...PRESETS,{label:'Figures',fn:s=>{s.mode=(s.mode+1)%3},text:s=>'Figures: '+SHAPES[s.mode]}],
+ tick(s,dt){tickT(s,dt,4,1.4)},step(s){stepT(s,3)},
+ draw(s){const g=hypBase(),{A,B,C,D}=g,{a,b,c}=nums(),u0=sub_(s.t,0,3),u1=sub_(s.t,1,3),u2=sub_(s.t,2,3),ph=phaseOf(s.t,3),k=SHK[s.mode];
+  const nb=[-a/c,b/c],na=[b/c,a/c],nc=[0,-1],FA=shapeOn(C,B,na,s.mode),FB=shapeOn(A,C,nb,s.mode),FC=shapeOn(B,A,[0,-1],s.mode);
+  const v=view([...shapeOn(C,B,na,0),...shapeOn(A,C,nb,0),...shapeOn(B,A,nc,0)]);void nc;
+  header(['Phase 1 · drop the altitude CD: it makes two triangles similar to ABC','Phase 2 · fold them out onto the legs (scale b/c and a/c)','Phase 3 · any similar figures on the sides: area ∝ side²'][ph]);
+  if(u2>0){fp(v,FB,RB,.3*u2,1.6);fp(v,FA,RA,.3*u2,1.6);glowOn(RC);fp(v,FC,RC,.3*u2,1.8);glowOff()}
+  const Db=reflectPt(D,A,C),Da=reflectPt(D,B,C),Cc=reflectPt(C,A,B);
+  if(u1>0){fp(v,[A,vlp(D,Db,u1),C],RB,.22,1.4);fp(v,[B,vlp(D,Da,u1),C],RA,.22,1.4);fp(v,[A,B,vlp(C,Cc,u1)],RC,.12,1.2)}
+  legTri(v,C,B,A,.12);ln(v,C,vlp(C,D,u0),WB.c(RV),2.2,[5,4]);
+  if(u0>.95){lb(v,vlp(A,D,.5),'b²/c',WB.c(RB),'600 12px '+SERIF,0,16);lb(v,vlp(D,B,.5),'a²/c',WB.c(RA),'600 12px '+SERIF,0,16);dot(...v.P(D),4,WB.c(RV))}
+  lb(v,A,'A',tx(),'700 13px '+SERIF,-12,4);lb(v,B,'B',tx(),'700 13px '+SERIF,12,4);lb(v,C,'C',tx(),'700 13px '+SERIF,0,-10);
+  bdg(v,D,1,0,-16);bdg(v,Db,2,-12,-8);bdg(v,cen(FC),3,0,0);
+  ledger('Figures: '+SHAPES[s.mode],[['AD + DB = b²/c + a²/c',fx((a*a+b*b)/c,4),RV],['c',fx(c,4),RC],['k a² (on a)',fx(k*a*a,3),RA],['k b² (on b)',fx(k*b*b,3),RB],['k c² (on c)',fx(k*c*c,3),RC]],ph===2?'k a² + k b² = k c²':'')},
+ data(s){const{a,b,c,a2,b2,c2}=nums(),ph=phaseOf(s.t,3),k=SHK[s.mode];return{params:Object.assign(baseParams(s,'08 — Euclid VI.31'),{figures:SHAPES[s.mode],'k (area = k·side²)':+k.toFixed(5),'AD = b²/c':+(b2/c).toFixed(5),'DB = a²/c':+(a2/c).toFixed(5),'altitude h = ab/c':+(a*b/c).toFixed(5),phase:ph+1}),
+  equations:[`\\triangle ACD\\sim\\triangle ABC:\\ \\frac{AD}{b}=\\frac bc\\Rightarrow AD=\\frac{b^2}{c}=${nf(b2/c)}`,`\\frac{a^2}{c}+\\frac{b^2}{c}=${nf(a2/c)}+${nf(b2/c)}=${nf(c)}=c`,`${SHK_TEX[s.mode]}\\,a^2+${SHK_TEX[s.mode]}\\,b^2=${nf(k*a2)}+${nf(k*b2)}=${nf(k*c2)}=${SHK_TEX[s.mode]}\\,c^2`],
+  steps:nowMark([`The altitude $CD$ (length $\\frac{ab}{c}=${nf(a*b/c)}$) cuts $\\triangle ABC$ into two triangles similar to it (marker 1)`,`Folded onto the legs they are copies of $\\triangle ABC$ scaled by $\\frac bc$ and $\\frac ac$ (marker 2); their areas add to the whole`,`So $AD=\\frac{b^2}{c}$ and $DB=\\frac{a^2}{c}$ add to $c$; multiply by $c$: $a^2+b^2=c^2$`,`Similar ${SHAPES[s.mode]} on the sides: $k a^2+k b^2=k c^2$ with $k=${nf(k)}$ (marker 3)`],[0,1,3][ph]),
+  derivation:['$\\triangle ACD\\sim\\triangle ABC$ (shared angle $A$, right angle): $AD/AC=AC/AB$','So $AD=b^2/c$; likewise $DB=a^2/c$','$AD+DB=c\\Rightarrow b^2+a^2=c^2$','Similar figures scale with the square of a side, so any $k\\,(\\cdot)^2$ obeys the same sum (Euclid VI.31)']}}
+});
+
+/* 09 — circle power */
+EX.push({id:'09',name:'Chord power',title:'Circle Power / Intersecting Chords Proof',formula:'$$BC^2=BN\\cdot BF\\;\\Longrightarrow\\;a^2=(c-b)(c+b)=c^2-b^2$$',
+ roles:ROLES,init:()=>mk(),controls:LEGS,buttons:PRESETS,
+ tick(s,dt){tickT(s,dt,4,1.4)},step(s){stepT(s,3)},
+ draw(s){const{a,b,c}=nums(),A=[0,0],C=[b,0],B=[b,a],u=vm(B,1/c),N=vm(u,b),F=vm(u,-b),u0=sub_(s.t,0,3),u1=sub_(s.t,1,3),u2=sub_(s.t,2,3),ph=phaseOf(s.t,3);
+  const Rx=b+a+.5*c,w=(c+b)*Math.pow(a/(c+b),u2),h=(c-b)*(c+b)/w,rect=[[Rx,0],[Rx+w,0],[Rx+w,h],[Rx,h]];
+  const v=view([[-b,-b],[b,b],B,[b+a,a],[Rx+c+b,Math.max(c-b,a)],F]);
+  header(['Phase 1 · circle about A with radius b passes through C; BC is tangent','Phase 2 · the line BA meets the circle at N and F','Phase 3 · BN·BF = (c − b)(c + b) reshapes into a²'][ph]);
+  const sq=[C,[b+a,0],[b+a,a],B];fp(v,sq,RA,.3,1.6);lb(v,cen(sq),'a²',WB.c(RA),'700 15px '+SERIF,0,5);
+  const P0=v.P(A);glowOn(RV);ring(P0[0],P0[1],b*u0*v.k,WB.c(RV),2.2);glowOff();ln(v,A,C,WB.c(RV,.7),1.2,[3,3]);
+  ln(v,B,F,faint(.6),1.2,[5,4]);legTri(v,C,B,A,.12);
+  if(u1>0){ln(v,B,vlp(B,N,u1),WB.c(RV),5);ln(v,B,vlp(B,F,u1),WB.c(RC),2.2);if(u1>.95){dot(...v.P(N),5,WB.c(RV));dot(...v.P(F),5,WB.c(RC));lb(v,N,'N',WB.c(RV),'700 13px '+SERIF,10,-6);lb(v,F,'F',WB.c(RC),'700 13px '+SERIF,-10,14)}}
+  lb(v,A,'A',tx(),'700 13px '+SERIF,-12,14);lb(v,B,'B',tx(),'700 13px '+SERIF,10,-8);lb(v,C,'C',tx(),'700 13px '+SERIF,8,16);
+  const col=WB.lerp(WB.raw(RV),WB.raw(RA),u2);fpc(v,rect,col,.35,1.8);lb(v,cen(rect),u2>.98?'= a²':'(c − b)(c + b)',col,'700 13px '+SERIF,0,5);
+  bdg(v,C,1,14,-14);bdg(v,N,2,-14,-12);bdg(v,[Rx+w,h],3,12,-10);
+  ledger('Power of the point B',[['BN = c − b',fx(c-b,4),RV],['BF = c + b',fx(c+b,4),RC],['BN · BF',fx((c-b)*(c+b),3),RV],['BC² = a²',fx(a*a,3),RA]],ph===2?'c² − b² = a²':'')},
+ data(s){const{a,b,c,a2,b2,c2}=nums(),ph=phaseOf(s.t,3);return{params:Object.assign(baseParams(s,'09 — Circle power'),{'circle centre':'A (end of leg b)','radius':+b.toFixed(4),'BN = c − b':+(c-b).toFixed(5),'BF = c + b':+(c+b).toFixed(5),'BN·BF':+((c-b)*(c+b)).toFixed(4),phase:ph+1}),
+  equations:['BC^2=BN\\cdot BF\\quad(\\text{tangent–secant})',`(c-b)(c+b)=(${nf(c)}-${nf(b)})(${nf(c)}+${nf(b)})=${nf((c-b)*(c+b))}`,`a^2=${nf(a2)}=c^2-b^2\\Rightarrow a^2+b^2=c^2=${nf(c2)}`],
+  steps:nowMark([`Draw the circle about $A$ with radius $AC=b=${nf(b)}$; since $BC\\perp AC$, the line $BC$ touches it at $C$ (marker 1)`,`The line $BA$ cuts the circle at $N$ and $F$: $BN=c-b=${nf(c-b)}$, $BF=c+b=${nf(c+b)}$ (marker 2)`,`Power of the point $B$: tangent$^2$ = product of the secant pieces, $a^2=(c-b)(c+b)$`,`The rectangle $(c-b)(c+b)=${nf((c-b)*(c+b))}$ reshapes into the square $a^2=${nf(a2)}$ (marker 3), so $c^2-b^2=a^2$`],[0,1,3][ph]),
+  derivation:['Tangent–secant theorem: $BC^2=BN\\cdot BF$','$BN=BA-AN=c-b$ and $BF=BA+AF=c+b$','$a^2=(c-b)(c+b)=c^2-b^2$','$a^2+b^2=c^2$']}}
+});
+
+/* 10 — dissection puzzle */
+function puzzleSet(s){const g=perigal(),{c}=nums(),P=[];
+  if(s.set==='perigal'){const bigR=g.bigIsB?RB:RA,smR=g.bigIsB?RA:RB;g.pieces.forEach(pc=>P.push({tgt:shift(pc.poly,pc.vec),start:vm(pc.vec,-1),role:bigR}));P.push({tgt:shift(g.hole.poly,g.hole.vec),start:vm(g.hole.vec,-1),role:smR})}
+  else{const bh=bhGeom(),d=vs(g.Oc,cen(bh.V));bh.T.forEach(Tr=>{const tg=shift(Tr,d),dir=vs(cen(tg),g.Oc),L=vl(dir)||1;P.push({tgt:tg,start:vm(dir,.95*c/L),role:RL})});P.push({tgt:shift(bh.hole,d),start:vm(g.h,1.25*c),role:RV})}
+  return{g,P:P.filter(p=>areaP(p.tgt)>1e-9)}}
+function puzzleEnsure(s){const{a,b}=nums(),k=`${a.toFixed(4)}|${b.toFixed(4)}|${s.set}`;if(k!==s.key){s.key=k;s.off=puzzleSet(s).P.map(p=>p.start.slice());s.sel=-1;s.auto=false}}
+const placedN=s=>s.off.filter(o=>o[0]===0&&o[1]===0).length;
+EX.push({id:'10',name:'Puzzle',title:'Interactive Dissection Puzzle & √2 Special Case',formula:'$$\\text{drag every piece into }c^2:\\qquad a^2+b^2=c^2,\\qquad a=b=1\\Rightarrow c=\\sqrt2$$',
+ roles:ROLES,init:()=>mk({set:'perigal',off:[],key:'',sel:-1,grab:null,auto:false,sq2:false,prev:null,v:null}),controls:LEGS,
+ buttons:[{label:'Auto-Solve',fn:s=>{s.auto=true}},{label:'Scramble',fn:s=>{const{c}=nums();s.key='';puzzleEnsure(s);s.off=s.off.map((o,i)=>va(o,vr([.25*c,0],i*2.1+1)))}},
+  {label:'Pieces',fn:s=>{s.set=s.set==='perigal'?'bhaskara':'perigal'},text:s=>'Pieces: '+(s.set==='perigal'?'Perigal':'Bhaskara')},
+  {label:'√2',fn:s=>{if(!s.sq2){s.prev=[AB.a,AB.b];AB.a=1;AB.b=1;s.sq2=true}else{if(s.prev){AB.a=s.prev[0];AB.b=s.prev[1]}s.sq2=false}},text:s=>s.sq2?'√2 case: on':'√2 case: off',on:()=>STATE[9]&&STATE[9].sq2},...PRESETS],
+ tick(s,dt){puzzleEnsure(s);if(s.auto){let all=true;s.off=s.off.map(o=>{const q=vm(o,Math.exp(-5*dt));if(vl(q)<1e-3)return[0,0];all=false;return q});if(all)s.auto=false}s.t=s.off.length?placedN(s)/s.off.length:0},
+ step(s){puzzleEnsure(s);const i=s.off.findIndex(o=>o[0]!==0||o[1]!==0);if(i>=0)s.off[i]=[0,0];s.t=placedN(s)/s.off.length},
+ dragStart(s,mx,my){puzzleEnsure(s);if(!s.v)return;const w=s.v.I(mx,my),{P}=puzzleSet(s);s.sel=-1;for(let i=P.length-1;i>=0;i--){if(pip(shift(P[i].tgt,s.off[i]),w[0],w[1])){s.sel=i;s.grab=vs(w,s.off[i]);s.auto=false;break}}},
+ drag(s,mx,my){if(s.sel<0||!s.v)return;const{c}=nums(),w=s.v.I(mx,my);let o=vs(w,s.grab);if(vl(o)<.07*c)o=[0,0];s.off[s.sel]=o;s.t=placedN(s)/s.off.length},
+ dragEnd(s){s.sel=-1},
+ draw(s){puzzleEnsure(s);const{g,P}=puzzleSet(s),{a,b,c}=nums(),pts=[...g.bSq,...g.aSq,...g.cSq];P.forEach(p=>{pts.push(...p.tgt,...shift(p.tgt,p.start))});
+  const v=view(pts);s.v=v;const n=placedN(s),done=n===P.length;
+  header(done?'Solved — every piece sits inside c²':'Drag the pieces into the dashed square c² (they snap when close) · Auto-Solve, Scramble, √2');
+  outline(v,g.cSq,WB.c(RC),done?3:2.4,done?[]:DASH);P.forEach(p=>outline(v,p.tgt,faint(.45),1,[3,4]));
+  outline(v,g.bSq,WB.c(RB,.35),1,[2,4]);outline(v,g.aSq,WB.c(RA,.35),1,[2,4]);legTri(v,g.C,g.Pa,g.Pb,.08);
+  P.forEach((p,i)=>{const Q=shift(p.tgt,s.off[i]),ok=s.off[i][0]===0&&s.off[i][1]===0;if(ok||i===s.sel)glowOn(p.role);fp(v,Q,p.role,i===s.sel?.55:ok?.42:.3,i===s.sel?2.6:1.6);glowOff()});
+  if(done){const q=v.P(g.Oc);halo(q[0],q[1],'a² + b² = c²')}
+  lb(v,vlp(g.Pa,g.Pb,.5),'c = '+nf(c),WB.c(RC),'700 13px '+SERIF,-26,-6);bdg(v,g.cSq[2],1,10,-10);
+  ledger('Puzzle',[['pieces placed',n+' / '+P.length,RL],['area of pieces',fx(P.reduce((x,p)=>x+areaP(p.tgt),0),3),RL],['a² + b²',fx(a*a+b*b,3),RA],['c²',fx(c*c,3),RC],['c',fx(c,5),RC]],done?(Math.abs(a-1)<1e-9&&Math.abs(b-1)<1e-9?'1 + 1 = 2 ⇒ c = √2':'a² + b² = c² ✓'):'')},
+ data(s){puzzleEnsure(s);const{a,b,c,a2,b2,c2}=nums(),{P}=puzzleSet(s),n=placedN(s),sq=Math.abs(a-1)<1e-9&&Math.abs(b-1)<1e-9,ar=P.map(p=>areaP(p.tgt));
+  return{params:Object.assign(baseParams(s,'10 — Dissection puzzle'),{'piece set':s.set,'pieces placed':`${n} / ${P.length}`,'√2 case':sq?'on':'off','auto-solve':s.auto?'running':'idle'}),
+  equations:[`\\sum\\text{pieces}=${ar.map(nf).join('+')}=${nf(ar.reduce((x,y)=>x+y,0))}`,`a^2+b^2=${nf(a2)}+${nf(b2)}=${nf(c2)}=c^2`,sq?'a=b=1\\Rightarrow c^2=2,\\ c=\\sqrt2\\approx1.41421356':`c=\\sqrt{${nf(c2)}}=${nf(c)}`],
+  steps:nowMark([`Pieces: ${s.set==='perigal'?'Perigal’s four pieces of the larger leg square plus the smaller square':'Bhaskara’s four triangles plus the central hole square'}; total area $${nf(ar.reduce((x,y)=>x+y,0))}$`,`Drag each piece (no rotation needed) into the dashed square on $c$; it snaps when close (marker 1)`,`Placed ${n} of ${P.length}${n===P.length?' — the square is filled exactly':''}`,sq?'With $a=b=1$: $c^2=1+1=2$, so the hypotenuse is $\\sqrt2\\approx1.41421$, the diagonal of the unit square':`So $a^2+b^2=${nf(a2)}+${nf(b2)}=${nf(c2)}=c^2$`],n===P.length?3:n>0?2:1),
+  derivation:['Cutting and sliding pieces never changes total area','The pieces tile $c^2$ with no gap and no overlap','So area$(c^2)$ = area of all pieces $=a^2+b^2$','Special case $a=b=1$: $c^2=2$, $c=\\sqrt2$ — irrational, yet the square on it is built from whole unit squares']}}
+});
+
+/* ============================ UI, transport, telemetry ============================ */
+const STATE=EX.map(e=>e.init());let ctlRefs=[];
+$('ex').innerHTML=EX.map((e,i)=>`<button class="pill" role="tab" data-i="${i}" title="${e.title} (key ${(i+1)%10})"><b>${e.id}</b>${e.name}</button>`).join('');
+document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>go(+b.dataset.i));
+const pal=$('pal');pal.innerHTML=Object.keys(WB.presets).map(id=>`<option value="${id}">${WB.presets[id].label}</option>`).join('');pal.value=WB.preset();pal.onchange=()=>WB.setPreset(pal.value);WB.onChange(()=>{pal.value=WB.preset()});
+function buildControls(){const e=EX[G.ex],s=STATE[G.ex];ctlRefs=[];
+  let h=(e.controls||[]).map((c,i)=>`<label>${c.label} <input type="range" data-c="${i}" min="${c.min}" max="${c.max}" step="${c.step}" value="${s[c.k]}"><b id="cv${i}">${c.fmt(s[c.k])}</b></label>`).join('');
+  h+=(e.buttons||[]).map((b,i)=>`<button data-b="${i}">${b.label}</button>`).join('');
+  $('params').innerHTML=h||'<span>This example is driven by the transport buttons.</span>';
+  $('params').querySelectorAll('[data-c]').forEach(inp=>{const c=e.controls[+inp.dataset.c];ctlRefs.push({inp,c,out:$('cv'+inp.dataset.c)});inp.oninput=()=>{const v=+inp.value;c.set?c.set(s,v):s[c.k]=v;render.k=''}});
+  $('params').querySelectorAll('[data-b]').forEach(btn=>{btn.onclick=()=>{e.buttons[+btn.dataset.b].fn(s);render.k=''}});
+}
+function syncControls(){const e=EX[G.ex],s=STATE[G.ex];
+  for(const r of ctlRefs){const v=s[r.c.k];if(document.activeElement!==r.inp&&+r.inp.value!==v)r.inp.value=v;const t=r.c.fmt(v);if(r.out.textContent!==t)r.out.textContent=t}
+  $('params').querySelectorAll('[data-b]').forEach(btn=>{const b=e.buttons[+btn.dataset.b];if(b.text){const t=b.text(s);if(btn.textContent!==t)btn.textContent=t}if(b.on)btn.classList.toggle('on',!!b.on())})}
+function go(i){G.ex=(i+EX.length)%EX.length;const e=EX[G.ex];
+  document.querySelectorAll('[data-i]').forEach(b=>{const on=+b.dataset.i===G.ex;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  buildControls();$('eq').textContent=e.formula;mwMath($('eq'));$('foot').textContent=`Example ${e.id} · ${e.title} — sliders and buttons above change it live; the transport bar plays, steps and resets the active example.`;render.k='';render.t=0}
+function prevEx(){go(G.ex-1)}function nextEx(){go(G.ex+1)}
+function stepEx(){EX[G.ex].step(STATE[G.ex]);render.k=''}
+function resetEx(){STATE[G.ex]=EX[G.ex].init();buildControls();render.k=''}
+function togglePlay(){G.playing=!G.playing;if(G.playing&&STATE[G.ex].hold<-1)STATE[G.ex].hold=0;if(G.playing&&STATE[G.ex].ph===null)STATE[G.ex].ph=0;$('bPlay').textContent=G.playing?'⏸ Pause':'▶ Play';$('bPlay').classList.toggle('on',G.playing)}
+function toggleStop(){G.frozen=!G.frozen;$('bStop').textContent=G.frozen?'▶ Resume':'■ Stop';$('bStop').classList.toggle('on',G.frozen)}
+function sp(v){G.speed=v;document.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',+b.dataset.sp===v))}
+window.addEventListener('keydown',ev=>{if(ev.target&&/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName))return;
+  if(/^[0-9]$/.test(ev.key)){go((+ev.key+9)%10);ev.preventDefault()}
+  else if(ev.key==='ArrowLeft'){prevEx();ev.preventDefault()}else if(ev.key==='ArrowRight'){nextEx();ev.preventDefault()}
+  else if(ev.key===' '){togglePlay();ev.preventDefault()}else if(ev.key==='s'||ev.key==='S')stepEx();else if(ev.key==='r'||ev.key==='R')resetEx()});
+let dragging=false;
+function dragAt(ev){const e=EX[G.ex];if(!e.drag)return;const r=cv.getBoundingClientRect(),z=r.width/cv.offsetWidth||1;e.drag(STATE[G.ex],(ev.clientX-r.left)/z,(ev.clientY-r.top)/z);render.k=''}
+cv.addEventListener('pointerdown',ev=>{const e=EX[G.ex];if(!e.drag)return;dragging=true;cv.setPointerCapture(ev.pointerId);if(e.dragStart){const r=cv.getBoundingClientRect(),z=r.width/cv.offsetWidth||1;e.dragStart(STATE[G.ex],(ev.clientX-r.left)/z,(ev.clientY-r.top)/z)}dragAt(ev)});
+cv.addEventListener('pointermove',ev=>{if(dragging)dragAt(ev)});
+cv.addEventListener('pointerup',()=>{dragging=false;const e=EX[G.ex];if(e.dragEnd)e.dragEnd(STATE[G.ex])});
+
+/* live telemetry for the dashboard runner (guarded: does nothing when the page is opened on its own) */
+function report(e,d){
+  if(typeof window==='undefined'||!window.wb?.report)return;
+  wb.report({title:`Pythagoras · 10 Proofs · ${e.id} — ${e.title}`,params:Object.assign({example:`${e.id} — ${e.title}`},d.params),equations:d.equations,steps:d.steps,derivation:d.derivation});
+}
+function render(now){const e=EX[G.ex],d=e.data(STATE[G.ex]);report(e,d);
+  if(document.documentElement.classList.contains('wb-embedded'))return;
+  const k=G.ex+'|'+d.steps.join('|');if(k===render.k||now-render.t<160)return;render.k=k;render.t=now;
+  $('calc').innerHTML=d.steps.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwMath($('calc'));
+  const dk=G.ex+'d';if(render.dk!==dk){render.dk=dk;$('der').innerHTML=d.derivation.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwMath($('der'))}}
+render.k='';render.t=0;
+
+let prev=performance.now(),fpsN=0,fpsT=prev;
+function loop(now){const dt=Math.min(.05,(now-prev)/1000)*G.speed;prev=now;
+  const e=EX[G.ex],s=STATE[G.ex];if(!G.frozen&&G.playing)e.tick(s,dt);
+  if(cv.clientWidth!==W||cv.clientHeight!==H)resize();
+  ctx.clearRect(0,0,W,H);WB.use(e.roles);e.draw(s);syncControls();render(now);
+  fpsN++;if(now-fpsT>1000){$('fps').textContent=Math.round(fpsN*1000/(now-fpsT))+' fps';fpsN=0;fpsT=now}
+  requestAnimationFrame(loop)}
+WB.legend(cv,{switcher:false});WB.onChange(()=>{render.k=''});
+resize();sp(1);go(0);requestAnimationFrame(loop);
+</script>
+</body>
+</html>

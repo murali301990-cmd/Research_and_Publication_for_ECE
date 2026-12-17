@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mathematic World — 1.2 Equalities, Ratios, Percentages &amp; Absolute Value</title>
+<style>
+/* all colours come from the semantic tokens in vendor/wb-colors.js (animation-colors.ts) */
+:root{--bg:var(--wb-bg);--panel:var(--wb-panel);--panel2:var(--wb-panel2);--line:var(--wb-line);--text:var(--wb-text);--muted:var(--wb-muted);--cy:var(--wb-accent);--onaccent:var(--wb-onAccent);--em:var(--wb-positive);--am:var(--wb-magnitude);--pu:var(--wb-opScale);--ro:var(--wb-negative)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh}
+header{padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:1.05rem;font-weight:600}header a{color:var(--cy);font-size:.8rem;text-decoration:none;margin-right:12px}
+header p{font-size:.78rem;color:var(--muted);margin-top:2px}
+.steps{display:flex;gap:6px;padding:8px 20px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:.85rem}
+button:hover{border-color:var(--cy)}button.on{background:var(--cy);color:var(--onaccent);border-color:var(--cy);font-weight:600}
+.controls{display:flex;flex-wrap:wrap;gap:8px 12px;padding:8px 20px;border-bottom:1px solid var(--line);align-items:center;font-size:.82rem;color:var(--muted)}
+.controls label{display:flex;align-items:center;gap:6px}input[type=range]{accent-color:var(--cy);width:130px}
+.sep{width:1px;height:24px;background:var(--line)}
+svg{display:block;width:100%;max-height:58vh;background:var(--bg)}
+.sub{padding:6px 20px;font-size:.9rem;color:var(--text);background:var(--bg);border-top:1px solid var(--line)}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 20px;background:var(--panel);border-top:1px solid var(--line)}
+@media(max-width:900px){.info{grid-template-columns:1fr}}
+.info h2{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.info ol{list-style:none;display:grid;gap:3px}
+.info li{display:flex;gap:8px;padding:5px 8px;border-radius:6px;background:var(--bg);border-left:3px solid var(--cy);font-family:Cambria,Georgia,serif;font-size:14.5px}
+.info li b{flex:none;width:19px;height:19px;border-radius:50%;background:var(--cy);color:var(--onaccent);text-align:center;font:700 11px/19px system-ui}
+#calc li{border-left-color:var(--am)}#calc li b{background:var(--am);color:var(--wb-bg)}
+.katex svg{display:block;position:absolute;width:100%;height:inherit;max-height:none;background:none}
+.katex{font-size:1.08em}.eq{margin:0 20px 8px;padding:8px 12px;border-left:4px solid var(--cy);background:var(--panel);font-family:Cambria,Georgia,serif;font-size:16px}
+</style>
+<script src="vendor/wb-colors.js"></script>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="vendor/mw-math.js"></script>
+</head>
+<body>
+<header>
+  <h1><a href="./Mathematic_World_Ch1_Arithmetic_L1.1_Example2_Completeness_Sqrt2_RevA.html">← Example 2</a>Lesson 1.2 · Foundations of real numbers: equalities, ratios, percentages &amp; absolute value</h1>
+  <p>Comparing, scaling and measuring distances on the real line ℝ · Polyanin &amp; Manzhirov, Handbook of Mathematics</p>
+</header>
+<div class="steps" id="steps"></div>
+<div class="controls">
+  <button onclick="prev()">◀ Prev</button><button id="bPlay" onclick="togglePlay()">▶ Play</button><button id="bStop" onclick="toggleStop()">■ Stop</button><button onclick="next()">Next ▶</button><button onclick="rst()">↺ Reset step</button>
+  <input type="range" id="scrub" min="0" max="1" step="0.001" value="0" style="width:150px" title="scrub this step">
+  <span>Speed</span>
+  <button data-sp="0.1" onclick="sp(0.1)">0.1×</button><button data-sp="0.25" onclick="sp(0.25)">0.25×</button><button data-sp="0.5" onclick="sp(0.5)">0.5×</button><button data-sp="1" class="on" onclick="sp(1)">1×</button><button data-sp="2" onclick="sp(2)">2×</button>
+  <span id="spv"></span>
+</div>
+<div class="controls" id="params">
+  <label id="pX">x <input type="range" id="sx" min="1" max="6" step="0.1" value="5"><b id="vx">5</b></label>
+  <label id="pA">part a <input type="range" id="sa" min="1" max="9" step="1" value="2"><b id="va">2</b></label>
+  <label id="pB">part b <input type="range" id="sb" min="1" max="9" step="1" value="3"><b id="vb">3</b></label>
+  <label id="pP">percent p <input type="range" id="sp" min="5" max="50" step="1" value="25"><b id="vp">25</b>%</label>
+  <label id="pD">radius d <input type="range" id="sd" min="1" max="4" step="0.5" value="3"><b id="vd">3</b></label>
+  <label id="pQ">probe x <input type="range" id="sq" min="-2" max="6" step="0.05" value="-0.5"><b id="vq">-0.5</b></label>
+</div>
+<svg id="svg" viewBox="0 0 900 420" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="sub" id="cap"></div>
+<div class="eq" id="eq"></div>
+<div class="info" data-wb-panel>
+  <div><h2>Step-by-step calculation · numbered badges in the picture show where it happens</h2><ol id="calc"></ol></div>
+  <div><h2>Derived equations, every step</h2><ol id="der"></ol></div>
+</div>
+<script>
+const $=id=>document.getElementById(id),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=t=>t*t*(3-2*t),f=(v,d=2)=>(+v).toFixed(d).replace(/\.?0+$/,'');
+const P={x:5,a:2,b:3,p:25,d:3,c:2,q:-0.5};
+function T(x,y,s,c,sz,al,w,o){return `<text x="${x}" y="${y}" fill="${c}" font-size="${sz||13}" font-family="Cambria,Georgia,serif" text-anchor="${al||'middle'}" font-weight="${w||400}" opacity="${o==null?1:o}">${s}</text>`}
+function L(x1,y1,x2,y2,c,w,o,d){return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w||2}" opacity="${o==null?1:o}"${d?` stroke-dasharray="${d}"`:''}/>`}
+const Ci=(x,y,r,c,fill)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill||c}" stroke="${c}" stroke-width="2.5"/>`;
+const R=(x,y,w,h,fill,st,o)=>`<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${h}" rx="5" fill="${fill}" stroke="${st||'none'}" stroke-width="1.5" opacity="${o==null?1:o}"/>`;
+const bd=(x,y,n,a)=>`<g opacity="${a}"><circle cx="${x}" cy="${y}" r="10" fill="${WB.raw('accent')}"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" font-weight="700" fill="${WB.raw('onAccent')}" font-family="system-ui">${n}</text></g>`;
+/* each step maps its letters to semantic roles (WB.c dims non-highlighted roles while a legend pill is hovered) */
+const pal=m=>Object.assign({mu:WB.raw('muted'),tx:WB.raw('text')},Object.fromEntries(Object.entries(m).map(([k,r])=>[k,WB.c(r)])));
+function axis(map,lo,hi,y,step,col){const mu=WB.raw('muted');let o=L(map(lo)-10,y,map(hi)+10,y,col||mu,2.2);for(let v=lo;v<=hi+1e-9;v+=step)o+=L(map(v),y-5,map(v),y+5,mu,1.4)+T(map(v),y+20,f(v),mu,11.5);return o}
+
+/* ---------- STEP 1: equality ---------- */
+const X1=v=>60+(v+2)/16*780;
+function s1(t){const C=pal({cy:'opAdd',an:'anchor',em:'equality',ro:'negative'});WB.use(['opAdd','anchor','equality','negative']);const v=3*P.x-4,e=ease(clamp(t/.55)),eq=Math.abs(v-11)<1e-9,a=clamp((t-.55)/.25);let o='';
+  o+=T(60,70,'Expression 1: 3x − 4',C.cy,15,'start',700)+axis(X1,-2,14,120,1)+T(60,215,'Expression 2: 11',C.an,15,'start',700)+axis(X1,-2,14,262,1);
+  o+=Ci(X1(v*e),120,10,C.cy)+T(X1(v*e),100,'3x − 4 = '+f(v*e,1),C.cy,13,'middle',700)+Ci(X1(11),262,10,C.an)+T(X1(11),242,'Value = 11',C.an,13,'middle',700);
+  if(eq){const pl=WB.pulse(performance.now()/1000,.9);o+=`<circle cx="${X1(11)}" cy="191" r="${16+26*pl}" fill="none" stroke="${C.em}" stroke-width="2" opacity="${a*(1-pl)}"/>`}
+  if(eq)o+=`<g filter="url(#wb-glow-equality)">`+L(X1(11),132,X1(11),250,C.em,5,a)+`</g><rect x="${X1(11)-270}" y="170" width="250" height="30" rx="6" fill="${WB.c('equality',.14)}" stroke="${C.em}" opacity="${a}"/>`+T(X1(11)-145,190,'Lock at x = 5 ⇒ 3(5) − 4 = 11',C.tx,13,'middle',700,a)+T(X1(11)-145,214,'Same coordinate on ℝ',C.em,12.5,'middle',700,a);
+  else o+=L(X1(v),132,X1(v),250,C.ro,2.5,a,'6 5')+L(X1(v),262,X1(11),262,C.ro,4,a)+T((X1(v)+X1(11))/2,300,'not equal: gap = '+f(Math.abs(v-11),1),C.ro,13,'middle',700,a);
+  o+=bd(X1(v*e)-22,120,1,e>.1?1:0)+bd(X1(11)-22,262,2,e>.1?1:0)+bd(X1(11)+16,190,3,a);
+  o+=T(450,360,'x = '+f(P.x,1)+' (slide x to move the expression node; equal only at x = 5)',C.mu,13,'middle',400);return WB.svgDefs()+o}
+const c1=()=>{const v=3*P.x-4;return [
+ `Left side with $x=${f(P.x,1)}$: $3(${f(P.x,1)})-4=${f(v,1)}$ (expression node)`,
+ `Right side is the constant $11$ (anchor node)`,
+ `Difference $L-R=${f(v,1)}-11=${f(v-11,1)}$ ${Math.abs(v-11)<1e-9?'$\\Rightarrow$ equal: the nodes lock together':'$\\Rightarrow$ not equal: the nodes are apart'}`,
+ `Solve $3x-4=11$: add $4$ to both sides, $3x=15$; divide by $3$: $x=5$`]};
+const d1=['$a=b$ means both expressions sit at the same point of $\\mathbb{R}$','Do the same operation to both sides and the equality stays true: $(3x-4)+4=11+4 \\Rightarrow 3x=15$','Divide both sides by $3$: $x=\\dfrac{15}{3}=5$','Check: $3(5)-4=15-4=11$ ✓, so the left and right nodes coincide','For any other $x$ the nodes are separated by $|3x-4-11|=3\\,|x-5|$'];
+
+/* ---------- STEP 2: ratio ---------- */
+function s2(t){const C=pal({cy:'positive',pu:'opScale',am:'anchor'});WB.use(['positive','opScale','anchor']);const T0=20,s=P.a+P.b,A=T0*P.a/s,B=T0-A,w=740*P.a/s,e=ease(clamp(t/.6)),a=clamp((t-.6)/.25);let o='';
+  o+=R(80,130,w*e,64,WB.c('positive',.2),C.cy)+R(80+w,130,(740-w)*e,64,WB.c('opScale',.2),C.pu)+`<rect x="80" y="190" width="${Math.max(0,w*e)}" height="4" fill="url(#wb-g-positive)"/>`;
+  o+=T(80+w/2,168,'Part A = '+f(A,2)+' cm ('+P.a+' parts / '+f(100*P.a/s,1)+'%)',C.cy,13.5,'middle',700,a)+T(80+w+(740-w)/2,168,'Part B = '+f(B,2)+' cm ('+P.b+' parts / '+f(100*P.b/s,1)+'%)',C.pu,13.5,'middle',700,a);
+  o+=L(80+w,116,80+w,210,C.am,4,a)+T(80+w,106,'Partition point: ratio '+P.a+' : '+P.b,C.am,13.5,'middle',700,a);
+  o+=L(80,250,820,250,C.mu,1.8,a)+L(80,242,80,258,C.mu,1.8,a)+L(820,242,820,258,C.mu,1.8,a)+T(450,272,'Total length = '+T0+' cm',C.tx,14,'middle',700,a);
+  o+=`<rect x="250" y="300" width="400" height="34" rx="8" fill="${WB.raw('panel')}" stroke="${C.am}" opacity="${a}"/>`+T(450,322,`a : b = ${P.a} : ${P.b} ⇒ fraction = ${P.a}/(${P.a}+${P.b}) = ${f(P.a/s,3)}`,C.tx,14,'middle',700,a);
+  o+=bd(70,128,1,a)+bd(80+w/2,215,2,a)+bd(80+w+(740-w)/2,215,3,a)+bd(450,290,4,a);return WB.svgDefs()+o}
+const c2=()=>{const s=P.a+P.b,A=20*P.a/s;return [
+ `Total parts $=a+b=${P.a}+${P.b}=${s}$`,
+ `Fraction of A $=\\dfrac{a}{a+b}=\\dfrac{${P.a}}{${s}}=${f(P.a/s,4)}=${f(100*P.a/s,2)}\\%$`,
+ `Part A $=20\\cdot\\dfrac{${P.a}}{${s}}=${f(A,3)}$ cm`,
+ `Part B $=20\\cdot\\dfrac{${P.b}}{${s}}=${f(20-A,3)}$ cm`,
+ `Check: $${f(A,3)}+${f(20-A,3)}=20$ ✓; scale-invariant: $${2*P.a}:${2*P.b}$ gives the same fraction $${f(P.a/s,4)}$`]};
+const d2=['Ratio $a:b$ splits a total $T$ into $a+b$ equal units','One unit $=\\dfrac{T}{a+b}=\\dfrac{20}{5}=4$ cm (for $2:3$)','Part A $=a\\cdot 4=2\\cdot 4=8$ cm, Part B $=b\\cdot 4=3\\cdot 4=12$ cm','Fractions $\\dfrac{a}{a+b}=\\dfrac{2}{5}=0.40$ and $\\dfrac{b}{a+b}=\\dfrac{3}{5}=0.60$ add to $1$','Scale invariance: $\\dfrac{ka}{ka+kb}=\\dfrac{a}{a+b}$ for every $k\\neq 0$, so $4:6$ and $20:30$ are the same ratio $2:3$'];
+
+/* ---------- STEP 3: percentage ---------- */
+function s3(t){const C=pal({cy:'anchor',em:'positive',ro:'negative',am:'opScale'});WB.use(['anchor','positive','negative','opScale']);const p=P.p/100,g=100*(1+p),dr=g*(1-p),net=100*(1-p*p),sc=4.2,x0=150,e=ease(clamp(t/.6)),a=clamp((t-.6)/.25);let o='';
+  o+=L(x0+100*sc,90,x0+100*sc,330,C.mu,2,1,'6 5')+T(x0+100*sc,84,'100% reference',C.mu,12.5,'middle',700);
+  o+=R(x0,110,100*sc*e,44,WB.c('anchor',.14),C.cy)+T(x0+8,138,'Base: 100',C.tx,13.5,'start',700);
+  o+=R(x0,190,g*sc*e,44,WB.c('positive',.18),C.em)+T(x0+8,218,'+'+P.p+'% gain → '+f(g,2),C.tx,13.5,'start',700,e>.9?1:0)+T(x0+g*sc+8,218,'+'+P.p+'% of 100 = +'+f(100*p,2),C.em,12.5,'start',700,a);
+  o+=R(x0,270,dr*sc*e,44,WB.c('negative',.16),C.ro)+T(x0+8,298,'−'+P.p+'% drop → '+f(dr,2),C.tx,13.5,'start',700,e>.9?1:0)+T(x0+dr*sc+8,298,'−'+P.p+'% of '+f(g,2)+' = −'+f(g*p,2),C.ro,12.5,'start',700,a);
+  o+=`<rect x="170" y="344" width="560" height="38" rx="8" fill="${WB.raw('panel')}" stroke="${C.am}" opacity="${a}"/>`+T(450,368,`Net change: ${f(net-100,2)}%  (100 × ${f(1+p,2)} × ${f(1-p,2)} = ${f(net,2)})`,C.tx,14,'middle',700,a);
+  o+=bd(x0-18,132,1,a)+bd(x0-18,212,2,a)+bd(x0-18,292,3,a)+bd(150,363,4,a);return o}
+const c3=()=>{const p=P.p/100,g=100*(1+p),dr=g*(1-p);return [
+ `Base $=100$ (the $100\\%$ reference line)`,
+ `$+${P.p}\\%$: $100\\left(1+\\dfrac{${P.p}}{100}\\right)=100\\cdot${f(1+p,2)}=${f(g,2)}$ (gain of $${f(100*p,2)}$)`,
+ `$-${P.p}\\%$: $${f(g,2)}\\left(1-\\dfrac{${P.p}}{100}\\right)=${f(g,2)}\\cdot${f(1-p,2)}=${f(dr,2)}$ (drop of $${f(g*p,2)}$)`,
+ `Net factor $=${f(1+p,2)}\\cdot${f(1-p,2)}=${f((1+p)*(1-p),4)}$, so net change $=${f(dr-100,2)}\\%$`,
+ `Why not back to $100$? The drop is $${P.p}\\%$ of the larger number $${f(g,2)}$, not of $100$`]};
+const d3=['$p\\%=\\dfrac{p}{100}$, for example $25\\%=\\dfrac{25}{100}=0.25$','Gain of $p\\%$: multiply by $\\left(1+\\dfrac{p}{100}\\right)$; loss of $p\\%$: multiply by $\\left(1-\\dfrac{p}{100}\\right)$','$100\\times1.25=125$, then $125\\times0.75=93.75$','Net factor $\\left(1+\\dfrac{p}{100}\\right)\\left(1-\\dfrac{p}{100}\\right)=1-\\left(\\dfrac{p}{100}\\right)^2=1-0.0625=0.9375$','Net change $=0.9375-1=-0.0625=-6.25\\%$: a gain and a loss of the same percent never cancel'];
+
+/* ---------- STEP 4: absolute value ---------- */
+const X4=v=>100+(v+2)/8*700;
+function s4(t){const C=pal({pu:'magnitude',am:'threshold',em:'positive',an:'anchor',eqp:'equality'});const c=P.c,d=P.d,e=ease(clamp(t/.55)),a=clamp((t-.55)/.25),y0=330,k=40;let o='';
+  o+=axis(X4,-2,6,y0,1);
+  /* V graph */
+  o+=`<polyline points="${X4(-2)},${y0-k*Math.abs(-2-c)*e} ${X4(c)},${y0} ${X4(6)},${y0-k*Math.abs(6-c)*e}" fill="none" stroke="${C.pu}" stroke-width="3.5" filter="url(#wb-glow-magnitude)"/>`+T(X4(6)-6,y0-k*4*e-8,'y = |x − '+c+'|',C.pu,13.5,'end',700,e);
+  /* threshold */
+  o+=L(X4(-2),y0-k*d,X4(6),y0-k*d,C.am,2.2,a,'7 5')+T(X4(-2)+4,y0-k*d-8,'Threshold d = '+d,C.am,13,'start',700,a);
+  o+=L(X4(c-d),y0-k*d,X4(c-d),y0,C.am,1.6,a,'4 4')+L(X4(c+d),y0-k*d,X4(c+d),y0,C.am,1.6,a,'4 4')+Ci(X4(c-d),y0-k*d,5,C.eqp)+Ci(X4(c+d),y0-k*d,5,C.eqp);
+  /* interval */
+  o+=L(X4(-2),y0,X4(c-d),y0,WB.c('negative'),3,a*.8,WB.dash('negative'))+L(X4(c+d),y0,X4(6),y0,WB.c('negative'),3,a*.8,WB.dash('negative'));
+  o+=L(X4(c-d*e),y0,X4(c+d*e),y0,C.em,9,1)+Ci(X4(c),y0,7,C.an)+T(X4(c),y0+42,'c = '+c,C.an,13,'middle',700);
+  o+=L(X4(c-d),y0+58,X4(c),y0+58,C.mu,1.8,a)+L(X4(c),y0+58,X4(c+d),y0+58,C.mu,1.8,a)+T((X4(c-d)+X4(c))/2,y0+76,'Radius d = '+d,C.tx,12.5,'middle',700,a)+T((X4(c)+X4(c+d))/2,y0+76,'Radius d = '+d,C.tx,12.5,'middle',700,a);
+  o+=T(X4(c),88,'|x − '+c+'| ≤ '+d+'  ↔  ['+(c-d)+', '+(c+d)+']',C.em,16,'middle',700,a);
+  o+=probe(X4,c,d,y0,k,a);
+  o+=bd(X4(c)-16,y0-14,1,e>.2?1:0)+bd(X4(c+d)+16,y0-k*d-14,2,a)+bd(X4(c-d)+16,y0-14,3,a)+bd(X4(c)+60,y0+66,4,a);return WB.svgDefs()+o}
+/* probe x: cyan→coral as it leaves [c−d, c+d]; when x − c < 0 the signed distance (coral) flips 180° (magenta arc)
+   onto |x − c| (gold), with an amber flash on the flipped sign */
+function probe(X,c,d,y0,k,a){const q=P.q,u=q-c,au=Math.abs(u),out=au>d,ph=(performance.now()/1000%3.2)/3.2,m=ease(clamp((ph-.25)/.45));
+  const roles=['magnitude','threshold','positive','negative','anchor','equality'];if(u<0)roles.push('opFlip');WB.use(roles);
+  const pc=WB.mix('positive','negative',clamp((au-d)*2.5+.5));let o='';
+  o+=L(X(q),y0,X(q),y0-k*au,WB.c('magnitude'),2,a*.9,'3 3')+Ci(X(q),y0-k*au,5,WB.c('magnitude'));
+  if(u<0){const r=X(c)-X(q),ang=Math.PI*m,ex=X(c)-r*Math.cos(ang),ey=y0-22-r*Math.sin(ang)*.35;
+    o+=L(X(q),y0-22,X(c),y0-22,WB.c('negative'),3,a*(1-m*.6),WB.dash('negative'))+T((X(q)+X(c))/2,y0-30,'x − c = '+f(u,2),WB.c('negative'),12,'middle',700,a*(1-m*.6));
+    o+=`<path d="M ${X(q)} ${y0-22} A ${r} ${r*.35} 0 0 1 ${ex} ${ey}" fill="none" stroke="${WB.c('opFlip')}" stroke-width="2.5" opacity="${a}"/>`;
+    const mc=WB.mix('negative','magnitude',m),fl=m>.92?1:0;
+    o+=L(X(c),y0-22,X(c)+r*m,y0-22,mc,4,a*m)+T(X(c)+r/2,y0-30-14*m,'|x − c| = '+f(au,2),mc,12.5,'middle',700,a*m);
+    if(m>.9)o+=`<circle cx="${X(c)+r}" cy="${y0-22}" r="${7+8*(m-.9)*10}" fill="${WB.c('magnitude',.35*fl)}" stroke="${WB.c('magnitude')}" opacity="${a*(1-(m-.9)*8)}"/>`+T(X(c)+r+14,y0-40,'+',WB.c('magnitude'),18,'middle',800,a);}
+  o+=`<g filter="url(#wb-glow-${out?'negative':'positive'})">`+Ci(X(q),y0,8,pc,WB.raw('bg'))+`</g>`+T(X(q),y0-k*au-12,'x = '+f(q,2)+(out?'  outside':'  inside'),pc,12.5,'middle',700,a);
+  return o}
+const c4=()=>{const c=P.c,d=P.d;return [
+ `$|x-${c}|$ is the distance from $x$ to $c=${c}$ on the number line`,
+ `$|x-${c}|\\le ${d}$ means distance at most $d=${d}$: $-${d}\\le x-${c}\\le ${d}$`,
+ `Add $${c}$ to all three parts: $${c-d}\\le x\\le ${c+d}$, so $x\\in[${c-d},\\,${c+d}]$ (highlighted interval)`,
+ `Interval length $=2d=${2*d}$; midpoint $=\\dfrac{${c-d}+${c+d}}{2}=${c}=c$`,
+ `Endpoint check: $|${c-d}-${c}|=${d}$ ✓ and $|${c+d}-${c}|=${d}$ ✓ (the V meets the threshold there)`,
+ `Probe $x=${f(P.q,2)}$: $|${f(P.q,2)}-${c}|=${f(Math.abs(P.q-c),2)}$ ${Math.abs(P.q-c)<=d?'$\\le':'$>'} ${d}$ $\Rightarrow$ ${Math.abs(P.q-c)<=d?'inside the interval':'outside the interval'}`]};
+const d4=['$|u|$ is the distance of $u$ from $0$; $|x-c|$ is the distance of $x$ from $c$','$|u|\\le d \\iff -d\\le u\\le d$ (for $d\\ge 0$). With $u=x-c$: $-d\\le x-c\\le d$','Add $c$: $c-d\\le x\\le c+d$. For $c=2,\\ d=3$: $-1\\le x\\le 5$','The graph of $y=|x-c|$ is a V with vertex $(c,0)$; solutions are where the V lies on or below the line $y=d$','Both branches meet $y=d$ at $x=c-d$ and $x=c+d$, giving a symmetric interval of radius $d$ around $c$'];
+
+const STEPS=[
+ {n:'1. Equality (a = b)',cap:'Both expressions occupy the exact same point.',f:'$$a=b \\iff \\text{same point on } \\mathbb{R};\\quad 3x-4=11 \\Rightarrow x=5$$',draw:s1,calc:c1,der:d1,par:['pX']},
+ {n:'2. Ratio (a : b)',cap:'Scale-invariant proportional partition.',f:'$$a:b=2:3 \\Rightarrow \\text{fraction}=\\dfrac{a}{a+b}=\\dfrac{2}{5}=0.40$$',draw:s2,calc:c2,der:d2,par:['pA','pB']},
+ {n:'3. Percentage (p% = p/100)',cap:'Multiplicative scaling relative to 100.',f:'$$100\\times1.25\\times0.75=93.75 \\quad(\\text{net } -6.25\\%)$$',draw:s3,calc:c3,der:d3,par:['pP']},
+ {n:'4. Absolute value (|x − c| ≤ d)',cap:'Symmetric distance: |x − 2| ≤ 3 ↔ [−1, 5].',f:'$$|x-c|\\le d \\iff c-d\\le x\\le c+d$$',draw:s4,calc:c4,der:d4,par:['pD','pQ']}];
+let S=0,t=0,playing=false,frozen=false,speed=1,hold=0;
+$('steps').innerHTML=STEPS.map((s,i)=>`<button data-i="${i}">${s.n}</button>`).join('');
+document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>go(+b.dataset.i));
+function go(i){S=Math.max(0,Math.min(STEPS.length-1,i));t=0;hold=0;ui()}
+function prev(){go(S-1)}function next(){go(S+1)}function rst(){t=0;hold=0}
+function togglePlay(){playing=!playing;$('bPlay').textContent=playing?'⏸ Pause':'▶ Play';$('bPlay').classList.toggle('on',playing)}
+function toggleStop(){frozen=!frozen;$('bStop').textContent=frozen?'▶ Resume':'■ Stop';$('bStop').classList.toggle('on',frozen)}
+function sp(v){speed=v;document.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',+b.dataset.sp===v));$('spv').textContent='a step takes ≈ '+(6/v).toFixed(1)+' s'}
+$('scrub').oninput=e=>{t=+e.target.value;hold=0};
+[['sx','x'],['sa','a'],['sb','b'],['sp','p'],['sd','d'],['sq','q']].forEach(([id,k])=>$(id).oninput=e=>{P[k]=+e.target.value;$('v'+id.slice(1)).textContent=P[k]});
+function ui(){document.querySelectorAll('[data-i]').forEach(b=>b.classList.toggle('on',+b.dataset.i===S));
+  ['pX','pA','pB','pP','pD','pQ'].forEach(id=>$(id).style.display=STEPS[S].par.includes(id)?'flex':'none');
+  $('cap').textContent=STEPS[S].n+' — '+STEPS[S].cap;$('eq').textContent=STEPS[S].f;mwMath($('eq'));
+  $('der').innerHTML=STEPS[S].der.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwMath($('der'));render.k=''}
+function render(){const st=STEPS[S];$('svg').innerHTML=st.draw(t);
+  const c=st.calc(),k=c.join('|');report(st,c);if(k!==render.k){render.k=k;$('calc').innerHTML=c.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwMath($('calc'))}$('scrub').value=t}
+/* live telemetry for the dashboard runner (guarded: does nothing when the page is opened on its own) */
+function report(st,steps){
+  if(!window.wb?.report)return;
+  const x=P.x,v=3*x-4,s=P.a+P.b,A=20*P.a/s,p=P.p/100,g=100*(1+p),dr=g*(1-p),c=P.c,d=P.d,q=P.q,u=q-c;
+  const common={step:st.n,progress:+t.toFixed(2),'auto-play':playing?'on':'off',animation:frozen?'stopped':'running',speed:speed+'×'};
+  const per=[
+    [{x,'3x − 4':+v.toFixed(3),'L − R':+(v-11).toFixed(3),equal:Math.abs(v-11)<1e-9?'yes':'no','gap |3x − 15|':+Math.abs(v-11).toFixed(3)},
+     ['3x-4=11 \\Rightarrow x=5',`3(${f(x,1)})-4=${f(v,2)}`,`L-R=${f(v,2)}-11=${f(v-11,2)}`,'|3x-4-11|=3\\,|x-5|='+f(3*Math.abs(x-5),2)]],
+    [{a:P.a,b:P.b,'a + b':s,'one unit (cm)':+(20/s).toFixed(4),'fraction A':+(P.a/s).toFixed(4),'part A (cm)':+A.toFixed(3),'part B (cm)':+(20-A).toFixed(3)},
+     ['a:b \\Rightarrow \\dfrac{a}{a+b}',`\\dfrac{${P.a}}{${P.a}+${P.b}}=${f(P.a/s,4)}=${f(100*P.a/s,2)}\\%`,`A=20\\cdot\\dfrac{${P.a}}{${s}}=${f(A,3)}\\ \\text{cm}`,`B=20\\cdot\\dfrac{${P.b}}{${s}}=${f(20-A,3)}\\ \\text{cm}`]],
+    [{'p (%)':P.p,'after gain':+g.toFixed(3),'after drop':+dr.toFixed(3),'net factor':+((1+p)*(1-p)).toFixed(5),'net change (%)':+(dr-100).toFixed(3)},
+     ['\\left(1+\\tfrac{p}{100}\\right)\\left(1-\\tfrac{p}{100}\\right)=1-\\left(\\tfrac{p}{100}\\right)^2',`100\\times${f(1+p,2)}=${f(g,2)}`,`${f(g,2)}\\times${f(1-p,2)}=${f(dr,2)}`,`1-${f(p,2)}^2=${f((1+p)*(1-p),4)}\\Rightarrow ${f(dr-100,2)}\\%`]],
+    [{c,d,'interval':`[${c-d}, ${c+d}]`,'length 2d':2*d,'probe x':q,'x − c':+u.toFixed(3),'|x − c|':+Math.abs(u).toFixed(3),'probe is':Math.abs(u)<=d?'inside':'outside'},
+     ['|x-c|\\le d \\iff c-d\\le x\\le c+d',`|x-${c}|\\le ${d}\\iff ${c-d}\\le x\\le ${c+d}`,`|${f(q,2)}-${c}|=|${f(u,2)}|=${f(Math.abs(u),2)}${Math.abs(u)<=d?'\\le':'>'}${d}`,u<0?`x-c=${f(u,2)}<0\\Rightarrow |x-c|=-(x-c)=${f(-u,2)}`:`x-c=${f(u,2)}\\ge 0\\Rightarrow |x-c|=x-c`]]][S];
+  wb.report({title:'Lesson 1.2 · '+st.n,params:Object.assign(common,per[0]),equations:per[1],steps,derivation:st.der})}
+let prevT=performance.now();
+function loop(now){const dt=Math.min(.05,(now-prevT)/1000);prevT=now;
+  if(!frozen){if(t<1)t=Math.min(1,t+dt*speed/6);else if(playing){hold+=dt*speed;if(hold>1.6){hold=0;if(S<STEPS.length-1)go(S+1);else togglePlay()}}}
+  render();requestAnimationFrame(loop)}
+WB.legend($('svg'));sp(1);ui();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

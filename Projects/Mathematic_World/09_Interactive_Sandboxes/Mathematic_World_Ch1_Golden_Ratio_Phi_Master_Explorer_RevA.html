@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mathematic World — Chapter 1 · Golden Ratio φ Master Explorer (10 interactive examples)</title>
+<script src="vendor/wb-colors.js"></script>
+<style>
+/* all colours come from the semantic tokens in vendor/wb-colors.js (animation-colors.ts) */
+:root{--bg:var(--wb-bg);--panel:var(--wb-panel);--panel2:var(--wb-panel2);--line:var(--wb-line);--text:var(--wb-text);--muted:var(--wb-muted);--accent:var(--wb-accent);--onaccent:var(--wb-onAccent);--am:var(--wb-magnitude)}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh}
+header{padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:1.05rem;font-weight:600}header a{color:var(--accent);font-size:.8rem;text-decoration:none;margin-right:12px}
+header p{font-size:.78rem;color:var(--muted);margin-top:2px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;padding:8px 20px;border-bottom:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 12px 5px 6px}
+.pill b{font:700 11px/1 ui-monospace,Consolas,monospace;padding:4px 6px;border-radius:999px;background:var(--panel);color:var(--muted)}
+.pill.on b{background:var(--onaccent);color:var(--accent)}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:.85rem}
+button:hover{border-color:var(--accent)}button.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:600}
+.controls{display:flex;flex-wrap:wrap;gap:8px 12px;padding:8px 20px;border-bottom:1px solid var(--line);align-items:center;font-size:.82rem;color:var(--muted)}
+.controls label{display:flex;align-items:center;gap:6px}
+.controls label b{min-width:48px;color:var(--text);font:600 12px ui-monospace,Consolas,monospace}
+input[type=range]{accent-color:var(--accent);width:150px}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:.82rem}
+.sep{width:1px;height:24px;background:var(--line)}
+#fps{margin-left:auto;font:600 11px ui-monospace,Consolas,monospace}
+#cv{display:block;width:100%;height:clamp(340px,56vh,600px);background:var(--bg);touch-action:none}
+.eq{margin:8px 20px;padding:8px 12px;border-left:4px solid var(--accent);background:var(--panel);font-family:Cambria,Georgia,serif;font-size:16px;overflow-x:auto}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 20px;background:var(--panel);border-top:1px solid var(--line)}
+@media(max-width:900px){.info{grid-template-columns:1fr}}
+.info h2{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.info ol{list-style:none;display:grid;gap:3px}
+.info li{display:flex;gap:8px;padding:5px 8px;border-radius:6px;background:var(--bg);border-left:3px solid var(--accent);font-family:Cambria,Georgia,serif;font-size:14.5px}
+.info li b{flex:none;width:19px;height:19px;border-radius:50%;background:var(--accent);color:var(--onaccent);text-align:center;font:700 11px/19px system-ui}
+#calc li{border-left-color:var(--am)}#calc li b{background:var(--am);color:var(--bg)}
+footer{padding:6px 20px;background:var(--panel2);border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}
+.katex{font-size:1.05em}
+</style>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="vendor/mw-math.js"></script>
+</head>
+<body>
+<header>
+  <h1><a href="./Mathematic_World_Ch1_Eulers_Number_e_Master_Explorer_RevA.html">← e Explorer</a>Chapter 1 · Golden Ratio Master Explorer: ten ways to see φ = 1.6180339887…</h1>
+  <p>Keys 1–9, 0 pick an example · ← → previous / next · Space play / pause · S step · R reset · drag points on the canvas where a slider says “or drag” · numbered badges match the calculation lines</p>
+</header>
+<div class="pills" id="ex" role="tablist" aria-label="Examples"></div>
+<div class="controls" id="transport">
+  <button onclick="prevEx()" title="Previous example (←)">◀ Prev</button><button id="bPlay" onclick="togglePlay()" title="Play / pause (Space)">⏸ Pause</button><button onclick="stepEx()" title="One step (S)">⏭ Step</button><button id="bStop" onclick="toggleStop()" title="Freeze the clock">■ Stop</button><button onclick="nextEx()" title="Next example (→)">Next ▶</button><button onclick="resetEx()" title="Reset this example (R)">↺ Reset</button>
+  <div class="sep"></div>
+  <span>Speed</span>
+  <button data-sp="0.1" onclick="sp(0.1)">0.1×</button><button data-sp="0.25" onclick="sp(0.25)">0.25×</button><button data-sp="0.5" onclick="sp(0.5)">0.5×</button><button data-sp="1" class="on" onclick="sp(1)">1×</button><button data-sp="2" onclick="sp(2)">2×</button>
+  <div class="sep"></div>
+  <label>Palette <select id="pal" aria-label="Colour palette"></select></label>
+  <span id="fps"></span>
+</div>
+<div class="controls" id="params"></div>
+<canvas id="cv"></canvas>
+<div class="eq" id="eq"></div>
+<div class="info" data-wb-panel>
+  <div><h2>Step-by-step calculation (live, for the active example)</h2><ol id="calc"></ol></div>
+  <div><h2>Derived equations, every step</h2><ol id="der"></ol></div>
+</div>
+<footer id="foot"></footer>
+<script>
+/* ============================ core ============================ */
+const $=id=>document.getElementById(id),PI=Math.PI,TAU=2*PI,DEG=PI/180;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},lerp=(a,b,t)=>a+(b-a)*t;
+const fx=(v,d=4)=>Number.isFinite(v)?(+v).toFixed(d):'—',fe=(v,d=2)=>Number.isFinite(v)?(+v).toExponential(d):'—';
+const E=Math.E,PHI=(1+Math.sqrt(5))/2,PHI_STR='1.61803398874989484820';
+const cv=$('cv'),ctx=cv.getContext('2d');let W=0,H=0;
+function resize(){const r=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.max(1,Math.round(W*r));cv.height=Math.max(1,Math.round(H*r));ctx.setTransform(r,0,0,r,0,0)}
+window.addEventListener('resize',resize);
+const G={ex:0,playing:true,frozen:false,speed:1};
+const DASH=[6,5];
+
+/* drawing helpers — every colour comes from WB (semantic roles) */
+const tx=()=>WB.raw('text'),mu=()=>WB.raw('muted'),faint=a=>WB.alpha(WB.raw('muted'),a);
+const SANS='Segoe UI,system-ui,sans-serif',SERIF='Cambria,Georgia,serif',MONO='Consolas,ui-monospace,monospace';
+function T(s,x,y,c,font,al,bl){ctx.fillStyle=c||tx();ctx.font=font||('13px '+SANS);ctx.textAlign=al||'center';ctx.textBaseline=bl||'alphabetic';ctx.fillText(s,x,y)}
+function seg(x1,y1,x2,y2,c,w,dash){ctx.strokeStyle=c;ctx.lineWidth=w||1.5;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([])}
+function dot(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
+function ring(x,y,r,c,w,dash){ctx.strokeStyle=c;ctx.lineWidth=w||2;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();ctx.setLineDash([])}
+function poly(pts,fill,stroke,w){if(!pts.length)return;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=w||1.5;ctx.stroke()}}
+function badge(x,y,n){dot(x,y,10,WB.raw('accent'));T(String(n),x,y+4,WB.raw('onAccent'),'700 12px '+SANS)}
+function glowOn(k){WB.glow(ctx,k)}function glowOff(){WB.noGlow(ctx)}
+function panelBox(x,y,w,h){ctx.fillStyle=WB.raw('panel');ctx.strokeStyle=WB.raw('line');ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.stroke()}
+/* convergence plot: hist = [[N, estimate], …] on a log-N axis, π as the anchor line */
+function convPlot(x,y,w,h,hist,title,span,tg,tl){
+  panelBox(x,y,w,h);T(title,x+10,y+18,tx(),'600 12px '+SANS,'left');
+  const x0=x+44,x1=x+w-12,y0=y+30,y1=y+h-26,nMax=Math.max(10,hist.length?hist[hist.length-1][0]:10),lmax=Math.log10(nMax);
+  const X=n=>x0+(x1-x0)*Math.log10(Math.max(1,n))/lmax,Y=v=>y0+(y1-y0)*(0.5-(v-tg)/(2*span));
+  for(let k=0;k<=Math.floor(lmax);k++){seg(X(10**k),y0,X(10**k),y1,faint(.18),1);T(['1','10','100','1k','10k','100k','1M'][k]||('1e'+k),X(10**k),y1+14,mu(),'10px '+MONO)}
+  for(const v of[tg-span,tg+span])T(fx(v,3),x0-4,Y(v)+4,mu(),'10px '+MONO,'right');
+  seg(x0,Y(tg),x1,Y(tg),WB.c('anchor'),1.5,DASH);T(tl,x1-4,Y(tg)-5,WB.c('anchor'),'600 12px '+SERIF,'right');
+  ctx.save();ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);ctx.clip();
+  ctx.strokeStyle=WB.c('positive');ctx.lineWidth=2;ctx.beginPath();hist.forEach(([n,v],i)=>{const px=X(n),py=Y(v);i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.stroke();ctx.restore();
+  if(hist.length){const [n,v]=hist[hist.length-1];dot(X(n),clamp(Y(v),y0,y1),4,WB.c('positive'))}
+}
+function pushHist(h,n,v){if(!Number.isFinite(v))return;if(h.length&&h[h.length-1][0]===n){h[h.length-1][1]=v;return}h.push([n,v]);if(h.length>1500){const k=[];for(let i=0;i<h.length;i+=2)k.push(h[i]);k.push(h[h.length-1]);h.length=0;h.push(...k)}}
+/* correct decimals of an estimate against φ */
+function digits(v){if(!Number.isFinite(v))return 0;const s=v.toFixed(16);let k=0;for(let i=2;i<18;i++){if(s[i]===PHI_STR[i])k++;else break}return s.slice(0,2)==='1.'?k:0}
+const pingPong=(s,dt,dur,hold)=>{s.ph=(s.ph||0)+dt;const cyc=2*dur+2*hold,u=s.ph%cyc;return u<dur?u/dur:u<dur+hold?1:u<2*dur+hold?1-(u-dur-hold)/dur:0};
+
+/* ============================ the 10 examples ============================ */
+const EX=[];
+/* plotting frame: data box [xa,xb]×[ya,yb] mapped into the pixel box (px0,py0)-(px1,py1) */
+function frame(px0,py0,px1,py1,xa,xb,ya,yb){return{X:v=>px0+(px1-px0)*(v-xa)/(xb-xa),Y:v=>py1-(py1-py0)*(v-ya)/(yb-ya),iX:p=>xa+(p-px0)/(px1-px0)*(xb-xa),iY:p=>ya+(py1-p)/(py1-py0)*(yb-ya),px0,py0,px1,py1}}
+function grid(f,xs,ys,fx_,fy_){for(const v of xs){const p=f.X(v);seg(p,f.py0,p,f.py1,faint(.14),1);T(fx_?fx_(v):String(v),p,f.py1+15,mu(),'11px '+MONO)}
+  for(const v of ys){const p=f.Y(v);seg(f.px0,p,f.px1,p,faint(.14),1);T(fy_?fy_(v):String(v),f.px0-6,p+4,mu(),'11px '+MONO,'right')}}
+function clipTo(f){ctx.save();ctx.beginPath();ctx.rect(f.px0,f.py0,f.px1-f.px0,f.py1-f.py0);ctx.clip()}
+function curve(f,fn,a,b,c,w,dash,n){ctx.strokeStyle=c;ctx.lineWidth=w||2;ctx.setLineDash(dash||[]);ctx.beginPath();n=n||240;let on=false;for(let i=0;i<=n;i++){const x=a+(b-a)*i/n,y=fn(x);if(!Number.isFinite(y)){on=false;continue}on?ctx.lineTo(f.X(x),f.Y(y)):ctx.moveTo(f.X(x),f.Y(y));on=true}ctx.stroke();ctx.setLineDash([])}
+function halo(x,y,txt){const p=WB.pulse(performance.now()/1000,.8);ring(x,y,9+12*p,WB.c('magnitude',1-p),2);if(txt)T(txt,x+14,y-14,WB.c('magnitude'),'700 13px '+SERIF,'left')}
+const fib=n=>{let a=0,b=1;for(let i=0;i<n;i++)[a,b]=[b,a+b];return a};
+const PHI2=PHI*PHI,GOLD_DEG=360/PHI2;
+function fmtZoom(lz){const z=10**lz;return (z<10?z.toFixed(1):Math.round(z).toLocaleString('en-US'))+'×'}
+
+/* 01 — line segment division */
+EX.push({id:'01',name:'Segment division',title:'Line Segment Division ((a+b)/a = a/b = φ)',formula:'$$\\frac{a+b}{a}=\\frac{a}{b}=\\varphi\\;\\Rightarrow\\;\\varphi^2=\\varphi+1,\\quad\\varphi=\\frac{1+\\sqrt5}{2}$$',
+ roles:['positive','negative','opScale','magnitude','anchor'],
+ init:()=>({r:0.5,ph:0}),
+ controls:[{k:'r',label:'Divider a / (a+b) (or drag)',min:.3,max:.85,step:.001,fmt:v=>fx(v,3),set:(s,v)=>{s.r=v;s.ph=null}}],
+ buttons:[{label:'Snap to φ',fn:s=>{s.r=1/PHI;s.ph=null}}],
+ tick(s,dt){if(s.ph===null)return;s.r=lerp(0.5,0.75,ease(pingPong(s,dt,4,0.6)))},
+ step(s){s.ph=null;s.r=Math.abs(s.r-1/PHI)<1e-4?0.5:s.r<1/PHI?Math.min(1/PHI,s.r+0.04):Math.max(1/PHI,s.r-0.04)},
+ drag(s,mx,my){if(s.sx&&my<s.sy+40){s.r=clamp((mx-s.sx[0])/(s.sx[1]-s.sx[0]),0.3,0.85);s.ph=null}},
+ draw(s){
+  const x0=60,x1=W-60,y=Math.max(90,H*0.2),xd=lerp(x0,x1,s.r),lock=Math.abs(s.r/(1-s.r)-PHI)<0.004;s.sx=[x0,x1];s.sy=y;
+  glowOn('positive');seg(x0,y,xd,y,WB.c('positive'),8);glowOff();seg(xd,y,x1,y,WB.c('negative'),8);
+  ctx.strokeStyle=WB.c('opScale');ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x0,y-22);ctx.lineTo(x0,y-30);ctx.lineTo(x1,y-30);ctx.lineTo(x1,y-22);ctx.stroke();T('a + b = 1',(x0+x1)/2,y-36,WB.c('opScale'),'600 14px '+SERIF);
+  T('a = '+fx(s.r,4),(x0+xd)/2,y+28,WB.c('positive'),'600 14px '+SERIF);T('b = '+fx(1-s.r,4),(xd+x1)/2,y+28,WB.c('negative'),'600 14px '+SERIF);
+  dot(xd,y,9,lock?WB.c('magnitude'):tx());ring(xd,y,13,tx(),1.5);if(lock)halo(xd,y,'φ lock');badge(xd,y-58,1);
+  /* ratio curves */
+  const f=frame(80,y+70,W*0.62,H-36,0.3,0.85,0.5,4);grid(f,[0.3,0.4,0.5,0.6,0.7,0.8],[1,2,3,4],v=>v.toFixed(1),v=>String(v));
+  clipTo(f);curve(f,r=>r/(1-r),0.3,0.85,WB.c('positive'),2.6);curve(f,r=>1/r,0.3,0.85,WB.c('opScale'),2.6);
+  seg(f.px0,f.Y(PHI),f.px1,f.Y(PHI),WB.c('anchor'),1.5,DASH);seg(f.X(s.r),f.py0,f.X(s.r),f.py1,faint(.5),1,[3,4]);ctx.restore();
+  glowOn('magnitude');dot(f.X(1/PHI),f.Y(PHI),6,WB.c('magnitude'));glowOff();T('φ',f.px0+6,f.Y(PHI)-6,WB.c('anchor'),'700 14px '+SERIF,'left');
+  dot(f.X(s.r),f.Y(s.r/(1-s.r)),5,WB.c('positive'));dot(f.X(s.r),f.Y(1/s.r),5,WB.c('opScale'));
+  T('a/b',f.X(0.8),f.Y(Math.min(3.9,0.8/0.2))+14,WB.c('positive'),'600 13px '+SERIF,'right');T('(a+b)/a',f.X(0.34),f.Y(1/0.34)-8,WB.c('opScale'),'600 13px '+SERIF,'left');
+  badge(f.X(1/PHI)+16,f.Y(PHI)+18,2);
+  /* readout */
+  const gx=W*0.67,gw=W-gx-24;panelBox(gx,y+60,gw,H-y-90);const ab=s.r/(1-s.r),tot=1/s.r;
+  [['a / b',fx(ab,6),'positive'],['(a+b) / a',fx(tot,6),'opScale'],['difference',fx(ab-tot,6),Math.abs(ab-tot)<0.01?'magnitude':'negative'],['φ',fx(PHI,6),'anchor']].forEach(([k,v,r],i)=>{T(k,gx+14,y+92+i*28,mu(),'13px '+SANS,'left');T(v,gx+gw-14,y+92+i*28,WB.c(r),'700 14px '+MONO,'right')});
+  badge(gx+gw-14,y+76,3);if(lock)T('both ratios equal φ',gx+gw/2,H-46,WB.c('magnitude'),'700 14px '+SERIF);
+ },
+ data(s){const a=s.r,b=1-s.r,ab=a/b,tot=1/a;return{
+  params:{'a (major)':+a.toFixed(5),'b (minor)':+b.toFixed(5),'a + b':1,'a / b':+ab.toFixed(6),'(a+b) / a':+tot.toFixed(6),'difference':+(ab-tot).toFixed(6),'φ':+PHI.toFixed(10),'golden cut a = 1/φ':+(1/PHI).toFixed(6),'locked':Math.abs(ab-PHI)<0.004?'yes':'no'},
+  equations:['\\frac{a+b}{a}=\\frac ab=\\varphi',`\\frac ab=\\frac{${fx(a,4)}}{${fx(b,4)}}=${fx(ab,5)},\\qquad\\frac{a+b}{a}=\\frac{1}{${fx(a,4)}}=${fx(tot,5)}`,'\\varphi^2-\\varphi-1=0\\Rightarrow\\varphi=\\frac{1+\\sqrt5}{2}=1.6180339887',`\\frac ab-\\frac{a+b}{a}=${fx(ab-tot,5)}`],
+  steps:[`Split a unit segment at $a=${fx(a,4)}$: major part $a$ (cyan), minor part $b=${fx(b,4)}$ (coral) (marker 1)`,`Ratio $\\frac ab=${fx(ab,4)}$ and ratio $\\frac{a+b}{a}=${fx(tot,4)}$ (curves, marker 2)`,`They differ by $${fx(ab-tot,4)}$ (readout, marker 3)`,Math.abs(ab-PHI)<0.004?'Both ratios equal $\\varphi=1.618\\ldots$: the golden cut, at $a=1/\\varphi=0.618$':`The two curves cross only at $a=1/\\varphi=${fx(1/PHI,4)}$, where both equal $\\varphi$`],
+  derivation:['Let $\\varphi=\\frac ab$; then $\\frac{a+b}{a}=1+\\frac ba=1+\\frac1\\varphi$','Golden cut: $\\varphi=1+\\frac1\\varphi$','Multiply by $\\varphi$: $\\varphi^2=\\varphi+1$, i.e. $\\varphi^2-\\varphi-1=0$','Positive root: $\\varphi=\\frac{1+\\sqrt5}{2}\\approx1.6180339887$; with $a+b=1$, $a=\\frac1\\varphi\\approx0.618$']}}
+});
+
+/* 02 — golden rectangle & spiral */
+EX.push({id:'02',name:'Golden spiral',title:'Golden Rectangle & Recursive Spiral',formula:'$$\\frac{\\varphi}{1}=\\frac{1}{\\varphi-1}=\\varphi,\\qquad \\text{squares } 1,\\tfrac1\\varphi,\\tfrac1{\\varphi^2},\\ldots$$',
+ roles:['positive','magnitude','opScale','anchor'],
+ init:()=>({df:0,hold:0}),
+ controls:[{k:'df',label:'Depth',min:0,max:12,step:.01,fmt:v=>String(Math.ceil(v-1e-9)),set:(s,v)=>{s.df=v;s.hold=-1e9}}],
+ tick(s,dt){if(s.hold<-1)return;if(s.df<12)s.df=Math.min(12,s.df+dt*1.4);else{s.hold+=dt;if(s.hold>1.5){s.hold=0;s.df=0}}},
+ step(s){s.hold=-1e9;s.df=s.df>=12?1:Math.floor(s.df+1e-9)+1},
+ draw(s){
+  const S=Math.min(H*0.84,(W*0.64)/PHI),ox=40,oy=(H-S)/2;let x=ox,y=oy,w=S*PHI,h=S;
+  ctx.strokeStyle=WB.c('opScale');ctx.lineWidth=2.2;ctx.strokeRect(x,y,w,h);
+  const lab=['1','1/φ','1/φ²','1/φ³','1/φ⁴'];
+  for(let k=0;k<12;k++){if(k>=s.df)break;const d=k%4,sz=(d%2===0)?h:w,part=Math.min(1,s.df-k);let sx,sy,cx,cy,a0;
+    if(d===0){sx=x;sy=y;cx=x+sz;cy=y+sz;a0=PI;x+=sz;w-=sz}
+    else if(d===1){sx=x;sy=y;cx=x;cy=y+sz;a0=1.5*PI;y+=sz;h-=sz}
+    else if(d===2){sx=x+w-sz;sy=y;cx=sx;cy=sy;a0=0;w-=sz}
+    else{sx=x;sy=y+h-sz;cx=x+sz;cy=sy;a0=0.5*PI;h-=sz}
+    ctx.fillStyle=WB.c('positive',0.10+0.05*(k%2));ctx.fillRect(sx,sy,sz,sz);ctx.strokeStyle=WB.c('positive',.8);ctx.lineWidth=1.2;ctx.strokeRect(sx,sy,sz,sz);
+    if(k<5&&sz>34)T(lab[k],sx+sz/2,sy+sz/2+5,WB.c('positive'),'600 '+Math.max(11,Math.min(20,sz/8))+'px '+SERIF);
+    glowOn('magnitude');ctx.strokeStyle=WB.c('magnitude');ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,sz,a0,a0+PI/2*part);ctx.stroke();glowOff();
+    if(k===Math.floor(s.df-1e-9)){const ae=a0+PI/2*part;dot(cx+sz*Math.cos(ae),cy+sz*Math.sin(ae),5,WB.c('magnitude'))}}
+  badge(ox+14,oy+14,1);badge(ox+S*PHI-14,oy+14,2);
+  /* info panel */
+  const gx=ox+S*PHI+30,gw=W-gx-20;if(gw>140){panelBox(gx,oy,gw,S);T('each cut leaves a golden rectangle',gx+gw/2,oy+22,tx(),'600 12px '+SANS);
+   const n=Math.ceil(s.df-1e-9);for(let k=0;k<Math.min(n,10);k++)T('square '+(k+1)+':  side φ^-'+k+' = '+fx(Math.pow(PHI,-k),5),gx+14,oy+50+k*20,WB.c('positive'),'12px '+MONO,'left');
+   T('rectangle ratio stays '+fx(PHI,6),gx+gw/2,oy+S-40,WB.c('magnitude'),'700 13px '+SERIF);badge(gx+14,oy+S-44,3)}
+ },
+ data(s){const n=Math.ceil(s.df-1e-9),side=Math.pow(PHI,-Math.max(0,n-1)),L=(PI/2)*(1-Math.pow(PHI,-n))/(1-1/PHI);return{
+  params:{'depth (squares)':n,'outer rectangle':`${fx(PHI,5)} × 1`,'smallest square side':+side.toPrecision(5),'remaining rectangle ratio':+PHI.toFixed(8),'spiral length (big square = 1)':+L.toFixed(5),'spiral length limit πφ²/2':+(PI*PHI2/2).toFixed(5),'shrink per quarter turn 1/φ':+(1/PHI).toFixed(6)},
+  equations:['\\frac{\\text{long}}{\\text{short}}=\\frac{\\varphi}{1}\\;\\to\\;\\frac{1}{\\varphi-1}=\\varphi',`\\text{square }${n}:\\;\\varphi^{-${Math.max(0,n-1)}}=${fx(side,5)}`,`L_{${n}}=\\frac{\\pi}{2}\\sum_{k=0}^{${Math.max(0,n-1)}}\\varphi^{-k}=${fx(L,5)}`,'r(\\theta)=a\\,\\varphi^{2\\theta/\\pi}'],
+  steps:[`Start with a $\\varphi\\times1$ rectangle (violet, marker 1)`,`Cut off a $1\\times1$ square; the leftover is $(\\varphi-1)\\times1=\\frac1\\varphi\\times1$, again golden (marker 2)`,`Repeating gives ${n} squares with sides $1,\\frac1\\varphi,\\frac1{\\varphi^2},\\dots$ — smallest $${fx(side,4)}$`,`A quarter circle in each square forms the golden spiral, length so far $${fx(L,4)}$ (marker 3)`],
+  derivation:['Rectangle $\\varphi\\times1$ minus a unit square leaves $(\\varphi-1)\\times1$','Its ratio $\\frac{1}{\\varphi-1}=\\varphi$ because $\\varphi(\\varphi-1)=\\varphi^2-\\varphi=1$','So each cut scales the rectangle by $\\frac1\\varphi$ and turns it $90^\\circ$','The arcs form a logarithmic spiral $r=a\\,\\varphi^{2\\theta/\\pi}$ (growth $\\varphi$ per quarter turn)']}}
+});
+
+/* 03 — Fibonacci ratio convergence */
+EX.push({id:'03',name:'Fibonacci ratios',title:'Fibonacci Ratio Convergence (F_{n+1}/F_n → φ)',formula:'$$\\frac{F_{n+1}}{F_n}\\to\\varphi,\\qquad F_n=\\frac{\\varphi^n-\\psi^n}{\\sqrt5},\\;\\psi=-\\frac1\\varphi$$',
+ roles:['positive','negative','opScale','anchor'],
+ init:()=>({N:2,Nf:2,hold:0}),
+ controls:[{k:'N',label:'Terms N',min:2,max:30,step:1,fmt:v=>String(v),set:(s,v)=>{s.N=v;s.Nf=v}}],
+ tick(s,dt){if(s.N<30){s.Nf=Math.min(30,s.Nf+dt*2.2);s.N=Math.floor(s.Nf)}else{s.hold+=dt;if(s.hold>1.6){s.hold=0;s.N=2;s.Nf=2}}},
+ step(s){s.N=s.N>=30?2:s.N+1;s.Nf=s.N},
+ draw(s){
+  const N=s.N,k0=Math.max(1,N-11),fmax=fib(N),x0=40,x1=W*0.4,yb=H-46,yt=40,bw=(x1-x0)/12;
+  T('Fibonacci numbers F'+k0+'…F'+N,(x0+x1)/2,24,tx(),'600 13px '+SANS);
+  for(let k=k0;k<=N;k++){const v=fib(k),h=(yb-yt)*v/fmax,i=k-k0;ctx.fillStyle=WB.c('positive',k===N?.9:.45);ctx.fillRect(x0+i*bw+bw*0.12,yb-h,bw*0.76,Math.max(1,h));if(bw>34)T(String(v),x0+i*bw+bw/2,yb-h-5,tx(),'10px '+MONO);T('F'+k,x0+i*bw+bw/2,yb+14,mu(),'10px '+MONO)}
+  badge(x0+(N-k0)*bw+bw/2,yt-6,1);
+  const R=[];for(let n=1;n<=N;n++)R.push(fib(n+1)/fib(n));
+  const f=frame(W*0.48,40,W-70,H-46,0.5,30.5,0.95,2.08);grid(f,[1,5,10,15,20,25,30],[1,1.25,1.5,1.75,2],v=>'n='+v,v=>v.toFixed(2));
+  clipTo(f);seg(f.px0,f.Y(PHI),f.px1,f.Y(PHI),WB.c('anchor'),1.6,DASH);
+  const L=n=>Math.log10(Math.max(1e-16,Math.abs(R[n-1]-PHI))),Y2=v=>f.py0+(f.py1-f.py0)*(-v/16);
+  ctx.strokeStyle=WB.c('opScale',.8);ctx.lineWidth=1.6;ctx.beginPath();R.forEach((v,i)=>{const x=f.X(i+1),y=Y2(L(i+1));i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+  ctx.strokeStyle=faint(.6);ctx.lineWidth=1.2;ctx.beginPath();R.forEach((v,i)=>{i?ctx.lineTo(f.X(i+1),f.Y(v)):ctx.moveTo(f.X(i+1),f.Y(v))});ctx.stroke();
+  R.forEach((v,i)=>{seg(f.X(i+1),f.Y(PHI),f.X(i+1),f.Y(v),WB.c('negative',.7),1.6);dot(f.X(i+1),f.Y(v),4,WB.c('positive'))});ctx.restore();
+  for(const d of[0,4,8,12,16])T('1e-'+d,f.px1+6,Y2(-d)+4,WB.c('opScale'),'10px '+MONO,'left');T('|error| (log)',f.px1+4,f.py0-8,WB.c('opScale'),'10px '+SANS,'left');
+  T('φ',f.px0+6,f.Y(PHI)-6,WB.c('anchor'),'700 14px '+SERIF,'left');T('F(n+1)/F(n)',(f.px0+f.px1)/2,24,tx(),'600 13px '+SANS);
+  badge(f.X(N)+14,f.Y(R[N-1])-14,2);badge(f.X(N),clamp(Y2(L(N)),f.py0+12,f.py1-12)+18,3);
+ },
+ data(s){const N=s.N,a=fib(N),b=fib(N+1),r=b/a,err=r-PHI;return{
+  params:{'N':N,'F_N':a,'F_{N+1}':b,'ratio F_{N+1}/F_N':+r.toFixed(12),'error ratio − φ':+err.toPrecision(4),'side':err>0?'above φ':'below φ','predicted |error| ≈ 1/(√5·F_N²)':+(1/(Math.sqrt(5)*a*a)).toPrecision(4),'digits locked':digits(r)},
+  equations:['F_{n+1}=F_n+F_{n-1},\\quad F_1=F_2=1',`\\frac{F_{${N+1}}}{F_{${N}}}=\\frac{${b}}{${a}}=${fx(r,12)}`,`\\frac{F_{${N+1}}}{F_{${N}}}-\\varphi=${fe(err,3)}`,'\\Big|\\frac{F_{n+1}}{F_n}-\\varphi\\Big|=\\frac{1}{F_n\\,\\varphi^{n}}\\approx\\frac{1}{\\sqrt5\\,F_n^2}'],
+  steps:[`Fibonacci numbers up to $F_{${N}}=${a}$, $F_{${N+1}}=${b}$ (bars, marker 1)`,`Ratio $\\frac{F_{${N+1}}}{F_{${N}}}=${fx(r,10)}$ (marker 2)`,`It is ${err>0?'above':'below'} $\\varphi$ by $${fe(Math.abs(err),2)}$; the ratios alternate above and below (coral error bars)`,`The error shrinks by about $\\varphi^2=2.618$ per step (violet log line, marker 3): ${digits(r)} digits locked`],
+  derivation:['Binet: $F_n=\\frac{\\varphi^n-\\psi^n}{\\sqrt5}$ with $\\psi=\\frac{1-\\sqrt5}{2}=-\\frac1\\varphi$','$\\frac{F_{n+1}}{F_n}=\\frac{\\varphi^{n+1}-\\psi^{n+1}}{\\varphi^n-\\psi^n}=\\varphi+\\frac{\\psi^n(\\varphi-\\psi)}{\\varphi^n-\\psi^n}$','$|\\psi|<1$, so $\\psi^n\\to0$ with alternating sign: the ratio overshoots and undershoots','Error $=\\frac{(-1)^n}{F_n\\varphi^n}$, shrinking by $\\varphi^2$ each step']}}
+});
+
+/* 04 — pentagram & golden triangles */
+EX.push({id:'04',name:'Pentagram',title:'Pentagram & Golden Triangles (Diagonal / Side = φ)',formula:'$$\\frac{d}{s}=\\frac{\\sin72^\\circ}{\\sin36^\\circ}=2\\cos36^\\circ=\\varphi$$',
+ roles:['opScale','positive','magnitude','negative','anchor'],
+ init:()=>({rot:0,lvlf:0,hold:0}),
+ controls:[{k:'lvlf',label:'Subdivision level',min:0,max:7,step:.01,fmt:v=>String(Math.floor(v+1e-9)),set:(s,v)=>{s.lvlf=v;s.hold=-1e9}}],
+ tick(s,dt){s.rot+=dt*0.15;if(s.hold<-1)return;if(s.lvlf<7)s.lvlf=Math.min(7,s.lvlf+dt*0.9);else{s.hold+=dt;if(s.hold>1.5){s.hold=0;s.lvlf=0}}},
+ step(s){s.hold=-1e9;s.lvlf=s.lvlf>=7?0:Math.floor(s.lvlf+1e-9)+1},
+ draw(s){
+  const R=Math.min(H*0.4,W*0.2),cx=30+R+10,cy=H*0.52,P=[];for(let k=0;k<5;k++){const a=-PI/2+k*TAU/5+0.12*Math.sin(s.rot);P.push([cx+R*Math.cos(a),cy+R*Math.sin(a)])}
+  poly([P[0],P[2],P[3]],WB.c('positive',.18),WB.c('positive'),2);
+  poly(P,null,WB.c('positive',.7),2.5);
+  for(let k=0;k<5;k++)seg(P[k][0],P[k][1],P[(k+2)%5][0],P[(k+2)%5][1],WB.c('opScale'),2);
+  glowOn('magnitude');seg(P[0][0],P[0][1],P[2][0],P[2][1],WB.c('magnitude'),3.5);glowOff();seg(P[2][0],P[2][1],P[3][0],P[3][1],WB.c('positive'),4);
+  T('36°',P[0][0],P[0][1]+38,tx(),'600 13px '+SERIF);T('72°',P[2][0]-6,P[2][1]-14,tx(),'600 12px '+SERIF,'right');T('72°',P[3][0]+6,P[3][1]-14,tx(),'600 12px '+SERIF,'left');
+  T('diagonal d',(P[0][0]+P[2][0])/2+10,(P[0][1]+P[2][1])/2,WB.c('magnitude'),'600 13px '+SERIF,'left');T('side s',(P[2][0]+P[3][0])/2,P[2][1]+20,WB.c('positive'),'600 13px '+SERIF);
+  badge(P[0][0]+18,P[0][1]-6,1);
+  /* self-similar subdivision of one golden triangle */
+  const L=Math.min(H*0.82,W*0.42),bx=W*0.5,by=H*0.92,lvl=Math.floor(s.lvlf+1e-9);
+  let A=[bx+L*Math.sin(18*DEG),by-L*Math.cos(18*DEG)],B=[bx,by],C=[bx+2*L*Math.sin(18*DEG),by];
+  poly([A,B,C],WB.c('magnitude',.1),WB.c('magnitude'),2);
+  for(let i=0;i<lvl;i++){const S=[C[0]+(A[0]-C[0])*(1-1/PHI),C[1]+(A[1]-C[1])*(1-1/PHI)];
+    poly([A,B,S],WB.c('opScale',.16+0.03*(i%2)),WB.c('opScale',.8),1.2);
+    const nA=B,nB=C,nC=S;A=nA;B=nB;C=nC;poly([A,B,C],WB.c('magnitude',.22),WB.c('magnitude'),1.6)}
+  const part=s.lvlf-lvl;if(lvl<7&&part>0){const S=[C[0]+(A[0]-C[0])*(1-1/PHI),C[1]+(A[1]-C[1])*(1-1/PHI)],Q=[B[0]+(S[0]-B[0])*part,B[1]+(S[1]-B[1])*part];seg(B[0],B[1],Q[0],Q[1],WB.c('magnitude'),2)}
+  T('golden triangle → gnomon + smaller golden triangle (level '+lvl+')',(bx+W-20)/2,24,tx(),'600 12px '+SANS);badge(W*0.5+10,by-12,2);
+  T('each new triangle is 1/φ the size',(bx+W-20)/2,44,WB.c('magnitude'),'600 12px '+SERIF);badge(W-30,40,3);
+ },
+ data(s){const R=1,sd=2*R*Math.sin(36*DEG),d=2*R*Math.sin(72*DEG),lvl=Math.floor(s.lvlf+1e-9);return{
+  params:{'circumradius R':R,'side s = 2R sin36°':+sd.toFixed(6),'diagonal d = 2R sin72°':+d.toFixed(6),'d / s':+(d/sd).toFixed(10),'2 cos 36°':+(2*Math.cos(36*DEG)).toFixed(10),'φ':+PHI.toFixed(10),'triangle angles':'36°, 72°, 72°','subdivision level':lvl,'triangle scale at this level':+Math.pow(PHI,-lvl).toFixed(5)},
+  equations:['\\frac ds=\\frac{2R\\sin72^\\circ}{2R\\sin36^\\circ}=2\\cos36^\\circ',`\\frac{${fx(d,5)}}{${fx(sd,5)}}=${fx(d/sd,8)}=\\varphi`,'\\cos36^\\circ=\\frac{\\varphi}{2}=\\frac{1+\\sqrt5}{4}',`\\text{level }${lvl}:\\;\\text{scale }\\varphi^{-${lvl}}=${fx(Math.pow(PHI,-lvl),5)}`],
+  steps:[`Regular pentagon with circumradius 1: side $s=${fx(sd,5)}$ (cyan), diagonal $d=${fx(d,5)}$ (amber) (marker 1)`,`Ratio $\\frac ds=${fx(d/sd,8)}=\\varphi$`,'Two diagonals and a side form a golden triangle with angles $36^\\circ,72^\\circ,72^\\circ$ (shaded)',`Bisecting a base angle splits it into a gnomon (violet) and a golden triangle $\\frac1\\varphi$ as large — level ${lvl} (markers 2, 3)`],
+  derivation:['Golden triangle: apex $36^\\circ$, legs $d$, base $s$','Bisect a $72^\\circ$ base angle: the new triangle has angles $36^\\circ,72^\\circ,72^\\circ$, so it is similar','Similarity: $\\frac ds=\\frac{s}{d-s}$, so with $x=\\frac ds$: $x=\\frac{1}{x-1}$, i.e. $x^2=x+1$','Hence $x=\\varphi$, and $2\\cos36^\\circ=\\varphi$']}}
+});
+
+/* 05 — continued fraction & nested radical */
+const cfPhi=k=>fib(k+2)/fib(k+1);
+const radPhi=k=>{let r=1;for(let i=0;i<k;i++)r=Math.sqrt(1+r);return r};
+EX.push({id:'05',name:'Fraction & radical',title:'Swiss Editorial: Continued Fraction [1; 1, 1, …] & Nested Radical',formula:'$$\\varphi=1+\\cfrac{1}{1+\\cfrac{1}{1+\\cdots}}=\\sqrt{1+\\sqrt{1+\\sqrt{1+\\cdots}}}$$',
+ roles:['positive','opScale','negative','anchor'],
+ init:()=>({N:1,Nf:1,hold:0}),
+ controls:[{k:'N',label:'Depth N',min:1,max:15,step:1,fmt:v=>String(v),set:(s,v)=>{s.N=v;s.Nf=v}}],
+ tick(s,dt){if(s.N<15){s.Nf=Math.min(15,s.Nf+dt*1.2);s.N=Math.floor(s.Nf)}else{s.hold+=dt;if(s.hold>1.6){s.hold=0;s.N=1;s.Nf=1}}},
+ step(s){s.N=s.N>=15?1:s.N+1;s.Nf=s.N},
+ draw(s){
+  const N=s.N;T('Two roads to φ',30,32,tx(),'700 21px '+SERIF,'left');T('depth N = '+N,200,32,mu(),'italic 15px '+SERIF,'left');
+  const panel=(x0,x1,title,vals,role,lab)=>{const dev=Math.max(1e-4,...vals.slice(-4).map(v=>Math.abs(v-PHI)))*1.4,span=Math.max(dev,0.002);
+    const f=frame(x0+50,70,x1,H-40,0.5,15.5,PHI-Math.min(span,0.65),PHI+Math.min(span,0.65));T(title,(x0+x1)/2+25,58,tx(),'600 13px '+SERIF);
+    grid(f,[1,5,10,15],[],v=>'k='+v);clipTo(f);seg(f.px0,f.Y(PHI),f.px1,f.Y(PHI),WB.c('anchor'),1.6,DASH);
+    ctx.strokeStyle=faint(.55);ctx.lineWidth=1.2;ctx.beginPath();vals.forEach((v,i)=>{i?ctx.lineTo(f.X(i+1),f.Y(v)):ctx.moveTo(f.X(i+1),f.Y(v))});ctx.stroke();
+    vals.forEach((v,i)=>{seg(f.X(i+1),f.Y(PHI),f.X(i+1),f.Y(v),WB.c('negative',.6),1.4);dot(f.X(i+1),f.Y(v),i===vals.length-1?6:4,WB.c(role));if(lab&&i<6)T(lab(i),f.X(i+1)+8,f.Y(v)+(v>PHI?-6:14),WB.c(role),'11px '+MONO,'left')});ctx.restore();
+    T('φ ± '+fe(f.iY(f.py0)-PHI,1),f.px0-4,f.py0+10,mu(),'10px '+MONO,'right');T('φ',f.px0-6,f.Y(PHI)+4,WB.c('anchor'),'700 13px '+SERIF,'right');return f};
+  const cv1=[],rv=[];for(let k=1;k<=N;k++){cv1.push(cfPhi(k-1));rv.push(radPhi(k))}
+  const f1=panel(20,W/2-20,'continued fraction convergents F(k+1)/F(k)',cv1,'positive',i=>fib(i+2)+'/'+fib(i+1));
+  const f2=panel(W/2+10,W-30,'nested radical √(1 + √(1 + …)), k roots',rv,'opScale');
+  badge(f1.X(N)+14,f1.Y(cv1[N-1])-14,1);badge(f2.X(N)+14,f2.Y(rv[N-1])+18,2);
+  T('alternates around φ',(f1.px0+f1.px1)/2,H-12,WB.c('positive'),'italic 12px '+SERIF);T('climbs from below, error × 0.309 per step',(f2.px0+f2.px1)/2,H-12,WB.c('opScale'),'italic 12px '+SERIF);badge(W/2,H-16,3);
+ },
+ data(s){const N=s.N,c=cfPhi(N-1),r=radPhi(N);return{
+  params:{'depth N':N,'convergent':`${fib(N+1)}/${fib(N)}`,'convergent value':+c.toFixed(12),'convergent − φ':+(c-PHI).toPrecision(4),'radical value (N roots)':+r.toFixed(12),'radical − φ':+(r-PHI).toPrecision(4),'radical contraction 1/(2φ)':+(1/(2*PHI)).toFixed(5),'digits (fraction / radical)':`${digits(c)} / ${digits(r)}`},
+  equations:['\\varphi=1+\\frac1\\varphi\\;\\Rightarrow\\;[1;1,1,1,\\ldots]',`[1;\\underbrace{1,\\ldots,1}_{${N-1}}]=\\frac{${fib(N+1)}}{${fib(N)}}=${fx(c,10)}`,'\\varphi=\\sqrt{1+\\varphi}\\;\\Rightarrow\\;r_{k+1}=\\sqrt{1+r_k},\\;r_0=1',`r_{${N}}=${fx(r,10)},\\quad r_{${N}}-\\varphi=${fe(r-PHI,2)}`],
+  steps:[`Continued fraction with ${N} ones: $\\frac{${fib(N+1)}}{${fib(N)}}=${fx(c,8)}$ (marker 1)`,`It alternates: error $${fe(c-PHI,2)}$, shrinking by $\\varphi^2\\approx2.62$ per level`,`Nested radical with ${N} roots: $${fx(r,8)}$ (marker 2)`,`It rises from below: error $${fe(r-PHI,2)}$, shrinking by $\\frac{1}{2\\varphi}\\approx0.309$ per root (marker 3)`],
+  derivation:['From $\\varphi^2=\\varphi+1$: divide by $\\varphi$ to get $\\varphi=1+\\frac1\\varphi$','Substitute it into itself forever: $\\varphi=[1;1,1,1,\\dots]$, convergents $\\frac{F_{k+1}}{F_k}$','Or take square roots: $\\varphi=\\sqrt{1+\\varphi}=\\sqrt{1+\\sqrt{1+\\dots}}$','$g(x)=\\sqrt{1+x}$ has $g\'(\\varphi)=\\frac{1}{2\\varphi}\\approx0.309<1$, so the radical iteration converges linearly']}}
+});
+
+/* 06 — phyllotaxis & golden angle */
+function phylloStats(th,n){const pts=[];for(let k=0;k<n;k++){const a=k*th*DEG,r=Math.sqrt(k+0.5);pts.push([r*Math.cos(a),r*Math.sin(a)])}
+  let mn=1e9;const m=Math.min(n,220);for(let i=n-m;i<n;i++){let d=1e9;for(let j=0;j<n;j++){if(j===i)continue;const dx=pts[i][0]-pts[j][0],dy=pts[i][1]-pts[j][1],q=dx*dx+dy*dy;if(q<d)d=q}mn=Math.min(mn,Math.sqrt(d))}
+  const x=th/360;let spokes=0;for(let q=1;q<=55;q++){const e=Math.abs(x-Math.round(x*q)/q);if(n*e<1/(2*q)){spokes=q;break}}
+  return{mn,spokes}}
+EX.push({id:'06',name:'Phyllotaxis',title:'Isometric 3D Phyllotaxis & Golden Angle (137.508°)',formula:'$$\\theta_g=\\frac{360^\\circ}{\\varphi^2}=360^\\circ\\Big(1-\\frac1\\varphi\\Big)\\approx137.508^\\circ$$',
+ roles:['positive','negative','magnitude','anchor'],
+ init:()=>({th:137.508,n:400,shown:0,mode:'2D',yaw:0,hold:0,cacheK:'',st:null}),
+ controls:[{k:'th',label:'Angle θ (°)',min:130,max:145,step:.001,fmt:v=>fx(v,3)+'°',set:(s,v)=>{s.th=v;s.shown=s.n}},{k:'n',label:'Seeds n',min:50,max:1000,step:10,fmt:v=>String(v)}],
+ buttons:[{label:'Golden angle',fn:s=>{s.th=GOLD_DEG;s.shown=0}},{label:'137.0°',fn:s=>{s.th=137;s.shown=0}},{label:'135° (3/8)',fn:s=>{s.th=135;s.shown=0}},{label:'View',fn:s=>{s.mode=s.mode==='2D'?'3D':'2D'},text:s=>'View: '+(s.mode==='2D'?'sunflower 2D':'sphere 3D')}],
+ tick(s,dt){s.yaw+=dt*0.4;if(s.shown<s.n)s.shown=Math.min(s.n,s.shown+dt*s.n/3);else{s.hold+=dt;if(s.hold>2.5){s.hold=0;s.shown=0}}},
+ step(s){s.shown=s.shown>=s.n?0:Math.min(s.n,s.shown+s.n/8)},
+ draw(s){
+  const key=s.th.toFixed(4)+'|'+s.n;if(s.cacheK!==key){s.cacheK=key;s.st=phylloStats(s.th,s.n)}
+  const good=Math.abs(s.th-GOLD_DEG)<0.02,role=good?'positive':'negative',m=Math.floor(s.shown),R=Math.min(H*0.46,W*0.3),cx=W*0.36,cy=H*0.5;
+  if(s.mode==='2D'){const sc=R/Math.sqrt(s.n);for(let k=0;k<m;k++){const a=k*s.th*DEG,r=sc*Math.sqrt(k+0.5);ctx.fillStyle=WB.c(role,0.45+0.55*k/s.n);ctx.beginPath();ctx.arc(cx+r*Math.cos(a),cy+r*Math.sin(a),Math.max(1.6,sc*0.42),0,TAU);ctx.fill()}}
+  else{const yw=s.yaw,tl=0.4,pts=[];for(let k=0;k<m;k++){const z=1-2*(k+0.5)/s.n,r=Math.sqrt(1-z*z),a=k*s.th*DEG;let x=r*Math.cos(a),y=r*Math.sin(a);const x1=x*Math.cos(yw)-y*Math.sin(yw),y1=x*Math.sin(yw)+y*Math.cos(yw),up=z*Math.cos(tl)+y1*Math.sin(tl),d=y1*Math.cos(tl)-z*Math.sin(tl);pts.push([cx+x1*R*0.95,cy-up*R*0.95,d])}
+   pts.sort((p,q)=>q[2]-p[2]);ring(cx,cy,R*0.95,faint(.25),1);for(const p of pts){const k=(1-p[2])/2;ctx.fillStyle=WB.c(role,0.25+0.75*k);ctx.beginPath();ctx.arc(p[0],p[1],1.5+3*k,0,TAU);ctx.fill()}}
+  T(s.mode==='2D'?'sunflower: seed k at angle k·θ, radius √k':'sphere: Fibonacci lattice, seed k at height 1 − 2k/n',cx,22,tx(),'600 13px '+SANS);badge(cx-R*0.75,cy-R*0.75,1);
+  /* angle gauge + readout */
+  const gx=W*0.7,gw=W-gx-20,gc=[gx+gw/2,H*0.3],gr=Math.min(gw*0.32,H*0.2);panelBox(gx,30,gw,H-60);
+  ring(gc[0],gc[1],gr,faint(.4),1.2);ctx.fillStyle=WB.c('magnitude',.25);ctx.beginPath();ctx.moveTo(gc[0],gc[1]);ctx.arc(gc[0],gc[1],gr,-PI/2,-PI/2+GOLD_DEG*DEG);ctx.closePath();ctx.fill();
+  seg(gc[0],gc[1],gc[0],gc[1]-gr,tx(),1.5);const ea=-PI/2+s.th*DEG;seg(gc[0],gc[1],gc[0]+gr*Math.cos(ea),gc[1]+gr*Math.sin(ea),WB.c(role),3);
+  T('θ = '+fx(s.th,3)+'°',gc[0],gc[1]+gr+22,WB.c(role),'700 14px '+MONO);T('golden 137.508° (amber)',gc[0],gc[1]+gr+42,WB.c('magnitude'),'12px '+SERIF);
+  const st=s.st,y0=gc[1]+gr+72;[['θ / 360°',fx(s.th/360,6)],['1 − 1/φ',fx(1-1/PHI,6)],['spokes visible',st.spokes?String(st.spokes):'none'],['min seed gap',fx(st.mn,3)]].forEach(([k,v],i)=>{T(k,gx+12,y0+i*22,mu(),'12px '+SANS,'left');T(v,gx+gw-12,y0+i*22,i===2?WB.c(st.spokes?'negative':'positive'):tx(),'600 12px '+MONO,'right')});
+  badge(gx+16,gc[1]-gr,2);badge(gx+gw-16,y0+44,3);if(good)halo(gc[0]+gr*Math.cos(ea),gc[1]+gr*Math.sin(ea),'');
+ },
+ data(s){const st=s.st||phylloStats(s.th,s.n),x=s.th/360;return{
+  params:{'angle θ (°)':+s.th.toFixed(4),'golden angle (°)':+GOLD_DEG.toFixed(4),'θ − golden (°)':+(s.th-GOLD_DEG).toFixed(4),'θ / 360°':+x.toFixed(6),'seeds n':s.n,'seeds shown':Math.floor(s.shown),'spokes (rational p/q)':st.spokes||'none','min seed gap (radius units)':+st.mn.toFixed(4),view:s.mode},
+  equations:['\\theta_g=360^\\circ\\big(1-\\tfrac1\\varphi\\big)=\\frac{360^\\circ}{\\varphi^2}=137.5078^\\circ',`\\frac{\\theta}{360^\\circ}=${fx(x,6)}`,'r_k=c\\sqrt k,\\quad\\alpha_k=k\\,\\theta',`\\min\\text{gap}=${fx(st.mn,3)}`],
+  steps:[`Seed $k$ goes at angle $k\\theta$ with $\\theta=${fx(s.th,3)}^\\circ$ and radius $\\propto\\sqrt k$ (equal area per seed, marker 1)`,`$\\theta/360^\\circ=${fx(x,5)}$; the golden value is $1-\\frac1\\varphi=0.38197$ (gauge, marker 2)`,st.spokes?`$\\theta/360^\\circ$ is close to a fraction with denominator ${st.spokes}: seeds line up in ${st.spokes} radial spokes (coral)`:'No small fraction is close to $\\theta/360^\\circ$, so no spokes form (cyan)',`Smallest gap between neighbouring seeds: ${fx(st.mn,3)} (marker 3) — largest at the golden angle`],
+  derivation:['If $\\theta/360^\\circ\\approx p/q$, every $q$-th seed lands in nearly the same direction, making $q$ spokes','The worse a number is approximated by fractions, the fewer spokes ever form','$\\varphi=[1;1,1,\\dots]$ has the smallest possible partial quotients: it is the most badly approximable number','So $\\theta=360^\\circ(1-\\frac1\\varphi)=137.508^\\circ$ spreads seeds most evenly']}}
+});
+
+/* 07 — cobweb */
+const cobF=x=>1+1/x;
+EX.push({id:'07',name:'Cobweb',title:'Fixed-Point Cobweb Diagram (x = 1 + 1/x)',formula:'$$x_{n+1}=f(x_n)=1+\\frac1{x_n},\\qquad f(\\varphi)=\\varphi,\\quad |f\'(\\varphi)|=\\frac1{\\varphi^2}\\approx0.382$$',
+ roles:['opScale','positive','magnitude','anchor','negative'],
+ init:()=>({x0:3,nf:0,hold:0}),
+ controls:[{k:'x0',label:'Seed x₀ (or drag)',min:.2,max:4,step:.01,fmt:v=>fx(v,2),set:(s,v)=>{s.x0=v;s.nf=0}}],
+ tick(s,dt){if(s.nf<12)s.nf=Math.min(12,s.nf+dt*1.6);else{s.hold+=dt;if(s.hold>1.4){s.hold=0;s.nf=0}}},
+ step(s){s.nf=s.nf>=12?0:Math.floor(s.nf+1e-9)+1},
+ drag(s,mx){if(s.f&&mx<s.f.px1+10){s.x0=clamp(s.f.iX(mx),0.2,4);s.nf=0}},
+ draw(s){
+  const f=frame(60,30,W*0.52,H-40,0,4.2,0,4.2);s.f=f;grid(f,[0,1,2,3,4],[0,1,2,3,4]);
+  clipTo(f);curve(f,x=>x,0,4.2,WB.c('anchor',.7),1.4);curve(f,cobF,0.2,4.2,WB.c('opScale'),3);
+  const xs=[s.x0];for(let i=0;i<12;i++)xs.push(cobF(xs[i]));
+  const n=Math.floor(s.nf+1e-9),part=s.nf-n;ctx.strokeStyle=WB.c('positive');ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(f.X(s.x0),f.Y(0));
+  for(let i=0;i<=n&&i<12;i++){const x=xs[i],y=xs[i+1],fr=i<n?1:part;if(fr<=0)break;
+    const y0=i?x:0;const vy=y0+(y-y0)*Math.min(1,fr*2);ctx.lineTo(f.X(x),f.Y(vy));if(fr>0.5){const hx=x+(y-x)*Math.min(1,(fr-0.5)*2);ctx.lineTo(f.X(hx),f.Y(y))}}
+  ctx.stroke();ctx.restore();
+  glowOn('magnitude');dot(f.X(PHI),f.Y(PHI),6,WB.c('magnitude'));glowOff();T('(φ, φ)',f.X(PHI)+10,f.Y(PHI)+18,WB.c('magnitude'),'600 13px '+SERIF,'left');
+  T('y = 1 + 1/x',f.X(0.32),f.py0+14,WB.c('opScale'),'600 13px '+SERIF,'left');T('y = x',f.X(3.9),f.Y(3.9)+16,WB.c('anchor'),'italic 12px '+SERIF,'right');
+  dot(f.X(s.x0),f.Y(0),6,WB.c('positive'));ring(f.X(s.x0),f.Y(0),10,tx(),1.4);badge(f.X(s.x0),f.Y(0)-22,1);badge(f.X(PHI)-18,f.Y(PHI)-14,2);
+  /* time series */
+  const g=frame(W*0.6,30,W-30,H-40,-0.5,12.5,0,Math.max(3.2,s.x0+0.3));grid(g,[0,4,8,12],[0,1,2,3],v=>'n='+v);
+  clipTo(g);seg(g.px0,g.Y(PHI),g.px1,g.Y(PHI),WB.c('anchor'),1.6,DASH);ctx.strokeStyle=faint(.55);ctx.lineWidth=1.2;ctx.beginPath();for(let i=0;i<=n;i++){i?ctx.lineTo(g.X(i),g.Y(xs[i])):ctx.moveTo(g.X(i),g.Y(xs[i]))}ctx.stroke();
+  for(let i=0;i<=n;i++){seg(g.X(i),g.Y(PHI),g.X(i),g.Y(xs[i]),WB.c('negative',.6),1.4);dot(g.X(i),g.Y(xs[i]),4.5,WB.c('positive'))}ctx.restore();
+  T('φ',g.px0+6,g.Y(PHI)-6,WB.c('anchor'),'700 14px '+SERIF,'left');T('xₙ, alternating around φ',(g.px0+g.px1)/2,22,tx(),'600 12px '+SANS);badge(g.X(n)+14,g.Y(xs[n])-14,3);
+ },
+ data(s){const n=Math.floor(s.nf+1e-9),xs=[s.x0];for(let i=0;i<12;i++)xs.push(cobF(xs[i]));const x=xs[n];return{
+  params:{'seed x₀':s.x0,'iteration n':n,'x_n':+x.toFixed(10),'x_{n+1}':+xs[n+1].toFixed(10),'error x_n − φ':+(x-PHI).toPrecision(4),'contraction |f′(φ)| = 1/φ²':+(1/PHI2).toFixed(6),'predicted error ≈ (−1/φ²)ⁿ·(x₀ − φ)':+(Math.pow(-1/PHI2,n)*(s.x0-PHI)).toPrecision(4),'digits locked':digits(x)},
+  equations:['x_{n+1}=1+\\frac1{x_n}',`x_{${n}}=${fx(x,8)},\\quad x_{${n+1}}=1+\\frac{1}{${fx(x,5)}}=${fx(xs[n+1],8)}`,'f\'(x)=-\\frac1{x^2},\\quad f\'(\\varphi)=-\\frac1{\\varphi^2}=-0.382',`x_{${n}}-\\varphi=${fe(x-PHI,3)}`],
+  steps:[`Start at $x_0=${fx(s.x0,2)}$ (marker 1)`,`Go up to the curve $y=1+\\frac1x$, then across to $y=x$: that is one step of $x_{n+1}=1+\\frac1{x_n}$`,`After ${n} steps $x_{${n}}=${fx(x,7)}$ (marker 3), error $${fe(x-PHI,2)}$`,'The cobweb spirals into $(\\varphi,\\varphi)$ (marker 2) because $|f\'(\\varphi)|=\\frac1{\\varphi^2}<1$; the negative slope makes it alternate'],
+  derivation:['A fixed point satisfies $x=1+\\frac1x$, i.e. $x^2=x+1$, so $x=\\varphi$ for $x>0$','Near it: $x_{n+1}-\\varphi\\approx f\'(\\varphi)(x_n-\\varphi)$','$f\'(\\varphi)=-\\frac{1}{\\varphi^2}\\approx-0.382$: each step multiplies the error by $-0.382$','Every seed $x_0>0$ converges, alternating sides of $\\varphi$']}}
+});
+
+/* 08 — φ digit microscope */
+const RATS=[3,4,5,6,7,8,9,10,11,12,13].map(k=>[fib(k+1)+'/'+fib(k),fib(k+1)/fib(k)]);
+EX.push({id:'08',name:'Digit microscope',title:'Zoomable φ Digit Microscope',formula:'$$\\varphi\\in[1.6,\\,1.7]\\supset[1.61,\\,1.62]\\supset[1.618,\\,1.619]\\supset\\cdots$$',
+ roles:['anchor','positive','equality','opScale'],
+ init:()=>({lz:0,hold:0}),
+ controls:[{k:'lz',label:'Zoom (log₁₀)',min:0,max:5,step:.01,fmt:v=>fmtZoom(v)}],
+ tick(s,dt){if(s.lz<5)s.lz=Math.min(5,s.lz+dt*0.45);else{s.hold+=dt;if(s.hold>1.8){s.hold=0;s.lz=0}}},
+ step(s){s.lz=s.lz>=5?0:Math.min(5,Math.floor(s.lz+1e-9)+1)},
+ draw(s){
+  const w=1.2/10**s.lz,x0=50,x1=W-50,y=H*0.6,lo=PHI-w/2,X=v=>x0+(x1-x0)*(v-lo)/w;
+  seg(x0-20,y,x1+20,y,mu(),1.6);
+  let st=10**Math.floor(Math.log10(w/8));if(w/st>20)st*=5;else if(w/st>10)st*=2;const dec=Math.max(0,-Math.floor(Math.log10(st)));
+  for(let k=Math.ceil(lo/st);k*st<=lo+w;k++){const v=k*st,px=X(v),major=Math.abs(Math.round(v/(st*5))*(st*5)-v)<st*1e-6;seg(px,y-(major?10:5),px,y+(major?10:5),mu(),1);if(major||(x1-x0)/(w/st)>70)T(v.toFixed(dec),px,y+26,mu(),'11px '+MONO)}
+  let lvl=0;for(let k=1;k<=10;k++){const a=Math.floor(PHI*10**k)/10**k,b=a+10**-k,pw=X(b)-X(a);if(pw<10)continue;if(pw>(x1-x0)*4)continue;
+    const yy=y-34-lvl*24,col=WB.mix('positive','equality',Math.min(1,k/8));lvl++;
+    const xa=clamp(X(a),x0-20,x1+20),xb=clamp(X(b),x0-20,x1+20);ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(xa,yy+8);ctx.lineTo(xa,yy);ctx.lineTo(xb,yy);ctx.lineTo(xb,yy+8);ctx.stroke();
+    if(xb-xa>110)T('['+a.toFixed(k)+', '+b.toFixed(k)+']',(xa+xb)/2,yy-5,col,'600 12px '+MONO);if(lvl>=7)break}
+  const shown=RATS.map(([lab,v])=>({lab,v,px:X(v)})).filter(r=>r.px>=x0-10&&r.px<=x1+10).sort((p,q)=>p.px-q.px);let row=0,lastX=-1e9;shown.forEach(r=>{row=r.px-lastX<130?row+1:0;lastX=r.px;const yl=y+44+row*17;seg(r.px,y+8,r.px,yl,WB.c('opScale'),1.5);dot(r.px,y,4,WB.c('opScale'));T(r.lab+'  (err '+fe(r.v-PHI,1)+')',r.px,yl+14,WB.c('opScale'),'600 11px '+SANS)});
+  glowOn('anchor');seg(X(PHI),y-10-lvl*24-20,X(PHI),y+12,WB.c('anchor'),2.5);dot(X(PHI),y,5,WB.c('anchor'));glowOff();
+  const nd=Math.min(14,Math.floor(s.lz)+3);T('φ = '+PHI.toFixed(nd)+'…',X(PHI),y-lvl*24-36,WB.c('anchor'),'700 15px '+SERIF);
+  T('zoom '+fmtZoom(s.lz)+'  ·  window width '+fe(w,1)+'  ·  scroll the wheel to zoom',x0,24,tx(),'600 13px '+SANS,'left');badge(X(PHI)+118,y-lvl*24-41,1);badge(x0+8,y-40,2);
+ },
+ data(s){const w=1.2/10**s.lz,nd=Math.max(0,Math.floor(-Math.log10(w))),k=Math.max(1,nd),a=Math.floor(PHI*10**k)/10**k;return{
+  params:{zoom:fmtZoom(s.lz),'window width':+w.toPrecision(3),'window':`[${(PHI-w/2).toFixed(nd+2)}, ${(PHI+w/2).toFixed(nd+2)}]`,'decimals resolved':nd,'finest bracket':`[${a.toFixed(k)}, ${(a+10**-k).toFixed(k)}]`,'8/5 − φ':+(1.6-PHI).toPrecision(4),'89/55 − φ':+(89/55-PHI).toPrecision(4),'377/233 − φ':+(377/233-PHI).toPrecision(4)},
+  equations:[`\\varphi\\in\\left[${a.toFixed(k)},\\,${(a+10**-k).toFixed(k)}\\right]`,`\\text{width}=10^{-${k}}`,`\\tfrac{8}{5}-\\varphi=${fe(1.6-PHI,3)},\\quad\\tfrac{89}{55}-\\varphi=${fe(89/55-PHI,3)},\\quad\\tfrac{233}{144}-\\varphi=${fe(233/144-PHI,3)}`],
+  steps:[`Zoom ${fmtZoom(s.lz)}: the window is ${fe(w,2)} wide around $\\varphi$`,`It resolves ${nd} decimal${nd===1?'':'s'}: $\\varphi=${PHI.toFixed(Math.min(14,nd+2))}\\ldots$ (marker 1)`,`Nested brackets of width $10^{-k}$ all contain $\\varphi$: finest shown $[${a.toFixed(k)},\\ ${(a+10**-k).toFixed(k)}]$ (marker 2)`,'Fibonacci ratios $\\frac32,\\frac53,\\frac85,\\frac{13}8,\\dots$ land alternately left and right of $\\varphi$, closing in'],
+  derivation:['Decimal digit $k$ fixes $\\varphi$ to an interval of width $10^{-k}$','The intervals are nested and their widths go to 0','Nested interval property of $\\mathbb R$: they meet in exactly one point, $\\varphi$','$\\varphi=\\frac{1+\\sqrt5}{2}$ is irrational ($\\sqrt5$ is), so no Fibonacci ratio ever equals it']}}
+});
+
+/* 09 — golden-section search */
+const gsP=(R,Rs)=>100*R/((R+Rs)*(R+Rs));
+function gsInit(s){s.a=0.2;s.b=12;s.c=s.b-(s.b-s.a)/PHI;s.d=s.a+(s.b-s.a)/PHI;s.k=0;s.hist=[[s.a,s.b]];s.cut=null}
+function gsStep(s){if(s.k>=24)return;if(gsP(s.c,s.Rs)>gsP(s.d,s.Rs)){s.cut=[s.d,s.b];s.b=s.d}else{s.cut=[s.a,s.c];s.a=s.c}s.c=s.b-(s.b-s.a)/PHI;s.d=s.a+(s.b-s.a)/PHI;s.k++;s.hist.push([s.a,s.b])}
+EX.push({id:'09',name:'Golden search',title:'ECE Golden-Section Search Optimization',formula:'$$c=b-\\frac{b-a}{\\varphi},\\quad d=a+\\frac{b-a}{\\varphi},\\qquad \\frac{\\text{new width}}{\\text{old width}}=\\frac1\\varphi=0.618$$',
+ roles:['opScale','positive','negative','magnitude','anchor'],
+ init:()=>{const s={Rs:3.3,acc:0,hold:0};gsInit(s);return s},
+ controls:[{k:'Rs',label:'Source resistance R_s (Ω)',min:1,max:8,step:.1,fmt:v=>fx(v,1)+' Ω',set:(s,v)=>{s.Rs=v;gsInit(s)}}],
+ buttons:[{label:'Restart search',fn:s=>gsInit(s)}],
+ tick(s,dt){if(s.k<18){s.acc+=dt;if(s.acc>0.8){s.acc=0;gsStep(s)}}else{s.hold+=dt;if(s.hold>2){s.hold=0;gsInit(s)}}},
+ step(s){if(s.k>=18)gsInit(s);else gsStep(s)},
+ draw(s){
+  const Pmax=gsP(s.Rs,s.Rs),f=frame(70,36,W*0.66,H*0.62,0,12.2,0,Pmax*1.15);grid(f,[0,2,4,6,8,10,12],[0,Pmax/2,Pmax].map(v=>+v.toFixed(2)),v=>v+'Ω',v=>fx(v,1));
+  T('load power P(R_L) = V²R_L/(R_L+R_s)², V = 10 V',(f.px0+f.px1)/2,24,tx(),'600 13px '+SANS);
+  clipTo(f);if(s.cut){ctx.fillStyle=WB.c('negative',.16);ctx.fillRect(f.X(s.cut[0]),f.py0,f.X(s.cut[1])-f.X(s.cut[0]),f.py1-f.py0)}
+  ctx.fillStyle=WB.c('positive',.18);ctx.fillRect(f.X(s.a),f.py0,f.X(s.b)-f.X(s.a),f.py1-f.py0);
+  curve(f,R=>gsP(R,s.Rs),0.01,12.2,WB.c('opScale'),3);
+  seg(f.X(s.Rs),f.py0,f.X(s.Rs),f.py1,WB.c('anchor'),1.4,DASH);
+  for(const [x,l] of [[s.c,'c'],[s.d,'d']]){seg(f.X(x),f.Y(0),f.X(x),f.Y(gsP(x,s.Rs)),WB.c('magnitude'),2);glowOn('magnitude');dot(f.X(x),f.Y(gsP(x,s.Rs)),5.5,WB.c('magnitude'));glowOff();T(l,f.X(x),f.Y(0)-6,WB.c('magnitude'),'700 13px '+SERIF)}
+  ctx.restore();seg(f.X(s.a),f.py1+2,f.X(s.b),f.py1+2,WB.c('positive'),5);
+  T('optimum R_L = R_s',f.X(s.Rs)+6,f.py0+14,WB.c('anchor'),'12px '+SERIF,'left');badge(f.X(s.a)-14,f.py1-14,1);badge(f.X(s.d)+16,f.Y(gsP(s.d,s.Rs))-12,2);
+  /* interval history */
+  const g=frame(70,H*0.7,W*0.66,H-22,0,12.2,0,1);const rows=s.hist.slice(-8),rh=(g.py1-g.py0)/8;
+  rows.forEach(([a,b],i)=>{ctx.fillStyle=WB.c('positive',0.35+0.08*i);ctx.fillRect(g.X(a),g.py0+i*rh+2,Math.max(2,g.X(b)-g.X(a)),rh-4)});
+  T('bracket history (last 8 steps), each 0.618× the one above',g.px0,g.py0-6,mu(),'11px '+SANS,'left');
+  /* readout */
+  const gx=W*0.7,gw=W-gx-20;panelBox(gx,36,gw,H-60);const est=(s.a+s.b)/2;
+  [['iteration k',String(s.k)],['bracket [a, b]',fx(s.a,4)+' – '+fx(s.b,4)],['width b − a',fe(s.b-s.a,3)],['width ratio',s.k?fx((s.hist[s.k][1]-s.hist[s.k][0])/(s.hist[s.k-1][1]-s.hist[s.k-1][0]),4):'—'],['c  (0.382 point)',fx(s.c,4)+' Ω'],['d  (0.618 point)',fx(s.d,4)+' Ω'],['P(c) / P(d)',fx(gsP(s.c,s.Rs),3)+' / '+fx(gsP(s.d,s.Rs),3)],['estimate R_L',fx(est,4)+' Ω'],['true optimum',fx(s.Rs,4)+' Ω'],['error',fe(est-s.Rs,2)]].forEach(([k,v],i)=>{T(k,gx+12,64+i*24,mu(),'12px '+SANS,'left');T(v,gx+gw-12,64+i*24,i===7?WB.c('positive'):i===3?WB.c('magnitude'):tx(),'600 12px '+MONO,'right')});
+  badge(gx+gw-14,64+3*24-4,3);
+ },
+ data(s){const est=(s.a+s.b)/2,pc=gsP(s.c,s.Rs),pd=gsP(s.d,s.Rs);return{
+  params:{'R_s (Ω)':s.Rs,'iteration k':s.k,'a':+s.a.toFixed(6),'b':+s.b.toFixed(6),'c':+s.c.toFixed(6),'d':+s.d.toFixed(6),'P(c) (W)':+pc.toFixed(5),'P(d) (W)':+pd.toFixed(5),'width b − a':+(s.b-s.a).toPrecision(4),'width / initial':+((s.b-s.a)/11.8).toPrecision(4),'0.618^k':+Math.pow(1/PHI,s.k).toPrecision(4),'estimate R_L (Ω)':+est.toFixed(5),'error (Ω)':+(est-s.Rs).toPrecision(3)},
+  equations:['P(R_L)=\\frac{V^2R_L}{(R_L+R_s)^2},\\quad P\'=0\\Rightarrow R_L=R_s',`c=${fx(s.b,4)}-\\frac{${fx(s.b-s.a,4)}}{\\varphi}=${fx(s.c,4)},\\quad d=${fx(s.a,4)}+\\frac{${fx(s.b-s.a,4)}}{\\varphi}=${fx(s.d,4)}`,`P(c)=${fx(pc,4)}\\;${pc>pd?'>':'\\le'}\\;P(d)=${fx(pd,4)}\\Rightarrow\\text{keep }${pc>pd?'[a,d]':'[c,b]'}`,`b-a=11.8\\cdot0.618^{${s.k}}=${fe(s.b-s.a,3)}`],
+  steps:[`Bracket the best load between $a=${fx(s.a,3)}$ and $b=${fx(s.b,3)}$ Ω (cyan, marker 1)`,`Probe the golden points $c=${fx(s.c,3)}$ and $d=${fx(s.d,3)}$ (amber, marker 2)`,`$P(c)=${fx(pc,3)}$ W vs $P(d)=${fx(pd,3)}$ W: drop the side past the weaker probe (coral)`,`Width shrinks to $0.618\\times$ each step: now ${fe(s.b-s.a,2)} Ω after ${s.k} steps (marker 3)`,`Estimate $R_L\\approx${fx(est,4)}$ Ω vs the true optimum $R_s=${fx(s.Rs,2)}$ Ω (maximum power transfer)`],
+  derivation:['Unimodal $P$: comparing two interior probes tells which end cannot contain the maximum','Place the probes at fractions $0.382$ and $0.618$ of the bracket, i.e. $1-\\frac1\\varphi$ and $\\frac1\\varphi$','After cutting, the surviving probe sits at a golden point of the new bracket, because $1-\\frac1\\varphi=\\frac1{\\varphi^2}$','So only one new function evaluation is needed per step, and the width falls by $\\frac1\\varphi$ each time']}}
+});
+
+/* 10 — φ approximation race */
+const RACERS=[{name:'Fibonacci ratio',role:'positive',est:k=>fib(Math.min(k,75)+2)/fib(Math.min(k,75)+1),desc:k=>{const j=Math.min(k,75);return `F${j+2}/F${j+1}`}},
+ {name:'Nested radical',role:'opScale',est:k=>radPhi(k+1),desc:k=>`${k+1} square roots`},
+ {name:'Newton x²−x−1',role:'magnitude',est:k=>{let x=1;for(let i=0;i<=k&&i<60;i++)x=x-(x*x-x-1)/(2*x-1);return x},desc:k=>`${k+1} Newton steps from 1`}];
+EX.push({id:'10',name:'Race arena',title:'Gamified φ Approximation Race Arena',formula:'$$\\varphi=\\lim\\frac{F_{n+1}}{F_n}=\\sqrt{1+\\sqrt{1+\\cdots}},\\qquad x_{k+1}=x_k-\\frac{x_k^2-x_k-1}{2x_k-1}$$',
+ roles:['positive','opScale','magnitude','equality','anchor'],
+ init:()=>({k:0,kf:0,queue:0,flash:[0,0,0],locked:[0,0,0]}),
+ controls:[],
+ buttons:[{label:'+1 Step',fn:s=>{s.k=Math.min(60,s.k+1);s.kf=s.k}},{label:'+10 Steps',fn:s=>{s.k=Math.min(60,s.k+10);s.kf=s.k}},{label:'Boost (+30)',fn:s=>{s.queue+=30}}],
+ tick(s,dt){if(s.queue>0){const m=Math.min(s.queue,dt*20);s.queue=Math.max(0,s.queue-m);s.kf+=m}else s.kf+=dt*0.8;if(s.kf>60){s.kf=0;s.queue=0}s.k=Math.floor(s.kf)},
+ step(s){s.k=Math.min(60,s.k+1);s.kf=s.k},
+ draw(s){
+  const x0=170,x1=W-110,lane=(H-70)/3,Dmax=16,X=d=>x0+(x1-x0)*clamp(d,0,Dmax)/Dmax,now=performance.now()/1000;
+  for(let d=0;d<=Dmax;d+=1){seg(X(d),26,X(d),H-30,faint(d%4?.1:.28),1);if(d%4===0)T(d+' digits',X(d),H-12,mu(),'11px '+MONO)}
+  glowOn('anchor');seg(X(Dmax),26,X(Dmax),H-30,WB.c('anchor'),2.5);glowOff();T('φ = 1.6180339887…',X(Dmax)+6,20,WB.c('anchor'),'700 13px '+SERIF,'left');
+  let best=-1,bi=0;
+  RACERS.forEach((R,i)=>{const est=R.est(s.k),err=Math.abs(est-PHI),pos=err>0?-Math.log10(err):Dmax,dg=digits(est),yc=36+lane*i+lane/2;
+    if(dg>s.locked[i]){s.locked[i]=dg;s.flash[i]=now}if(dg<s.locked[i])s.locked[i]=dg;
+    if(pos>best){best=pos;bi=i}
+    T(R.name,x0-14,yc-6,WB.c(R.role),'700 14px '+SERIF,'right');T(R.desc(s.k),x0-14,yc+12,mu(),'11px '+MONO,'right');
+    ctx.fillStyle=WB.c(R.role,.18);ctx.fillRect(x0,yc-9,X(pos)-x0,18);ctx.fillStyle=WB.c(R.role);ctx.fillRect(Math.max(x0,X(pos)-6),yc-9,6,18);
+    glowOn(R.role);dot(X(pos),yc,9,WB.c(R.role));glowOff();
+    T(fx(est,13),Math.min(X(pos)+16,x1-40),yc-14,tx(),'600 12px '+MONO,'left');T('err '+fe(err,2),Math.min(X(pos)+16,x1-40),yc+20,mu(),'11px '+MONO,'left');
+    for(let j=0;j<Math.min(dg,15);j++){const fl=j===dg-1?Math.max(0,1-(now-s.flash[i])/1.2):0;dot(x0+10+j*13,yc+30,5+fl*4,WB.c('equality',0.55+0.45*fl))}
+    T(dg+' digit'+(dg===1?'':'s')+' locked',x0+16+Math.min(dg,15)*13,yc+34,WB.c('equality'),'600 11px '+SANS,'left');
+    badge(x0-160,yc,i+1)});
+  T('step '+s.k+'  ·  leader: '+RACERS[bi].name,W-20,H-30,WB.c(RACERS[bi].role),'700 13px '+SANS,'right');
+ },
+ data(s){const r=RACERS.map(R=>{const e=R.est(s.k);return{e,err:Math.abs(e-PHI),d:digits(e)}});const p={step:s.k,'boost queued':Math.round(s.queue)};
+  RACERS.forEach((R,i)=>{p[R.name+' φ̂']=+r[i].e.toFixed(13);p[R.name+' |error|']=+r[i].err.toPrecision(3);p[R.name+' digits']=r[i].d});
+  const j=Math.min(s.k,75);return{params:p,
+  equations:[`\\frac{F_{${j+2}}}{F_{${j+1}}}=${fx(r[0].e,13)}`,`\\underbrace{\\sqrt{1+\\sqrt{1+\\cdots}}}_{${s.k+1}}=${fx(r[1].e,13)}`,`x_{${s.k+1}}=x_{${s.k}}-\\frac{x_{${s.k}}^2-x_{${s.k}}-1}{2x_{${s.k}}-1}=${fx(r[2].e,13)}`,`|\\hat\\varphi-\\varphi|:\\ ${fe(r[0].err,2)},\\ ${fe(r[1].err,2)},\\ ${fe(r[2].err,2)}`],
+  steps:[`Step ${s.k}: each track takes one more term — next Fibonacci ratio, one more square root, one more Newton step`,`Fibonacci ratio $${fx(r[0].e,10)}$, ${r[0].d} digits (marker 1) — error $\\div\\varphi^2\\approx2.6$ per step`,`Nested radical $${fx(r[1].e,10)}$, ${r[1].d} digits (marker 2) — error $\\times0.309$ per step`,`Newton $${fx(r[2].e,10)}$, ${r[2].d} digits (marker 3) — digits double every step (quadratic)`,'Track position $=-\\log_{10}|\\hat\\varphi-\\varphi|$; all stop near 15–16 digits (double precision)'],
+  derivation:['Fibonacci: error $\\frac{1}{F_n\\varphi^n}$ falls by $\\varphi^2$ per step (linear, rate $0.382$)','Radical: $g(x)=\\sqrt{1+x}$, $g\'(\\varphi)=\\frac1{2\\varphi}=0.309$ (linear)','Newton on $f(x)=x^2-x-1$: $e_{k+1}\\approx\\frac{f\'\'}{2f\'}e_k^2=\\frac{1}{\\sqrt5}e_k^2$ (quadratic)','Quadratic convergence wins: Newton locks 15 digits in about 5 steps']}}
+});
+
+/* ============================ UI, transport, telemetry ============================ */
+const STATE=EX.map(e=>e.init());let ctlRefs=[];
+$('ex').innerHTML=EX.map((e,i)=>`<button class="pill" role="tab" data-i="${i}" title="${e.title} (key ${(i+1)%10})"><b>${e.id}</b>${e.name}</button>`).join('');
+document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>go(+b.dataset.i));
+const pal=$('pal');pal.innerHTML=Object.keys(WB.presets).map(id=>`<option value="${id}">${WB.presets[id].label}</option>`).join('');pal.value=WB.preset();pal.onchange=()=>WB.setPreset(pal.value);WB.onChange(()=>{pal.value=WB.preset()});
+function buildControls(){const e=EX[G.ex],s=STATE[G.ex];ctlRefs=[];
+  let h=(e.controls||[]).map((c,i)=>`<label>${c.label} <input type="range" data-c="${i}" min="${c.min}" max="${c.max}" step="${c.step}" value="${s[c.k]}"><b id="cv${i}">${c.fmt(s[c.k])}</b></label>`).join('');
+  h+=(e.buttons||[]).map((b,i)=>`<button data-b="${i}">${b.label}</button>`).join('');
+  $('params').innerHTML=h||'<span>This example is driven by the transport buttons.</span>';
+  $('params').querySelectorAll('[data-c]').forEach(inp=>{const c=e.controls[+inp.dataset.c];ctlRefs.push({inp,c,out:$('cv'+inp.dataset.c)});inp.oninput=()=>{const v=+inp.value;c.set?c.set(s,v):s[c.k]=v;render.k=''}});
+  $('params').querySelectorAll('[data-b]').forEach(btn=>{btn.onclick=()=>{e.buttons[+btn.dataset.b].fn(s);render.k=''}});
+}
+function syncControls(){const e=EX[G.ex],s=STATE[G.ex];
+  for(const r of ctlRefs){const v=s[r.c.k];if(document.activeElement!==r.inp&&+r.inp.value!==v)r.inp.value=v;const t=r.c.fmt(v);if(r.out.textContent!==t)r.out.textContent=t}
+  $('params').querySelectorAll('[data-b]').forEach(btn=>{const b=e.buttons[+btn.dataset.b];if(b.text){const t=b.text(s);if(btn.textContent!==t)btn.textContent=t}if(b.on)btn.classList.toggle('on',!!b.on())})}
+function go(i){G.ex=(i+EX.length)%EX.length;const e=EX[G.ex];
+  document.querySelectorAll('[data-i]').forEach(b=>{const on=+b.dataset.i===G.ex;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  buildControls();$('eq').textContent=e.formula;mwMath($('eq'));$('foot').textContent=`Example ${e.id} · ${e.title} — sliders and buttons above change it live; the transport bar plays, steps and resets the active example.`;render.k='';render.t=0}
+function prevEx(){go(G.ex-1)}function nextEx(){go(G.ex+1)}
+function stepEx(){EX[G.ex].step(STATE[G.ex]);render.k=''}
+function resetEx(){STATE[G.ex]=EX[G.ex].init();buildControls();render.k=''}
+function togglePlay(){G.playing=!G.playing;if(G.playing&&STATE[G.ex].hold<-1)STATE[G.ex].hold=0;if(G.playing&&STATE[G.ex].ph===null)STATE[G.ex].ph=0;$('bPlay').textContent=G.playing?'⏸ Pause':'▶ Play';$('bPlay').classList.toggle('on',G.playing)}
+function toggleStop(){G.frozen=!G.frozen;$('bStop').textContent=G.frozen?'▶ Resume':'■ Stop';$('bStop').classList.toggle('on',G.frozen)}
+function sp(v){G.speed=v;document.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',+b.dataset.sp===v))}
+window.addEventListener('keydown',ev=>{if(ev.target&&/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName))return;
+  if(/^[0-9]$/.test(ev.key)){go((+ev.key+9)%10);ev.preventDefault()}
+  else if(ev.key==='ArrowLeft'){prevEx();ev.preventDefault()}else if(ev.key==='ArrowRight'){nextEx();ev.preventDefault()}
+  else if(ev.key===' '){togglePlay();ev.preventDefault()}else if(ev.key==='s'||ev.key==='S')stepEx();else if(ev.key==='r'||ev.key==='R')resetEx()});
+let dragging=false;
+function dragAt(ev){const e=EX[G.ex];if(!e.drag)return;const r=cv.getBoundingClientRect(),z=r.width/cv.offsetWidth||1;e.drag(STATE[G.ex],(ev.clientX-r.left)/z,(ev.clientY-r.top)/z);render.k=''}
+cv.addEventListener('pointerdown',ev=>{if(!EX[G.ex].drag)return;dragging=true;cv.setPointerCapture(ev.pointerId);dragAt(ev)});
+cv.addEventListener('pointermove',ev=>{if(dragging)dragAt(ev)});
+cv.addEventListener('pointerup',()=>{dragging=false});
+cv.addEventListener('wheel',ev=>{if(G.ex!==7)return;ev.preventDefault();const s=STATE[7];s.lz=clamp(s.lz-ev.deltaY*0.002,0,5);render.k=''},{passive:false});
+
+/* live telemetry for the dashboard runner (guarded: does nothing when the page is opened on its own) */
+function report(e,d){
+  if(typeof window==='undefined'||!window.wb?.report)return;
+  wb.report({title:`φ Master Explorer · ${e.id} — ${e.title}`,params:Object.assign({example:`${e.id} — ${e.title}`},d.params),equations:d.equations,steps:d.steps,derivation:d.derivation});
+}
+function render(now){const e=EX[G.ex],d=e.data(STATE[G.ex]);report(e,d);
+  if(document.documentElement.classList.contains('wb-embedded'))return;
+  const k=G.ex+'|'+d.steps.join('|');if(k===render.k||now-render.t<160)return;render.k=k;render.t=now;
+  $('calc').innerHTML=d.steps.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwMath($('calc'));
+  const dk=G.ex+'d';if(render.dk!==dk){render.dk=dk;$('der').innerHTML=d.derivation.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('');mwMath($('der'))}}
+render.k='';render.t=0;
+
+let prev=performance.now(),fpsN=0,fpsT=prev;
+function loop(now){const dt=Math.min(.05,(now-prev)/1000)*G.speed;prev=now;
+  const e=EX[G.ex],s=STATE[G.ex];if(!G.frozen&&G.playing)e.tick(s,dt);
+  if(cv.clientWidth!==W||cv.clientHeight!==H)resize();
+  ctx.clearRect(0,0,W,H);WB.use(e.roles);e.draw(s);syncControls();render(now);
+  fpsN++;if(now-fpsT>1000){$('fps').textContent=Math.round(fpsN*1000/(now-fpsT))+' fps';fpsN=0;fpsT=now}
+  requestAnimationFrame(loop)}
+WB.legend(cv,{switcher:false});WB.onChange(()=>{render.k=''});
+resize();sp(1);go(0);requestAnimationFrame(loop);
+</script>
+</body>
+</html>
