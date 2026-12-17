@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560" viewBox="0 0 900 560" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/>
+    </marker>
+  </defs>
+  <rect width="900" height="560" fill="#ffffff"/>
+  <text x="450" y="38" text-anchor="middle" font-size="24" font-weight="600" fill="#1f2937">Signal Chain with Anti-Aliasing Low-Pass Filter</text>
+
+  <!-- blocks -->
+  <g font-size="16" text-anchor="middle" fill="#1f2937">
+    <rect x="30" y="70" width="140" height="80" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+    <text x="100" y="105" font-weight="600">Sensor</text><text x="100" y="128" font-size="13" fill="#4b5563">mV-level signal</text>
+
+    <rect x="205" y="70" width="140" height="80" rx="10" fill="#eef4ff" stroke="#1d4ed8" stroke-width="2"/>
+    <text x="275" y="105" font-weight="600">In-Amp</text><text x="275" y="128" font-size="13" fill="#4b5563">gain + CMRR</text>
+
+    <rect x="380" y="70" width="140" height="80" rx="10" fill="#fff7ed" stroke="#c2410c" stroke-width="3"/>
+    <text x="450" y="100" font-weight="600">Anti-Alias LPF</text><text x="450" y="122" font-size="13" fill="#4b5563">2nd-order</text><text x="450" y="139" font-size="13" fill="#4b5563">Sallen-Key</text>
+
+    <rect x="555" y="70" width="140" height="80" rx="10" fill="#eef4ff" stroke="#1d4ed8" stroke-width="2"/>
+    <text x="625" y="105" font-weight="600">ADC</text><text x="625" y="128" font-size="13" fill="#4b5563">sample at f<tspan font-size="10" dy="4">s</tspan></text>
+
+    <rect x="730" y="70" width="140" height="80" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+    <text x="800" y="105" font-weight="600">DSP / MCU</text><text x="800" y="128" font-size="13" fill="#4b5563">digital processing</text>
+  </g>
+  <g stroke="#1f2937" stroke-width="2" marker-end="url(#arr)">
+    <line x1="170" y1="110" x2="203" y2="110"/>
+    <line x1="345" y1="110" x2="378" y2="110"/>
+    <line x1="520" y1="110" x2="553" y2="110"/>
+    <line x1="695" y1="110" x2="728" y2="110"/>
+  </g>
+
+  <!-- Bode plot of LPF -->
+  <text x="450" y="200" text-anchor="middle" font-size="17" font-weight="600" fill="#c2410c">Low-pass filter magnitude response (Butterworth, Q = 0.707)</text>
+  <rect x="640" y="225" width="200" height="275" fill="#fee2e2" opacity="0.55"/>
+  <text x="740" y="248" text-anchor="middle" font-size="13" fill="#991b1b">would alias above f<tspan font-size="10" dy="4">s</tspan><tspan dy="-4">/2</tspan></text>
+  <g stroke="#1f2937" stroke-width="2" fill="none">
+    <line x1="120" y1="500" x2="840" y2="500" marker-end="url(#arr)"/>
+    <line x1="120" y1="500" x2="120" y2="222" marker-end="url(#arr)"/>
+  </g>
+  <g stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 5">
+    <line x1="420" y1="230" x2="420" y2="500"/>
+    <line x1="640" y1="230" x2="640" y2="500"/>
+    <line x1="120" y1="282" x2="420" y2="282"/>
+  </g>
+  <path d="M120,260 L360,260 C395,260 420,270 440,292 L720,480" stroke="#c2410c" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <circle cx="420" cy="282" r="5" fill="#c2410c"/>
+
+  <g font-size="14" fill="#1f2937">
+    <text x="112" y="264" text-anchor="end">0 dB</text>
+    <text x="112" y="287" text-anchor="end">−3 dB</text>
+    <text x="420" y="522" text-anchor="middle" font-weight="600">f<tspan font-size="11" dy="4">c</tspan></text>
+    <text x="640" y="522" text-anchor="middle" font-weight="600">f<tspan font-size="11" dy="4">s</tspan><tspan dy="-4">/2</tspan></text>
+    <text x="840" y="522" text-anchor="end" fill="#4b5563">log f</text>
+    <text x="70" y="235" fill="#4b5563">|H| (dB)</text>
+    <text x="240" y="248" text-anchor="middle" fill="#15803d" font-weight="600">Passband</text>
+    <text x="600" y="360" fill="#c2410c" font-weight="600">−40 dB/decade</text>
+    <text x="600" y="378" fill="#4b5563" font-size="12">(2 poles × −20 dB/dec)</text>
+  </g>
+  <text x="450" y="550" text-anchor="middle" font-size="14" fill="#4b5563">Choose f<tspan font-size="10" dy="4">c</tspan><tspan dy="-4"> above the signal band; ensure enough attenuation at f</tspan><tspan font-size="10" dy="4">s</tspan><tspan dy="-4">/2 for the ADC's resolution.</tspan></text>
+</svg>

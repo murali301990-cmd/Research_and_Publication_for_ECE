@@ -1,0 +1,401 @@
+# Q11.9 — q11_9_lfsr_spread_spectrum
+
+- **Circuit / Question:** 10 MHz clock output (33 ohm, 20 pF): fixed frequency vs LFSR-dithered period (+/-1 %): spectrum peak
+- **Simulink Model File:** [`q11_9_lfsr_spread_spectrum.slx`](../../../../simulations/models/q11_9_lfsr_spread_spectrum.slx)
+- **MATLAB Builder Script:** [`make_waveforms_ch11.m`](../../../../simulations/make_waveforms_ch11.m) (`q9`)
+- **Reference Waveform:** [`q11_9.png`](../../../../diagrams/waveforms/q11_9.png)
+
+## Step 1: Create Model & Configure Solver
+
+Open MATLAB, create a new Simulink model (or open the saved `.slx`), and apply these solver settings in **Modeling -> Model Settings (Ctrl+E)**:
+
+| Setting | Value |
+|---|---|
+| `SolverName` | `ode23t` |
+| `StopTime` | `0.0002` |
+| `MaxStep` | `2e-10` |
+| `RelTol` | `1e-6` |
+
+## Step 2: Input & Stimulus Details
+
+### Model Input & Source Blocks
+
+| Input / Source Block | Mask / Type | Parameter | Value |
+|---|---|---|---|
+| `FW_ca` | `FromWorkspace` | `VariableName` | `u_ca` |
+| `FW_ca` | `FromWorkspace` | `OutputAfterFinalValue` | `Holding final value` |
+| `FW_cb` | `FromWorkspace` | `VariableName` | `u_cb` |
+| `FW_cb` | `FromWorkspace` | `OutputAfterFinalValue` | `Holding final value` |
+| `V_ca` | `controlled_voltage` | `BlockRotation` | `270` |
+| `V_ca` | `controlled_voltage` | `BlockMirror` | `on` |
+| `V_ca` | `controlled_voltage` | `LibraryVersion` | `26002000.1` |
+| `V_ca` | `controlled_voltage` | `SourceFile` | `foundation.electrical.sources.controlled_voltage` |
+| `V_ca` | `controlled_voltage` | `ComponentPath` | `foundation.electrical.sources.controlled_voltage` |
+| `V_ca` | `controlled_voltage` | `ComponentVariants` | `["foundation.electrical.sources.controlled_voltage"]` |
+| `V_ca` | `controlled_voltage` | `ComponentVariantNames` | `["controlled_voltage"]` |
+| `V_ca` | `controlled_voltage` | `SchemaVersion` | `1` |
+| `V_cb` | `controlled_voltage` | `BlockRotation` | `270` |
+| `V_cb` | `controlled_voltage` | `BlockMirror` | `on` |
+| `V_cb` | `controlled_voltage` | `LibraryVersion` | `26002000.1` |
+| `V_cb` | `controlled_voltage` | `SourceFile` | `foundation.electrical.sources.controlled_voltage` |
+| `V_cb` | `controlled_voltage` | `ComponentPath` | `foundation.electrical.sources.controlled_voltage` |
+| `V_cb` | `controlled_voltage` | `ComponentVariants` | `["foundation.electrical.sources.controlled_voltage"]` |
+| `V_cb` | `controlled_voltage` | `ComponentVariantNames` | `["controlled_voltage"]` |
+| `V_cb` | `controlled_voltage` | `SchemaVersion` | `1` |
+
+## Step 3: Block Inventory & Full Mask Parameter Tables
+
+### 3A. Block Inventory (18 blocks)
+
+| # | Block Name | Mask / Type | Library Path | Ports |
+|---|---|---|---|---|
+| 1 | `Ca` | `capacitor` | `fl_lib/Electrical/Electrical Elements/Capacitor` | `p`, `n` |
+| 2 | `Cb` | `capacitor` | `fl_lib/Electrical/Electrical Elements/Capacitor` | `p`, `n` |
+| 3 | `FW_ca` | `FromWorkspace` | `FromWorkspace` | — |
+| 4 | `FW_cb` | `FromWorkspace` | `FromWorkspace` | — |
+| 5 | `GND` | `reference` | `fl_lib/Electrical/Electrical Elements/Electrical Reference` | `V` |
+| 6 | `PS2S_va` | `PS-Simulink Converter` | `nesl_utility/PS-Simulink Converter` | — |
+| 7 | `PS2S_vb` | `PS-Simulink Converter` | `nesl_utility/PS-Simulink Converter` | — |
+| 8 | `Ra` | `resistor` | `fl_lib/Electrical/Electrical Elements/Resistor` | `p`, `n` |
+| 9 | `Rb` | `resistor` | `fl_lib/Electrical/Electrical Elements/Resistor` | `p`, `n` |
+| 10 | `S2PS_ca` | `Simulink-PS Converter` | `nesl_utility/Simulink-PS Converter` | — |
+| 11 | `S2PS_cb` | `Simulink-PS Converter` | `nesl_utility/Simulink-PS Converter` | — |
+| 12 | `Solver` | `Solver Configuration` | `nesl_utility/Solver Configuration` | — |
+| 13 | `VS_va` | `voltage` | `fl_lib/Electrical/Electrical Sensors/Voltage Sensor` | `p`, `V`, `n` |
+| 14 | `VS_vb` | `voltage` | `fl_lib/Electrical/Electrical Sensors/Voltage Sensor` | `p`, `V`, `n` |
+| 15 | `V_ca` | `controlled_voltage` | `fl_lib/Electrical/Electrical Sources/Controlled Voltage Source` | `p`, `vT`, `n` |
+| 16 | `V_cb` | `controlled_voltage` | `fl_lib/Electrical/Electrical Sources/Controlled Voltage Source` | `p`, `vT`, `n` |
+| 17 | `log_va` | `ToWorkspace` | `ToWorkspace` | — |
+| 18 | `log_vb` | `ToWorkspace` | `ToWorkspace` | — |
+
+### 3B. Detailed Mask & Block Parameters (Per Block)
+
+#### 1. `Ca` — `capacitor`
+- **Library Path:** `fl_lib/Electrical/Electrical Elements/Capacitor`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `LibraryVersion` | `26002000.1` |
+| `SourceFile` | `foundation.electrical.elements.capacitor` |
+| `ComponentPath` | `foundation.electrical.elements.capacitor` |
+| `ComponentVariants` | `["foundation.electrical.elements.capacitor"]` |
+| `ComponentVariantNames` | `["capacitor"]` |
+| `SchemaVersion` | `1` |
+| `c` | `2e-11 F` |
+| `r` | `1e-6 Ohm` |
+| `g` | `0 1/Ohm` |
+| `i` | `0 A` |
+| `v` | `0 V` |
+| `vc_specify` | `on` |
+| `vc_priority` | `High` |
+| `vc` | `0 V` |
+
+#### 2. `Cb` — `capacitor`
+- **Library Path:** `fl_lib/Electrical/Electrical Elements/Capacitor`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `LibraryVersion` | `26002000.1` |
+| `SourceFile` | `foundation.electrical.elements.capacitor` |
+| `ComponentPath` | `foundation.electrical.elements.capacitor` |
+| `ComponentVariants` | `["foundation.electrical.elements.capacitor"]` |
+| `ComponentVariantNames` | `["capacitor"]` |
+| `SchemaVersion` | `1` |
+| `c` | `2e-11 F` |
+| `r` | `1e-6 Ohm` |
+| `g` | `0 1/Ohm` |
+| `i` | `0 A` |
+| `v` | `0 V` |
+| `vc_specify` | `on` |
+| `vc_priority` | `High` |
+| `vc` | `0 V` |
+
+#### 3. `FW_ca` — `FromWorkspace`
+- **Library Path:** `FromWorkspace`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `VariableName` | `u_ca` |
+| `OutputAfterFinalValue` | `Holding final value` |
+
+#### 4. `FW_cb` — `FromWorkspace`
+- **Library Path:** `FromWorkspace`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `VariableName` | `u_cb` |
+| `OutputAfterFinalValue` | `Holding final value` |
+
+#### 5. `GND` — `reference`
+- **Library Path:** `fl_lib/Electrical/Electrical Elements/Electrical Reference`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `BlockRotation` | `270` |
+| `BlockMirror` | `on` |
+| `LibraryVersion` | `26002000.1` |
+| `SourceFile` | `foundation.electrical.elements.reference` |
+| `ComponentPath` | `foundation.electrical.elements.reference` |
+| `ComponentVariants` | `["foundation.electrical.elements.reference"]` |
+| `ComponentVariantNames` | `["reference"]` |
+| `SchemaVersion` | `1` |
+
+#### 6. `PS2S_va` — `PS-Simulink Converter`
+- **Library Path:** `nesl_utility/PS-Simulink Converter`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `LibraryVersion` | `13.0` |
+| `PhysicalDomain` | `network_engine_domain` |
+| `SubClassName` | `ps_output` |
+| `LeftPortType` | `input` |
+| `RightPortType` | `output` |
+| `PseudoPeriodic` | `off` |
+| `VectorFormat` | `inherit` |
+| `Unit` | `V` |
+| `AffineConversion` | `off` |
+
+#### 7. `PS2S_vb` — `PS-Simulink Converter`
+- **Library Path:** `nesl_utility/PS-Simulink Converter`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `LibraryVersion` | `13.0` |
+| `PhysicalDomain` | `network_engine_domain` |
+| `SubClassName` | `ps_output` |
+| `LeftPortType` | `input` |
+| `RightPortType` | `output` |
+| `PseudoPeriodic` | `off` |
+| `VectorFormat` | `inherit` |
+| `Unit` | `V` |
+| `AffineConversion` | `off` |
+
+#### 8. `Ra` — `resistor`
+- **Library Path:** `fl_lib/Electrical/Electrical Elements/Resistor`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `LibraryVersion` | `26002000.1` |
+| `SourceFile` | `foundation.electrical.elements.resistor` |
+| `ComponentPath` | `foundation.electrical.elements.resistor` |
+| `ComponentVariants` | `["foundation.electrical.elements.resistor"]` |
+| `ComponentVariantNames` | `["resistor"]` |
+| `SchemaVersion` | `1` |
+| `R` | `33 Ohm` |
+| `i` | `0 A` |
+| `v` | `0 V` |
+
+#### 9. `Rb` — `resistor`
+- **Library Path:** `fl_lib/Electrical/Electrical Elements/Resistor`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `LibraryVersion` | `26002000.1` |
+| `SourceFile` | `foundation.electrical.elements.resistor` |
+| `ComponentPath` | `foundation.electrical.elements.resistor` |
+| `ComponentVariants` | `["foundation.electrical.elements.resistor"]` |
+| `ComponentVariantNames` | `["resistor"]` |
+| `SchemaVersion` | `1` |
+| `R` | `33 Ohm` |
+| `i` | `0 A` |
+| `v` | `0 V` |
+
+#### 10. `S2PS_ca` — `Simulink-PS Converter`
+- **Library Path:** `nesl_utility/Simulink-PS Converter`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `LibraryVersion` | `13.0` |
+| `PhysicalDomain` | `network_engine_domain` |
+| `SubClassName` | `ps_input` |
+| `LeftPortType` | `input` |
+| `RightPortType` | `output` |
+| `PseudoPeriodic` | `off` |
+| `NoiseDistribution` | `none` |
+| `Unit` | `V` |
+| `AffineConversion` | `off` |
+| `FilteringAndDerivatives` | `filter` |
+| `SimscapeFilterOrder` | `1` |
+| `InputFilterTimeConstant` | `1e-10` |
+| `UdotUserProvided` | `0` |
+
+#### 11. `S2PS_cb` — `Simulink-PS Converter`
+- **Library Path:** `nesl_utility/Simulink-PS Converter`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `LibraryVersion` | `13.0` |
+| `PhysicalDomain` | `network_engine_domain` |
+| `SubClassName` | `ps_input` |
+| `LeftPortType` | `input` |
+| `RightPortType` | `output` |
+| `PseudoPeriodic` | `off` |
+| `NoiseDistribution` | `none` |
+| `Unit` | `V` |
+| `AffineConversion` | `off` |
+| `FilteringAndDerivatives` | `filter` |
+| `SimscapeFilterOrder` | `1` |
+| `InputFilterTimeConstant` | `1e-10` |
+| `UdotUserProvided` | `0` |
+
+#### 12. `Solver` — `Solver Configuration`
+- **Library Path:** `nesl_utility/Solver Configuration`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `LibraryVersion` | `13.0` |
+| `PhysicalDomain` | `network_engine_domain` |
+| `SubClassName` | `solver` |
+| `LeftPortType` | `input` |
+| `RightPortType` | `generic` |
+| `SimulateNoise` | `off` |
+| `Profile` | `off` |
+| `UseLocalSampling` | `off` |
+| `EnableSwitchedLinearOptims` | `on` |
+| `FrequencyDomain` | `off` |
+| `UseCCode` | `off` |
+| `RelTol` | `0.001` |
+| `AbsTol` | `0.001` |
+| `MinStep` | `1e-09` |
+| `ToWorkspace` | `off` |
+| `RevertToSquareIcSolve` | `off` |
+| `NumHomotopyIterations` | `100` |
+| `PhasorMode` | `off` |
+| `PhasorModeNumHarmonics` | `1` |
+| `ConsistencySolver` | `NEWTON_XTOL_AFTER_FTOL` |
+| `CanonicalOrdering` | `CANONICAL` |
+| `OptimizeIntermediates` | `OPTIMIZED` |
+| `MulticoreSolverChoice` | `BACKWARD_EULER` |
+| `IndexReductionMethod` | `DerivativeReplacement` |
+| `DoDC` | `off` |
+| `ResidualTolerance` | `1e-09` |
+| `ConsistencyTolSource` | `GLOBAL` |
+| `ConsistencyAbsTol` | `0.001` |
+| `ConsistencyRelTol` | `0.001` |
+| `ConsistencyTolFactor` | `0.001` |
+| `UseLocalSolver` | `off` |
+| `LocalSolverChoice` | `NE_BACKWARD_EULER_ADVANCER` |
+| `ResolveIndetEquations` | `on` |
+| `FunctionEvalNumThread` | `1` |
+| `LocalSolverSampleTime` | `0.001` |
+| `DoFixedCost` | `off` |
+| `MaxNonlinIter` | `3` |
+| `MaxModeIter` | `2` |
+| `ComputeImpulses` | `off` |
+| `ImpulseIterations` | `2` |
+| `LinearAlgebra` | `auto` |
+| `LinearAlgebraNumThread` | `0` |
+| `EquationFormulation` | `NE_TIME_EF` |
+| `DelaysMemoryBudget` | `1024` |
+| `AutomaticFiltering` | `on` |
+| `FilteringTimeConstant` | `0.001` |
+| `PartitionStorageMethod` | `AS_NEEDED` |
+| `PartitionMemoryBudget` | `1024` |
+| `PartitionMethod` | `BALANCED` |
+| `MultibodyUseLocalSolver` | `off` |
+| `MultibodyLocalSolverChoice` | `ODE1` |
+| `MultibodyLocalSolverSampleTime` | `0.001` |
+
+#### 13. `VS_va` — `voltage`
+- **Library Path:** `fl_lib/Electrical/Electrical Sensors/Voltage Sensor`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `BlockRotation` | `270` |
+| `BlockMirror` | `on` |
+| `LibraryVersion` | `26002000.1` |
+| `SourceFile` | `foundation.electrical.sensors.voltage` |
+| `ComponentPath` | `foundation.electrical.sensors.voltage` |
+| `ComponentVariants` | `["foundation.electrical.sensors.voltage"]` |
+| `ComponentVariantNames` | `["voltage"]` |
+| `SchemaVersion` | `1` |
+
+#### 14. `VS_vb` — `voltage`
+- **Library Path:** `fl_lib/Electrical/Electrical Sensors/Voltage Sensor`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `BlockRotation` | `270` |
+| `BlockMirror` | `on` |
+| `LibraryVersion` | `26002000.1` |
+| `SourceFile` | `foundation.electrical.sensors.voltage` |
+| `ComponentPath` | `foundation.electrical.sensors.voltage` |
+| `ComponentVariants` | `["foundation.electrical.sensors.voltage"]` |
+| `ComponentVariantNames` | `["voltage"]` |
+| `SchemaVersion` | `1` |
+
+#### 15. `V_ca` — `controlled_voltage`
+- **Library Path:** `fl_lib/Electrical/Electrical Sources/Controlled Voltage Source`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `BlockRotation` | `270` |
+| `BlockMirror` | `on` |
+| `LibraryVersion` | `26002000.1` |
+| `SourceFile` | `foundation.electrical.sources.controlled_voltage` |
+| `ComponentPath` | `foundation.electrical.sources.controlled_voltage` |
+| `ComponentVariants` | `["foundation.electrical.sources.controlled_voltage"]` |
+| `ComponentVariantNames` | `["controlled_voltage"]` |
+| `SchemaVersion` | `1` |
+
+#### 16. `V_cb` — `controlled_voltage`
+- **Library Path:** `fl_lib/Electrical/Electrical Sources/Controlled Voltage Source`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `BlockRotation` | `270` |
+| `BlockMirror` | `on` |
+| `LibraryVersion` | `26002000.1` |
+| `SourceFile` | `foundation.electrical.sources.controlled_voltage` |
+| `ComponentPath` | `foundation.electrical.sources.controlled_voltage` |
+| `ComponentVariants` | `["foundation.electrical.sources.controlled_voltage"]` |
+| `ComponentVariantNames` | `["controlled_voltage"]` |
+| `SchemaVersion` | `1` |
+
+#### 17. `log_va` — `ToWorkspace`
+- **Library Path:** `ToWorkspace`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `VariableName` | `va` |
+| `MaxDataPoints` | `inf` |
+| `SaveFormat` | `Timeseries` |
+| `SampleTime` | `-1` |
+
+#### 18. `log_vb` — `ToWorkspace`
+- **Library Path:** `ToWorkspace`
+
+| Mask / Block Parameter | Value |
+|---|---|
+| `VariableName` | `vb` |
+| `MaxDataPoints` | `inf` |
+| `SaveFormat` | `Timeseries` |
+| `SampleTime` | `-1` |
+
+## Step 4: Wire Physical & Signal Connections
+
+### Physical Network (Simscape) Connections
+
+1. Connect `Solver [rconn:1]` ↔ `GND [V]`
+2. Connect `S2PS_ca [rconn:1]` ↔ `V_ca [vT]`
+3. Connect `V_ca [p]` ↔ `Ra [p]`
+4. Connect `VS_va [V]` ↔ `PS2S_va [lconn:1]`
+5. Connect `S2PS_cb [rconn:1]` ↔ `V_cb [vT]`
+6. Connect `V_cb [p]` ↔ `Rb [p]`
+7. Connect `VS_vb [V]` ↔ `PS2S_vb [lconn:1]`
+
+### Signal (Simulink) Connections
+
+1. Route `FW_ca [out:1]` → `S2PS_ca [in:1]`
+2. Route `PS2S_va [out:1]` → `log_va [in:1]`
+3. Route `FW_cb [out:1]` → `S2PS_cb [in:1]`
+4. Route `PS2S_vb [out:1]` → `log_vb [in:1]`
+
+## Step 5: Run Simulation & Verify Output
+
+```matlab
+open_system('simulations/models/q11_9_lfsr_spread_spectrum.slx');
+out = sim('q11_9_lfsr_spread_spectrum');
+```
+
+![Waveform for q11_9_lfsr_spread_spectrum](../../../../diagrams/waveforms/q11_9.png)
