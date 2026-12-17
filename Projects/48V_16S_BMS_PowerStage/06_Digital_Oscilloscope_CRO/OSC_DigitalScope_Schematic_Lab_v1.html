@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real-Time Dual-Channel Digital Oscilloscope &amp; Circuit Schematic</title>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { background-color: #f8fafc; color: #0f172a; font-family: "Inter", system-ui, sans-serif; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .btn-fullscreen-toggle {
+      background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1;
+      border-radius: 6px; font-weight: 600; font-size: 12px; padding: 5px 11px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-fullscreen-toggle:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .is-fullscreen {
+      position: fixed !important; inset: 0 !important;
+      width: 100vw !important; height: 100vh !important;
+      z-index: 99999 !important; margin: 0 !important; border-radius: 0 !important;
+      background: #ffffff !important; display: flex !important; flex-direction: column !important;
+      padding: 18px 22px !important; overflow-y: auto !important;
+    }
+    .is-fullscreen #cro-canvas { height: calc(100vh - 280px) !important; }
+  </style>
+</head>
+<body id="osc-root" class="min-h-screen p-5 flex flex-col gap-5 bg-slate-50 text-slate-900">
+
+  <!-- Top Project & Scope Header -->
+  <header class="bg-white border border-slate-200 rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-cyan-50 border border-cyan-200 flex items-center justify-center text-cyan-700">
+        <i data-lucide="waves" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <div class="mono text-[11px] text-cyan-700 font-semibold">08_Interactive_Sandboxes / Active Circuit Probe View</div>
+        <h1 class="text-base font-bold text-slate-900">Real-Time Dual-Channel Digital Oscilloscope &amp; Schematic Lab</h1>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <select id="circuit-select" onchange="loadCircuitTopology()" class="select select-xs sm:select-sm bg-slate-50 border-slate-300 text-slate-900 mono">
+        <option value="BUCK">Project 1: 48V-to-12V Synchronous Buck Converter</option>
+        <option value="RC_FILTER">Project 2: 1st-Order RC Low-Pass Anti-Aliasing Filter</option>
+        <option value="BMS_BALANCER">Project 3: 16S BMS Switched-Capacitor Cell Balancer</option>
+      </select>
+      <button onclick="toggleRun()" id="btn-run" class="btn btn-xs sm:btn-sm bg-emerald-50 text-emerald-700 border-emerald-300 mono">
+        RUN / HOLD
+      </button>
+      <button onclick="exportScopeCsv()" class="btn btn-xs sm:btn-sm bg-sky-50 text-sky-700 border-sky-300 mono">
+        Export CSV
+      </button>
+      <button type="button" class="btn-fullscreen-toggle" data-target="osc-root" onclick="toggleModuleFullScreen(this)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+        <span>Full Screen</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Row 1: Interactive Circuit Schematic (Left) + Real-Time Dual-Channel CRO (Right) -->
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+
+    <!-- Left 5 Cols: Interactive Circuit Schematic with CH1 & CH2 Probes -->
+    <section class="xl:col-span-5 bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-4 shadow-xs">
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="mono text-xs font-bold text-emerald-700 uppercase tracking-wider">Circuit Under Test (Schematic)</span>
+          <span class="mono text-[11px] text-slate-500">Probes: <span class="text-amber-600 font-bold">CH1</span> &amp; <span class="text-cyan-600 font-bold">CH2</span></span>
+        </div>
+        <p id="circuit-desc" class="text-xs text-slate-600 mb-3">CH1 probes Switching Node (V_SW); CH2 probes Filtered Output Voltage (V_OUT).</p>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 flex items-center justify-center">
+          <svg id="schematic-svg" viewBox="0 0 460 230" class="w-full h-56"></svg>
+        </div>
+      </div>
+
+      <!-- Interactive Circuit Component Controls -->
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 flex flex-col gap-2.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Live Circuit Parameters</div>
+        <div class="grid grid-cols-2 gap-3 text-xs mono">
+          <div>
+            <label class="text-slate-600 block mb-1">Input / Bus (Vin): <span id="lbl-vin" class="text-slate-900 font-bold">24 V</span></label>
+            <input type="range" id="ctrl-vin" min="5" max="48" step="1" value="24" oninput="updateCircuitParams()" class="range range-xs range-warning" />
+          </div>
+          <div>
+            <label class="text-slate-600 block mb-1">Switching Freq (fsw): <span id="lbl-fsw" class="text-slate-900 font-bold">50 kHz</span></label>
+            <input type="range" id="ctrl-fsw" min="10" max="200" step="5" value="50" oninput="updateCircuitParams()" class="range range-xs range-info" />
+          </div>
+          <div>
+            <label class="text-slate-600 block mb-1">Duty Cycle (D): <span id="lbl-duty" class="text-slate-900 font-bold">50 %</span></label>
+            <input type="range" id="ctrl-duty" min="10" max="90" step="5" value="50" oninput="updateCircuitParams()" class="range range-xs range-success" />
+          </div>
+          <div>
+            <label class="text-slate-600 block mb-1">Filter L/C Damping: <span id="lbl-damp" class="text-slate-900 font-bold">1.0x</span></label>
+            <input type="range" id="ctrl-damp" min="0.2" max="2.5" step="0.1" value="1.0" oninput="updateCircuitParams()" class="range range-xs range-accent" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right 7 Cols: Real-Time Dual-Channel Digital Oscilloscope -->
+    <section class="xl:col-span-7 bg-white border border-cyan-200 rounded-xl p-4 flex flex-col gap-3 shadow-xs">
+      <!-- Live Scope Hardware Telemetry Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5 mono text-xs">
+        <div>
+          <span class="text-[10px] text-slate-500 block">CH1 (Yellow) Vpp / Vavg</span>
+          <span id="read-ch1" class="text-amber-600 font-bold">24.0V / 12.0V</span>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-500 block">CH2 (Cyan) Vout / Ripple</span>
+          <span id="read-ch2" class="text-cyan-700 font-bold">12.0V / 0.42Vpp</span>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-500 block">Rise Time (tr = 0.35 / BW)</span>
+          <span id="read-tr" class="text-emerald-700 font-bold">3.50 ns (100 MHz)</span>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-500 block">Memory Depth (Pts)</span>
+          <span id="read-mem" class="text-violet-700 font-bold">20.0 Mpts (1 GSa/s)</span>
+        </div>
+      </div>
+
+      <!-- Oscilloscope Phosphor Screen -->
+      <div class="relative rounded-lg overflow-hidden border border-slate-300 bg-[#04080f]">
+        <canvas id="cro-canvas" width="820" height="320" class="w-full h-72 block"></canvas>
+      </div>
+
+      <!-- Scope Front-End & Acquisition Controls -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 border border-slate-200 rounded-lg p-3 mono text-xs">
+        <div>
+          <label class="text-[10px] text-slate-500 block mb-1">Analog Bandwidth</label>
+          <select id="scope-bw" onchange="updateScopeSpecs()" class="select select-xs bg-white border-slate-300 w-full text-slate-900">
+            <option value="50">50 MHz</option>
+            <option value="100" selected>100 MHz (&ge; 5x f_sig)</option>
+            <option value="200">200 MHz</option>
+            <option value="500">500 MHz</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-500 block mb-1">ADC Sample Rate</label>
+          <select id="scope-sr" onchange="updateScopeSpecs()" class="select select-xs bg-white border-slate-300 w-full text-slate-900">
+            <option value="0.5">500 MSa/s</option>
+            <option value="1.0" selected>1.0 GSa/s (10x BW)</option>
+            <option value="2.0">2.0 GSa/s</option>
+            <option value="5.0">5.0 GSa/s</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-500 block mb-1">Vertical Resolution</label>
+          <select id="scope-bits" onchange="updateScopeSpecs()" class="select select-xs bg-white border-slate-300 w-full text-slate-900">
+            <option value="8" selected>8-bit (256 levels)</option>
+            <option value="12">12-bit (4,096 levels)</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-500 block mb-1">Input Impedance</label>
+          <select id="scope-imp" onchange="updateScopeSpecs()" class="select select-xs bg-white border-slate-300 w-full text-slate-900">
+            <option value="1M" selected>1 MOhm || 15 pF</option>
+            <option value="50">50 Ohm RF/High-Speed</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-500 block mb-1">CH1 Volts/Div</label>
+          <select id="ch1-vdiv" class="select select-xs bg-white border-slate-300 w-full text-amber-700 font-semibold">
+            <option value="5">5 V/div</option>
+            <option value="10" selected>10 V/div</option>
+            <option value="20">20 V/div</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-500 block mb-1">CH2 Volts/Div</label>
+          <select id="ch2-vdiv" class="select select-xs bg-white border-slate-300 w-full text-cyan-700 font-semibold">
+            <option value="2">2 V/div</option>
+            <option value="5" selected>5 V/div</option>
+            <option value="10">10 V/div</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-500 block mb-1">Timebase (Horizontal)</label>
+          <select id="scope-tdiv" onchange="updateScopeSpecs()" class="select select-xs bg-white border-slate-300 w-full text-slate-900">
+            <option value="5">5 us/div</option>
+            <option value="10" selected>10 us/div</option>
+            <option value="20">20 us/div</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-500 block mb-1">Trigger Mode</label>
+          <select id="scope-trig" class="select select-xs bg-white border-slate-300 w-full text-slate-900">
+            <option value="AUTO" selected>Auto (Rising Edge)</option>
+            <option value="NORMAL">Normal (CH1 Mid)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let running = true;
+    let phaseOffset = 0;
+    let lastSamples = [];
+
+    const TOPOLOGIES = {
+      BUCK: {
+        desc: "CH1 probes Switching Node (V_SW); CH2 probes Filtered Output Voltage (V_OUT).",
+        svg: `
+          <rect x="20" y="75" width="44" height="70" rx="6" fill="#fff" stroke="#f59e0b" stroke-width="2"/>
+          <text x="42" y="114" text-anchor="middle" fill="#b45309" font-size="12" font-family="monospace">Vin</text>
+          <line x1="64" y1="90" x2="120" y2="90" stroke="#334155" stroke-width="2"/>
+          <rect x="120" y="74" width="52" height="32" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <text x="146" y="94" text-anchor="middle" fill="#0369a1" font-size="11" font-family="monospace">Q1/Q2</text>
+          <line x1="172" y1="90" x2="210" y2="90" stroke="#334155" stroke-width="2"/>
+          <circle cx="195" cy="90" r="5" fill="#f59e0b"/>
+          <text x="195" y="65" text-anchor="middle" fill="#b45309" font-size="11" font-weight="bold" font-family="monospace">CH1 (V_SW)</text>
+          <path d="M210,90 Q220,75 230,90 Q240,75 250,90 Q260,75 270,90 Q280,75 290,90" fill="none" stroke="#059669" stroke-width="2.5"/>
+          <text x="250" y="68" text-anchor="middle" fill="#047857" font-size="11" font-family="monospace">L1</text>
+          <line x1="290" y1="90" x2="380" y2="90" stroke="#334155" stroke-width="2"/>
+          <line x1="330" y1="90" x2="330" y2="125" stroke="#334155" stroke-width="2"/>
+          <line x1="315" y1="125" x2="345" y2="125" stroke="#0284c7" stroke-width="3"/>
+          <line x1="315" y1="135" x2="345" y2="135" stroke="#0284c7" stroke-width="3"/>
+          <line x1="330" y1="135" x2="330" y2="175" stroke="#334155" stroke-width="2"/>
+          <text x="355" y="135" fill="#0369a1" font-size="11" font-family="monospace">C_out</text>
+          <circle cx="380" cy="90" r="5" fill="#0284c7"/>
+          <text x="380" y="65" text-anchor="middle" fill="#0369a1" font-size="11" font-weight="bold" font-family="monospace">CH2 (V_OUT)</text>
+          <line x1="42" y1="175" x2="380" y2="175" stroke="#64748b" stroke-width="2"/>
+          <line x1="42" y1="145" x2="42" y2="175" stroke="#64748b" stroke-width="2"/>
+          <text x="210" y="198" text-anchor="middle" fill="#64748b" font-size="11" font-family="monospace">GND</text>
+        `
+      },
+      RC_FILTER: {
+        desc: "CH1 probes Square/PWM Input (V_IN); CH2 probes RC Low-Pass Filtered Output (V_C).",
+        svg: `
+          <rect x="25" y="80" width="54" height="60" rx="6" fill="#fff" stroke="#f59e0b" stroke-width="2"/>
+          <text x="52" y="114" text-anchor="middle" fill="#b45309" font-size="11" font-family="monospace">V_pulse</text>
+          <line x1="79" y1="95" x2="150" y2="95" stroke="#334155" stroke-width="2"/>
+          <circle cx="115" cy="95" r="5" fill="#f59e0b"/>
+          <text x="115" y="72" text-anchor="middle" fill="#b45309" font-size="11" font-weight="bold" font-family="monospace">CH1 (V_IN)</text>
+          <rect x="150" y="83" width="80" height="24" rx="4" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+          <text x="190" y="99" text-anchor="middle" fill="#047857" font-size="11" font-family="monospace">R_series</text>
+          <line x1="230" y1="95" x2="350" y2="95" stroke="#334155" stroke-width="2"/>
+          <line x1="295" y1="95" x2="295" y2="128" stroke="#334155" stroke-width="2"/>
+          <line x1="280" y1="128" x2="310" y2="128" stroke="#0284c7" stroke-width="3"/>
+          <line x1="280" y1="138" x2="310" y2="138" stroke="#0284c7" stroke-width="3"/>
+          <line x1="295" y1="138" x2="295" y2="175" stroke="#334155" stroke-width="2"/>
+          <circle cx="350" cy="95" r="5" fill="#0284c7"/>
+          <text x="350" y="72" text-anchor="middle" fill="#0369a1" font-size="11" font-weight="bold" font-family="monospace">CH2 (V_OUT)</text>
+          <line x1="52" y1="140" x2="52" y2="175" stroke="#64748b" stroke-width="2"/>
+          <line x1="52" y1="175" x2="350" y2="175" stroke="#64748b" stroke-width="2"/>
+        `
+      },
+      BMS_BALANCER: {
+        desc: "CH1 probes Flying Capacitor Gate Drive; CH2 probes Cell-to-Cell Equalized Bus Voltage.",
+        svg: `
+          <rect x="30" y="65" width="75" height="45" rx="6" fill="#fff" stroke="#f59e0b" stroke-width="2"/>
+          <text x="67" y="92" text-anchor="middle" fill="#b45309" font-size="11" font-family="monospace">Cell_N+1</text>
+          <rect x="30" y="130" width="75" height="45" rx="6" fill="#fff" stroke="#0284c7" stroke-width="2"/>
+          <text x="67" y="157" text-anchor="middle" fill="#0369a1" font-size="11" font-family="monospace">Cell_N</text>
+          <line x1="105" y1="87" x2="210" y2="87" stroke="#334155" stroke-width="2"/>
+          <line x1="105" y1="152" x2="210" y2="152" stroke="#334155" stroke-width="2"/>
+          <circle cx="155" cy="87" r="5" fill="#f59e0b"/>
+          <text x="155" y="62" text-anchor="middle" fill="#b45309" font-size="11" font-weight="bold" font-family="monospace">CH1 (SW)</text>
+          <rect x="210" y="74" width="90" height="90" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+          <text x="255" y="118" text-anchor="middle" fill="#6d28d9" font-size="11" font-family="monospace">C_fly Matrix</text>
+          <line x1="300" y1="118" x2="380" y2="118" stroke="#334155" stroke-width="2"/>
+          <circle cx="380" cy="118" r="5" fill="#0284c7"/>
+          <text x="380" y="95" text-anchor="middle" fill="#0369a1" font-size="11" font-weight="bold" font-family="monospace">CH2 (V_eq)</text>
+        `
+      }
+    };
+
+    function loadCircuitTopology() {
+      const key = document.getElementById("circuit-select").value;
+      const topo = TOPOLOGIES[key];
+      document.getElementById("circuit-desc").textContent = topo.desc;
+      document.getElementById("schematic-svg").innerHTML = topo.svg;
+    }
+
+    function updateCircuitParams() {
+      document.getElementById("lbl-vin").textContent = document.getElementById("ctrl-vin").value + " V";
+      document.getElementById("lbl-fsw").textContent = document.getElementById("ctrl-fsw").value + " kHz";
+      document.getElementById("lbl-duty").textContent = document.getElementById("ctrl-duty").value + " %";
+      document.getElementById("lbl-damp").textContent = document.getElementById("ctrl-damp").value + "x";
+    }
+
+    function updateScopeSpecs() {
+      const bw = parseFloat(document.getElementById("scope-bw").value);
+      const sr = parseFloat(document.getElementById("scope-sr").value);
+      const tdiv = parseFloat(document.getElementById("scope-tdiv").value);
+      const trNs = (0.35 / (bw * 1e6)) * 1e9;
+      const memMpts = (sr * 1e9 * (tdiv * 10 * 1e-6)) / 1e3;
+      document.getElementById("read-tr").textContent = `${trNs.toFixed(2)} ns (${bw} MHz)`;
+      document.getElementById("read-mem").textContent = `${memMpts.toFixed(1)} kpts (${sr} GSa/s)`;
+    }
+
+    function toggleRun() {
+      running = !running;
+      document.getElementById("btn-run").textContent = running ? "RUN / HOLD" : "PAUSED (HOLD)";
+    }
+
+    function exportScopeCsv() {
+      if (!lastSamples.length) return;
+      const rows = ["time_us,ch1_v,ch2_v", ...lastSamples.map(s => `${s.t.toFixed(3)},${s.v1.toFixed(4)},${s.v2.toFixed(4)}`)];
+      const blob = new Blob([rows.join("\n")], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `OSC_${document.getElementById("circuit-select").value}_Capture.csv`;
+      a.click();
+    }
+
+    function drawScope() {
+      const canvas = document.getElementById("cro-canvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+
+      const vin = parseFloat(document.getElementById("ctrl-vin").value);
+      const fswKhz = parseFloat(document.getElementById("ctrl-fsw").value);
+      const duty = parseFloat(document.getElementById("ctrl-duty").value) / 100;
+      const damp = parseFloat(document.getElementById("ctrl-damp").value);
+      const vdiv1 = parseFloat(document.getElementById("ch1-vdiv").value);
+      const vdiv2 = parseFloat(document.getElementById("ch2-vdiv").value);
+      const tdivUs = parseFloat(document.getElementById("scope-tdiv").value);
+      const bits = parseInt(document.getElementById("scope-bits").value, 10);
+      const levels = Math.pow(2, bits);
+
+      ctx.fillStyle = "#04080f";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = "#172033";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 10; i++) {
+        ctx.beginPath(); ctx.moveTo((W / 10) * i, 0); ctx.lineTo((W / 10) * i, H); ctx.stroke();
+      }
+      for (let j = 1; j < 8; j++) {
+        ctx.beginPath(); ctx.moveTo(0, (H / 8) * j); ctx.lineTo(W, (H / 8) * j); ctx.stroke();
+      }
+
+      if (running) phaseOffset += 0.015;
+      const totalUs = tdivUs * 10;
+      const periodUs = 1000 / fswKhz;
+      const voutAvg = vin * duty;
+      const rippleVpp = Math.max(0.08, (vin * duty * (1 - duty)) / (0.8 * damp * (fswKhz / 25)));
+
+      const samples = [];
+      for (let x = 0; x < W; x += 2) {
+        const tUs = (x / W) * totalUs;
+        const cyc = ((tUs + phaseOffset * periodUs) % periodUs) / periodUs;
+        const u = cyc < 0 ? cyc + 1 : cyc;
+
+        // CH1: Switching node with realistic damped ringing at rising/falling edges
+        let v1 = u < duty ? vin : 0;
+        const edgeDist = u < duty ? u : u - duty;
+        const ring = (vin * 0.22 / damp) * Math.exp(-edgeDist * 18 * damp) * Math.sin(edgeDist * 90);
+        v1 = Math.max(-2, v1 + ring);
+
+        // CH2: Filtered output voltage + triangular/capacitive ripple
+        const tri = u < duty ? (u / duty - 0.5) : (0.5 - (u - duty) / (1 - duty));
+        let v2 = voutAvg + tri * rippleVpp;
+
+        // Quantize according to 8-bit or 12-bit ADC setting
+        const qStep1 = (vdiv1 * 8) / levels;
+        const qStep2 = (vdiv2 * 8) / levels;
+        v1 = Math.round(v1 / qStep1) * qStep1;
+        v2 = Math.round(v2 / qStep2) * qStep2;
+
+        samples.push({ x, t: tUs, v1, v2 });
+      }
+      lastSamples = samples;
+
+      const pxPerDivY = H / 8;
+      const baseZeroY = H * 0.78;
+
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      samples.forEach((s, idx) => {
+        const y = baseZeroY - (s.v1 / vdiv1) * pxPerDivY;
+        if (idx === 0) ctx.moveTo(s.x, y); else ctx.lineTo(s.x, y);
+      });
+      ctx.stroke();
+
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      samples.forEach((s, idx) => {
+        const y = baseZeroY - (s.v2 / vdiv2) * pxPerDivY;
+        if (idx === 0) ctx.moveTo(s.x, y); else ctx.lineTo(s.x, y);
+      });
+      ctx.stroke();
+
+      document.getElementById("read-ch1").textContent = `${vin.toFixed(1)}V / ${(vin * duty).toFixed(1)}V`;
+      document.getElementById("read-ch2").textContent = `${voutAvg.toFixed(1)}V / ${rippleVpp.toFixed(2)}Vpp`;
+
+      requestAnimationFrame(drawScope);
+    }
+
+    const EXPAND_SVG = '<polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line>';
+    const COLLAPSE_SVG = '<polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line>';
+
+    function toggleModuleFullScreen(btn) {
+      const target = document.getElementById(btn.getAttribute("data-target"));
+      if (!target) return;
+      const entering = !target.classList.contains("is-fullscreen");
+      target.classList.toggle("is-fullscreen", entering);
+      btn.querySelector("svg").innerHTML = entering ? COLLAPSE_SVG : EXPAND_SVG;
+      btn.querySelector("span").textContent = entering ? "Exit Full Screen" : "Full Screen";
+      if (entering && target.requestFullscreen) target.requestFullscreen().catch(() => {});
+      else if (!entering && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    }
+
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement) {
+        document.querySelectorAll(".is-fullscreen").forEach(el => el.classList.remove("is-fullscreen"));
+        document.querySelectorAll(".btn-fullscreen-toggle").forEach(b => {
+          b.querySelector("svg").innerHTML = EXPAND_SVG;
+          b.querySelector("span").textContent = "Full Screen";
+        });
+      }
+    });
+
+    loadCircuitTopology();
+    updateCircuitParams();
+    updateScopeSpecs();
+    lucide.createIcons();
+    requestAnimationFrame(drawScope);
+  </script>
+</body>
+</html>
