@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Research &amp; Publication for ECE &mdash; Desktop Workbench</title>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { background-color: #f8fafc; color: #0f172a; font-family: "Inter", system-ui, -apple-system, sans-serif; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .btn-fullscreen-toggle {
+      background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1;
+      border-radius: 6px; font-weight: 600; font-size: 12px;
+      padding: 5px 11px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-fullscreen-toggle:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .is-fullscreen {
+      position: fixed !important; inset: 0 !important;
+      width: 100vw !important; height: 100vh !important;
+      z-index: 99999 !important; margin: 0 !important;
+      border-radius: 0 !important; background: #ffffff !important;
+      display: flex !important; flex-direction: column !important;
+      padding: 18px 22px !important; overflow-y: auto !important;
+    }
+    .is-fullscreen #cro-canvas { height: calc(100vh - 280px) !important; }
+    .is-fullscreen iframe { height: calc(100vh - 64px) !important; }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden bg-slate-50 text-slate-900">
+
+  <!-- Top Application Bar -->
+  <header class="navbar bg-white border-b border-slate-200 px-5 min-h-14 justify-between gap-4 shadow-xs">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-lg bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600">
+        <i data-lucide="cpu" class="w-5 h-5"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="text-[11px] breadcrumbs py-0 text-slate-500 mono">
+          <ul>
+            <li>Research_and_Publication_for_ECE</li>
+            <li id="bc-project" class="text-indigo-700 font-semibold">Analog_Electronic_Circuits_QA</li>
+            <li id="bc-active" class="text-sky-700 font-semibold">00_Project_Management</li>
+          </ul>
+        </div>
+        <div class="flex items-center gap-2">
+          <h1 id="header-title" class="text-sm font-bold text-slate-900 truncate">00_Project_Management</h1>
+          <span id="toc-progress-pill" class="badge badge-xs bg-emerald-50 text-emerald-700 border-emerald-200 mono font-semibold">0% TOC</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 flex-wrap">
+      <button id="btn-tab-bg" onclick="showSpecial('BACKGROUND')" class="btn btn-xs sm:btn-sm btn-outline border-emerald-300 text-emerald-700 bg-emerald-50/50 hover:bg-emerald-100 hover:border-emerald-400 gap-1.5">
+        <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+        <span>Background Processes</span>
+        <span id="badge-bg" class="badge badge-xs bg-emerald-100 text-emerald-800 border-none mono">0</span>
+      </button>
+
+      <button id="btn-tab-tok" onclick="showSpecial('TOKENS')" class="btn btn-xs sm:btn-sm btn-outline border-amber-300 text-amber-700 bg-amber-50/50 hover:bg-amber-100 hover:border-amber-400 gap-1.5">
+        <i data-lucide="coins" class="w-3.5 h-3.5"></i>
+        <span>Token Usage &amp; Limit</span>
+        <span id="badge-tok" class="badge badge-xs bg-amber-100 text-amber-800 border-none mono">0%</span>
+      </button>
+
+      <button id="btn-tab-plg" onclick="showSpecial('PLUGINS')" class="btn btn-xs sm:btn-sm btn-outline border-violet-300 text-violet-700 bg-violet-50/50 hover:bg-violet-100 hover:border-violet-400 gap-1.5">
+        <i data-lucide="plug" class="w-3.5 h-3.5"></i>
+        <span>Task Plugins &amp; MCP</span>
+        <span id="badge-plg" class="badge badge-xs bg-violet-100 text-violet-800 border-none mono">0</span>
+      </button>
+
+      <button id="btn-tab-evals" onclick="showSpecial('EVALS_SERVING')" class="btn btn-xs sm:btn-sm btn-outline border-lime-400 text-lime-700 bg-lime-50/60 hover:bg-lime-100 hover:border-lime-500 gap-1.5">
+        <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i>
+        <span>Evals &amp; Serving</span>
+      </button>
+
+      <button id="btn-tab-sec" onclick="showSpecial('SECURITY')" class="btn btn-xs sm:btn-sm btn-outline border-rose-300 text-rose-700 bg-rose-50/60 hover:bg-rose-100 hover:border-rose-400 gap-1.5">
+        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+        <span>Security &amp; Guardrails</span>
+      </button>
+
+      <button id="btn-how-it-flows" onclick="showSpecial('HOW_IT_FLOWS')" class="btn btn-xs sm:btn-sm bg-sky-600 hover:bg-sky-700 text-white border-sky-700 gap-1.5 font-semibold">
+        <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+        <span>How It Flows</span>
+      </button>
+
+      <button id="btn-rag-lab" onclick="showSpecial('RAG_LAB')" class="btn btn-xs sm:btn-sm btn-outline border-pink-300 text-pink-700 bg-pink-50/60 hover:bg-pink-100 hover:border-pink-400 gap-1.5 font-semibold">
+        <i data-lucide="library-big" class="w-3.5 h-3.5"></i>
+        <span>RAG Lab</span>
+      </button>
+
+      <button id="btn-connectors" onclick="showSpecial('CONNECTORS')" class="btn btn-xs sm:btn-sm btn-outline border-violet-300 text-violet-700 bg-violet-50/60 hover:bg-violet-100 gap-1.5 font-semibold">
+        <i data-lucide="blocks" class="w-3.5 h-3.5"></i>
+        <span>Connectors (39)</span>
+      </button>
+
+      <button id="btn-sync-disk" onclick="syncAll()" class="btn btn-xs sm:btn-sm bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 gap-1.5">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+        <span id="sync-label">Sync Disk</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Master-Detail Workspace -->
+  <div class="flex-1 flex overflow-hidden">
+    <aside class="w-76 bg-white border-r border-slate-200 p-3.5 flex flex-col gap-3 overflow-y-auto">
+
+      <!-- 1. Select Project (Projects & Sub-Projects) -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+        <div class="flex items-center justify-between mb-2 px-1">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">1. Select Project</span>
+          <button onclick="promptNewProject()" class="btn btn-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200">+ New</button>
+        </div>
+        <div id="project-nav" class="flex flex-col gap-1"></div>
+      </div>
+
+      <!-- 2. Workspace Folders -->
+      <div class="flex items-center justify-between px-1">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">2. Workspace Folders</span>
+        <span id="total-files-pill" class="badge badge-sm bg-slate-100 text-sky-700 border-slate-200 mono">0 files</span>
+      </div>
+      <ul id="folder-nav" class="menu menu-sm p-0 gap-1"></ul>
+    </aside>
+
+    <main class="flex-1 flex flex-col overflow-hidden bg-slate-50">
+      <div id="sub-toolbar" class="px-6 py-3.5 border-b border-slate-200 bg-white/80 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span id="view-badge" class="badge badge-sm bg-indigo-50 text-indigo-700 border-indigo-200 mono font-semibold">00_*</span>
+          <span id="view-subtitle" class="text-xs text-slate-500">Project Chapters, Sub-Chapters &amp; Disk Files</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="cro-launch-btn" onclick="toggleCROPanel()" class="hidden btn btn-xs sm:btn-sm bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border border-cyan-300 gap-1.5 font-semibold">
+            <i data-lucide="waves" class="w-3.5 h-3.5"></i>
+            <span id="cro-btn-label">Open Real-Time Digital Oscilloscope (CRO)</span>
+          </button>
+
+          <label id="search-wrapper" class="input input-xs sm:input-sm input-bordered bg-slate-50 border-slate-300 flex items-center gap-2 w-64">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400"></i>
+            <input id="search-input" oninput="renderFolderView()" type="text" class="grow text-xs text-slate-900" placeholder="Filter files in this folder..." />
+          </label>
+        </div>
+      </div>
+
+      <div id="viewport" class="flex-1 p-6 overflow-y-auto"></div>
+    </main>
+  </div>
+
+  <script>
+    // Claude Code / browser bridge: outside PyWebView, route window.pywebview.api.* to
+    // ee_dashboard_server.py (POST /api/<method>). Inside PyWebView this does nothing.
+    (function () {
+      if (window.pywebview || !/^https?:$/.test(location.protocol)) return;
+      const call = (method) => async (...args) => {
+        const res = await fetch("/api/" + method, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(args),
+        });
+        return res.json();
+      };
+      window.pywebview = { api: new Proxy({}, { get: (_, m) => call(m) }) };
+      window.addEventListener("load", () => window.dispatchEvent(new Event("pywebviewready")));
+    })();
+  </script>
+  <script>
+    let workspaceData = {};
+    let activeTopic = null;   // { ch, id } of the TOC topic the user selected; null = show everything
+
+    function getTopic() {
+      if (!activeTopic) return null;
+      const proj = getActiveProject();
+      const ch = (proj.chapters || [])[activeTopic.ch];
+      return ch ? (ch.subchapters || []).find(s => s.id === activeTopic.id) || null : null;
+    }
+
+    // workspaceData narrowed to the selected topic (file-name patterns in "match", else the topic's folder only)
+    function viewData() {
+      const t = getTopic();
+      if (!t) return workspaceData;
+      const pats = (t.match || []).map(m => m.toLowerCase());
+      const out = {};
+      for (const folder of Object.keys(workspaceData)) {
+        out[folder] = workspaceData[folder].filter(f =>
+          pats.length ? pats.some(m => f.path.toLowerCase().includes(m)) : folder === t.folderRef
+        );
+      }
+      return out;
+    }
+
+    function selectTopic(cIdx, subId) {
+      if (activeTopic && activeTopic.ch === cIdx && activeTopic.id === subId) { clearTopic(); return; }
+      activeTopic = { ch: cIdx, id: subId };
+      const t = getTopic();
+      const vd = viewData();
+      // jump to the folder that actually holds this topic's files
+      if (t && !(vd[t.folderRef] || []).length) {
+        const first = Object.keys(vd).find(k => k !== "00_Project_Management" && vd[k].length);
+        if (first) activeFolder = first;
+      } else if (t) activeFolder = t.folderRef;
+      mode = "FOLDER";
+      const si = document.getElementById("search-input"); if (si) si.value = "";
+      renderSidebar();
+      renderFolderView();
+    }
+
+    function clearTopic() {
+      activeTopic = null;
+      renderSidebar();
+      renderFolderView();
+    }
+    let projectsList = [];
+    let activeProjectId = localStorage.getItem("pywv_active_project") || "proj_analog_qa";
+    let activeFolder = "00_Project_Management";
+    let mode = "FOLDER";
+    let croOpen = false;
+    let croAnimId = null;
+    let activeEvalsServingState = null;
+    let activeProjectPlugins = [];
+    let activeSecurityState = null;
+    let showUnlisted = false;
+
+    const croState = {
+      running: true,
+      timeDivMs: 2.0,
+      triggerLevel: 0.0,
+      triggerEdge: "RISING",
+      mathMode: "NONE",
+      noiseLevel: 0.15,
+      tOffset: 0,
+      ch1: { enabled: true, wave: "PWM", amp: 5.0, freq: 150, duty: 50, vDiv: 2.0, posDiv: 1.5, color: "#facc15" },
+      ch2: { enabled: true, wave: "SINE", amp: 3.5, freq: 150, phase: 45, vDiv: 2.0, posDiv: -1.5, color: "#38bdf8" }
+    };
+
+    const FOLDER_META = {
+      "00_Project_Management":            { icon: "list-checks",   color: "text-indigo-600", badge: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+      "01_Datasheets_and_References":     { icon: "file-text",     color: "text-sky-600",    badge: "bg-sky-50 text-sky-700 border-sky-200" },
+      "02_Simulations_and_Calculations":  { icon: "activity",      color: "text-cyan-600",   badge: "bg-cyan-50 text-cyan-700 border-cyan-200" },
+      "03_Hardware_Design_ECAD":          { icon: "circuit-board", color: "text-emerald-600",badge: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+      "04_Manufacturing_Outputs":         { icon: "layers",        color: "text-rose-600",   badge: "bg-rose-50 text-rose-700 border-rose-200" },
+      "05_Firmware_and_Embedded":         { icon: "terminal",      color: "text-amber-600",  badge: "bg-amber-50 text-amber-700 border-amber-200" },
+      "06_Digital_Oscilloscope_CRO":      { icon: "waves",         color: "text-cyan-600",   badge: "bg-cyan-50 text-cyan-700 border-cyan-200" },
+      "07_Lab_Testing_and_Verification":  { icon: "activity",      color: "text-fuchsia-600",badge: "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200" },
+      "08_Study_and_Important_Notes":     { icon: "bookmark",      color: "text-teal-600",   badge: "bg-teal-50 text-teal-700 border-teal-200" },
+      "09_Interactive_Sandboxes":         { icon: "sliders",       color: "text-violet-600", badge: "bg-violet-50 text-violet-700 border-violet-200" },
+      "10_AI_Agents_and_Automation":      { icon: "bot",           color: "text-orange-600", badge: "bg-orange-50 text-orange-700 border-orange-200" },
+      "99_Archive":                       { icon: "archive",       color: "text-slate-600",  badge: "bg-slate-100 text-slate-700 border-slate-300" }
+    };
+
+    function getActiveProject() {
+      return projectsList.find(p => p.id === activeProjectId) || projectsList[0] || { id: "default", name: "Workspace", rev: "RevA", chapters: [] };
+    }
+
+    function getSoftwareAction(ext) {
+      if (ext === ".pdf") return { label: "Open in Adobe PDF", icon: "file-text", cls: "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200" };
+      if (ext === ".slx" || ext === ".m") return { label: "Open in MATLAB / Simulink", icon: "cpu", cls: "bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border-cyan-200" };
+      if (ext.startsWith(".kicad")) return { label: "Open in KiCad", icon: "circuit-board", cls: "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200" };
+      if (ext === ".csv" || ext === ".xlsx") return { label: "Open in Excel", icon: "table", cls: "bg-green-50 hover:bg-green-100 text-green-700 border-green-200" };
+      if (ext === ".html") return { label: "Open Sandbox in Window", icon: "app-window", cls: "bg-violet-50 hover:bg-violet-100 text-violet-700 border-violet-200" };
+      return { label: "Open in Desktop App", icon: "external-link", cls: "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300" };
+    }
+
+    async function syncAll() {
+      if (!window.pywebview) return;
+      const syncLbl = document.getElementById("sync-label");
+      if (syncLbl) syncLbl.textContent = "Syncing...";
+
+      const api = window.pywebview.api;
+      projectsList = await api.get_projects();
+      const proj = getActiveProject();
+      // Slow telemetry (PowerShell) runs in the background: never blocks the sync.
+      api.get_background_processes().then(bg => {
+        document.getElementById("badge-bg").textContent = (bg.summary && bg.summary.active_count) || 0;
+      }).catch(() => {});
+      // Everything else in parallel instead of one-after-another.
+      const [ws, tok, plgs] = await Promise.all([
+        api.scan_workspace(proj.name, 200, true),
+        api.get_project_tokens(proj.name),
+        api.get_project_plugins(proj.name),
+      ]);
+      workspaceData = ws;
+      const pct = Math.min(100, Math.round((tok.usedTokens / Math.max(1, tok.limitTokens)) * 100));
+      document.getElementById("badge-tok").textContent = pct + "%";
+      activeProjectPlugins = plgs;
+      document.getElementById("badge-plg").textContent = plgs.filter(p => p.enabled).length;
+
+      renderSidebar();
+      if (mode === "FOLDER") renderFolderView();
+      else await showSpecial(mode);
+
+      if (syncLbl) {
+        syncLbl.textContent = "Synced!";
+        setTimeout(() => { if (document.getElementById("sync-label")) document.getElementById("sync-label").textContent = "Sync Disk"; }, 1200);
+      }
+    }
+
+    function renderSidebar() {
+      const proj = getActiveProject();
+      document.getElementById("bc-project").textContent = proj.name;
+
+      const subs = (proj.chapters || []).flatMap(c => c.subchapters || []);
+      const done = subs.filter(s => s.done).length;
+      const pct = subs.length ? Math.round((done / subs.length) * 100) : 0;
+      document.getElementById("toc-progress-pill").textContent = `${pct}% TOC`;
+
+      document.getElementById("project-nav").innerHTML = projectsList.map(p => {
+        const isSel = p.id === proj.id;
+        return `
+          <button onclick="selectProject('${p.id}')"
+            class="w-full text-left px-2.5 py-1.5 rounded-lg border text-xs flex items-center justify-between gap-2 transition ${
+              isSel ? "bg-indigo-600 text-white border-indigo-600 font-semibold" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+            }">
+            <span class="mono truncate">${p.name}</span>
+            <span class="mono text-[10px] px-1.5 py-0.5 rounded ${isSel ? "bg-indigo-500 text-white" : "bg-slate-100 text-slate-600"}">${p.rev}</span>
+          </button>
+        `;
+      }).join("");
+
+      const nav = document.getElementById("folder-nav");
+      let total = 0;
+      const vd = viewData();
+      nav.innerHTML = Object.keys(vd).map(folder => {
+        const count = vd[folder].length;
+        total += count;
+        const meta = FOLDER_META[folder] || { icon: "folder", color: "text-slate-500" };
+        const isActive = mode === "FOLDER" && folder === activeFolder;
+        return `
+          <li>
+            <a onclick="openFolder('${folder}')"
+              class="flex items-center justify-between px-3 py-2 rounded-lg border transition cursor-pointer
+              ${isActive ? 'bg-sky-50 border-sky-300 text-slate-900 font-semibold' : 'border-transparent text-slate-700 hover:bg-slate-100'}">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <i data-lucide="${meta.icon}" class="w-4 h-4 shrink-0 ${meta.color}"></i>
+                <span class="mono text-xs truncate">${folder}</span>
+              </div>
+              <span class="badge badge-xs bg-slate-100 text-slate-700 border-slate-200 mono">${count}</span>
+            </a>
+          </li>
+        `;
+      }).join("");
+      document.getElementById("total-files-pill").textContent = `${total} files`;
+      lucide.createIcons();
+    }
+
+    async function selectProject(id) {
+      activeProjectId = id;
+      activeTopic = null;
+      localStorage.setItem("pywv_active_project", id);
+      mode = "FOLDER";
+      activeFolder = "00_Project_Management";
+      const proj = getActiveProject();
+      if (window.pywebview) {
+        workspaceData = await window.pywebview.api.scan_workspace(proj.name);
+        activeProjectPlugins = await window.pywebview.api.get_project_plugins(proj.name);
+        document.getElementById("badge-plg").textContent = activeProjectPlugins.filter(p => p.enabled).length;
+        const tok = await window.pywebview.api.get_project_tokens(proj.name);
+        const pct = Math.min(100, Math.round((tok.usedTokens / Math.max(1, tok.limitTokens)) * 100));
+        document.getElementById("badge-tok").textContent = pct + "%";
+      }
+      renderSidebar();
+      renderFolderView();
+    }
+
+    function openFolder(folder) {
+      mode = "FOLDER";
+      activeFolder = folder;
+      renderSidebar();
+      renderFolderView();
+    }
+
+    async function promptNewProject() {
+      const name = prompt("Enter New Project Name (spaces convert to underscores):", "PFC_3kW_TotemPole");
+      if (!name || !name.trim() || !window.pywebview) return;
+      projectsList = await window.pywebview.api.add_project(name);
+      activeProjectId = projectsList[projectsList.length - 1].id;
+      localStorage.setItem("pywv_active_project", activeProjectId);
+      mode = "FOLDER";
+      activeFolder = "00_Project_Management";
+      const proj = getActiveProject();
+      workspaceData = await window.pywebview.api.scan_workspace(proj.name);
+      renderSidebar();
+      renderFolderView();
+    }
+
+    async function toggleSub(chIdx, subId) {
+      if (!window.pywebview) return;
+      projectsList = await window.pywebview.api.toggle_subchapter(activeProjectId, chIdx, subId);
+      renderSidebar();
+      renderFolderView();
+    }
+
+    function renderFolderView() {
+      const proj = getActiveProject();
+      const meta = FOLDER_META[activeFolder] || { badge: "bg-slate-100 text-slate-700 border-slate-200" };
+      document.getElementById("bc-active").textContent = activeFolder;
+      document.getElementById("header-title").textContent = activeFolder;
+      document.getElementById("view-badge").className = `badge badge-sm mono font-semibold ${meta.badge}`;
+      document.getElementById("view-badge").textContent = activeFolder.slice(0, 2) + "_*";
+      document.getElementById("search-wrapper").style.display = "flex";
+
+      const croBtn = document.getElementById("cro-launch-btn");
+      if (activeFolder === "02_Simulations_and_Calculations") {
+        croBtn.classList.remove("hidden");
+        document.getElementById("cro-btn-label").textContent = croOpen ? "Close Digital Oscilloscope (CRO)" : "Open Real-Time Digital Oscilloscope (CRO)";
+      } else {
+        croBtn.classList.add("hidden");
+        stopCROAnim();
+      }
+
+      const q = (document.getElementById("search-input").value || "").trim().toLowerCase();
+      const files = (viewData()[activeFolder] || []).filter(f =>
+        !q || f.name.toLowerCase().includes(q) || f.sub.toLowerCase().includes(q) || f.ext.includes(q)
+      );
+
+      let tocSection = "";
+      if (activeFolder === "00_Project_Management") {
+        const subs = (proj.chapters || []).flatMap(c => c.subchapters || []);
+        const done = subs.filter(s => s.done).length;
+        tocSection = `
+          <section class="bg-white border border-indigo-200 rounded-xl p-5 shadow-xs mb-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-200">
+              <div>
+                <span class="mono text-xs px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">Project &amp; Sub-Project TOC</span>
+                <h2 class="text-base font-bold text-slate-900 mt-1">${proj.name} (${proj.rev})</h2>
+              </div>
+              <span class="mono text-xs px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-emerald-700 font-semibold">${done} / ${subs.length} Sub-Chapters Complete</span>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+              ${(proj.chapters || []).map((ch, cIdx) => `
+                <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">${ch.num}</div>
+                  <div class="text-sm font-bold text-slate-900 mb-2.5">${ch.title}</div>
+                  <div class="flex flex-col gap-2">
+                    ${(ch.subchapters || []).map(s => {
+                      const sel = activeTopic && activeTopic.ch === cIdx && activeTopic.id === s.id;
+                      return `
+                      <div class="flex items-center justify-between gap-2 border rounded px-2.5 py-2 ${sel ? "bg-sky-50 border-sky-400 ring-1 ring-sky-300" : "bg-white border-slate-200"}">
+                        <div class="flex items-center gap-2 text-xs flex-1">
+                          <input type="checkbox" ${s.done ? "checked" : ""} onchange="toggleSub(${cIdx}, '${s.id}')" class="checkbox checkbox-xs checkbox-primary shrink-0" title="Mark complete" />
+                          <button type="button" onclick="selectTopic(${cIdx}, '${s.id}')" title="Show only this topic's documents" class="text-left flex-1 hover:text-sky-700 ${s.done ? "text-slate-400 line-through" : "text-slate-700"} ${sel ? "font-semibold" : ""}">${s.title}</button>
+                        </div>
+                        <button onclick="openFolder('${s.folderRef}')" class="mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 hover:bg-sky-50 text-sky-700 border border-slate-200 shrink-0">${s.folderRef.slice(0, 2)}</button>
+                      </div>
+                    `}).join("")}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </section>
+        `;
+      }
+
+      const vp = document.getElementById("viewport");
+      const croSection = (activeFolder === "02_Simulations_and_Calculations" && croOpen) ? renderCROMarkup() : "";
+      const filesGrid = files.length ? `
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+          ${files.map(f => {
+            const act = getSoftwareAction(f.ext);
+            return `
+              <div class="bg-white border border-slate-200 hover:border-sky-300 rounded-xl p-4 shadow-xs flex flex-col justify-between gap-3">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <span class="mono text-[11px] px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 truncate">${f.sub}</span>
+                    <span class="mono text-[11px] text-slate-400 shrink-0">${f.size_kb} KB</span>
+                  </div>
+                  <h3 class="mono text-xs font-bold text-slate-900 break-all">${f.name}</h3>
+                </div>
+                <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                  <button onclick="launchFile('${f.path}')" class="btn btn-xs flex-1 border ${act.cls} gap-1.5">
+                    <i data-lucide="${act.icon}" class="w-3.5 h-3.5"></i>
+                    <span>${act.label}</span>
+                  </button>
+                  <button onclick="openFolderExplorer('${activeFolder}')" class="btn btn-xs bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200">Folder</button>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      ` : `<div class="bg-white border border-slate-200 rounded-xl p-8 text-center text-xs text-slate-500">No files found in ${activeFolder}.</div>`;
+
+      // 09_Interactive_Sandboxes: one table in project-management (TOC) order; unregistered files are hidden.
+      let sandboxTable = "";
+      if (activeFolder === "09_Interactive_Sandboxes" && !getTopic()) {
+        const all = (workspaceData[activeFolder] || []).filter(f => f.ext === ".html");
+        const used = new Set(), rows = [];
+        (proj.chapters || []).forEach((ch, cIdx) => (/^handbook/i.test(ch.num || "") ? (ch.subchapters || []) : []).forEach(sb => {
+          const pats = (sb.match || []).map(m => m.toLowerCase());
+          if (!pats.length) return;
+          all.filter(f => pats.some(m => f.path.toLowerCase().includes(m)) && (!q || (f.name + sb.title).toLowerCase().includes(q)))
+             .forEach(f => { used.add(f.path); rows.push({ ch, cIdx, sb, f }); });
+        }));
+        const hidden = all.filter(f => !all.length || !rows.some(r => r.f.path === f.path) && !q);
+        const shown = (typeof showUnlisted !== "undefined" && showUnlisted) ? hidden : [];
+        sandboxTable = `
+          <div class="overflow-x-auto bg-white border border-slate-200 rounded-xl mb-3">
+            <table class="table table-sm w-full text-xs">
+              <thead><tr class="bg-slate-50 text-slate-600"><th>#</th><th>Chapter (project management)</th><th>Sub-chapter / example</th><th>Sandbox file</th><th>KB</th><th>Done</th><th></th></tr></thead>
+              <tbody>
+                ${rows.map((r, i) => `<tr class="hover:bg-sky-50">
+                  <td class="mono text-slate-400">${i + 1}</td>
+                  <td class="text-slate-600">${r.ch.num || ""}</td>
+                  <td class="font-semibold text-slate-800">${r.sb.title}</td>
+                  <td class="mono break-all">${r.f.name}</td>
+                  <td class="mono text-slate-400">${r.f.size_kb}</td>
+                  <td>${r.sb.done ? "✅" : "⬜"}</td>
+                  <td><button onclick="launchFile('${r.f.path}')" class="btn btn-xs border bg-violet-50 hover:bg-violet-100 text-violet-700 border-violet-200">Open</button></td>
+                </tr>`).join("") || `<tr><td colspan="7" class="text-center text-slate-500 py-6">No registered sandboxes.</td></tr>`}
+                ${shown.map(f => `<tr class="bg-amber-50"><td>–</td><td colspan="2" class="text-amber-700">Not in project management</td><td class="mono break-all">${f.name}</td><td class="mono text-slate-400">${f.size_kb}</td><td></td><td><button onclick="launchFile('${f.path}')" class="btn btn-xs">Open</button></td></tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+          ${hidden.length ? `<div class="text-xs text-slate-500 mb-3">${hidden.length} unlisted file(s) hidden (not in the TOC).
+            <button type="button" class="underline text-sky-700" onclick="showUnlisted=!showUnlisted;renderFolderView()">${showUnlisted ? "Hide them" : "Show them"}</button></div>` : ""}`;
+      }
+
+      const MODULE_CONTAINER_IDS = {
+        "06_Digital_Oscilloscope_CRO": "module-06-cro",
+        "07_Lab_Testing_and_Verification": "module-07-lab",
+        "08_Study_and_Important_Notes": "module-08-notes",
+        "09_Interactive_Sandboxes": "module-09-sandboxes"
+      };
+      const modId = MODULE_CONTAINER_IDS[activeFolder];
+      const modHeader = modId ? `
+        <div class="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200">
+          <div class="flex items-center gap-2">
+            <span class="badge badge-sm mono font-semibold ${meta.badge}">${activeFolder}</span>
+            ${activeFolder === "07_Lab_Testing_and_Verification" ? '<span class="mono text-[11px] px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-semibold">Raw .csv Read-Only</span>' : ""}
+          </div>
+          <button type="button" class="btn-fullscreen-toggle" data-target="${modId}" onclick="toggleModuleFullScreen(this)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+            <span>Full Screen</span>
+          </button>
+        </div>
+      ` : "";
+
+      const topic = getTopic();
+      const topicBanner = topic ? `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-sky-50 border border-sky-300 rounded-xl px-4 py-2.5 mb-4 text-xs">
+          <span class="text-sky-900"><b>Topic filter:</b> ${topic.title} &nbsp;·&nbsp; <span class="mono">${Object.values(viewData()).reduce((n, a) => n + a.length, 0)} document(s) in total across the workspace folders</span></span>
+          <button type="button" onclick="clearTopic()" class="btn btn-xs bg-white border border-sky-300 text-sky-800 hover:bg-sky-100">Show all files ✕</button>
+        </div>` : "";
+      const contentHtml = tocSection + topicBanner + croSection + (sandboxTable || filesGrid);
+      vp.innerHTML = modId ? `<div id="${modId}" class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">${modHeader}${contentHtml}</div>` : contentHtml;
+      lucide.createIcons();
+      if (activeFolder === "02_Simulations_and_Calculations" && croOpen) {
+        startCROAnim();
+      }
+    }
+
+    function toggleCROPanel() {
+      croOpen = !croOpen;
+      if (!croOpen) stopCROAnim();
+      renderFolderView();
+    }
+
+    function stopCROAnim() {
+      if (croAnimId) {
+        cancelAnimationFrame(croAnimId);
+        croAnimId = null;
+      }
+    }
+
+    function renderCROMarkup() {
+      return `
+        <section class="bg-white border border-cyan-200 rounded-xl p-4 shadow-xs mb-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200">
+            <div class="flex items-center gap-2">
+              <span class="mono text-xs px-2 py-0.5 rounded bg-cyan-50 text-cyan-700 border border-cyan-200 font-semibold">LIVE CRO</span>
+              <h2 class="text-sm font-bold text-slate-900">Real-Time Dual-Channel Digital Oscilloscope</h2>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button onclick="croState.running=!croState.running;renderFolderView();" class="btn btn-xs ${croState.running ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-emerald-50 text-emerald-700 border-emerald-200"}">
+                ${croState.running ? "Stop" : "Run"}
+              </button>
+              <label class="text-xs text-slate-600 flex items-center gap-1">Time/div:
+                <select onchange="croState.timeDivMs=parseFloat(this.value)" class="select select-xs select-bordered bg-slate-50">
+                  <option value="0.5" ${croState.timeDivMs===0.5?"selected":""}>0.5 ms</option>
+                  <option value="1" ${croState.timeDivMs===1?"selected":""}>1.0 ms</option>
+                  <option value="2" ${croState.timeDivMs===2?"selected":""}>2.0 ms</option>
+                  <option value="5" ${croState.timeDivMs===5?"selected":""}>5.0 ms</option>
+                </select>
+              </label>
+              <label class="text-xs text-slate-600 flex items-center gap-1">Math:
+                <select onchange="croState.mathMode=this.value" class="select select-xs select-bordered bg-slate-50">
+                  <option value="NONE" ${croState.mathMode==="NONE"?"selected":""}>Off</option>
+                  <option value="ADD" ${croState.mathMode==="ADD"?"selected":""}>CH1 + CH2</option>
+                  <option value="SUB" ${croState.mathMode==="SUB"?"selected":""}>CH1 - CH2</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <div class="xl:col-span-8">
+              <canvas id="cro-canvas" width="760" height="320" class="w-full rounded-lg border border-slate-300 bg-slate-900"></canvas>
+              <div id="cro-readout" class="mt-2 flex flex-wrap gap-4 text-xs mono text-slate-700 bg-slate-50 border border-slate-200 rounded px-3 py-1.5"></div>
+            </div>
+            <div class="xl:col-span-4 flex flex-col gap-3 text-xs">
+              <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+                <div class="flex items-center justify-between font-bold text-amber-700 mb-2">
+                  <span>CH1 (Yellow)</span>
+                  <input type="checkbox" ${croState.ch1.enabled?"checked":""} onchange="croState.ch1.enabled=this.checked" class="checkbox checkbox-xs" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <select onchange="croState.ch1.wave=this.value" class="select select-xs select-bordered bg-white">
+                    <option value="PWM" ${croState.ch1.wave==="PWM"?"selected":""}>PWM</option>
+                    <option value="SINE" ${croState.ch1.wave==="SINE"?"selected":""}>Sine</option>
+                    <option value="TRI" ${croState.ch1.wave==="TRI"?"selected":""}>Triangle</option>
+                  </select>
+                  <input type="number" step="0.5" value="${croState.ch1.amp}" onchange="croState.ch1.amp=parseFloat(this.value)||1" class="input input-xs input-bordered bg-white" title="Amplitude (V)" />
+                  <input type="number" step="10" value="${croState.ch1.freq}" onchange="croState.ch1.freq=parseFloat(this.value)||50" class="input input-xs input-bordered bg-white" title="Freq (Hz)" />
+                  <input type="number" step="5" min="5" max="95" value="${croState.ch1.duty}" onchange="croState.ch1.duty=parseFloat(this.value)||50" class="input input-xs input-bordered bg-white" title="Duty (%)" />
+                </div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+                <div class="flex items-center justify-between font-bold text-sky-700 mb-2">
+                  <span>CH2 (Cyan)</span>
+                  <input type="checkbox" ${croState.ch2.enabled?"checked":""} onchange="croState.ch2.enabled=this.checked" class="checkbox checkbox-xs" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <select onchange="croState.ch2.wave=this.value" class="select select-xs select-bordered bg-white">
+                    <option value="SINE" ${croState.ch2.wave==="SINE"?"selected":""}>Sine</option>
+                    <option value="PWM" ${croState.ch2.wave==="PWM"?"selected":""}>PWM</option>
+                    <option value="TRI" ${croState.ch2.wave==="TRI"?"selected":""}>Triangle</option>
+                  </select>
+                  <input type="number" step="0.5" value="${croState.ch2.amp}" onchange="croState.ch2.amp=parseFloat(this.value)||1" class="input input-xs input-bordered bg-white" title="Amplitude (V)" />
+                  <input type="number" step="10" value="${croState.ch2.freq}" onchange="croState.ch2.freq=parseFloat(this.value)||50" class="input input-xs input-bordered bg-white" title="Freq (Hz)" />
+                  <input type="number" step="15" value="${croState.ch2.phase}" onchange="croState.ch2.phase=parseFloat(this.value)||0" class="input input-xs input-bordered bg-white" title="Phase (deg)" />
+                </div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 flex items-center justify-between gap-2">
+                <span class="font-semibold text-slate-700">Noise (V):</span>
+                <input type="range" min="0" max="0.6" step="0.05" value="${croState.noiseLevel}" oninput="croState.noiseLevel=parseFloat(this.value)" class="range range-xs range-info flex-1" />
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function sampleWave(cfg, tSec, phaseDeg) {
+      const cyc = (cfg.freq * tSec + (phaseDeg || 0) / 360) % 1;
+      const u = cyc < 0 ? cyc + 1 : cyc;
+      const noise = (Math.random() - 0.5) * 2 * croState.noiseLevel;
+      if (cfg.wave === "PWM") return (u < (cfg.duty || 50) / 100 ? cfg.amp : -cfg.amp) + noise;
+      if (cfg.wave === "TRI") return (4 * cfg.amp * Math.abs(u - 0.5) - cfg.amp) + noise;
+      return cfg.amp * Math.sin(2 * Math.PI * u) + noise;
+    }
+
+    function startCROAnim() {
+      stopCROAnim();
+      function frame() {
+        const canvas = document.getElementById("cro-canvas");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const W = canvas.width, H = canvas.height;
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 1;
+        for (let i = 1; i < 10; i++) {
+          ctx.beginPath(); ctx.moveTo((W / 10) * i, 0); ctx.lineTo((W / 10) * i, H); ctx.stroke();
+        }
+        for (let j = 1; j < 8; j++) {
+          ctx.beginPath(); ctx.moveTo(0, (H / 8) * j); ctx.lineTo(W, (H / 8) * j); ctx.stroke();
+        }
+
+        const totalSec = (croState.timeDivMs * 10) / 1000;
+        const pxPerDivY = H / 8;
+        if (croState.running) croState.tOffset += 0.00018;
+
+        const drawTrace = (fn, color) => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let x = 0; x < W; x += 2) {
+            const t = croState.tOffset + (x / W) * totalSec;
+            const yPx = fn(t);
+            if (x === 0) ctx.moveTo(x, yPx);
+            else ctx.lineTo(x, yPx);
+          }
+          ctx.stroke();
+        };
+
+        if (croState.ch1.enabled) {
+          drawTrace(t => H / 2 - (croState.ch1.posDiv + sampleWave(croState.ch1, t, 0) / croState.ch1.vDiv) * pxPerDivY, croState.ch1.color);
+        }
+        if (croState.ch2.enabled) {
+          drawTrace(t => H / 2 - (croState.ch2.posDiv + sampleWave(croState.ch2, t, croState.ch2.phase) / croState.ch2.vDiv) * pxPerDivY, croState.ch2.color);
+        }
+        if (croState.mathMode !== "NONE") {
+          drawTrace(t => {
+            const v1 = sampleWave(croState.ch1, t, 0);
+            const v2 = sampleWave(croState.ch2, t, croState.ch2.phase);
+            const vm = croState.mathMode === "ADD" ? v1 + v2 : v1 - v2;
+            return H / 2 - (vm / 2.0) * pxPerDivY;
+          }, "#34d399");
+        }
+
+        const ro = document.getElementById("cro-readout");
+        if (ro) {
+          ro.innerHTML = `<span class="text-amber-700 font-semibold">CH1: ${croState.ch1.wave} ${croState.ch1.amp}Vpp @ ${croState.ch1.freq}Hz</span>` +
+            `<span class="text-sky-700 font-semibold">CH2: ${croState.ch2.wave} ${croState.ch2.amp}Vpp @ ${croState.ch2.freq}Hz</span>` +
+            `<span class="text-slate-600">Timebase: ${croState.timeDivMs} ms/div</span>`;
+        }
+        croAnimId = requestAnimationFrame(frame);
+      }
+      croAnimId = requestAnimationFrame(frame);
+    }
+
+    async function showSpecial(tab) {
+      mode = tab;
+      stopCROAnim();
+      document.getElementById("cro-launch-btn").classList.add("hidden");
+      renderSidebar();
+      document.getElementById("search-wrapper").style.display = "none";
+      const vp = document.getElementById("viewport");
+
+      if (tab === "BACKGROUND") {
+        const proj = getActiveProject();
+        document.getElementById("bc-active").textContent = "Background Processes";
+        document.getElementById("header-title").textContent = `${proj.name} — Software CPU, GPU, NPU & RAM Telemetry`;
+        document.getElementById("view-badge").className = "badge badge-sm bg-emerald-50 text-emerald-700 border-emerald-200 mono font-semibold";
+        document.getElementById("view-badge").textContent = "CPU / GPU / NPU";
+        document.getElementById("view-subtitle").textContent = "Live per-software CPU %, GPU %, NPU %, and RAM usage for MATLAB, LTspice, PSpice, KiCad, Adobe, Microsoft & AI tools.";
+
+        const bg = window.pywebview ? await window.pywebview.api.get_background_processes() : { summary: { active_count: 0, cpu_pct: 0, ram_mb: 0, gpu_pct: 0, npu_pct: 0 }, software: [] };
+        const sum = bg.summary || {};
+        document.getElementById("badge-bg").textContent = sum.active_count || 0;
+
+        vp.innerHTML = `
+          <div class="flex flex-col gap-5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Watched CPU %</div>
+                <div class="mono text-xl font-bold text-emerald-700 mt-1">${sum.cpu_pct || 0}%</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Watched RAM</div>
+                <div class="mono text-xl font-bold text-sky-700 mt-1">${(sum.ram_mb || 0).toLocaleString()} MB</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">GPU Engine %</div>
+                <div class="mono text-xl font-bold text-violet-700 mt-1">${sum.gpu_pct || 0}%</div>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">NPU Engine %</div>
+                <div class="mono text-xl font-bold text-amber-700 mt-1">${sum.npu_pct || 0}%</div>
+              </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base font-bold text-slate-900">Engineering &amp; AI Software Resource Monitor (${sum.active_count || 0} Active Procs)</h2>
+                <button onclick="showSpecial('BACKGROUND')" class="btn btn-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200">Refresh Now</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+                      <th class="py-2.5 px-3">Software</th>
+                      <th class="py-2.5 px-3">Domain / Topic</th>
+                      <th class="py-2.5 px-3">Status</th>
+                      <th class="py-2.5 px-3">CPU %</th>
+                      <th class="py-2.5 px-3">GPU %</th>
+                      <th class="py-2.5 px-3">NPU %</th>
+                      <th class="py-2.5 px-3">RAM</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200 mono">
+                    ${(bg.software || []).map(s => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 font-sans font-semibold text-slate-900">${s.software} ${s.instances > 1 ? `<span class="text-xs text-slate-400">(${s.instances})</span>` : ""}</td>
+                        <td class="py-2.5 px-3 font-sans text-slate-600">${s.category}</td>
+                        <td class="py-2.5 px-3">
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${s.running ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-500 border-slate-200"}">
+                            ${s.running ? "Running" : "Idle"}
+                          </span>
+                        </td>
+                        <td class="py-2.5 px-3 text-emerald-700 font-semibold">${s.cpu_pct}%</td>
+                        <td class="py-2.5 px-3 text-violet-700 font-semibold">${s.gpu_pct}%</td>
+                        <td class="py-2.5 px-3 text-amber-700 font-semibold">${s.npu_pct}%</td>
+                        <td class="py-2.5 px-3 text-sky-700">${s.ram_mb.toLocaleString()} MB</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (tab === "TOKENS") {
+        const proj = getActiveProject();
+        document.getElementById("bc-active").textContent = "Token Usage & Limit";
+        document.getElementById("header-title").textContent = `${proj.name} — Per-Agent Token Usage & Limit`;
+        document.getElementById("view-badge").className = "badge badge-sm bg-amber-50 text-amber-700 border-amber-200 mono font-semibold";
+        document.getElementById("view-badge").textContent = "TOKENS";
+        document.getElementById("view-subtitle").textContent = `Per-agent input/output token breakdown and search logs in Projects/${proj.name}/10_AI_Agents_and_Automation/agent_token_usage.json.`;
+
+        const tok = window.pywebview ? await window.pywebview.api.get_project_tokens(proj.name) : { limitTokens: 1000000, usedTokens: 0, agents: [], searches: [], agentSummary: {} };
+        const pct = Math.min(100, Math.round((tok.usedTokens / Math.max(1, tok.limitTokens)) * 100));
+        document.getElementById("badge-tok").textContent = pct + "%";
+
+        const summaryEntries = Object.entries(tok.agentSummary || {});
+        vp.innerHTML = `
+          <div class="flex flex-col gap-5">
+            <section class="bg-white border border-amber-200 rounded-xl p-5 shadow-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <h2 class="text-base font-bold text-slate-900">Project Token Budget (${proj.name})</h2>
+                <span class="mono text-xs font-bold text-amber-700">${tok.usedTokens.toLocaleString()} / ${tok.limitTokens.toLocaleString()} (${pct}%)</span>
+              </div>
+              <progress class="progress ${pct > 85 ? "progress-error" : "progress-success"} w-full mb-4" value="${pct}" max="100"></progress>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 mb-4">
+                ${summaryEntries.map(([ag, st]) => `
+                  <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                    <div class="text-[11px] font-bold text-slate-800 truncate">${ag}</div>
+                    <div class="mono text-xs font-bold text-amber-700 mt-1">${st.total.toLocaleString()}</div>
+                    <div class="mono text-[10px] text-slate-500">${st.searches} queries</div>
+                  </div>
+                `).join("")}
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-2 pt-3 border-t border-slate-200">
+                <select id="tok-agent" class="md:col-span-2 select select-xs sm:select-sm select-bordered bg-slate-50">
+                  ${(tok.agents || []).map(a => `<option value="${a}">${a}</option>`).join("")}
+                </select>
+                <input id="tok-query" type="text" placeholder="Search / prompt query..." class="md:col-span-4 input input-xs sm:input-sm input-bordered bg-slate-50" />
+                <input id="tok-in" type="number" placeholder="Input tok" class="md:col-span-2 input input-xs sm:input-sm input-bordered bg-slate-50" />
+                <input id="tok-out" type="number" placeholder="Output tok" class="md:col-span-2 input input-xs sm:input-sm input-bordered bg-slate-50" />
+                <button onclick="addAgentTokenLog()" class="md:col-span-2 btn btn-xs sm:btn-sm bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-300">+ Log Search</button>
+              </div>
+            </section>
+
+            <section class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+              <h3 class="text-sm font-bold text-slate-900 mb-3">Search &amp; Prompt Token History (${tok.searches.length})</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+                      <th class="py-2 px-3">Time</th>
+                      <th class="py-2 px-3">Agent</th>
+                      <th class="py-2 px-3">Search Query</th>
+                      <th class="py-2 px-3">Input</th>
+                      <th class="py-2 px-3">Output</th>
+                      <th class="py-2 px-3">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200 mono">
+                    ${(tok.searches || []).map(s => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="py-2 px-3 text-slate-500 whitespace-nowrap">${s.timestamp}</td>
+                        <td class="py-2 px-3 font-semibold text-indigo-700 whitespace-nowrap">${s.agent}</td>
+                        <td class="py-2 px-3 font-sans text-slate-800">${s.searchQuery}</td>
+                        <td class="py-2 px-3 text-slate-600">${Number(s.inputTokens).toLocaleString()}</td>
+                        <td class="py-2 px-3 text-slate-600">${Number(s.outputTokens).toLocaleString()}</td>
+                        <td class="py-2 px-3 font-bold text-amber-700">${Number(s.totalTokens).toLocaleString()}</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        `;
+      } else if (tab === "EVALS_SERVING") {
+        await renderEvalsAndServingPage();
+        return;
+      } else if (tab === "SECURITY") {
+        await renderSecurityGuardrailsPage();
+        return;
+      } else if (tab === "RAG_LAB") {
+        await renderRagLab();
+        return;
+      } else if (tab === "HOW_IT_FLOWS") {
+        const proj = getActiveProject();
+        document.getElementById("bc-active").textContent = "How It Flows (Pipeline)";
+        document.getElementById("header-title").textContent = `${proj.name} — End-to-End Agentic Pipeline`;
+        document.getElementById("view-badge").textContent = "PIPELINE";
+        document.getElementById("view-badge").className = "badge badge-sm border mono bg-sky-50 text-sky-700 border-sky-200 font-semibold";
+        document.getElementById("view-subtitle").textContent = "Interactive 3-stage ingestion, domain routing, and verification flowchart.";
+        vp.innerHTML = `<iframe src="Projects/48V_16S_BMS_PowerStage/09_Interactive_Sandboxes/Dashboard_HowItFlows_Pipeline_v1.html" allowfullscreen class="w-full h-[760px] rounded-xl border border-slate-200 bg-white"></iframe>`;
+        return;
+      } else if (tab === "CONNECTORS") {
+        const proj = getActiveProject();
+        document.getElementById("bc-active").textContent = "Active Connectors & MCPs";
+        document.getElementById("header-title").textContent = `${proj.name} — Active Connectors & Custom MCPs (39)`;
+        document.getElementById("view-badge").textContent = "39 ACTIVE";
+        document.getElementById("view-badge").className = "badge badge-sm border mono bg-violet-50 text-violet-700 border-violet-200 font-semibold";
+        document.getElementById("view-subtitle").textContent = "All 39 Claude Connectors, Community Connectors, Local MCPs, and Custom MCP endpoints grouped by EE stage.";
+        vp.innerHTML = `<iframe src="Projects/48V_16S_BMS_PowerStage/09_Interactive_Sandboxes/Dashboard_HowItFlows_Pipeline_v1.html#connectors" allowfullscreen class="w-full h-[760px] rounded-xl border border-slate-200 bg-white"></iframe>`;
+        return;
+      } else if (tab === "PLUGINS") {
+        const proj = getActiveProject();
+        document.getElementById("bc-active").textContent = "Task Plugins & MCP";
+        document.getElementById("header-title").textContent = `${proj.name} — Task Plugins & MCP`;
+        document.getElementById("view-badge").className = "badge badge-sm bg-violet-50 text-violet-700 border-violet-200 mono font-semibold";
+        document.getElementById("view-badge").textContent = "MCP/SKILLS";
+        document.getElementById("view-subtitle").textContent = `Toggle MCP servers, RAG plugins, and shared skills for ${proj.name} (syncs to Projects/${proj.name}/.mcp.json).`;
+
+        activeProjectPlugins = window.pywebview ? await window.pywebview.api.get_project_plugins(proj.name) : [];
+        const enabledCnt = activeProjectPlugins.filter(p => p.enabled).length;
+        document.getElementById("badge-plg").textContent = enabledCnt;
+
+        vp.innerHTML = `
+          <div class="bg-white border border-violet-200 rounded-xl p-5 shadow-xs mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-200">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Project MCP Servers, RAG &amp; Skills (${enabledCnt} / ${activeProjectPlugins.length} Enabled)</h2>
+                <p class="text-xs text-slate-500">Changes automatically update <code>Projects/${proj.name}/10_AI_Agents_and_Automation/active_plugins.json</code> and <code>.mcp.json</code>.</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              ${activeProjectPlugins.map((it, idx) => `
+                <div class="border rounded-xl p-4 flex flex-col justify-between gap-3 transition ${it.enabled ? "bg-violet-50/40 border-violet-300" : "bg-slate-50 border-slate-200"}">
+                  <div>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="mono text-[10px] px-2 py-0.5 rounded bg-violet-100 text-violet-800 border border-violet-200 font-semibold">${it.type}</span>
+                      <input type="checkbox" ${it.enabled ? "checked" : ""} onchange="toggleProjectPlugin(${idx})" class="toggle toggle-xs toggle-primary" />
+                    </div>
+                    <h3 class="mono text-xs font-bold text-slate-900 mt-2">${it.name}</h3>
+                    <p class="text-xs text-slate-600 mt-1">${it.role}</p>
+                    <p class="mono text-[10px] text-slate-500 mt-2 bg-white border border-slate-200 rounded px-2 py-1 break-all">${it.command}</p>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    async function renderSecurityGuardrailsPage() {
+      const proj = getActiveProject();
+      document.getElementById("bc-active").textContent = "09/10 Security & Guardrails";
+      document.getElementById("header-title").textContent = `${proj.name} — Security & Guardrails (09/10)`;
+      document.getElementById("view-badge").textContent = "09 / 10";
+      document.getElementById("view-badge").className = "badge badge-sm border mono bg-rose-50 text-rose-700 border-rose-200 font-semibold";
+      document.getElementById("view-subtitle").textContent = `System safety policies, executable blocklist, and 15-point LLM Security & Guardrails audit for ${proj.name}.`;
+
+      if (!window.pywebview) return;
+      activeSecurityState = await window.pywebview.api.get_security_guardrails(proj.name);
+      const vp = document.getElementById("viewport");
+      const doneCnt = activeSecurityState.items.filter(x => x.done).length;
+
+      vp.innerHTML = `
+        <div class="flex flex-col gap-5">
+          <section class="bg-white border border-rose-200 rounded-xl p-5 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-bold text-slate-900">Active System Safety Policies</h2>
+              <span class="mono text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">Protected</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              ${activeSecurityState.policies.map(p => `
+                <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-900">${p.name}</span>
+                    <span class="mono text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">${p.status}</span>
+                  </div>
+                  <p class="text-xs text-slate-600 mt-1">${p.detail}</p>
+                </div>
+              `).join("")}
+            </div>
+          </section>
+
+          <section class="bg-white border border-rose-200 rounded-xl p-5 shadow-xs">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
+              <div class="flex items-center gap-2.5">
+                <span class="mono text-xs px-2.5 py-1 rounded-md bg-rose-50 border border-rose-200 text-rose-700 font-bold">09 / 10</span>
+                <h2 class="text-base font-bold text-rose-700">Security &amp; Guardrails Checklist</h2>
+              </div>
+              <span class="mono text-xs text-rose-700 font-semibold">${doneCnt} / ${activeSecurityState.items.length} Enforced</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              ${activeSecurityState.items.map((item, idx) => `
+                <div onclick="toggleSecurityItem(${idx})"
+                  class="cursor-pointer flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border transition
+                  ${item.done ? "bg-rose-50/40 border-rose-200" : "bg-slate-50 border-slate-200 hover:bg-slate-100"}">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="mono text-xs text-rose-700 font-bold">${item.id}</span>
+                    <span class="w-4 h-4 rounded flex items-center justify-center text-[10px] border shrink-0 ${item.done ? "bg-rose-100 border-rose-500 text-rose-700 font-bold" : "border-slate-300 text-transparent"}">&#10003;</span>
+                    <div class="min-w-0">
+                      <div class="text-xs font-semibold text-slate-900 truncate">${item.topic}</div>
+                      <div class="text-[11px] text-slate-500 truncate">${item.detail}</div>
+                    </div>
+                  </div>
+                  <span class="mono text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-500 shrink-0">${item.cat}</span>
+                </div>
+              `).join("")}
+            </div>
+          </section>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    async function toggleSecurityItem(idx) {
+      if (!activeSecurityState || !window.pywebview) return;
+      const proj = getActiveProject();
+      activeSecurityState.items[idx].done = !activeSecurityState.items[idx].done;
+      await window.pywebview.api.save_security_guardrails(proj.name, activeSecurityState);
+      renderSecurityGuardrailsPage();
+    }
+
+    // ------------------------------------------------------------------ RAG Lab
+    const ragState = { rag: "ee", query: "", filter: "", kind: "", k: 5, answer: false, result: null, status: null, busy: false, evalBusy: {} };
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const RAG_EXAMPLES = {
+      ee: ["buck converter inductor ripple current", "IEEE 519 current distortion TDD limit", "flyback MOSFET voltage stress", "op-amp slew rate limitation"],
+      math: ["final value theorem", "eigenvalues of a 2x2 matrix", "Parseval's theorem", "z-transform stability"],
+    };
+
+    async function renderRagLab() {
+      const proj = getActiveProject();
+      document.getElementById("bc-active").textContent = "RAG Lab";
+      document.getElementById("header-title").textContent = `${proj.name} — Mathematics & EE/PE RAG Lab`;
+      document.getElementById("view-badge").textContent = "HYBRID RAG";
+      document.getElementById("view-badge").className = "badge badge-sm border mono bg-pink-50 text-pink-700 border-pink-200 font-semibold";
+      document.getElementById("view-subtitle").textContent = "Search the indexed textbooks & design notes (BM25 + vectors, RRF), check formulas and units, and run each RAG's benchmark.";
+      const vp = document.getElementById("viewport");
+      vp.innerHTML = `
+        <div class="flex flex-col gap-5">
+          <div id="rag-status" class="grid grid-cols-1 lg:grid-cols-2 gap-4"><div class="text-sm text-slate-500">Loading index status…</div></div>
+          <section class="bg-white border border-pink-200 rounded-2xl p-5 shadow-xs flex flex-col gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="join">
+                <button id="rag-pick-ee" onclick="ragPick('ee')" class="join-item btn btn-xs sm:btn-sm">EE &amp; Power Electronics</button>
+                <button id="rag-pick-math" onclick="ragPick('math')" class="join-item btn btn-xs sm:btn-sm">Mathematics</button>
+              </div>
+              <select id="rag-filter" onchange="ragState.filter=this.value" class="select select-bordered select-xs sm:select-sm"></select>
+              <select id="rag-kind" onchange="ragState.kind=this.value" class="select select-bordered select-xs sm:select-sm"></select>
+              <select id="rag-k" onchange="ragState.k=+this.value" class="select select-bordered select-xs sm:select-sm">
+                ${[3, 5, 8, 10].map(n => `<option value="${n}" ${n === ragState.k ? "selected" : ""}>top ${n}</option>`).join("")}
+              </select>
+              <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                <input id="rag-answer" type="checkbox" class="checkbox checkbox-xs" ${ragState.answer ? "checked" : ""} onchange="ragState.answer=this.checked">
+                Write cited answer (local Ollama)
+              </label>
+            </div>
+            <div class="flex gap-2">
+              <input id="rag-query" type="text" value="${esc(ragState.query)}" placeholder="Ask the indexed books, e.g. buck converter inductor ripple current"
+                     class="input input-bordered input-sm flex-1" onkeydown="if(event.key==='Enter') ragSearch()" oninput="ragState.query=this.value">
+              <button id="rag-go" onclick="ragSearch()" class="btn btn-sm bg-pink-600 hover:bg-pink-700 text-white border-pink-700 gap-1.5">
+                <i data-lucide="search" class="w-3.5 h-3.5"></i><span>Search</span>
+              </button>
+            </div>
+            <div id="rag-examples" class="flex flex-wrap gap-1.5"></div>
+          </section>
+          <div id="rag-results"></div>
+        </div>`;
+      ragPick(ragState.rag, true);
+      renderRagResults();
+      lucide.createIcons();
+      if (!window.pywebview) return;
+      ragState.status = await window.pywebview.api.rag_status();
+      renderRagStatus();
+      ragPick(ragState.rag, true);
+    }
+
+    function ragPick(rag, keepFilter) {
+      if (ragState.rag !== rag && !keepFilter) { ragState.filter = ""; ragState.kind = ""; }
+      ragState.rag = rag;
+      for (const r of ["ee", "math"]) {
+        const b = document.getElementById(`rag-pick-${r}`);
+        if (b) b.className = `join-item btn btn-xs sm:btn-sm ${r === rag ? "bg-pink-600 text-white border-pink-700 hover:bg-pink-700" : "bg-white text-slate-700 border-slate-300"}`;
+      }
+      const st = ragState.status ? ragState.status[rag] : null;
+      const fsel = document.getElementById("rag-filter");
+      const label = rag === "ee" ? "topology" : "topic";
+      const vals = st ? st.filter_values : [];
+      fsel.innerHTML = `<option value="">any ${label}</option>` + vals.map(v => `<option value="${esc(v)}" ${v === ragState.filter ? "selected" : ""}>${esc(v.replace(/_/g, " "))}</option>`).join("");
+      const ksel = document.getElementById("rag-kind");
+      const kinds = st ? st.kinds : [];
+      ksel.style.display = kinds.length ? "" : "none";
+      ksel.innerHTML = `<option value="">any kind</option>` + kinds.map(v => `<option value="${v}" ${v === ragState.kind ? "selected" : ""}>${v}</option>`).join("");
+      document.getElementById("rag-examples").innerHTML = `<span class="text-[11px] text-slate-400 mr-1 self-center">Try:</span>` +
+        RAG_EXAMPLES[rag].map(q => `<button onclick="document.getElementById('rag-query').value=this.textContent;ragState.query=this.textContent;ragSearch()" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-50 hover:bg-pink-50 border border-slate-200 text-slate-600">${esc(q)}</button>`).join("");
+    }
+
+    function renderRagStatus() {
+      const box = document.getElementById("rag-status");
+      if (!box || !ragState.status) return;
+      box.innerHTML = ["ee", "math"].map(r => {
+        const s = ragState.status[r];
+        const ev = s.last_eval;
+        const evBadge = ragState.evalBusy[r]
+          ? `<span class="badge badge-sm bg-amber-50 text-amber-700 border-amber-200">running…</span>`
+          : ev ? `<span class="badge badge-sm ${ev.passed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200"} font-semibold">${ev.passed ? "PASS" : "FAIL"}</span>`
+               : `<span class="badge badge-sm bg-slate-50 text-slate-500 border-slate-200">not run</span>`;
+        const metrics = ev && ev.metrics ? Object.entries(ev.metrics).map(([k, v]) => `${esc(k)} ${v.toFixed(2)}`).join(" · ") : "";
+        return `
+          <section class="bg-white border ${r === "ee" ? "border-yellow-300" : "border-pink-300"} rounded-2xl p-4 shadow-xs flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-sm ${r === "ee" ? "text-yellow-700" : "text-pink-700"}">${esc(s.title)}</h3>
+              ${s.index_busy ? `<span class="badge badge-sm bg-sky-50 text-sky-700 border-sky-200">indexing…</span>` : ""}
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-slate-50 rounded-lg p-2"><div class="mono text-lg font-bold text-slate-800">${s.chunks.toLocaleString()}</div><div class="text-[10px] uppercase text-slate-500">chunks</div></div>
+              <div class="bg-slate-50 rounded-lg p-2"><div class="mono text-lg font-bold text-slate-800">${s.files_indexed}</div><div class="text-[10px] uppercase text-slate-500">files indexed</div></div>
+              <div class="bg-slate-50 rounded-lg p-2"><div class="mono text-xs font-semibold text-slate-700 mt-1">${esc(s.last_indexed || "never")}</div><div class="text-[10px] uppercase text-slate-500 mt-1">last indexed</div></div>
+            </div>
+            <div class="text-[11px] text-slate-500 mono">${esc(s.folder)}/data${s.extra_roots.length ? " + " + s.extra_roots.map(esc).join(", ") : ""}</div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+              <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">Benchmark ${evBadge}<span class="mono">${metrics}</span>${ev && !ragState.evalBusy[r] ? `<span class="text-slate-400">${esc(ev.ran_at)}</span>` : ""}</div>
+              <div class="flex gap-1.5">
+                ${ev ? `<button onclick="ragShowEval('${r}')" class="btn btn-xs bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200">Log</button>` : ""}
+                <button onclick="ragEval('${r}')" ${ragState.evalBusy[r] ? "disabled" : ""} class="btn btn-xs bg-lime-50 hover:bg-lime-100 text-lime-700 border-lime-300">Run eval</button>
+              </div>
+            </div>
+          </section>`;
+      }).join("");
+    }
+
+    async function ragSearch() {
+      if (!window.pywebview || ragState.busy) return;
+      const q = (document.getElementById("rag-query").value || "").trim();
+      if (!q) return;
+      ragState.query = q;
+      ragState.busy = true;
+      ragState.result = null;
+      renderRagResults();
+      try {
+        ragState.result = await window.pywebview.api.rag_search(ragState.rag, q, ragState.k, ragState.filter, ragState.kind, ragState.answer);
+      } catch (e) {
+        ragState.result = { ok: false, error: String(e) };
+      }
+      ragState.busy = false;
+      renderRagResults();
+    }
+
+    function ragVerifyBadge(v) {
+      if (!v) return "";
+      const cls = v.summary === "PASS" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : v.summary === "FAIL" ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-slate-50 text-slate-500 border-slate-200";
+      const label = v.summary === "PASS" ? "formulas verified" : v.summary === "FAIL" ? "verification FAIL" : "nothing to verify";
+      return `<span class="badge badge-sm ${cls} font-semibold">${label}</span>`;
+    }
+
+    function renderRagResults() {
+      const box = document.getElementById("rag-results");
+      if (!box) return;
+      const go = document.getElementById("rag-go");
+      if (go) go.disabled = ragState.busy;
+      if (ragState.busy) {
+        box.innerHTML = `<div class="flex items-center gap-3 text-sm text-slate-600 p-4"><span class="loading loading-spinner loading-sm text-pink-600"></span>
+          Searching${ragState.answer ? " and writing an answer with Ollama" : ""}… the first search loads the embedding model and takes ~15–20 s.</div>`;
+        return;
+      }
+      const r = ragState.result;
+      if (!r) { box.innerHTML = ""; return; }
+      if (!r.ok) { box.innerHTML = `<div class="alert alert-error text-sm">${esc(r.error)}</div>`; return; }
+      const answer = r.answer ? `
+        <section class="bg-pink-50/50 border border-pink-200 rounded-2xl p-4 mb-4">
+          <div class="text-[11px] uppercase tracking-wider text-pink-700 font-semibold mb-2">Cited answer (local Ollama — check against the sources below)</div>
+          <div class="text-sm text-slate-800 whitespace-pre-wrap">${esc(r.answer)}</div>
+        </section>` : r.answer_error ? `<div class="alert alert-warning text-sm mb-4">${esc(r.answer_error)}</div>` : "";
+      const hits = r.hits.map((h, i) => {
+        const items = h.verify && h.verify.items.length ? `
+          <div class="flex flex-col gap-0.5 mt-2">${h.verify.items.map(it => {
+            const bad = it.status.includes("MISMATCH"), good = ["VERIFIED", "UNIT_OK", "EXAMPLE_OK"].includes(it.status);
+            return `<div class="mono text-[11px] ${bad ? "text-rose-700" : good ? "text-emerald-700" : "text-slate-500"}">${bad ? "✗" : good ? "✓" : "•"} ${esc(it.status)} &nbsp;${esc(it.what)} <span class="text-slate-400">${esc(it.why)}</span></div>`;
+          }).join("")}</div>` : "";
+        return `
+          <article class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <span class="mono text-xs font-bold text-slate-400">#${i + 1}</span>
+              <button onclick="ragOpenSource('${esc(r.rag)}', ${esc(JSON.stringify(h.path))})" title="Open source file" class="mono text-xs font-semibold text-sky-700 hover:underline">${esc(h.citation)}</button>
+              ${h.section ? `<span class="text-xs text-slate-600">${esc(h.section)}</span>` : ""}
+              ${h.kind ? `<span class="badge badge-sm bg-violet-50 text-violet-700 border-violet-200">${esc(h.kind)}</span>` : ""}
+              ${h.tags ? h.tags.split(",").filter(Boolean).map(t => `<span class="badge badge-sm bg-yellow-50 text-yellow-800 border-yellow-200">${esc(t)}</span>`).join("") : ""}
+              ${ragVerifyBadge(h.verify)}
+              <span class="ml-auto mono text-[10px] text-slate-400">rrf ${h.score} · bm25 #${h.bm25_rank ?? "–"} · dense #${h.dense_rank ?? "–"}</span>
+            </div>
+            <pre class="mono text-[11.5px] leading-relaxed text-slate-700 whitespace-pre-wrap bg-slate-50 rounded-lg p-3 max-h-64 overflow-y-auto">${esc(h.text)}</pre>
+            ${items}
+          </article>`;
+      }).join("");
+      box.innerHTML = `${answer}
+        <div class="flex items-center justify-between mb-2 text-xs text-slate-500">
+          <span>${r.hits.length} result${r.hits.length === 1 ? "" : "s"} for <b class="text-slate-700">${esc(r.query)}</b>${Object.keys(r.filters).length ? " · filter " + esc(Object.entries(r.filters).map(([k, v]) => k + "=" + v).join(", ")) : ""}</span>
+          <span class="mono">${r.retrieval_ms} ms retrieval${r.answer ? " · " + r.total_ms + " ms total" : ""}</span>
+        </div>
+        <div class="flex flex-col gap-3">${hits || `<div class="text-sm text-slate-500">No matching chunks. Try another wording or clear the filter.</div>`}</div>`;
+    }
+
+    async function ragOpenSource(rag, path) {
+      if (!window.pywebview) return;
+      const res = await window.pywebview.api.rag_open_source(rag, path);
+      if (res && !res.ok) alert(res.error);
+    }
+
+    async function ragEval(rag) {
+      if (!window.pywebview || ragState.evalBusy[rag]) return;
+      ragState.evalBusy[rag] = true;
+      renderRagStatus();
+      const res = await window.pywebview.api.rag_eval(rag);
+      ragState.evalBusy[rag] = false;
+      if (res && !res.ok) alert(res.error);
+      ragState.status = await window.pywebview.api.rag_status();
+      if (mode === "RAG_LAB") { renderRagStatus(); if (res && res.ok) ragShowEval(rag); }
+    }
+
+    function ragShowEval(rag) {
+      const ev = ragState.status && ragState.status[rag].last_eval;
+      if (!ev) return;
+      const box = document.getElementById("rag-results");
+      box.innerHTML = `
+        <section class="bg-white border ${ev.passed ? "border-emerald-200" : "border-rose-200"} rounded-2xl p-4 shadow-xs">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold ${ev.passed ? "text-emerald-700" : "text-rose-700"}">${esc(ragState.status[rag].title)} benchmark — ${ev.passed ? "PASS" : "FAIL"}</h3>
+            <span class="mono text-[11px] text-slate-500">${esc(ev.ran_at)} · ${ev.seconds} s</span>
+          </div>
+          <pre class="mono text-[11.5px] leading-relaxed text-slate-700 whitespace-pre-wrap bg-slate-50 rounded-lg p-3 max-h-96 overflow-y-auto">${esc(ev.output)}</pre>
+        </section>`;
+    }
+
+    async function renderEvalsAndServingPage() {
+      const proj = getActiveProject();
+      document.getElementById("bc-active").textContent = "10_AI_Agents_and_Automation / Evals_&_Serving";
+      document.getElementById("header-title").textContent = `${proj.name} — AI Evals (08/10) & Serving (10/10)`;
+      document.getElementById("view-badge").textContent = "08/10 & 10/10";
+      document.getElementById("view-badge").className = "badge badge-sm border mono bg-lime-50 text-lime-700 border-lime-300 font-semibold";
+      document.getElementById("view-subtitle").textContent = `Project-isolated LLM evaluation benchmarks, deterministic EE scoring, and QLoRA/vLLM serving stack for ${proj.name}.`;
+
+      if (!window.pywebview) return;
+      activeEvalsServingState = await window.pywebview.api.get_evals_and_serving(proj.name);
+      const vp = document.getElementById("viewport");
+      const evalsDone = activeEvalsServingState.evals_08.filter(x => x.done).length;
+      const servDone = activeEvalsServingState.serving_10.filter(x => x.done).length;
+
+      vp.innerHTML = `
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <section class="bg-white border border-lime-300 rounded-2xl p-5 flex flex-col gap-3 shadow-xs">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+              <div class="flex items-center gap-2.5">
+                <span class="mono text-xs px-2.5 py-1 rounded-md bg-lime-50 border border-lime-200 text-lime-800 font-bold">08 / 10</span>
+                <h2 class="text-base font-bold text-lime-700">Evals &amp; Observability</h2>
+              </div>
+              <span class="mono text-xs text-lime-700 font-semibold">${evalsDone} / ${activeEvalsServingState.evals_08.length} Verified</span>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              ${activeEvalsServingState.evals_08.map((item, idx) => `
+                <div onclick="toggleEvalServingItem('evals_08', ${idx})"
+                  class="cursor-pointer flex items-center justify-between gap-3 px-3 py-2 rounded-lg border transition
+                  ${item.active ? "bg-lime-50/70 border-lime-300" : "bg-slate-50 border-slate-200 hover:bg-slate-100"}">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="mono text-xs ${item.active ? "text-lime-700 font-bold" : "text-slate-400"}">${item.id}</span>
+                    <span class="w-4 h-4 rounded flex items-center justify-center text-[10px] border ${item.done ? "bg-lime-100 border-lime-500 text-lime-700 font-bold" : "border-slate-300 text-transparent"}">&#10003;</span>
+                    <div class="min-w-0">
+                      <div class="text-xs font-semibold ${item.done ? "text-slate-900" : "text-slate-700"} truncate">${item.topic}</div>
+                      <div class="text-[11px] text-slate-500 truncate">${item.ee_map}</div>
+                    </div>
+                  </div>
+                  ${item.active ? '<span class="badge badge-xs bg-lime-100 text-lime-800 border-lime-300 mono">Priority</span>' : ""}
+                </div>
+              `).join("")}
+            </div>
+          </section>
+
+          <section class="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col gap-3 shadow-xs">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+              <div class="flex items-center gap-2.5">
+                <span class="mono text-xs px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 text-slate-700 font-bold">10 / 10</span>
+                <h2 class="text-base font-bold text-slate-900">Fine-tuning, Serving &amp; Cloud</h2>
+              </div>
+              <span class="mono text-xs text-sky-700 font-semibold">${servDone} / ${activeEvalsServingState.serving_10.length} Verified</span>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              ${activeEvalsServingState.serving_10.map((item, idx) => `
+                <div onclick="toggleEvalServingItem('serving_10', ${idx})"
+                  class="cursor-pointer flex items-center justify-between gap-3 px-3 py-2 rounded-lg border transition
+                  ${item.done ? "bg-sky-50/50 border-sky-200" : "bg-slate-50 border-slate-200 hover:bg-slate-100"}">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="mono text-xs text-slate-400">${item.id}</span>
+                    <span class="w-4 h-4 rounded flex items-center justify-center text-[10px] border ${item.done ? "bg-sky-100 border-sky-500 text-sky-700 font-bold" : "border-slate-300 text-transparent"}">&#10003;</span>
+                    <div class="min-w-0">
+                      <div class="text-xs font-semibold ${item.done ? "text-slate-900" : "text-slate-700"} truncate">${item.topic}</div>
+                      <div class="text-[11px] text-slate-500 truncate">${item.ee_map}</div>
+                    </div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </section>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    async function toggleEvalServingItem(groupKey, index) {
+      if (!activeEvalsServingState || !window.pywebview) return;
+      const proj = getActiveProject();
+      activeEvalsServingState[groupKey][index].done = !activeEvalsServingState[groupKey][index].done;
+      await window.pywebview.api.save_evals_and_serving(proj.name, activeEvalsServingState);
+      renderEvalsAndServingPage();
+    }
+
+    async function toggleProjectPlugin(idx) {
+      if (!window.pywebview || !activeProjectPlugins[idx]) return;
+      const proj = getActiveProject();
+      activeProjectPlugins[idx].enabled = !activeProjectPlugins[idx].enabled;
+      const res = await window.pywebview.api.save_project_plugins(proj.name, activeProjectPlugins);
+      document.getElementById("badge-plg").textContent = res.enabledCount;
+      showSpecial("PLUGINS");
+    }
+
+    async function addAgentTokenLog() {
+      if (!window.pywebview) return;
+      const proj = getActiveProject();
+      const agent = document.getElementById("tok-agent").value;
+      const query = document.getElementById("tok-query").value;
+      const inTok = parseInt(document.getElementById("tok-in").value, 10) || 0;
+      const outTok = parseInt(document.getElementById("tok-out").value, 10) || 0;
+      if (inTok + outTok <= 0) return;
+      const updated = await window.pywebview.api.log_agent_search_tokens(proj.name, agent, query, inTok, outTok);
+      const pct = Math.min(100, Math.round((updated.usedTokens / Math.max(1, updated.limitTokens)) * 100));
+      document.getElementById("badge-tok").textContent = pct + "%";
+      showSpecial("TOKENS");
+    }
+
+    async function addTokenLog() {
+      const task = document.getElementById("tok-task").value;
+      const amt = parseInt(document.getElementById("tok-amt").value, 10);
+      if (!window.pywebview || !task || isNaN(amt) || amt <= 0) return;
+      await window.pywebview.api.log_tokens(task, amt);
+      syncAll();
+    }
+
+    async function launchFile(relPath) {
+      if (!window.pywebview) return;
+      const res = await window.pywebview.api.open_file(relPath);
+      if (res && !res.ok) alert(res.error);
+    }
+
+    async function openFolderExplorer(folder) {
+      const proj = getActiveProject();
+      if (window.pywebview) await window.pywebview.api.open_folder(folder, proj.name);
+    }
+
+    const EXPAND_SVG = '<polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line>';
+    const COLLAPSE_SVG = '<polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line>';
+
+    function setToggleBtnVisual(btn, isFs) {
+      const svg = btn.querySelector("svg");
+      const lbl = btn.querySelector("span");
+      if (svg) svg.innerHTML = isFs ? COLLAPSE_SVG : EXPAND_SVG;
+      if (lbl) lbl.textContent = isFs ? "Exit Full Screen" : "Full Screen";
+    }
+
+    function resetAllFullScreen() {
+      document.querySelectorAll(".is-fullscreen").forEach(el => el.classList.remove("is-fullscreen"));
+      document.querySelectorAll(".btn-fullscreen-toggle").forEach(btn => setToggleBtnVisual(btn, false));
+    }
+
+    function toggleModuleFullScreen(btn) {
+      const targetId = btn.getAttribute("data-target");
+      const target = document.getElementById(targetId);
+      if (!target) return;
+      const entering = !target.classList.contains("is-fullscreen");
+      resetAllFullScreen();
+      if (entering) {
+        target.classList.add("is-fullscreen");
+        setToggleBtnVisual(btn, true);
+        if (target.requestFullscreen) target.requestFullscreen().catch(() => {});
+      } else if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement) resetAllFullScreen();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.querySelector(".is-fullscreen")) {
+        resetAllFullScreen();
+        if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    window.addEventListener("pywebviewready", syncAll);
+    lucide.createIcons();
+  </script>
+</body>
+</html>
