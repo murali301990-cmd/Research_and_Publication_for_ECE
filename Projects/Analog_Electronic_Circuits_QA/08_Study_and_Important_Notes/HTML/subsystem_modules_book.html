@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MATLAB Simulink / Simscape — Subsystem Modules Book (Hierarchical Circuits) — MATLAB Simulink/Simscape Step-by-Step Circuit Book</title>
+<style>
+  @page { size: A4; margin: 14mm 12mm 16mm 12mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #1e293b;
+    line-height: 1.42;
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 20px 18px;
+    background: #ffffff;
+    font-size: 9.8pt;
+  }
+  .cover { border-bottom: 3px solid #0f4c81; padding-bottom: 14px; margin-bottom: 22px; }
+  .cover .eyebrow { text-transform: uppercase; letter-spacing: 0.08em; font-size: 8.5pt; color: #0f4c81; font-weight: 700; }
+  .cover h1 { margin: 6px 0 4px 0; font-size: 21pt; color: #0f172a; }
+  .cover p { margin: 3px 0; color: #475569; }
+  .toc { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 14px 18px; margin-bottom: 26px; page-break-after: always; }
+  .toc h2 { margin-top: 0; font-size: 13pt; color: #0f4c81; }
+  .toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 24px; font-size: 9pt; }
+  .toc li { margin-bottom: 4px; break-inside: avoid; }
+  .toc a { color: #0f4c81; text-decoration: none; }
+  .model-card { page-break-before: always; border-top: 2px solid #e2e8f0; padding-top: 12px; margin-bottom: 24px; }
+  .model-card:first-of-type { page-break-before: auto; }
+  .model-header { background: #f1f5f9; border-left: 4px solid #0f4c81; padding: 9px 13px; margin-bottom: 12px; }
+  .model-header .qbadge { font-size: 8.5pt; font-weight: 700; color: #0f4c81; text-transform: uppercase; }
+  .model-header h2 { margin: 2px 0 4px 0; font-size: 13.5pt; color: #0f172a; }
+  .meta-row { font-size: 8.8pt; color: #475569; }
+  h3 { font-size: 10.5pt; color: #0f4c81; margin: 13px 0 6px 0; border-bottom: 1px solid #e2e8f0; padding-bottom: 2px; }
+  h4 { font-size: 9.2pt; color: #334155; margin: 8px 0 4px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 5px 0 10px 0; font-size: 8pt; }
+  th, td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; vertical-align: top; word-break: break-word; }
+  th { background: #f8fafc; font-weight: 600; color: #0f172a; }
+  .mask-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 6px 0 12px 0;
+  }
+  .mask-card {
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    overflow: hidden;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    background: #ffffff;
+  }
+  .mask-card.wide { grid-column: span 2; }
+  .mask-card-hdr {
+    background: #eef4fa;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 5px 8px;
+    font-size: 8.4pt;
+    font-weight: 600;
+    color: #0f172a;
+  }
+  .mask-card-sub {
+    font-size: 7.4pt;
+    color: #475569;
+    font-weight: 400;
+    margin-top: 1px;
+  }
+  .mask-card table { margin: 0; border: none; font-size: 7.7pt; }
+  .mask-card th, .mask-card td { border-left: none; border-right: none; padding: 3px 7px; }
+  .mask-card tr:last-child td { border-bottom: none; }
+  code { font-family: Consolas, 'Cascadia Code', monospace; font-size: 7.9pt; background: #f1f5f9; padding: 1px 3px; border-radius: 3px; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 9px 11px; border-radius: 5px; font-family: Consolas, monospace; font-size: 8.3pt; overflow-x: auto; }
+  .conn-list { margin: 5px 0 9px 0; padding-left: 20px; font-size: 8.5pt; }
+  .conn-list li { margin-bottom: 2px; }
+  .wf-box { text-align: center; margin-top: 8px; page-break-inside: avoid; }
+  .wf-box img { max-width: 100%; max-height: 350px; border: 1px solid #cbd5e1; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="eyebrow">MATLAB Simulink / Simscape Step-by-Step Circuit Book</div>
+  <h1>MATLAB Simulink / Simscape — Subsystem Modules Book (Hierarchical Circuits)</h1>
+  <p>Total Simulink/Simscape Models in Chapter: <strong>3</strong> &bull; Neatly Arranged Block &amp; Mask Tables + Input Details</p>
+  <p>Source Models: <code>simulations/models/q0_*.slx</code></p>
+</div>
+<div class="toc">
+  <h2>Chapter Contents</h2>
+  <ol>
+    <li><a href="#q1_5_dmm_burden_bor"><strong>Q1.5</strong> — q1_5_dmm_burden_bor</a></li>
+    <li><a href="#q13_26_sar_search"><strong>Q13.26</strong> — q13_26_sar_search</a></li>
+    <li><a href="#q13_30_sar_no_sh"><strong>Q13.30</strong> — q13_30_sar_no_sh</a></li>
+  </ol>
+</div>
+<section class="model-card" id="q1_5_dmm_burden_bor">
+  <div class="model-header">
+    <div class="qbadge">Question 1.5 &bull; T1.1 Voltage, Current, Resistors and Power Dissipation</div>
+    <h2>During bring-up you put a DMM in series to measure the board&#x27;s current, and now the MCU keeps resetting. Why?</h2>
+    <div class="meta-row">Model: <code>q1_5_dmm_burden_bor.slx</code> &bull; Script: <code>make_waveforms.m</code> (<code>q5</code>)</div>
+  </div>
+  <h3>Step 1: Create Model &amp; Configure Solver</h3>
+  <table><tr><th>Setting</th><th>Value</th></tr>
+    <tr><td><code>SolverName</code></td><td><code>ode23t</code></td></tr>
+    <tr><td><code>StopTime</code></td><td><code>0.03</code></td></tr>
+    <tr><td><code>MaxStep</code></td><td><code>1e-5</code></td></tr>
+    <tr><td><code>RelTol</code></td><td><code>1e-6</code></td></tr>
+  </table>
+  <h3>Step 2: Input &amp; Stimulus Details</h3>
+  <h4>Model Input &amp; Source Blocks</h4>
+  <table><tr><th>Input / Source Block</th><th>Mask / Type</th><th>Parameter</th><th>Value</th></tr>
+    <tr><td><code>Clk</code></td><td><code>Clock</code></td><td><em>default</em></td><td>&mdash;</td></tr>
+    <tr><td rowspan="2"><code>FW_vsup</code></td><td rowspan="2"><code>FromWorkspace</code></td><td><code>VariableName</code></td><td><code>u_vsup</code></td></tr>
+    <tr><td><code>OutputAfterFinalValue</code></td><td><code>Holding final value</code></td></tr>
+    <tr><td rowspan="8"><code>MCU</code></td><td rowspan="8"><code>controlled_current</code></td><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+    <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+    <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+    <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sources.controlled_current</code></td></tr>
+    <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sources.controlled_current</code></td></tr>
+    <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sources.controlled_current&quot;]</code></td></tr>
+    <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;controlled_current&quot;]</code></td></tr>
+    <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+    <tr><td rowspan="8"><code>Supply</code></td><td rowspan="8"><code>controlled_voltage</code></td><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+    <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+    <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+    <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+    <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+    <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sources.controlled_voltage&quot;]</code></td></tr>
+    <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;controlled_voltage&quot;]</code></td></tr>
+    <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+  </table>
+  <h4>MATLAB Workspace Input Waveforms (<code>drive</code>)</h4>
+  <table><tr><th>Signal / Variable</th><th>Driven Port</th><th>Time-Value Waveform</th><th>Unit</th></tr>
+    <tr><td><code>u_vsup</code></td><td><code>Supply:R1</code></td><td><code>[0 0; 0.5e-3 0; 0.7e-3 3.3; 40e-3 3.3]</code></td><td><code>V</code></td></tr>
+  </table>
+  <h4>Parameter Sweeps / Variants in Script</h4>
+  <ul class="conn-list">
+    <li><code>Rmeter.R = cases{k}</code></li>
+  </ul>
+  <h3>Step 3: Block Inventory &amp; Full Mask Parameter Tables (18 blocks)</h3>
+  <h4>3A. Block Inventory</h4>
+  <table><tr><th>#</th><th>Block Name</th><th>Mask / Type</th><th>Library Path</th><th>Ports</th></tr>
+    <tr><td>1</td><td><code>Cbulk</code></td><td><code>capacitor</code></td><td><code>fl_lib/Electrical/Electrical Elements/Capacitor</code></td><td><code>p</code>, <code>n</code></td></tr>
+    <tr><td>2</td><td><code>Clk</code></td><td><code>Clock</code></td><td><code>Clock</code></td><td>&mdash;</td></tr>
+    <tr><td>3</td><td><code>FW_vsup</code></td><td><code>FromWorkspace</code></td><td><code>FromWorkspace</code></td><td>&mdash;</td></tr>
+    <tr><td>4</td><td><code>GND</code></td><td><code>reference</code></td><td><code>fl_lib/Electrical/Electrical Elements/Electrical Reference</code></td><td><code>V</code></td></tr>
+    <tr><td>5</td><td><code>Logic</code></td><td><code>SubSystem</code></td><td><code>SubSystem</code></td><td>&mdash;</td></tr>
+    <tr><td>6</td><td><code>MCU</code></td><td><code>controlled_current</code></td><td><code>fl_lib/Electrical/Electrical Sources/Controlled Current
+Source</code></td><td><code>head</code>, <code>iT</code>, <code>tail</code></td></tr>
+    <tr><td>7</td><td><code>PS2S_vb</code></td><td><code>PS-Simulink
+Converter</code></td><td><code>nesl_utility/PS-Simulink
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>8</td><td><code>Rmeter</code></td><td><code>resistor</code></td><td><code>fl_lib/Electrical/Electrical Elements/Resistor</code></td><td><code>p</code>, <code>n</code></td></tr>
+    <tr><td>9</td><td><code>S2PS_i</code></td><td><code>Simulink-PS
+Converter</code></td><td><code>nesl_utility/Simulink-PS
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>10</td><td><code>S2PS_vsup</code></td><td><code>Simulink-PS
+Converter</code></td><td><code>nesl_utility/Simulink-PS
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>11</td><td><code>Solver</code></td><td><code>Solver
+Configuration</code></td><td><code>nesl_utility/Solver
+Configuration</code></td><td>&mdash;</td></tr>
+    <tr><td>12</td><td><code>Supply</code></td><td><code>controlled_voltage</code></td><td><code>fl_lib/Electrical/Electrical Sources/Controlled Voltage
+Source</code></td><td><code>p</code>, <code>vT</code>, <code>n</code></td></tr>
+    <tr><td>13</td><td><code>VS_vb</code></td><td><code>voltage</code></td><td><code>fl_lib/Electrical/Electrical Sensors/Voltage Sensor</code></td><td><code>p</code>, <code>V</code>, <code>n</code></td></tr>
+    <tr><td>14</td><td><code>ZOHt</code></td><td><code>ZeroOrderHold</code></td><td><code>ZeroOrderHold</code></td><td>&mdash;</td></tr>
+    <tr><td>15</td><td><code>ZOHv</code></td><td><code>UnitDelay</code></td><td><code>UnitDelay</code></td><td>&mdash;</td></tr>
+    <tr><td>16</td><td><code>log_iload</code></td><td><code>ToWorkspace</code></td><td><code>ToWorkspace</code></td><td>&mdash;</td></tr>
+    <tr><td>17</td><td><code>log_state</code></td><td><code>ToWorkspace</code></td><td><code>ToWorkspace</code></td><td>&mdash;</td></tr>
+    <tr><td>18</td><td><code>log_vb</code></td><td><code>ToWorkspace</code></td><td><code>ToWorkspace</code></td><td>&mdash;</td></tr>
+  </table>
+  <h4>3B. Detailed Mask &amp; Block Parameters (Per Block)</h4>
+  <div class="mask-grid">
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        1. <code>Cbulk</code> &mdash; <code>capacitor</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Elements/Capacitor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.elements.capacitor</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.elements.capacitor</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.elements.capacitor&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;capacitor&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>c</code></td><td><code>47e-6 F</code></td></tr>
+        <tr><td><code>r</code></td><td><code>1e-6 Ohm</code></td></tr>
+        <tr><td><code>g</code></td><td><code>0 1/Ohm</code></td></tr>
+        <tr><td><code>i</code></td><td><code>0 A</code></td></tr>
+        <tr><td><code>v</code></td><td><code>0 V</code></td></tr>
+        <tr><td><code>vc_specify</code></td><td><code>on</code></td></tr>
+        <tr><td><code>vc_priority</code></td><td><code>High</code></td></tr>
+        <tr><td><code>vc</code></td><td><code>0 V</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        2. <code>Clk</code> &mdash; <code>Clock</code>
+        <div class="mask-card-sub">Clock</div>
+      </div>
+      <table><tr><td><em>Default parameters</em></td></tr></table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        3. <code>FW_vsup</code> &mdash; <code>FromWorkspace</code>
+        <div class="mask-card-sub">FromWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>u_vsup</code></td></tr>
+        <tr><td><code>OutputAfterFinalValue</code></td><td><code>Holding final value</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        4. <code>GND</code> &mdash; <code>reference</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Elements/Electrical Reference</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.elements.reference</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.elements.reference</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.elements.reference&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;reference&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        5. <code>Logic</code> &mdash; <code>SubSystem</code>
+        <div class="mask-card-sub">SubSystem</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>ErrorFcn</code></td><td><code>Stateflow.Translate.translate</code></td></tr>
+        <tr><td><code>PermitHierarchicalResolution</code></td><td><code>ExplicitOnly</code></td></tr>
+        <tr><td><code>TreatAsAtomicUnit</code></td><td><code>on</code></td></tr>
+        <tr><td><code>SFBlockType</code></td><td><code>MATLAB Function</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        6. <code>MCU</code> &mdash; <code>controlled_current</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Sources/Controlled Current
+Source</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sources.controlled_current</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sources.controlled_current</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sources.controlled_current&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;controlled_current&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        7. <code>PS2S_vb</code> &mdash; <code>PS-Simulink
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/PS-Simulink
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_output</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>VectorFormat</code></td><td><code>inherit</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>V</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        8. <code>Rmeter</code> &mdash; <code>resistor</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Elements/Resistor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.elements.resistor</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.elements.resistor</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.elements.resistor&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;resistor&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>R</code></td><td><code>0.01 Ohm</code></td></tr>
+        <tr><td><code>i</code></td><td><code>0 A</code></td></tr>
+        <tr><td><code>v</code></td><td><code>0 V</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        9. <code>S2PS_i</code> &mdash; <code>Simulink-PS
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/Simulink-PS
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_input</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>NoiseDistribution</code></td><td><code>none</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>A</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+        <tr><td><code>FilteringAndDerivatives</code></td><td><code>provide</code></td></tr>
+        <tr><td><code>SimscapeFilterOrder</code></td><td><code>1</code></td></tr>
+        <tr><td><code>InputFilterTimeConstant</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>UdotUserProvided</code></td><td><code>0</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        10. <code>S2PS_vsup</code> &mdash; <code>Simulink-PS
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/Simulink-PS
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_input</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>NoiseDistribution</code></td><td><code>none</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>V</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+        <tr><td><code>FilteringAndDerivatives</code></td><td><code>provide</code></td></tr>
+        <tr><td><code>SimscapeFilterOrder</code></td><td><code>1</code></td></tr>
+        <tr><td><code>InputFilterTimeConstant</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>UdotUserProvided</code></td><td><code>0</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        11. <code>Solver</code> &mdash; <code>Solver
+Configuration</code>
+        <div class="mask-card-sub">nesl_utility/Solver
+Configuration</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>solver</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>generic</code></td></tr>
+        <tr><td><code>SimulateNoise</code></td><td><code>off</code></td></tr>
+        <tr><td><code>Profile</code></td><td><code>off</code></td></tr>
+        <tr><td><code>UseLocalSampling</code></td><td><code>off</code></td></tr>
+        <tr><td><code>EnableSwitchedLinearOptims</code></td><td><code>on</code></td></tr>
+        <tr><td><code>FrequencyDomain</code></td><td><code>off</code></td></tr>
+        <tr><td><code>UseCCode</code></td><td><code>off</code></td></tr>
+        <tr><td><code>RelTol</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>AbsTol</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>MinStep</code></td><td><code>1e-09</code></td></tr>
+        <tr><td><code>ToWorkspace</code></td><td><code>off</code></td></tr>
+        <tr><td><code>RevertToSquareIcSolve</code></td><td><code>off</code></td></tr>
+        <tr><td><code>NumHomotopyIterations</code></td><td><code>100</code></td></tr>
+        <tr><td><code>PhasorMode</code></td><td><code>off</code></td></tr>
+        <tr><td><code>PhasorModeNumHarmonics</code></td><td><code>1</code></td></tr>
+        <tr><td><code>ConsistencySolver</code></td><td><code>NEWTON_XTOL_AFTER_FTOL</code></td></tr>
+        <tr><td><code>CanonicalOrdering</code></td><td><code>CANONICAL</code></td></tr>
+        <tr><td><code>OptimizeIntermediates</code></td><td><code>OPTIMIZED</code></td></tr>
+        <tr><td><code>MulticoreSolverChoice</code></td><td><code>BACKWARD_EULER</code></td></tr>
+        <tr><td><code>IndexReductionMethod</code></td><td><code>DerivativeReplacement</code></td></tr>
+        <tr><td><code>DoDC</code></td><td><code>off</code></td></tr>
+        <tr><td><code>ResidualTolerance</code></td><td><code>1e-09</code></td></tr>
+        <tr><td><code>ConsistencyTolSource</code></td><td><code>GLOBAL</code></td></tr>
+        <tr><td><code>ConsistencyAbsTol</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>ConsistencyRelTol</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>ConsistencyTolFactor</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>UseLocalSolver</code></td><td><code>off</code></td></tr>
+        <tr><td><code>LocalSolverChoice</code></td><td><code>NE_BACKWARD_EULER_ADVANCER</code></td></tr>
+        <tr><td><code>ResolveIndetEquations</code></td><td><code>on</code></td></tr>
+        <tr><td><code>FunctionEvalNumThread</code></td><td><code>1</code></td></tr>
+        <tr><td><code>LocalSolverSampleTime</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>DoFixedCost</code></td><td><code>off</code></td></tr>
+        <tr><td><code>MaxNonlinIter</code></td><td><code>3</code></td></tr>
+        <tr><td><code>MaxModeIter</code></td><td><code>2</code></td></tr>
+        <tr><td><code>ComputeImpulses</code></td><td><code>off</code></td></tr>
+        <tr><td><code>ImpulseIterations</code></td><td><code>2</code></td></tr>
+        <tr><td><code>LinearAlgebra</code></td><td><code>auto</code></td></tr>
+        <tr><td><code>LinearAlgebraNumThread</code></td><td><code>0</code></td></tr>
+        <tr><td><code>EquationFormulation</code></td><td><code>NE_TIME_EF</code></td></tr>
+        <tr><td><code>DelaysMemoryBudget</code></td><td><code>1024</code></td></tr>
+        <tr><td><code>AutomaticFiltering</code></td><td><code>on</code></td></tr>
+        <tr><td><code>FilteringTimeConstant</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>PartitionStorageMethod</code></td><td><code>AS_NEEDED</code></td></tr>
+        <tr><td><code>PartitionMemoryBudget</code></td><td><code>1024</code></td></tr>
+        <tr><td><code>PartitionMethod</code></td><td><code>BALANCED</code></td></tr>
+        <tr><td><code>MultibodyUseLocalSolver</code></td><td><code>off</code></td></tr>
+        <tr><td><code>MultibodyLocalSolverChoice</code></td><td><code>ODE1</code></td></tr>
+        <tr><td><code>MultibodyLocalSolverSampleTime</code></td><td><code>0.001</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        12. <code>Supply</code> &mdash; <code>controlled_voltage</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Sources/Controlled Voltage
+Source</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sources.controlled_voltage&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;controlled_voltage&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        13. <code>VS_vb</code> &mdash; <code>voltage</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Sensors/Voltage Sensor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sensors.voltage&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;voltage&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        14. <code>ZOHt</code> &mdash; <code>ZeroOrderHold</code>
+        <div class="mask-card-sub">ZeroOrderHold</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>SampleTime</code></td><td><code>1e-5</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        15. <code>ZOHv</code> &mdash; <code>UnitDelay</code>
+        <div class="mask-card-sub">UnitDelay</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>SampleTime</code></td><td><code>1e-5</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        16. <code>log_iload</code> &mdash; <code>ToWorkspace</code>
+        <div class="mask-card-sub">ToWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>iload</code></td></tr>
+        <tr><td><code>MaxDataPoints</code></td><td><code>inf</code></td></tr>
+        <tr><td><code>SaveFormat</code></td><td><code>Timeseries</code></td></tr>
+        <tr><td><code>SampleTime</code></td><td><code>-1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        17. <code>log_state</code> &mdash; <code>ToWorkspace</code>
+        <div class="mask-card-sub">ToWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>state</code></td></tr>
+        <tr><td><code>MaxDataPoints</code></td><td><code>inf</code></td></tr>
+        <tr><td><code>SaveFormat</code></td><td><code>Timeseries</code></td></tr>
+        <tr><td><code>SampleTime</code></td><td><code>-1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        18. <code>log_vb</code> &mdash; <code>ToWorkspace</code>
+        <div class="mask-card-sub">ToWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>vb</code></td></tr>
+        <tr><td><code>MaxDataPoints</code></td><td><code>inf</code></td></tr>
+        <tr><td><code>SaveFormat</code></td><td><code>Timeseries</code></td></tr>
+        <tr><td><code>SampleTime</code></td><td><code>-1</code></td></tr>
+      </table>
+    </div>
+  </div>
+  <h4>3C. Internal Subsystem: <code>system_15</code> (7 blocks)</h4>
+  <div class="mask-grid">
+    <div class="mask-card">
+      <div class="mask-card-hdr">1. <code>v</code> &mdash; <code>Inport</code></div>
+      <table><tr><td><em>Default parameters</em></td></tr></table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">2. <code>t</code> &mdash; <code>Inport</code></div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>Port</code></td><td><code>2</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">3. <code> Demux </code> &mdash; <code>Demux</code></div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>Outputs</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">4. <code> SFunction </code> &mdash; <code>S-Function</code></div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>Tag</code></td><td><code>Stateflow S-Function 2</code></td></tr>
+        <tr><td><code>FunctionName</code></td><td><code>sf_sfun</code></td></tr>
+        <tr><td><code>PortCounts</code></td><td><code>[2 3]</code></td></tr>
+        <tr><td><code>SFunctionDeploymentMode</code></td><td><code>off</code></td></tr>
+        <tr><td><code>EnableBusSupport</code></td><td><code>off</code></td></tr>
+        <tr><td><code>SFcnIsStateOwnerBlock</code></td><td><code>off</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">5. <code> Terminator </code> &mdash; <code>Terminator</code></div>
+      <table><tr><td><em>Default parameters</em></td></tr></table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">6. <code>i</code> &mdash; <code>Outport</code></div>
+      <table><tr><td><em>Default parameters</em></td></tr></table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">7. <code>st</code> &mdash; <code>Outport</code></div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>Port</code></td><td><code>2</code></td></tr>
+      </table>
+    </div>
+  </div>
+  <h3>Step 4: Wire Physical &amp; Signal Connections</h3>
+  <p><strong>Physical (Simscape) Connections:</strong></p>
+  <ol class="conn-list">
+    <li><code>GND [V]</code> &harr; <code>Supply [n]</code>, <code>VS_vb [n]</code>, <code>Solver [rconn:1]</code>, <code>Cbulk [n]</code>, <code>MCU [head]</code></li>
+    <li><code>VS_vb [V]</code> &harr; <code>PS2S_vb [lconn:1]</code></li>
+    <li><code>S2PS_vsup [rconn:1]</code> &harr; <code>Supply [vT]</code></li>
+    <li><code>VS_vb [p]</code> &harr; <code>Cbulk [p]</code>, <code>Rmeter [n]</code>, <code>MCU [tail]</code></li>
+    <li><code>Supply [p]</code> &harr; <code>Rmeter [p]</code></li>
+    <li><code>S2PS_i [rconn:1]</code> &harr; <code>MCU [iT]</code></li>
+  </ol>
+  <p><strong>Signal (Simulink) Connections:</strong></p>
+  <ol class="conn-list">
+    <li><code>FW_vsup [out:1]</code> &rarr; <code>S2PS_vsup [in:1]</code></li>
+    <li><code>Clk [out:1]</code> &rarr; <code>ZOHt [in:1]</code></li>
+    <li><code>PS2S_vb [out:1]</code> &rarr; <code>log_vb [in:1]</code>, <code>ZOHv [in:1]</code></li>
+    <li><code>ZOHt [out:1]</code> &rarr; <code>Logic [in:2]</code></li>
+    <li><code>ZOHv [out:1]</code> &rarr; <code>Logic [in:1]</code></li>
+    <li><code>Logic [out:1]</code> &rarr; <code>S2PS_i [in:1]</code>, <code>log_iload [in:1]</code></li>
+    <li><code>Logic [out:2]</code> &rarr; <code>log_state [in:1]</code></li>
+  </ol>
+  <h3>Step 5: Run Simulation &amp; Inspect Waveform</h3>
+  <pre>open_system('simulations/models/q1_5_dmm_burden_bor.slx');
+out = sim('q1_5_dmm_burden_bor');</pre>
+  <div class="wf-box"><img src="../_Tool_Reference/Analog_QA/diagrams/waveforms/q1_5.png" alt="q1_5_dmm_burden_bor"></div>
+</section>
+<section class="model-card" id="q13_26_sar_search">
+  <div class="model-header">
+    <div class="qbadge">Question 13.26 &bull; T13.6 SAR ADCs and Driving Them</div>
+    <h2>Walk through how an 8-bit successive-approximation ADC (V_ref = 2.56 V) converts 1.234 V. How many clock cycles does it take?</h2>
+    <div class="meta-row">Model: <code>q13_26_sar_search.slx</code> &bull; Script: <code>make_waveforms_ch13.m</code> (<code>q26</code>)</div>
+  </div>
+  <h3>Step 1: Create Model &amp; Configure Solver</h3>
+  <table><tr><th>Setting</th><th>Value</th></tr>
+    <tr><td><code>SolverName</code></td><td><code>ode23t</code></td></tr>
+    <tr><td><code>StopTime</code></td><td><code>3e-05</code></td></tr>
+    <tr><td><code>MaxStep</code></td><td><code>2e-9</code></td></tr>
+    <tr><td><code>RelTol</code></td><td><code>1e-6</code></td></tr>
+  </table>
+  <h3>Step 2: Input &amp; Stimulus Details</h3>
+  <h4>Model Input &amp; Source Blocks</h4>
+  <table><tr><th>Input / Source Block</th><th>Mask / Type</th><th>Parameter</th><th>Value</th></tr>
+    <tr><td rowspan="2"><code>FW_ga</code></td><td rowspan="2"><code>FromWorkspace</code></td><td><code>VariableName</code></td><td><code>u_ga</code></td></tr>
+    <tr><td><code>OutputAfterFinalValue</code></td><td><code>Holding final value</code></td></tr>
+    <tr><td rowspan="8"><code>Vda</code></td><td rowspan="8"><code>controlled_voltage</code></td><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+    <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+    <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+    <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+    <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+    <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sources.controlled_voltage&quot;]</code></td></tr>
+    <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;controlled_voltage&quot;]</code></td></tr>
+    <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+    <tr><td rowspan="9"><code>Vs</code></td><td rowspan="9"><code>dc_voltage</code></td><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+    <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+    <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+    <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sources.dc_voltage</code></td></tr>
+    <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sources.dc_voltage</code></td></tr>
+    <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sources.dc_voltage&quot;]</code></td></tr>
+    <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;dc_voltage&quot;]</code></td></tr>
+    <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+    <tr><td><code>v0</code></td><td><code>1.234 V</code></td></tr>
+  </table>
+  <h3>Step 3: Block Inventory &amp; Full Mask Parameter Tables (27 blocks)</h3>
+  <h4>3A. Block Inventory</h4>
+  <table><tr><th>#</th><th>Block Name</th><th>Mask / Type</th><th>Library Path</th><th>Ports</th></tr>
+    <tr><td>1</td><td><code>CHa</code></td><td><code>capacitor</code></td><td><code>fl_lib/Electrical/Electrical Elements/Capacitor</code></td><td><code>p</code>, <code>n</code></td></tr>
+    <tr><td>2</td><td><code>Cda</code></td><td><code>capacitor</code></td><td><code>fl_lib/Electrical/Electrical Elements/Capacitor</code></td><td><code>p</code>, <code>n</code></td></tr>
+    <tr><td>3</td><td><code>FW_ga</code></td><td><code>FromWorkspace</code></td><td><code>FromWorkspace</code></td><td>&mdash;</td></tr>
+    <tr><td>4</td><td><code>GND</code></td><td><code>reference</code></td><td><code>fl_lib/Electrical/Electrical Elements/Electrical Reference</code></td><td><code>V</code></td></tr>
+    <tr><td>5</td><td><code>Ga</code></td><td><code>Gain</code></td><td><code>Gain</code></td><td>&mdash;</td></tr>
+    <tr><td>6</td><td><code>Ka</code></td><td><code>comparator</code></td><td><code>ee_lib/Integrated Circuits/Comparator</code></td><td><code>p</code>, <code>n</code>, <code>J</code></td></tr>
+    <tr><td>7</td><td><code>PS2S_ca</code></td><td><code>PS-Simulink
+Converter</code></td><td><code>nesl_utility/PS-Simulink
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>8</td><td><code>PS2S_daca</code></td><td><code>PS-Simulink
+Converter</code></td><td><code>nesl_utility/PS-Simulink
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>9</td><td><code>PS2S_ha</code></td><td><code>PS-Simulink
+Converter</code></td><td><code>nesl_utility/PS-Simulink
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>10</td><td><code>Rda</code></td><td><code>resistor</code></td><td><code>fl_lib/Electrical/Electrical Elements/Resistor</code></td><td><code>p</code>, <code>n</code></td></tr>
+    <tr><td>11</td><td><code>Rs</code></td><td><code>resistor</code></td><td><code>fl_lib/Electrical/Electrical Elements/Resistor</code></td><td><code>p</code>, <code>n</code></td></tr>
+    <tr><td>12</td><td><code>S2PS_ga</code></td><td><code>Simulink-PS
+Converter</code></td><td><code>nesl_utility/Simulink-PS
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>13</td><td><code>S2PSda</code></td><td><code>Simulink-PS
+Converter</code></td><td><code>nesl_utility/Simulink-PS
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>14</td><td><code>SARa</code></td><td><code>SubSystem</code></td><td><code>SubSystem</code></td><td>&mdash;</td></tr>
+    <tr><td>15</td><td><code>SWa</code></td><td><code>controlled_switch</code></td><td><code>fl_lib/Electrical/Electrical Elements/Switch</code></td><td><code>p</code>, <code>vT</code>, <code>n</code></td></tr>
+    <tr><td>16</td><td><code>Solver</code></td><td><code>Solver
+Configuration</code></td><td><code>nesl_utility/Solver
+Configuration</code></td><td>&mdash;</td></tr>
+    <tr><td>17</td><td><code>TDa</code></td><td><code>TransportDelay</code></td><td><code>TransportDelay</code></td><td>&mdash;</td></tr>
+    <tr><td>18</td><td><code>VS_ca</code></td><td><code>voltage</code></td><td><code>fl_lib/Electrical/Electrical Sensors/Voltage Sensor</code></td><td><code>p</code>, <code>V</code>, <code>n</code></td></tr>
+    <tr><td>19</td><td><code>VS_daca</code></td><td><code>voltage</code></td><td><code>fl_lib/Electrical/Electrical Sensors/Voltage Sensor</code></td><td><code>p</code>, <code>V</code>, <code>n</code></td></tr>
+    <tr><td>20</td><td><code>VS_ha</code></td><td><code>voltage</code></td><td><code>fl_lib/Electrical/Electrical Sensors/Voltage Sensor</code></td><td><code>p</code>, <code>V</code>, <code>n</code></td></tr>
+    <tr><td>21</td><td><code>Vda</code></td><td><code>controlled_voltage</code></td><td><code>fl_lib/Electrical/Electrical Sources/Controlled Voltage
+Source</code></td><td><code>p</code>, <code>vT</code>, <code>n</code></td></tr>
+    <tr><td>22</td><td><code>Vs</code></td><td><code>dc_voltage</code></td><td><code>fl_lib/Electrical/Electrical Sources/DC Voltage Source</code></td><td><code>p</code>, <code>n</code></td></tr>
+    <tr><td>23</td><td><code>ZHa</code></td><td><code>ZeroOrderHold</code></td><td><code>ZeroOrderHold</code></td><td>&mdash;</td></tr>
+    <tr><td>24</td><td><code>log_ca</code></td><td><code>ToWorkspace</code></td><td><code>ToWorkspace</code></td><td>&mdash;</td></tr>
+    <tr><td>25</td><td><code>log_codea</code></td><td><code>ToWorkspace</code></td><td><code>ToWorkspace</code></td><td>&mdash;</td></tr>
+    <tr><td>26</td><td><code>log_daca</code></td><td><code>ToWorkspace</code></td><td><code>ToWorkspace</code></td><td>&mdash;</td></tr>
+    <tr><td>27</td><td><code>log_ha</code></td><td><code>ToWorkspace</code></td><td><code>ToWorkspace</code></td><td>&mdash;</td></tr>
+  </table>
+  <h4>3B. Detailed Mask &amp; Block Parameters (Per Block)</h4>
+  <div class="mask-grid">
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        1. <code>CHa</code> &mdash; <code>capacitor</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Elements/Capacitor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.elements.capacitor</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.elements.capacitor</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.elements.capacitor&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;capacitor&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>c</code></td><td><code>1e-11 F</code></td></tr>
+        <tr><td><code>r</code></td><td><code>1e-6 Ohm</code></td></tr>
+        <tr><td><code>g</code></td><td><code>0 1/Ohm</code></td></tr>
+        <tr><td><code>i</code></td><td><code>0 A</code></td></tr>
+        <tr><td><code>v</code></td><td><code>0 V</code></td></tr>
+        <tr><td><code>vc_specify</code></td><td><code>on</code></td></tr>
+        <tr><td><code>vc_priority</code></td><td><code>High</code></td></tr>
+        <tr><td><code>vc</code></td><td><code>0 V</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        2. <code>Cda</code> &mdash; <code>capacitor</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Elements/Capacitor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.elements.capacitor</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.elements.capacitor</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.elements.capacitor&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;capacitor&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>c</code></td><td><code>1e-12 F</code></td></tr>
+        <tr><td><code>r</code></td><td><code>1e-6 Ohm</code></td></tr>
+        <tr><td><code>g</code></td><td><code>0 1/Ohm</code></td></tr>
+        <tr><td><code>i</code></td><td><code>0 A</code></td></tr>
+        <tr><td><code>v</code></td><td><code>0 V</code></td></tr>
+        <tr><td><code>vc_priority</code></td><td><code>High</code></td></tr>
+        <tr><td><code>vc</code></td><td><code>0 V</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        3. <code>FW_ga</code> &mdash; <code>FromWorkspace</code>
+        <div class="mask-card-sub">FromWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>u_ga</code></td></tr>
+        <tr><td><code>OutputAfterFinalValue</code></td><td><code>Holding final value</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        4. <code>GND</code> &mdash; <code>reference</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Elements/Electrical Reference</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.elements.reference</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.elements.reference</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.elements.reference&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;reference&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        5. <code>Ga</code> &mdash; <code>Gain</code>
+        <div class="mask-card-sub">Gain</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>Gain</code></td><td><code>0.01</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        6. <code>Ka</code> &mdash; <code>comparator</code>
+        <div class="mask-card-sub">ee_lib/Integrated Circuits/Comparator</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.3</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>ee.ic.comparator</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>ee.ic.comparator</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;ee.ic.comparator&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;comparator&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>V_OS</code></td><td><code>0 mV</code></td></tr>
+        <tr><td><code>C_IN</code></td><td><code>0 pF</code></td></tr>
+        <tr><td><code>V_OL</code></td><td><code>0 V</code></td></tr>
+        <tr><td><code>V_OH</code></td><td><code>1 V</code></td></tr>
+        <tr><td><code>R_OUT</code></td><td><code>10 Ohm</code></td></tr>
+        <tr><td><code>Delay</code></td><td><code>0 s</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        7. <code>PS2S_ca</code> &mdash; <code>PS-Simulink
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/PS-Simulink
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_output</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>VectorFormat</code></td><td><code>inherit</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>V</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        8. <code>PS2S_daca</code> &mdash; <code>PS-Simulink
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/PS-Simulink
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_output</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>VectorFormat</code></td><td><code>inherit</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>V</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        9. <code>PS2S_ha</code> &mdash; <code>PS-Simulink
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/PS-Simulink
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_output</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>VectorFormat</code></td><td><code>inherit</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>V</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        10. <code>Rda</code> &mdash; <code>resistor</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Elements/Resistor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.elements.resistor</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.elements.resistor</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.elements.resistor&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;resistor&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>R</code></td><td><code>10 Ohm</code></td></tr>
+        <tr><td><code>i</code></td><td><code>0 A</code></td></tr>
+        <tr><td><code>v</code></td><td><code>0 V</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        11. <code>Rs</code> &mdash; <code>resistor</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Elements/Resistor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.elements.resistor</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.elements.resistor</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.elements.resistor&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;resistor&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>R</code></td><td><code>50 Ohm</code></td></tr>
+        <tr><td><code>i</code></td><td><code>0 A</code></td></tr>
+        <tr><td><code>v</code></td><td><code>0 V</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        12. <code>S2PS_ga</code> &mdash; <code>Simulink-PS
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/Simulink-PS
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_input</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>NoiseDistribution</code></td><td><code>none</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>1</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+        <tr><td><code>FilteringAndDerivatives</code></td><td><code>provide</code></td></tr>
+        <tr><td><code>SimscapeFilterOrder</code></td><td><code>1</code></td></tr>
+        <tr><td><code>InputFilterTimeConstant</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>UdotUserProvided</code></td><td><code>0</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        13. <code>S2PSda</code> &mdash; <code>Simulink-PS
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/Simulink-PS
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_input</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>NoiseDistribution</code></td><td><code>none</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>V</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+        <tr><td><code>FilteringAndDerivatives</code></td><td><code>provide</code></td></tr>
+        <tr><td><code>SimscapeFilterOrder</code></td><td><code>1</code></td></tr>
+        <tr><td><code>InputFilterTimeConstant</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>UdotUserProvided</code></td><td><code>0</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        14. <code>SARa</code> &mdash; <code>SubSystem</code>
+        <div class="mask-card-sub">SubSystem</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>ErrorFcn</code></td><td><code>Stateflow.Translate.translate</code></td></tr>
+        <tr><td><code>PermitHierarchicalResolution</code></td><td><code>ExplicitOnly</code></td></tr>
+        <tr><td><code>TreatAsAtomicUnit</code></td><td><code>on</code></td></tr>
+        <tr><td><code>SFBlockType</code></td><td><code>MATLAB Function</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        15. <code>SWa</code> &mdash; <code>controlled_switch</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Elements/Switch</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.elements.controlled_switch</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.elements.controlled_switch</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.elements.controlled_switch&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;controlled_switch&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>R_closed</code></td><td><code>20 Ohm</code></td></tr>
+        <tr><td><code>G_open</code></td><td><code>1e-12 1/Ohm</code></td></tr>
+        <tr><td><code>Threshold</code></td><td><code>0.5 1</code></td></tr>
+        <tr><td><code>i</code></td><td><code>0 A</code></td></tr>
+        <tr><td><code>v</code></td><td><code>0 V</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        16. <code>Solver</code> &mdash; <code>Solver
+Configuration</code>
+        <div class="mask-card-sub">nesl_utility/Solver
+Configuration</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>solver</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>generic</code></td></tr>
+        <tr><td><code>SimulateNoise</code></td><td><code>off</code></td></tr>
+        <tr><td><code>Profile</code></td><td><code>off</code></td></tr>
+        <tr><td><code>UseLocalSampling</code></td><td><code>off</code></td></tr>
+        <tr><td><code>EnableSwitchedLinearOptims</code></td><td><code>on</code></td></tr>
+        <tr><td><code>FrequencyDomain</code></td><td><code>off</code></td></tr>
+        <tr><td><code>UseCCode</code></td><td><code>off</code></td></tr>
+        <tr><td><code>RelTol</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>AbsTol</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>MinStep</code></td><td><code>1e-09</code></td></tr>
+        <tr><td><code>ToWorkspace</code></td><td><code>off</code></td></tr>
+        <tr><td><code>RevertToSquareIcSolve</code></td><td><code>off</code></td></tr>
+        <tr><td><code>NumHomotopyIterations</code></td><td><code>100</code></td></tr>
+        <tr><td><code>PhasorMode</code></td><td><code>off</code></td></tr>
+        <tr><td><code>PhasorModeNumHarmonics</code></td><td><code>1</code></td></tr>
+        <tr><td><code>ConsistencySolver</code></td><td><code>NEWTON_XTOL_AFTER_FTOL</code></td></tr>
+        <tr><td><code>CanonicalOrdering</code></td><td><code>CANONICAL</code></td></tr>
+        <tr><td><code>OptimizeIntermediates</code></td><td><code>OPTIMIZED</code></td></tr>
+        <tr><td><code>MulticoreSolverChoice</code></td><td><code>BACKWARD_EULER</code></td></tr>
+        <tr><td><code>IndexReductionMethod</code></td><td><code>DerivativeReplacement</code></td></tr>
+        <tr><td><code>DoDC</code></td><td><code>off</code></td></tr>
+        <tr><td><code>ResidualTolerance</code></td><td><code>1e-09</code></td></tr>
+        <tr><td><code>ConsistencyTolSource</code></td><td><code>GLOBAL</code></td></tr>
+        <tr><td><code>ConsistencyAbsTol</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>ConsistencyRelTol</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>ConsistencyTolFactor</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>UseLocalSolver</code></td><td><code>off</code></td></tr>
+        <tr><td><code>LocalSolverChoice</code></td><td><code>NE_BACKWARD_EULER_ADVANCER</code></td></tr>
+        <tr><td><code>ResolveIndetEquations</code></td><td><code>on</code></td></tr>
+        <tr><td><code>FunctionEvalNumThread</code></td><td><code>1</code></td></tr>
+        <tr><td><code>LocalSolverSampleTime</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>DoFixedCost</code></td><td><code>off</code></td></tr>
+        <tr><td><code>MaxNonlinIter</code></td><td><code>3</code></td></tr>
+        <tr><td><code>MaxModeIter</code></td><td><code>2</code></td></tr>
+        <tr><td><code>ComputeImpulses</code></td><td><code>off</code></td></tr>
+        <tr><td><code>ImpulseIterations</code></td><td><code>2</code></td></tr>
+        <tr><td><code>LinearAlgebra</code></td><td><code>auto</code></td></tr>
+        <tr><td><code>LinearAlgebraNumThread</code></td><td><code>0</code></td></tr>
+        <tr><td><code>EquationFormulation</code></td><td><code>NE_TIME_EF</code></td></tr>
+        <tr><td><code>DelaysMemoryBudget</code></td><td><code>1024</code></td></tr>
+        <tr><td><code>AutomaticFiltering</code></td><td><code>on</code></td></tr>
+        <tr><td><code>FilteringTimeConstant</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>PartitionStorageMethod</code></td><td><code>AS_NEEDED</code></td></tr>
+        <tr><td><code>PartitionMemoryBudget</code></td><td><code>1024</code></td></tr>
+        <tr><td><code>PartitionMethod</code></td><td><code>BALANCED</code></td></tr>
+        <tr><td><code>MultibodyUseLocalSolver</code></td><td><code>off</code></td></tr>
+        <tr><td><code>MultibodyLocalSolverChoice</code></td><td><code>ODE1</code></td></tr>
+        <tr><td><code>MultibodyLocalSolverSampleTime</code></td><td><code>0.001</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        17. <code>TDa</code> &mdash; <code>TransportDelay</code>
+        <div class="mask-card-sub">TransportDelay</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>DelayTime</code></td><td><code>1e-9</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        18. <code>VS_ca</code> &mdash; <code>voltage</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Sensors/Voltage Sensor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sensors.voltage&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;voltage&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        19. <code>VS_daca</code> &mdash; <code>voltage</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Sensors/Voltage Sensor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sensors.voltage&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;voltage&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        20. <code>VS_ha</code> &mdash; <code>voltage</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Sensors/Voltage Sensor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sensors.voltage&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;voltage&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        21. <code>Vda</code> &mdash; <code>controlled_voltage</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Sources/Controlled Voltage
+Source</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sources.controlled_voltage&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;controlled_voltage&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        22. <code>Vs</code> &mdash; <code>dc_voltage</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Sources/DC Voltage Source</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sources.dc_voltage</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sources.dc_voltage</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sources.dc_voltage&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;dc_voltage&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>v0</code></td><td><code>1.234 V</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        23. <code>ZHa</code> &mdash; <code>ZeroOrderHold</code>
+        <div class="mask-card-sub">ZeroOrderHold</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>SampleTime</code></td><td><code>1e-06</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        24. <code>log_ca</code> &mdash; <code>ToWorkspace</code>
+        <div class="mask-card-sub">ToWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>ca</code></td></tr>
+        <tr><td><code>MaxDataPoints</code></td><td><code>inf</code></td></tr>
+        <tr><td><code>SaveFormat</code></td><td><code>Timeseries</code></td></tr>
+        <tr><td><code>SampleTime</code></td><td><code>-1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        25. <code>log_codea</code> &mdash; <code>ToWorkspace</code>
+        <div class="mask-card-sub">ToWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>codea</code></td></tr>
+        <tr><td><code>MaxDataPoints</code></td><td><code>inf</code></td></tr>
+        <tr><td><code>SaveFormat</code></td><td><code>Timeseries</code></td></tr>
+        <tr><td><code>SampleTime</code></td><td><code>-1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        26. <code>log_daca</code> &mdash; <code>ToWorkspace</code>
+        <div class="mask-card-sub">ToWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>daca</code></td></tr>
+        <tr><td><code>MaxDataPoints</code></td><td><code>inf</code></td></tr>
+        <tr><td><code>SaveFormat</code></td><td><code>Timeseries</code></td></tr>
+        <tr><td><code>SampleTime</code></td><td><code>-1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        27. <code>log_ha</code> &mdash; <code>ToWorkspace</code>
+        <div class="mask-card-sub">ToWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>ha</code></td></tr>
+        <tr><td><code>MaxDataPoints</code></td><td><code>inf</code></td></tr>
+        <tr><td><code>SaveFormat</code></td><td><code>Timeseries</code></td></tr>
+        <tr><td><code>SampleTime</code></td><td><code>-1</code></td></tr>
+      </table>
+    </div>
+  </div>
+  <h4>3C. Internal Subsystem: <code>system_24</code> (5 blocks)</h4>
+  <div class="mask-grid">
+    <div class="mask-card">
+      <div class="mask-card-hdr">1. <code>c</code> &mdash; <code>Inport</code></div>
+      <table><tr><td><em>Default parameters</em></td></tr></table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">2. <code> Demux </code> &mdash; <code>Demux</code></div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>Outputs</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">3. <code> SFunction </code> &mdash; <code>S-Function</code></div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>Tag</code></td><td><code>Stateflow S-Function 2</code></td></tr>
+        <tr><td><code>FunctionName</code></td><td><code>sf_sfun</code></td></tr>
+        <tr><td><code>PortCounts</code></td><td><code>[1 2]</code></td></tr>
+        <tr><td><code>SFunctionDeploymentMode</code></td><td><code>off</code></td></tr>
+        <tr><td><code>EnableBusSupport</code></td><td><code>off</code></td></tr>
+        <tr><td><code>SFcnIsStateOwnerBlock</code></td><td><code>off</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">4. <code> Terminator </code> &mdash; <code>Terminator</code></div>
+      <table><tr><td><em>Default parameters</em></td></tr></table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">5. <code>code</code> &mdash; <code>Outport</code></div>
+      <table><tr><td><em>Default parameters</em></td></tr></table>
+    </div>
+  </div>
+  <h3>Step 4: Wire Physical &amp; Signal Connections</h3>
+  <p><strong>Physical (Simscape) Connections:</strong></p>
+  <ol class="conn-list">
+    <li><code>GND [V]</code> &harr; <code>VS_daca [n]</code>, <code>Solver [rconn:1]</code>, <code>CHa [n]</code>, <code>Vs [n]</code>, <code>Vda [n]</code>, <code>Cda [n]</code>, <code>VS_ca [n]</code>, <code>VS_ha [n]</code></li>
+    <li><code>VS_ha [V]</code> &harr; <code>PS2S_ha [lconn:1]</code></li>
+    <li><code>VS_daca [V]</code> &harr; <code>PS2S_daca [lconn:1]</code></li>
+    <li><code>Vs [p]</code> &harr; <code>Rs [p]</code></li>
+    <li><code>S2PSda [rconn:1]</code> &harr; <code>Vda [vT]</code></li>
+    <li><code>VS_ha [p]</code> &harr; <code>CHa [p]</code>, <code>Ka [p]</code>, <code>SWa [n]</code></li>
+    <li><code>VS_daca [p]</code> &harr; <code>Ka [n]</code>, <code>Cda [p]</code>, <code>Rda [n]</code></li>
+    <li><code>Rs [n]</code> &harr; <code>SWa [p]</code></li>
+    <li><code>S2PS_ga [rconn:1]</code> &harr; <code>SWa [vT]</code></li>
+    <li><code>Ka [J]</code> &harr; <code>VS_ca [p]</code></li>
+    <li><code>VS_ca [V]</code> &harr; <code>PS2S_ca [lconn:1]</code></li>
+    <li><code>Vda [p]</code> &harr; <code>Rda [p]</code></li>
+  </ol>
+  <p><strong>Signal (Simulink) Connections:</strong></p>
+  <ol class="conn-list">
+    <li><code>FW_ga [out:1]</code> &rarr; <code>S2PS_ga [in:1]</code></li>
+    <li><code>PS2S_ha [out:1]</code> &rarr; <code>log_ha [in:1]</code></li>
+    <li><code>PS2S_daca [out:1]</code> &rarr; <code>log_daca [in:1]</code></li>
+    <li><code>PS2S_ca [out:1]</code> &rarr; <code>log_ca [in:1]</code>, <code>TDa [in:1]</code></li>
+    <li><code>TDa [out:1]</code> &rarr; <code>ZHa [in:1]</code></li>
+    <li><code>ZHa [out:1]</code> &rarr; <code>SARa [in:1]</code></li>
+    <li><code>SARa [out:1]</code> &rarr; <code>Ga [in:1]</code>, <code>log_codea [in:1]</code></li>
+    <li><code>Ga [out:1]</code> &rarr; <code>S2PSda [in:1]</code></li>
+  </ol>
+  <h3>Step 5: Run Simulation &amp; Inspect Waveform</h3>
+  <pre>open_system('simulations/models/q13_26_sar_search.slx');
+out = sim('q13_26_sar_search');</pre>
+  <div class="wf-box"><img src="../_Tool_Reference/Analog_QA/diagrams/waveforms/q13_26.png" alt="q13_26_sar_search"></div>
+</section>
+<section class="model-card" id="q13_30_sar_no_sh">
+  <div class="model-header">
+    <div class="qbadge">Question 13.30 &bull; T13.6 SAR ADCs and Driving Them</div>
+    <h2>Someone saves a part by driving a SAR comparator straight from a 1 kHz signal, without a sample-and-hold. What happens to the codes?</h2>
+    <div class="meta-row">Model: <code>q13_30_sar_no_sh.slx</code> &bull; Script: <code>make_waveforms_ch13.m</code> (<code>q30</code>)</div>
+  </div>
+  <h3>Step 1: Create Model &amp; Configure Solver</h3>
+  <table><tr><th>Setting</th><th>Value</th></tr>
+    <tr><td><code>SolverName</code></td><td><code>ode23t</code></td></tr>
+    <tr><td><code>StopTime</code></td><td><code>0.0012</code></td></tr>
+    <tr><td><code>MaxStep</code></td><td><code>5e-8</code></td></tr>
+    <tr><td><code>RelTol</code></td><td><code>1e-6</code></td></tr>
+  </table>
+  <h3>Step 2: Input &amp; Stimulus Details</h3>
+  <h4>Model Input &amp; Source Blocks</h4>
+  <table><tr><th>Input / Source Block</th><th>Mask / Type</th><th>Parameter</th><th>Value</th></tr>
+    <tr><td rowspan="2"><code>FW_ga</code></td><td rowspan="2"><code>FromWorkspace</code></td><td><code>VariableName</code></td><td><code>u_ga</code></td></tr>
+    <tr><td><code>OutputAfterFinalValue</code></td><td><code>Holding final value</code></td></tr>
+    <tr><td rowspan="2"><code>FW_vs</code></td><td rowspan="2"><code>FromWorkspace</code></td><td><code>VariableName</code></td><td><code>u_vs</code></td></tr>
+    <tr><td><code>OutputAfterFinalValue</code></td><td><code>Holding final value</code></td></tr>
+    <tr><td rowspan="8"><code>Vda</code></td><td rowspan="8"><code>controlled_voltage</code></td><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+    <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+    <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+    <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+    <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+    <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sources.controlled_voltage&quot;]</code></td></tr>
+    <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;controlled_voltage&quot;]</code></td></tr>
+    <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+    <tr><td rowspan="8"><code>Vdb</code></td><td rowspan="8"><code>controlled_voltage</code></td><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+    <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+    <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+    <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+    <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+    <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sources.controlled_voltage&quot;]</code></td></tr>
+    <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;controlled_voltage&quot;]</code></td></tr>
+    <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+    <tr><td rowspan="8"><code>Vs</code></td><td rowspan="8"><code>controlled_voltage</code></td><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+    <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+    <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+    <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+    <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+    <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sources.controlled_voltage&quot;]</code></td></tr>
+    <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;controlled_voltage&quot;]</code></td></tr>
+    <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+  </table>
+  <h4>MATLAB Workspace Input Waveforms (<code>drive</code>)</h4>
+  <table><tr><th>Signal / Variable</th><th>Driven Port</th><th>Time-Value Waveform</th><th>Unit</th></tr>
+    <tr><td><code>u_vs</code></td><td><code>Vs:R1</code></td><td><code>[t 1.28 + 1.2*sin(2*pi*1e3*t)]</code></td><td><code>V</code></td></tr>
+  </table>
+  <h3>Step 3: Block Inventory &amp; Full Mask Parameter Tables (48 blocks)</h3>
+  <h4>3A. Block Inventory</h4>
+  <table><tr><th>#</th><th>Block Name</th><th>Mask / Type</th><th>Library Path</th><th>Ports</th></tr>
+    <tr><td>1</td><td><code>CHa</code></td><td><code>capacitor</code></td><td><code>fl_lib/Electrical/Electrical Elements/Capacitor</code></td><td><code>p</code>, <code>n</code></td></tr>
+    <tr><td>2</td><td><code>Cda</code></td><td><code>capacitor</code></td><td><code>fl_lib/Electrical/Electrical Elements/Capacitor</code></td><td><code>p</code>, <code>n</code></td></tr>
+    <tr><td>3</td><td><code>Cdb</code></td><td><code>capacitor</code></td><td><code>fl_lib/Electrical/Electrical Elements/Capacitor</code></td><td><code>p</code>, <code>n</code></td></tr>
+    <tr><td>4</td><td><code>FW_ga</code></td><td><code>FromWorkspace</code></td><td><code>FromWorkspace</code></td><td>&mdash;</td></tr>
+    <tr><td>5</td><td><code>FW_vs</code></td><td><code>FromWorkspace</code></td><td><code>FromWorkspace</code></td><td>&mdash;</td></tr>
+    <tr><td>6</td><td><code>GND</code></td><td><code>reference</code></td><td><code>fl_lib/Electrical/Electrical Elements/Electrical Reference</code></td><td><code>V</code></td></tr>
+    <tr><td>7</td><td><code>Ga</code></td><td><code>Gain</code></td><td><code>Gain</code></td><td>&mdash;</td></tr>
+    <tr><td>8</td><td><code>Gb</code></td><td><code>Gain</code></td><td><code>Gain</code></td><td>&mdash;</td></tr>
+    <tr><td>9</td><td><code>Ka</code></td><td><code>comparator</code></td><td><code>ee_lib/Integrated Circuits/Comparator</code></td><td><code>p</code>, <code>n</code>, <code>J</code></td></tr>
+    <tr><td>10</td><td><code>Kb</code></td><td><code>comparator</code></td><td><code>ee_lib/Integrated Circuits/Comparator</code></td><td><code>p</code>, <code>n</code>, <code>J</code></td></tr>
+    <tr><td>11</td><td><code>PS2S_ca</code></td><td><code>PS-Simulink
+Converter</code></td><td><code>nesl_utility/PS-Simulink
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>12</td><td><code>PS2S_cb</code></td><td><code>PS-Simulink
+Converter</code></td><td><code>nesl_utility/PS-Simulink
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>13</td><td><code>PS2S_daca</code></td><td><code>PS-Simulink
+Converter</code></td><td><code>nesl_utility/PS-Simulink
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>14</td><td><code>PS2S_dacb</code></td><td><code>PS-Simulink
+Converter</code></td><td><code>nesl_utility/PS-Simulink
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>15</td><td><code>PS2S_ha</code></td><td><code>PS-Simulink
+Converter</code></td><td><code>nesl_utility/PS-Simulink
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>16</td><td><code>PS2S_vin</code></td><td><code>PS-Simulink
+Converter</code></td><td><code>nesl_utility/PS-Simulink
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>17</td><td><code>Rda</code></td><td><code>resistor</code></td><td><code>fl_lib/Electrical/Electrical Elements/Resistor</code></td><td><code>p</code>, <code>n</code></td></tr>
+    <tr><td>18</td><td><code>Rdb</code></td><td><code>resistor</code></td><td><code>fl_lib/Electrical/Electrical Elements/Resistor</code></td><td><code>p</code>, <code>n</code></td></tr>
+    <tr><td>19</td><td><code>Rs</code></td><td><code>resistor</code></td><td><code>fl_lib/Electrical/Electrical Elements/Resistor</code></td><td><code>p</code>, <code>n</code></td></tr>
+    <tr><td>20</td><td><code>S2PS_ga</code></td><td><code>Simulink-PS
+Converter</code></td><td><code>nesl_utility/Simulink-PS
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>21</td><td><code>S2PS_vs</code></td><td><code>Simulink-PS
+Converter</code></td><td><code>nesl_utility/Simulink-PS
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>22</td><td><code>S2PSda</code></td><td><code>Simulink-PS
+Converter</code></td><td><code>nesl_utility/Simulink-PS
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>23</td><td><code>S2PSdb</code></td><td><code>Simulink-PS
+Converter</code></td><td><code>nesl_utility/Simulink-PS
+Converter</code></td><td>&mdash;</td></tr>
+    <tr><td>24</td><td><code>SARa</code></td><td><code>SubSystem</code></td><td><code>SubSystem</code></td><td>&mdash;</td></tr>
+    <tr><td>25</td><td><code>SARb</code></td><td><code>SubSystem</code></td><td><code>SubSystem</code></td><td>&mdash;</td></tr>
+    <tr><td>26</td><td><code>SWa</code></td><td><code>controlled_switch</code></td><td><code>fl_lib/Electrical/Electrical Elements/Switch</code></td><td><code>p</code>, <code>vT</code>, <code>n</code></td></tr>
+    <tr><td>27</td><td><code>Solver</code></td><td><code>Solver
+Configuration</code></td><td><code>nesl_utility/Solver
+Configuration</code></td><td>&mdash;</td></tr>
+    <tr><td>28</td><td><code>TDa</code></td><td><code>TransportDelay</code></td><td><code>TransportDelay</code></td><td>&mdash;</td></tr>
+    <tr><td>29</td><td><code>TDb</code></td><td><code>TransportDelay</code></td><td><code>TransportDelay</code></td><td>&mdash;</td></tr>
+    <tr><td>30</td><td><code>VS_ca</code></td><td><code>voltage</code></td><td><code>fl_lib/Electrical/Electrical Sensors/Voltage Sensor</code></td><td><code>p</code>, <code>V</code>, <code>n</code></td></tr>
+    <tr><td>31</td><td><code>VS_cb</code></td><td><code>voltage</code></td><td><code>fl_lib/Electrical/Electrical Sensors/Voltage Sensor</code></td><td><code>p</code>, <code>V</code>, <code>n</code></td></tr>
+    <tr><td>32</td><td><code>VS_daca</code></td><td><code>voltage</code></td><td><code>fl_lib/Electrical/Electrical Sensors/Voltage Sensor</code></td><td><code>p</code>, <code>V</code>, <code>n</code></td></tr>
+    <tr><td>33</td><td><code>VS_dacb</code></td><td><code>voltage</code></td><td><code>fl_lib/Electrical/Electrical Sensors/Voltage Sensor</code></td><td><code>p</code>, <code>V</code>, <code>n</code></td></tr>
+    <tr><td>34</td><td><code>VS_ha</code></td><td><code>voltage</code></td><td><code>fl_lib/Electrical/Electrical Sensors/Voltage Sensor</code></td><td><code>p</code>, <code>V</code>, <code>n</code></td></tr>
+    <tr><td>35</td><td><code>VS_vin</code></td><td><code>voltage</code></td><td><code>fl_lib/Electrical/Electrical Sensors/Voltage Sensor</code></td><td><code>p</code>, <code>V</code>, <code>n</code></td></tr>
+    <tr><td>36</td><td><code>Vda</code></td><td><code>controlled_voltage</code></td><td><code>fl_lib/Electrical/Electrical Sources/Controlled Voltage
+Source</code></td><td><code>p</code>, <code>vT</code>, <code>n</code></td></tr>
+    <tr><td>37</td><td><code>Vdb</code></td><td><code>controlled_voltage</code></td><td><code>fl_lib/Electrical/Electrical Sources/Controlled Voltage
+Source</code></td><td><code>p</code>, <code>vT</code>, <code>n</code></td></tr>
+    <tr><td>38</td><td><code>Vs</code></td><td><code>controlled_voltage</code></td><td><code>fl_lib/Electrical/Electrical Sources/Controlled Voltage
+Source</code></td><td><code>p</code>, <code>vT</code>, <code>n</code></td></tr>
+    <tr><td>39</td><td><code>ZHa</code></td><td><code>ZeroOrderHold</code></td><td><code>ZeroOrderHold</code></td><td>&mdash;</td></tr>
+    <tr><td>40</td><td><code>ZHb</code></td><td><code>ZeroOrderHold</code></td><td><code>ZeroOrderHold</code></td><td>&mdash;</td></tr>
+    <tr><td>41</td><td><code>log_ca</code></td><td><code>ToWorkspace</code></td><td><code>ToWorkspace</code></td><td>&mdash;</td></tr>
+    <tr><td>42</td><td><code>log_cb</code></td><td><code>ToWorkspace</code></td><td><code>ToWorkspace</code></td><td>&mdash;</td></tr>
+    <tr><td>43</td><td><code>log_codea</code></td><td><code>ToWorkspace</code></td><td><code>ToWorkspace</code></td><td>&mdash;</td></tr>
+    <tr><td>44</td><td><code>log_codeb</code></td><td><code>ToWorkspace</code></td><td><code>ToWorkspace</code></td><td>&mdash;</td></tr>
+    <tr><td>45</td><td><code>log_daca</code></td><td><code>ToWorkspace</code></td><td><code>ToWorkspace</code></td><td>&mdash;</td></tr>
+    <tr><td>46</td><td><code>log_dacb</code></td><td><code>ToWorkspace</code></td><td><code>ToWorkspace</code></td><td>&mdash;</td></tr>
+    <tr><td>47</td><td><code>log_ha</code></td><td><code>ToWorkspace</code></td><td><code>ToWorkspace</code></td><td>&mdash;</td></tr>
+    <tr><td>48</td><td><code>log_vin</code></td><td><code>ToWorkspace</code></td><td><code>ToWorkspace</code></td><td>&mdash;</td></tr>
+  </table>
+  <h4>3B. Detailed Mask &amp; Block Parameters (Per Block)</h4>
+  <div class="mask-grid">
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        1. <code>CHa</code> &mdash; <code>capacitor</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Elements/Capacitor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.elements.capacitor</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.elements.capacitor</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.elements.capacitor&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;capacitor&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>c</code></td><td><code>1e-11 F</code></td></tr>
+        <tr><td><code>r</code></td><td><code>1e-6 Ohm</code></td></tr>
+        <tr><td><code>g</code></td><td><code>0 1/Ohm</code></td></tr>
+        <tr><td><code>i</code></td><td><code>0 A</code></td></tr>
+        <tr><td><code>v</code></td><td><code>0 V</code></td></tr>
+        <tr><td><code>vc_specify</code></td><td><code>on</code></td></tr>
+        <tr><td><code>vc_priority</code></td><td><code>High</code></td></tr>
+        <tr><td><code>vc</code></td><td><code>0 V</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        2. <code>Cda</code> &mdash; <code>capacitor</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Elements/Capacitor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.elements.capacitor</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.elements.capacitor</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.elements.capacitor&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;capacitor&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>c</code></td><td><code>1e-12 F</code></td></tr>
+        <tr><td><code>r</code></td><td><code>1e-6 Ohm</code></td></tr>
+        <tr><td><code>g</code></td><td><code>0 1/Ohm</code></td></tr>
+        <tr><td><code>i</code></td><td><code>0 A</code></td></tr>
+        <tr><td><code>v</code></td><td><code>0 V</code></td></tr>
+        <tr><td><code>vc_priority</code></td><td><code>High</code></td></tr>
+        <tr><td><code>vc</code></td><td><code>0 V</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        3. <code>Cdb</code> &mdash; <code>capacitor</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Elements/Capacitor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.elements.capacitor</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.elements.capacitor</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.elements.capacitor&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;capacitor&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>c</code></td><td><code>1e-12 F</code></td></tr>
+        <tr><td><code>r</code></td><td><code>1e-6 Ohm</code></td></tr>
+        <tr><td><code>g</code></td><td><code>0 1/Ohm</code></td></tr>
+        <tr><td><code>i</code></td><td><code>0 A</code></td></tr>
+        <tr><td><code>v</code></td><td><code>0 V</code></td></tr>
+        <tr><td><code>vc_priority</code></td><td><code>High</code></td></tr>
+        <tr><td><code>vc</code></td><td><code>0 V</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        4. <code>FW_ga</code> &mdash; <code>FromWorkspace</code>
+        <div class="mask-card-sub">FromWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>u_ga</code></td></tr>
+        <tr><td><code>OutputAfterFinalValue</code></td><td><code>Holding final value</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        5. <code>FW_vs</code> &mdash; <code>FromWorkspace</code>
+        <div class="mask-card-sub">FromWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>u_vs</code></td></tr>
+        <tr><td><code>OutputAfterFinalValue</code></td><td><code>Holding final value</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        6. <code>GND</code> &mdash; <code>reference</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Elements/Electrical Reference</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.elements.reference</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.elements.reference</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.elements.reference&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;reference&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        7. <code>Ga</code> &mdash; <code>Gain</code>
+        <div class="mask-card-sub">Gain</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>Gain</code></td><td><code>0.01</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        8. <code>Gb</code> &mdash; <code>Gain</code>
+        <div class="mask-card-sub">Gain</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>Gain</code></td><td><code>0.01</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        9. <code>Ka</code> &mdash; <code>comparator</code>
+        <div class="mask-card-sub">ee_lib/Integrated Circuits/Comparator</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.3</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>ee.ic.comparator</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>ee.ic.comparator</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;ee.ic.comparator&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;comparator&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>V_OS</code></td><td><code>0 mV</code></td></tr>
+        <tr><td><code>C_IN</code></td><td><code>0 pF</code></td></tr>
+        <tr><td><code>V_OL</code></td><td><code>0 V</code></td></tr>
+        <tr><td><code>V_OH</code></td><td><code>1 V</code></td></tr>
+        <tr><td><code>R_OUT</code></td><td><code>10 Ohm</code></td></tr>
+        <tr><td><code>Delay</code></td><td><code>0 s</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        10. <code>Kb</code> &mdash; <code>comparator</code>
+        <div class="mask-card-sub">ee_lib/Integrated Circuits/Comparator</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.3</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>ee.ic.comparator</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>ee.ic.comparator</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;ee.ic.comparator&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;comparator&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>V_OS</code></td><td><code>0 mV</code></td></tr>
+        <tr><td><code>C_IN</code></td><td><code>0 pF</code></td></tr>
+        <tr><td><code>V_OL</code></td><td><code>0 V</code></td></tr>
+        <tr><td><code>V_OH</code></td><td><code>1 V</code></td></tr>
+        <tr><td><code>R_OUT</code></td><td><code>10 Ohm</code></td></tr>
+        <tr><td><code>Delay</code></td><td><code>0 s</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        11. <code>PS2S_ca</code> &mdash; <code>PS-Simulink
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/PS-Simulink
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_output</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>VectorFormat</code></td><td><code>inherit</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>V</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        12. <code>PS2S_cb</code> &mdash; <code>PS-Simulink
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/PS-Simulink
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_output</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>VectorFormat</code></td><td><code>inherit</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>V</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        13. <code>PS2S_daca</code> &mdash; <code>PS-Simulink
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/PS-Simulink
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_output</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>VectorFormat</code></td><td><code>inherit</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>V</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        14. <code>PS2S_dacb</code> &mdash; <code>PS-Simulink
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/PS-Simulink
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_output</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>VectorFormat</code></td><td><code>inherit</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>V</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        15. <code>PS2S_ha</code> &mdash; <code>PS-Simulink
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/PS-Simulink
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_output</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>VectorFormat</code></td><td><code>inherit</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>V</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        16. <code>PS2S_vin</code> &mdash; <code>PS-Simulink
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/PS-Simulink
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_output</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>VectorFormat</code></td><td><code>inherit</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>V</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        17. <code>Rda</code> &mdash; <code>resistor</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Elements/Resistor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.elements.resistor</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.elements.resistor</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.elements.resistor&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;resistor&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>R</code></td><td><code>10 Ohm</code></td></tr>
+        <tr><td><code>i</code></td><td><code>0 A</code></td></tr>
+        <tr><td><code>v</code></td><td><code>0 V</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        18. <code>Rdb</code> &mdash; <code>resistor</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Elements/Resistor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.elements.resistor</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.elements.resistor</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.elements.resistor&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;resistor&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>R</code></td><td><code>10 Ohm</code></td></tr>
+        <tr><td><code>i</code></td><td><code>0 A</code></td></tr>
+        <tr><td><code>v</code></td><td><code>0 V</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        19. <code>Rs</code> &mdash; <code>resistor</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Elements/Resistor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.elements.resistor</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.elements.resistor</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.elements.resistor&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;resistor&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>R</code></td><td><code>50 Ohm</code></td></tr>
+        <tr><td><code>i</code></td><td><code>0 A</code></td></tr>
+        <tr><td><code>v</code></td><td><code>0 V</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        20. <code>S2PS_ga</code> &mdash; <code>Simulink-PS
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/Simulink-PS
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_input</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>NoiseDistribution</code></td><td><code>none</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>1</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+        <tr><td><code>FilteringAndDerivatives</code></td><td><code>provide</code></td></tr>
+        <tr><td><code>SimscapeFilterOrder</code></td><td><code>1</code></td></tr>
+        <tr><td><code>InputFilterTimeConstant</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>UdotUserProvided</code></td><td><code>0</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        21. <code>S2PS_vs</code> &mdash; <code>Simulink-PS
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/Simulink-PS
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_input</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>NoiseDistribution</code></td><td><code>none</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>V</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+        <tr><td><code>FilteringAndDerivatives</code></td><td><code>provide</code></td></tr>
+        <tr><td><code>SimscapeFilterOrder</code></td><td><code>1</code></td></tr>
+        <tr><td><code>InputFilterTimeConstant</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>UdotUserProvided</code></td><td><code>0</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        22. <code>S2PSda</code> &mdash; <code>Simulink-PS
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/Simulink-PS
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_input</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>NoiseDistribution</code></td><td><code>none</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>V</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+        <tr><td><code>FilteringAndDerivatives</code></td><td><code>provide</code></td></tr>
+        <tr><td><code>SimscapeFilterOrder</code></td><td><code>1</code></td></tr>
+        <tr><td><code>InputFilterTimeConstant</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>UdotUserProvided</code></td><td><code>0</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        23. <code>S2PSdb</code> &mdash; <code>Simulink-PS
+Converter</code>
+        <div class="mask-card-sub">nesl_utility/Simulink-PS
+Converter</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>ps_input</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>output</code></td></tr>
+        <tr><td><code>PseudoPeriodic</code></td><td><code>off</code></td></tr>
+        <tr><td><code>NoiseDistribution</code></td><td><code>none</code></td></tr>
+        <tr><td><code>Unit</code></td><td><code>V</code></td></tr>
+        <tr><td><code>AffineConversion</code></td><td><code>off</code></td></tr>
+        <tr><td><code>FilteringAndDerivatives</code></td><td><code>provide</code></td></tr>
+        <tr><td><code>SimscapeFilterOrder</code></td><td><code>1</code></td></tr>
+        <tr><td><code>InputFilterTimeConstant</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>UdotUserProvided</code></td><td><code>0</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        24. <code>SARa</code> &mdash; <code>SubSystem</code>
+        <div class="mask-card-sub">SubSystem</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>ErrorFcn</code></td><td><code>Stateflow.Translate.translate</code></td></tr>
+        <tr><td><code>PermitHierarchicalResolution</code></td><td><code>ExplicitOnly</code></td></tr>
+        <tr><td><code>TreatAsAtomicUnit</code></td><td><code>on</code></td></tr>
+        <tr><td><code>SFBlockType</code></td><td><code>MATLAB Function</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        25. <code>SARb</code> &mdash; <code>SubSystem</code>
+        <div class="mask-card-sub">SubSystem</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>ErrorFcn</code></td><td><code>Stateflow.Translate.translate</code></td></tr>
+        <tr><td><code>PermitHierarchicalResolution</code></td><td><code>ExplicitOnly</code></td></tr>
+        <tr><td><code>TreatAsAtomicUnit</code></td><td><code>on</code></td></tr>
+        <tr><td><code>SFBlockType</code></td><td><code>MATLAB Function</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        26. <code>SWa</code> &mdash; <code>controlled_switch</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Elements/Switch</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.elements.controlled_switch</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.elements.controlled_switch</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.elements.controlled_switch&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;controlled_switch&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+        <tr><td><code>R_closed</code></td><td><code>20 Ohm</code></td></tr>
+        <tr><td><code>G_open</code></td><td><code>1e-12 1/Ohm</code></td></tr>
+        <tr><td><code>Threshold</code></td><td><code>0.5 1</code></td></tr>
+        <tr><td><code>i</code></td><td><code>0 A</code></td></tr>
+        <tr><td><code>v</code></td><td><code>0 V</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card wide">
+      <div class="mask-card-hdr">
+        27. <code>Solver</code> &mdash; <code>Solver
+Configuration</code>
+        <div class="mask-card-sub">nesl_utility/Solver
+Configuration</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>13.0</code></td></tr>
+        <tr><td><code>PhysicalDomain</code></td><td><code>network_engine_domain</code></td></tr>
+        <tr><td><code>SubClassName</code></td><td><code>solver</code></td></tr>
+        <tr><td><code>LeftPortType</code></td><td><code>input</code></td></tr>
+        <tr><td><code>RightPortType</code></td><td><code>generic</code></td></tr>
+        <tr><td><code>SimulateNoise</code></td><td><code>off</code></td></tr>
+        <tr><td><code>Profile</code></td><td><code>off</code></td></tr>
+        <tr><td><code>UseLocalSampling</code></td><td><code>off</code></td></tr>
+        <tr><td><code>EnableSwitchedLinearOptims</code></td><td><code>on</code></td></tr>
+        <tr><td><code>FrequencyDomain</code></td><td><code>off</code></td></tr>
+        <tr><td><code>UseCCode</code></td><td><code>off</code></td></tr>
+        <tr><td><code>RelTol</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>AbsTol</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>MinStep</code></td><td><code>1e-09</code></td></tr>
+        <tr><td><code>ToWorkspace</code></td><td><code>off</code></td></tr>
+        <tr><td><code>RevertToSquareIcSolve</code></td><td><code>off</code></td></tr>
+        <tr><td><code>NumHomotopyIterations</code></td><td><code>100</code></td></tr>
+        <tr><td><code>PhasorMode</code></td><td><code>off</code></td></tr>
+        <tr><td><code>PhasorModeNumHarmonics</code></td><td><code>1</code></td></tr>
+        <tr><td><code>ConsistencySolver</code></td><td><code>NEWTON_XTOL_AFTER_FTOL</code></td></tr>
+        <tr><td><code>CanonicalOrdering</code></td><td><code>CANONICAL</code></td></tr>
+        <tr><td><code>OptimizeIntermediates</code></td><td><code>OPTIMIZED</code></td></tr>
+        <tr><td><code>MulticoreSolverChoice</code></td><td><code>BACKWARD_EULER</code></td></tr>
+        <tr><td><code>IndexReductionMethod</code></td><td><code>DerivativeReplacement</code></td></tr>
+        <tr><td><code>DoDC</code></td><td><code>off</code></td></tr>
+        <tr><td><code>ResidualTolerance</code></td><td><code>1e-09</code></td></tr>
+        <tr><td><code>ConsistencyTolSource</code></td><td><code>GLOBAL</code></td></tr>
+        <tr><td><code>ConsistencyAbsTol</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>ConsistencyRelTol</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>ConsistencyTolFactor</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>UseLocalSolver</code></td><td><code>off</code></td></tr>
+        <tr><td><code>LocalSolverChoice</code></td><td><code>NE_BACKWARD_EULER_ADVANCER</code></td></tr>
+        <tr><td><code>ResolveIndetEquations</code></td><td><code>on</code></td></tr>
+        <tr><td><code>FunctionEvalNumThread</code></td><td><code>1</code></td></tr>
+        <tr><td><code>LocalSolverSampleTime</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>DoFixedCost</code></td><td><code>off</code></td></tr>
+        <tr><td><code>MaxNonlinIter</code></td><td><code>3</code></td></tr>
+        <tr><td><code>MaxModeIter</code></td><td><code>2</code></td></tr>
+        <tr><td><code>ComputeImpulses</code></td><td><code>off</code></td></tr>
+        <tr><td><code>ImpulseIterations</code></td><td><code>2</code></td></tr>
+        <tr><td><code>LinearAlgebra</code></td><td><code>auto</code></td></tr>
+        <tr><td><code>LinearAlgebraNumThread</code></td><td><code>0</code></td></tr>
+        <tr><td><code>EquationFormulation</code></td><td><code>NE_TIME_EF</code></td></tr>
+        <tr><td><code>DelaysMemoryBudget</code></td><td><code>1024</code></td></tr>
+        <tr><td><code>AutomaticFiltering</code></td><td><code>on</code></td></tr>
+        <tr><td><code>FilteringTimeConstant</code></td><td><code>0.001</code></td></tr>
+        <tr><td><code>PartitionStorageMethod</code></td><td><code>AS_NEEDED</code></td></tr>
+        <tr><td><code>PartitionMemoryBudget</code></td><td><code>1024</code></td></tr>
+        <tr><td><code>PartitionMethod</code></td><td><code>BALANCED</code></td></tr>
+        <tr><td><code>MultibodyUseLocalSolver</code></td><td><code>off</code></td></tr>
+        <tr><td><code>MultibodyLocalSolverChoice</code></td><td><code>ODE1</code></td></tr>
+        <tr><td><code>MultibodyLocalSolverSampleTime</code></td><td><code>0.001</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        28. <code>TDa</code> &mdash; <code>TransportDelay</code>
+        <div class="mask-card-sub">TransportDelay</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>DelayTime</code></td><td><code>1e-9</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        29. <code>TDb</code> &mdash; <code>TransportDelay</code>
+        <div class="mask-card-sub">TransportDelay</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>DelayTime</code></td><td><code>1e-9</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        30. <code>VS_ca</code> &mdash; <code>voltage</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Sensors/Voltage Sensor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sensors.voltage&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;voltage&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        31. <code>VS_cb</code> &mdash; <code>voltage</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Sensors/Voltage Sensor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sensors.voltage&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;voltage&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        32. <code>VS_daca</code> &mdash; <code>voltage</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Sensors/Voltage Sensor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sensors.voltage&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;voltage&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        33. <code>VS_dacb</code> &mdash; <code>voltage</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Sensors/Voltage Sensor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sensors.voltage&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;voltage&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        34. <code>VS_ha</code> &mdash; <code>voltage</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Sensors/Voltage Sensor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sensors.voltage&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;voltage&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        35. <code>VS_vin</code> &mdash; <code>voltage</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Sensors/Voltage Sensor</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sensors.voltage</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sensors.voltage&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;voltage&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        36. <code>Vda</code> &mdash; <code>controlled_voltage</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Sources/Controlled Voltage
+Source</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sources.controlled_voltage&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;controlled_voltage&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        37. <code>Vdb</code> &mdash; <code>controlled_voltage</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Sources/Controlled Voltage
+Source</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sources.controlled_voltage&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;controlled_voltage&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        38. <code>Vs</code> &mdash; <code>controlled_voltage</code>
+        <div class="mask-card-sub">fl_lib/Electrical/Electrical Sources/Controlled Voltage
+Source</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>BlockRotation</code></td><td><code>270</code></td></tr>
+        <tr><td><code>BlockMirror</code></td><td><code>on</code></td></tr>
+        <tr><td><code>LibraryVersion</code></td><td><code>26002000.1</code></td></tr>
+        <tr><td><code>SourceFile</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+        <tr><td><code>ComponentPath</code></td><td><code>foundation.electrical.sources.controlled_voltage</code></td></tr>
+        <tr><td><code>ComponentVariants</code></td><td><code>[&quot;foundation.electrical.sources.controlled_voltage&quot;]</code></td></tr>
+        <tr><td><code>ComponentVariantNames</code></td><td><code>[&quot;controlled_voltage&quot;]</code></td></tr>
+        <tr><td><code>SchemaVersion</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        39. <code>ZHa</code> &mdash; <code>ZeroOrderHold</code>
+        <div class="mask-card-sub">ZeroOrderHold</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>SampleTime</code></td><td><code>1e-06</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        40. <code>ZHb</code> &mdash; <code>ZeroOrderHold</code>
+        <div class="mask-card-sub">ZeroOrderHold</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>SampleTime</code></td><td><code>1e-06</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        41. <code>log_ca</code> &mdash; <code>ToWorkspace</code>
+        <div class="mask-card-sub">ToWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>ca</code></td></tr>
+        <tr><td><code>MaxDataPoints</code></td><td><code>inf</code></td></tr>
+        <tr><td><code>SaveFormat</code></td><td><code>Timeseries</code></td></tr>
+        <tr><td><code>SampleTime</code></td><td><code>-1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        42. <code>log_cb</code> &mdash; <code>ToWorkspace</code>
+        <div class="mask-card-sub">ToWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>cb</code></td></tr>
+        <tr><td><code>MaxDataPoints</code></td><td><code>inf</code></td></tr>
+        <tr><td><code>SaveFormat</code></td><td><code>Timeseries</code></td></tr>
+        <tr><td><code>SampleTime</code></td><td><code>-1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        43. <code>log_codea</code> &mdash; <code>ToWorkspace</code>
+        <div class="mask-card-sub">ToWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>codea</code></td></tr>
+        <tr><td><code>MaxDataPoints</code></td><td><code>inf</code></td></tr>
+        <tr><td><code>SaveFormat</code></td><td><code>Timeseries</code></td></tr>
+        <tr><td><code>SampleTime</code></td><td><code>-1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        44. <code>log_codeb</code> &mdash; <code>ToWorkspace</code>
+        <div class="mask-card-sub">ToWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>codeb</code></td></tr>
+        <tr><td><code>MaxDataPoints</code></td><td><code>inf</code></td></tr>
+        <tr><td><code>SaveFormat</code></td><td><code>Timeseries</code></td></tr>
+        <tr><td><code>SampleTime</code></td><td><code>-1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        45. <code>log_daca</code> &mdash; <code>ToWorkspace</code>
+        <div class="mask-card-sub">ToWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>daca</code></td></tr>
+        <tr><td><code>MaxDataPoints</code></td><td><code>inf</code></td></tr>
+        <tr><td><code>SaveFormat</code></td><td><code>Timeseries</code></td></tr>
+        <tr><td><code>SampleTime</code></td><td><code>-1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        46. <code>log_dacb</code> &mdash; <code>ToWorkspace</code>
+        <div class="mask-card-sub">ToWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>dacb</code></td></tr>
+        <tr><td><code>MaxDataPoints</code></td><td><code>inf</code></td></tr>
+        <tr><td><code>SaveFormat</code></td><td><code>Timeseries</code></td></tr>
+        <tr><td><code>SampleTime</code></td><td><code>-1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        47. <code>log_ha</code> &mdash; <code>ToWorkspace</code>
+        <div class="mask-card-sub">ToWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>ha</code></td></tr>
+        <tr><td><code>MaxDataPoints</code></td><td><code>inf</code></td></tr>
+        <tr><td><code>SaveFormat</code></td><td><code>Timeseries</code></td></tr>
+        <tr><td><code>SampleTime</code></td><td><code>-1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">
+        48. <code>log_vin</code> &mdash; <code>ToWorkspace</code>
+        <div class="mask-card-sub">ToWorkspace</div>
+      </div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>VariableName</code></td><td><code>vin</code></td></tr>
+        <tr><td><code>MaxDataPoints</code></td><td><code>inf</code></td></tr>
+        <tr><td><code>SaveFormat</code></td><td><code>Timeseries</code></td></tr>
+        <tr><td><code>SampleTime</code></td><td><code>-1</code></td></tr>
+      </table>
+    </div>
+  </div>
+  <h4>3C. Internal Subsystem: <code>system_29</code> (5 blocks)</h4>
+  <div class="mask-grid">
+    <div class="mask-card">
+      <div class="mask-card-hdr">1. <code>c</code> &mdash; <code>Inport</code></div>
+      <table><tr><td><em>Default parameters</em></td></tr></table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">2. <code> Demux </code> &mdash; <code>Demux</code></div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>Outputs</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">3. <code> SFunction </code> &mdash; <code>S-Function</code></div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>Tag</code></td><td><code>Stateflow S-Function 2</code></td></tr>
+        <tr><td><code>FunctionName</code></td><td><code>sf_sfun</code></td></tr>
+        <tr><td><code>PortCounts</code></td><td><code>[1 2]</code></td></tr>
+        <tr><td><code>SFunctionDeploymentMode</code></td><td><code>off</code></td></tr>
+        <tr><td><code>EnableBusSupport</code></td><td><code>off</code></td></tr>
+        <tr><td><code>SFcnIsStateOwnerBlock</code></td><td><code>off</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">4. <code> Terminator </code> &mdash; <code>Terminator</code></div>
+      <table><tr><td><em>Default parameters</em></td></tr></table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">5. <code>code</code> &mdash; <code>Outport</code></div>
+      <table><tr><td><em>Default parameters</em></td></tr></table>
+    </div>
+  </div>
+  <h4>3C. Internal Subsystem: <code>system_45</code> (5 blocks)</h4>
+  <div class="mask-grid">
+    <div class="mask-card">
+      <div class="mask-card-hdr">1. <code>c</code> &mdash; <code>Inport</code></div>
+      <table><tr><td><em>Default parameters</em></td></tr></table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">2. <code> Demux </code> &mdash; <code>Demux</code></div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>Outputs</code></td><td><code>1</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">3. <code> SFunction </code> &mdash; <code>S-Function</code></div>
+      <table><tr><th>Parameter</th><th>Value</th></tr>
+        <tr><td><code>Tag</code></td><td><code>Stateflow S-Function 1</code></td></tr>
+        <tr><td><code>FunctionName</code></td><td><code>sf_sfun</code></td></tr>
+        <tr><td><code>PortCounts</code></td><td><code>[1 2]</code></td></tr>
+        <tr><td><code>SFunctionDeploymentMode</code></td><td><code>off</code></td></tr>
+        <tr><td><code>EnableBusSupport</code></td><td><code>off</code></td></tr>
+        <tr><td><code>SFcnIsStateOwnerBlock</code></td><td><code>off</code></td></tr>
+      </table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">4. <code> Terminator </code> &mdash; <code>Terminator</code></div>
+      <table><tr><td><em>Default parameters</em></td></tr></table>
+    </div>
+    <div class="mask-card">
+      <div class="mask-card-hdr">5. <code>code</code> &mdash; <code>Outport</code></div>
+      <table><tr><td><em>Default parameters</em></td></tr></table>
+    </div>
+  </div>
+  <h3>Step 4: Wire Physical &amp; Signal Connections</h3>
+  <p><strong>Physical (Simscape) Connections:</strong></p>
+  <ol class="conn-list">
+    <li><code>VS_dacb [V]</code> &harr; <code>PS2S_dacb [lconn:1]</code></li>
+    <li><code>VS_vin [V]</code> &harr; <code>PS2S_vin [lconn:1]</code></li>
+    <li><code>S2PS_vs [rconn:1]</code> &harr; <code>Vs [vT]</code></li>
+    <li><code>Vs [p]</code> &harr; <code>Rs [p]</code></li>
+    <li><code>GND [V]</code> &harr; <code>Solver [rconn:1]</code>, <code>Vs [n]</code>, <code>VS_ha [n]</code>, <code>VS_dacb [n]</code>, <code>VS_vin [n]</code>, <code>VS_ca [n]</code>, <code>Cda [n]</code>, <code>Cdb [n]</code>, <code>VS_daca [n]</code>, <code>Vda [n]</code>, <code>VS_cb [n]</code>, <code>CHa [n]</code>, <code>Vdb [n]</code></li>
+    <li><code>S2PS_ga [rconn:1]</code> &harr; <code>SWa [vT]</code></li>
+    <li><code>VS_ha [V]</code> &harr; <code>PS2S_ha [lconn:1]</code></li>
+    <li><code>VS_dacb [p]</code> &harr; <code>Cdb [p]</code>, <code>Kb [n]</code>, <code>Rdb [n]</code></li>
+    <li><code>VS_daca [V]</code> &harr; <code>PS2S_daca [lconn:1]</code></li>
+    <li><code>VS_ha [p]</code> &harr; <code>CHa [p]</code>, <code>Ka [p]</code>, <code>SWa [n]</code></li>
+    <li><code>VS_daca [p]</code> &harr; <code>Cda [p]</code>, <code>Rda [n]</code>, <code>Ka [n]</code></li>
+    <li><code>Vda [p]</code> &harr; <code>Rda [p]</code></li>
+    <li><code>Rs [n]</code> &harr; <code>VS_vin [p]</code>, <code>SWa [p]</code>, <code>Kb [p]</code></li>
+    <li><code>VS_ca [V]</code> &harr; <code>PS2S_ca [lconn:1]</code></li>
+    <li><code>Ka [J]</code> &harr; <code>VS_ca [p]</code></li>
+    <li><code>Kb [J]</code> &harr; <code>VS_cb [p]</code></li>
+    <li><code>VS_cb [V]</code> &harr; <code>PS2S_cb [lconn:1]</code></li>
+    <li><code>S2PSda [rconn:1]</code> &harr; <code>Vda [vT]</code></li>
+    <li><code>S2PSdb [rconn:1]</code> &harr; <code>Vdb [vT]</code></li>
+    <li><code>Vdb [p]</code> &harr; <code>Rdb [p]</code></li>
+  </ol>
+  <p><strong>Signal (Simulink) Connections:</strong></p>
+  <ol class="conn-list">
+    <li><code>FW_vs [out:1]</code> &rarr; <code>S2PS_vs [in:1]</code></li>
+    <li><code>PS2S_vin [out:1]</code> &rarr; <code>log_vin [in:1]</code></li>
+    <li><code>ZHa [out:1]</code> &rarr; <code>SARa [in:1]</code></li>
+    <li><code>FW_ga [out:1]</code> &rarr; <code>S2PS_ga [in:1]</code></li>
+    <li><code>PS2S_cb [out:1]</code> &rarr; <code>log_cb [in:1]</code>, <code>TDb [in:1]</code></li>
+    <li><code>TDb [out:1]</code> &rarr; <code>ZHb [in:1]</code></li>
+    <li><code>PS2S_dacb [out:1]</code> &rarr; <code>log_dacb [in:1]</code></li>
+    <li><code>SARb [out:1]</code> &rarr; <code>log_codeb [in:1]</code>, <code>Gb [in:1]</code></li>
+    <li><code>PS2S_ha [out:1]</code> &rarr; <code>log_ha [in:1]</code></li>
+    <li><code>SARa [out:1]</code> &rarr; <code>Ga [in:1]</code>, <code>log_codea [in:1]</code></li>
+    <li><code>ZHb [out:1]</code> &rarr; <code>SARb [in:1]</code></li>
+    <li><code>PS2S_daca [out:1]</code> &rarr; <code>log_daca [in:1]</code></li>
+    <li><code>PS2S_ca [out:1]</code> &rarr; <code>log_ca [in:1]</code>, <code>TDa [in:1]</code></li>
+    <li><code>TDa [out:1]</code> &rarr; <code>ZHa [in:1]</code></li>
+    <li><code>Ga [out:1]</code> &rarr; <code>S2PSda [in:1]</code></li>
+    <li><code>Gb [out:1]</code> &rarr; <code>S2PSdb [in:1]</code></li>
+  </ol>
+  <h3>Step 5: Run Simulation &amp; Inspect Waveform</h3>
+  <pre>open_system('simulations/models/q13_30_sar_no_sh.slx');
+out = sim('q13_30_sar_no_sh');</pre>
+  <div class="wf-box"><img src="../_Tool_Reference/Analog_QA/diagrams/waveforms/q13_30.png" alt="q13_30_sar_no_sh"></div>
+</section>
+</body>
+</html>
