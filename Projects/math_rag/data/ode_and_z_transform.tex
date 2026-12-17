@@ -1,0 +1,27 @@
+\section{Second-Order Systems and Differential Equations (seed formula sheet)}
+
+The standard second-order differential equation is
+\begin{equation}
+\ddot{y} + 2\zeta\omega_n \dot{y} + \omega_n^2 y = \omega_n^2 u(t)
+\end{equation}
+with damping ratio $\zeta$ and natural frequency $\omega_n$. Its transfer function is $G(s) = \frac{\omega_n^2}{s^2 + 2\zeta\omega_n s + \omega_n^2}$ and the characteristic equation is $s^2 + 2\zeta\omega_n s + \omega_n^2 = 0$.
+
+\subsection{Step-response metrics (underdamped, $0<\zeta<1$)}
+\begin{align}
+\omega_d &= \omega_n\sqrt{1-\zeta^2} \\
+M_p &= e^{-\zeta\pi/\sqrt{1-\zeta^2}} \\
+t_s &\approx \frac{4}{\zeta\omega_n} \quad (2\%\ \text{criterion})
+\end{align}
+
+\section{Z-Transform}
+\begin{definition}
+The z-transform of a sequence $x[n]$ is $X(z) = \sum_{n=-\infty}^{\infty} x[n] z^{-n}$.
+\end{definition}
+
+Common pairs: $\delta[n] \leftrightarrow 1$, $u[n] \leftrightarrow \frac{1}{1-z^{-1}}$, $a^n u[n] \leftrightarrow \frac{1}{1-a z^{-1}}$ for $|z|>|a|$.
+
+\begin{theorem}
+A causal LTI discrete-time system is stable if and only if all poles of $H(z)$ lie strictly inside the unit circle $|z|=1$.
+\end{theorem}
+
+Mapping from continuous time with sample period $T$: $z = e^{sT}$, so the left half $s$-plane maps inside the unit circle.
