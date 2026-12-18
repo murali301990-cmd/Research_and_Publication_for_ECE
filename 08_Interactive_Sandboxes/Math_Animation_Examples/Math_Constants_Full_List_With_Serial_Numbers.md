@@ -14,7 +14,7 @@ Say any serial number (e.g., `#005`, `#008`, `#015`) to generate its **10 visual
 | **005** | Silver ratio | $\delta_S$ | `2.41421356237309504` | Architecture (for aesthetic reasons). | Ancient times | **DONE** (`005_Silver_Ratio_DeltaS/`) |
 | **006** | Twice the pi number | $\Tau$ | `6.28318530717958648` | Doubled value of the pi number, sometimes used to simplify the expression (instead of 2 π 2\pi 2 π ), considered by some to be more intuitive than the number pi. | 2600 BC | **DONE** (`Tau_Constant/`) |
 | **007** | Inverse of π number | $\frac{1}{\pi}$ | `0.31830988618379067153` | General usage in various math fields. | No data | **DONE** (`007_Inverse_Of_Pi/`) |
-| **008** | Cube root of 2, Delian constant | $\sqrt[3]{2}$ | `1.25992104989487316476` | General usage in various math fields, geometry. | No data | Pending |
+| **008** | Cube root of 2, Delian constant | $\sqrt[3]{2}$ | `1.25992104989487316476` | General usage in various math fields, geometry. | No data | **DONE** (`008_Delian_Constant_Cbrt2/`) |
 | **009** | Square root of 2π | $\sqrt{2 \pi}$ | `2.50662827463100050241` | General usage in various math fields. | 1692, 1770 | Pending |
 | **010** | Square root of Tau × e | $\sqrt{\tau e}$ | `4.13273135412249293846` | General usage in various math fields. | No data | Pending |
 | **011** | Favard constant K1, Wallis product | ${\frac{\pi}{2}}$ | `1.57079632679489661923` | General usage in various math fields. | 1655 | Pending |
