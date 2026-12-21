@@ -4,11 +4,12 @@ Read and strictly follow `@AGENTS.md`, `@.ai/context/ECE_PUBLICATION_GUIDELINES.
 
 For tutoring, derivations, exam/interview prep, and step-by-step EE/Math/Sandbox mentoring, use the `all-domain-study-tutor` skill (`.claude/skills/all-domain-study-tutor/SKILL.md` or `/study-tutor`).
 
-## ECE Desktop Workbench dashboard
-- One UI, two hosts: `EE_Project_Dashboard.html` + `ee_desktop_app.py` (`Api` class holds all data logic).
-- Desktop window: `python ee_desktop_app.py` (PyWebView).
-- Claude Code / browser: `python ee_dashboard_server.py` → http://127.0.0.1:8765/dashboard. In Claude Code use the `ee-dashboard` preview (`.claude/launch.json`) or `/dashboard`.
-- Add new dashboard features as `Api` methods; the browser bridge exposes every public method automatically at `POST /api/<method>`.
+## ECE & Math Workbench dashboard (updated)
+- **Primary dashboard**: `Projects/Mathematic_World/14_ECE_Math_Workbench/` (Next.js 16 + React 19 + TypeScript + Chokidar + KaTeX + Electron 33; see `@Projects/Mathematic_World/14_ECE_Math_Workbench/CLAUDE.md`).
+- **Claude Code / browser**: `npm --prefix Projects/Mathematic_World/14_ECE_Math_Workbench run dev` → http://127.0.0.1:3020 (in Claude Code use the `ece-math-workbench` preview in `.claude/launch.json` or `/dashboard`).
+- **Desktop window**: `npm --prefix Projects/Mathematic_World/14_ECE_Math_Workbench run desktop` (Electron shell).
+- **Verify before committing**: `npm --prefix Projects/Mathematic_World/14_ECE_Math_Workbench run check` (lint + typecheck + color/telemetry checks + build).
+- *(Legacy PyWebView/Python host `EE_Project_Dashboard.html` + `ee_desktop_app.py` / `ee_dashboard_server.py` on port `8765` is superseded and kept only as `ee-dashboard-legacy`.)*
 
 ## GitHub auto-sync (standing instruction from the user)
 - Repo: https://github.com/murali301990-cmd/Research_and_Publication_for_ECE (public, branch `main`, remote `origin`).
