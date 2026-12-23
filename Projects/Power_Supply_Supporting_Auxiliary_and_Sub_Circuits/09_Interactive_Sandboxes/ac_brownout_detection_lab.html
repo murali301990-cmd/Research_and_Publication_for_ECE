@@ -97,9 +97,9 @@
       <div class="title-sub">Pre-Bridge Dual-Diode AC Sensing &amp; Watchdog Timer Protecting SMPS from Low-Line Overcurrent &amp; Bulk-Cap Collapse</div>
     </div>
     <div class="header-right">
-      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>V_BO <span id="hdrVbo">0.98 V</span></span>
-      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>Trip <span id="hdrTrip">18 ms</span></span>
-      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>V_bulk <span id="hdrBulk">125 V</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>V_BO <span id="hdrVbo">1.46 V</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>Trip <span id="hdrTrip">24 ms</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>V_bulk <span id="hdrBulk">121 V</span></span>
       <span class="cursor-pill" id="hdrCursor">t = 0.0 ms</span>
       <span class="status-pill status-ok" id="hdrStatus">EARLY SHUTDOWN OK</span>
     </div>
@@ -151,7 +151,7 @@
             <path d="M 152 72 L 218 80 L 218 164 L 146 164 L 146 224 L 300 224" stroke="#38bdf8" stroke-width="2" fill="none" opacity="0.28" />
 
             <!-- AC Mains -->
-            <g class="comp-click" data-tip="AC Mains (85–265 VAC, 50 Hz)|Pre-bridge tap senses dropout in 1–2 cycles (&lt;18 ms), NOT 50+ ms later after C_bulk drains!">
+            <g class="comp-click" data-tip="AC Mains (85–265 VAC, 50 Hz)|Pre-bridge tap senses dropout within the 25 ms watchdog, long before a tap on C_bulk would notice!">
               <circle cx="68" cy="124" r="24" fill="#0f172a" stroke="#f87171" stroke-width="2.2" />
               <path d="M 56 124 Q 62 112 68 124 T 80 124" stroke="#f87171" stroke-width="2" fill="none" />
               <text x="68" y="88" text-anchor="middle" fill="#fca5a5" font-size="8.6" font-weight="700" id="lblVac">115 VAC</text>
@@ -165,7 +165,7 @@
             </g>
 
             <!-- 3.6M string -->
-            <g class="comp-click" data-tip="3× 1.2 MΩ 1206 SMD (3.6 MΩ Total)|High-voltage creepage divider producing V_BO_sense ≈ 1.68 V @ 115 VAC, dropping &lt;0.98 V @ 70 VAC.">
+            <g class="comp-click" data-tip="3× 1.2 MΩ 1206 SMD (3.6 MΩ Total)|High-voltage creepage divider producing a rectified sense voltage of about 1.5 V peak @ 115 VAC, which stays below 0.98 V when the line is under about 74 VAC.">
               <rect x="132" y="184" width="28" height="28" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8" />
               <text x="126" y="201" text-anchor="end" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8">3.6 MΩ</text>
               <rect x="132" y="226" width="28" height="28" rx="2" fill="#0f172a" stroke="#facc15" stroke-width="1.8" />
@@ -182,7 +182,7 @@
             <text x="310" y="152" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="8.6" font-weight="700">D1–D4</text>
 
             <!-- U1 Brownout Supervisor -->
-            <g class="comp-click" data-tip="U1 Brownout Supervisor|V_BI = 1.15 V (brown-in), V_BO = 0.98 V (brown-out, ~70 VAC). Asserts /AC_OK LOW before C_bulk collapses!">
+            <g class="comp-click" data-tip="U1 Brownout Supervisor|V_BI = 1.15 V (brown-in), V_BO = 0.98 V (brown-out). /AC_OK goes LOW when the sense voltage has not crossed V_BO for 25 ms, before C_bulk collapses!">
               <rect x="306" y="190" width="150" height="76" rx="6" fill="#0d1524" stroke="#facc15" stroke-width="2" />
               <text x="381" y="210" text-anchor="middle" fill="#f8fafc" font-size="9.2" font-weight="700">U1 Supervisor</text>
               <text x="381" y="226" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="7.8">BI: 1.15V · BO: 0.98V</text>
@@ -202,8 +202,8 @@
             <g transform="translate(24,330)">
               <rect x="0" y="0" width="712" height="40" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
               <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">PRE-BRIDGE RULE:</text>
-              <text x="132" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.5">Tap L/N via D_sense BEFORE C_bulk → catches dropout in &lt;18 ms (vs 50+ ms!)  |  Prevents P_out/(η·V_in) runaway</text>
-              <text x="14" y="31" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.9" id="insetSummary">/AC_OK drops while C_bulk still holds &gt;125 V DC — giving 15 ms early warning for clean power-down!</text>
+              <text x="132" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.5">Tap L/N via D_sense BEFORE C_bulk → catches a dropout in &lt;25 ms (vs 60 ms from C_bulk)</text>
+              <text x="14" y="31" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.9" id="insetSummary">/AC_OK drops with C_bulk at 121 V DC, 11 ms before it falls to 100 V (clean power-down)</text>
             </g>
 
             <!-- Fault Banner -->
@@ -300,7 +300,7 @@
       <div class="panel">
         <div class="panel-hdr">
           <span class="panel-title">O/P — DROPOUT DETECTION &amp; HOLD-UP WARNING</span>
-          <span class="chk-badge" id="chkWarn">15 ms EARLY WARN</span>
+          <span class="chk-badge" id="chkWarn">11 ms EARLY WARN</span>
         </div>
         <div class="op-body">
           <div class="seq-strip">
@@ -309,10 +309,10 @@
             <div class="seq-step" id="seq3">3. RECOVERY (&gt;90 ms)</div>
           </div>
           <div class="kpi-grid">
-            <div class="kpi-box"><div class="kpi-lbl">Detect Delay</div><div class="kpi-val" id="kpiDelay">18 ms</div><div class="kpi-sub">Pre-bridge tap</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">V_BO Sense</div><div class="kpi-val" id="kpiVbo">1.68 V</div><div class="kpi-sub">Trip &lt; 0.98 V</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">V_bulk @ Trip</div><div class="kpi-val" id="kpiBulk">125 V</div><div class="kpi-sub">Clean shutdown</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Early Warning</div><div class="kpi-val" id="kpiWarn">15 ms</div><div class="kpi-sub">Before +5V sag</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Detect Delay</div><div class="kpi-val" id="kpiDelay">24 ms</div><div class="kpi-sub">Pre-bridge tap</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">V_BO Sense</div><div class="kpi-val" id="kpiVbo">1.46 V</div><div class="kpi-sub">Trip &lt; 0.98 V</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">V_bulk @ Trip</div><div class="kpi-val" id="kpiBulk">121 V</div><div class="kpi-sub">Clean shutdown</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Early Warning</div><div class="kpi-val" id="kpiWarn">11 ms</div><div class="kpi-sub">Before +5V sag</div></div>
           </div>
           <div class="bar-row">
             <span class="bar-lbl">Hold-Up Energy Margin @ Trip</span>
@@ -366,11 +366,14 @@
 <script>
 (() => {
   const T_TOTAL = 150.0, T_DROP_START = 40.0, V_BI = 1.15, V_BO = 0.98;
+  // 45 W input power from a 220 µF bulk capacitor, reflected voltage 100 V, 25 ms watchdog in U1. Duty reaches its 50 % limit at
+  // 100 V DC; below that the stage loses regulation and its power falls with V².
+  const P_IN = 45, C_BULK = 220e-6, V_REFL = 100, V_MIN = 100, T_WD = 25, R_TOP = 3.6e6, DT = 0.05, N_PT = Math.round(T_TOTAL / DT);
   const SIGNALS = {
     V_ac:  { name: 'V_AC_mains', unit: 'V', fmt: v => v.toFixed(0) + ' V' },
     V_bo:  { name: 'V_BO_sense', unit: 'V', fmt: v => v.toFixed(2) + ' V' },
     AC_OK: { name: '/AC_OK',     unit: '',  fmt: v => v > 0.5 ? 'HIGH' : 'LOW' },
-    I_pri: { name: 'I_pri_FET',  unit: 'A', fmt: v => v.toFixed(1) + ' A' }
+    I_pri: { name: 'I_pri_FET',  unit: 'A', fmt: v => v.toFixed(2) + ' A' }
   };
   const state = {
     vac: 115, rbo: 36, cbo: 47, dropMs: 50, fault: 'normal',
@@ -381,31 +384,46 @@
     probes: ['V_ac', 'V_bo', 'AC_OK', 'I_pri']
   };
 
+  // Steps the rectified line, the R-C sense filter, the comparator with its watchdog and the bulk capacitor through a dropout.
+  // sense: 'pre' = diodes ahead of the bridge, 'post' = divider on C_bulk. dropMs = Infinity finds the trip point itself.
+  function run(dropMs, sense, supervised) {
+    const vpk = state.vac * Math.SQRT2, rb = state.rbo * 1e3, c = state.fault === 'copen' ? 0 : state.cbo * 1e-9;
+    const V = new Float32Array(N_PT + 1), B = new Float32Array(N_PT + 1), K = new Float32Array(N_PT + 1), I = new Float32Array(N_PT + 1);
+    let v = 0, vb = vpk, ok = false, seen = -1e9, tTrip = Infinity, vTrip = 0, tMin = Infinity, tEnd = dropMs === Infinity ? 1200 : T_TOTAL;
+    for (let k = -Math.round(100 / DT); k * DT <= tEnd; k++) {
+      const t = k * DT, off = t >= T_DROP_START && t < T_DROP_START + dropMs;
+      const line = off ? 0 : vpk * Math.abs(Math.sin(Math.PI * t / 10)), src = sense === 'post' ? vb : line;
+      if (c) v += ((src - v) / R_TOP - v / rb) / c * DT * 1e-3; else v = src * rb / (rb + R_TOP);
+      if (v >= V_BI) ok = true;                                  // brown-in
+      if (v >= V_BO) seen = t; else if (t - seen > T_WD) { if (ok && t > T_DROP_START && tTrip === Infinity) { tTrip = t; vTrip = vb; } ok = false; }
+      const load = ok || !supervised;
+      const p = load ? P_IN * Math.min(1, (vb / V_MIN) ** 2) : 0;
+      vb = Math.max(line, Math.sqrt(vb * vb - 2 * p / C_BULK * DT * 1e-3));
+      if (t > T_DROP_START && tMin === Infinity && vb <= V_MIN) tMin = t;
+      if (k >= 0 && k <= N_PT) { V[k] = v; B[k] = vb; K[k] = ok ? 1 : 0; I[k] = p / (vb * Math.min(0.5, V_REFL / (V_REFL + vb))); } // mean on-time current P/(V·D)
+      if (dropMs === Infinity && tTrip !== Infinity && tMin !== Infinity) break;
+    }
+    return { V, B, K, I, tTrip, vTrip, tMin };
+  }
+  let cacheKey = '', cache = null;
   function calc() {
-    const vpk = state.vac * Math.SQRT2;
-    const vBoNorm = vpk * (state.rbo / (3600 + state.rbo)) * 1.04; // ~1.68 V @ 115 VAC / 36k
-    const detDelayMs = state.fault === 'post' ? 48 : Math.min(35, 10 + (state.cbo / 47) * 8);
-    const tTrip = T_DROP_START + detDelayMs;
-    const tRecov = T_DROP_START + state.dropMs;
-    const trips = state.dropMs > detDelayMs || vBoNorm < V_BO;
-    const vBulkAtTrip = Math.max(40, vpk * Math.exp(-detDelayMs / 70));
-    return { vpk, vBoNorm, detDelayMs, tTrip, tRecov, trips, vBulkAtTrip };
+    const key = [state.vac, state.rbo, state.cbo, state.dropMs, state.fault].join();
+    if (key === cacheKey) return cache;
+    const vpk = state.vac * Math.SQRT2, ratio = state.rbo * 1e3 / (state.rbo * 1e3 + R_TOP), sense = state.fault === 'post' ? 'post' : 'pre';
+    const sim = run(state.dropMs, sense, true), bare = run(state.dropMs, sense, false), full = run(Infinity, sense, true), hold = run(Infinity, sense, false);
+    const vBoNorm = Math.max(...sim.V.subarray(0, Math.round(T_DROP_START / DT)));           // peak of the filtered sense voltage
+    const running = sim.K[Math.round(T_DROP_START / DT) - 1] > 0.5;
+    const detDelayMs = running && full.tTrip !== Infinity ? full.tTrip - T_DROP_START : 0;
+    const warnMs = running ? Math.max(0, hold.tMin - full.tTrip) : 0;                          // time left before C_bulk would reach V_MIN
+    cacheKey = key;
+    return cache = { vpk, ratio, vBoNorm, running, detDelayMs, warnMs, tHold: hold.tMin - T_DROP_START, tTrip: T_DROP_START + detDelayMs, tRecov: T_DROP_START + state.dropMs,
+      trips: running && sim.tTrip !== Infinity, vBulkAtTrip: running ? full.vTrip : vpk, vTripLine: V_BO / ratio / Math.SQRT2, iNom: P_IN * (V_REFL + vpk) / (V_REFL * vpk), iRunMax: Math.max(...bare.I), sim, bare };
   }
 
   function sampleAt(ph) {
-    const m = calc(), tMs = ph * T_TOTAL;
+    const m = calc(), tMs = ph * T_TOTAL, k = Math.max(0, Math.min(N_PT, Math.round(tMs / DT)));
     const inDrop = tMs >= T_DROP_START && tMs < m.tRecov;
-    const vAc = inDrop ? 0 : m.vpk * Math.sin((tMs / 20) * 2 * Math.PI);
-    const rect = Math.abs(Math.sin((tMs / 20) * 2 * Math.PI));
-    const ripple = state.fault === 'copen' ? 0.45 : 0.14 * (47 / Math.max(15, state.cbo));
-    let vBo = m.vBoNorm * (1 - ripple * (1 - rect));
-    if (inDrop) vBo = m.vBoNorm * Math.exp(-(tMs - T_DROP_START) / (state.fault === 'post' ? 88 : 34));
-    else if (tMs >= m.tRecov) vBo = m.vBoNorm * (1 - Math.exp(-(tMs - m.tRecov) / 6)) * (1 - ripple * (1 - rect));
-    const acOk = vBo >= V_BO && !(inDrop && vBo < V_BI && tMs > m.tTrip) ? 1 : 0;
-    const vBulk = inDrop ? m.vpk * Math.exp(-(tMs - T_DROP_START) / 70) : m.vpk;
-    const iPri = acOk ? 2.1 : 0;
-    const iRun = inDrop && tMs > T_DROP_START + 16 && tMs < T_DROP_START + 26 ? 6.5 * Math.sin(((tMs - (T_DROP_START + 16)) / 10) * Math.PI) : 0;
-    return { V_ac: vAc, V_bo: vBo, AC_OK: acOk, V_bulk: vBulk, I_pri: iPri, I_run: iRun, stage: tMs < T_DROP_START ? 1 : inDrop ? 2 : 3 };
+    return { V_ac: inDrop ? 0 : m.vpk * Math.sin(Math.PI * tMs / 10), V_bo: m.sim.V[k], AC_OK: m.sim.K[k], V_bulk: m.sim.B[k], V_bulkRun: m.bare.B[k], I_pri: m.sim.I[k], I_run: m.bare.I[k], stage: tMs < T_DROP_START ? 1 : inDrop ? 2 : 3 };
   }
 
   function reportTelemetry() {
@@ -421,24 +439,28 @@
         '🔵 Detect Delay': m.detDelayMs.toFixed(0) + ' ms',
         '🟡 /AC_OK': cur.AC_OK ? 'HIGH (OK)' : 'LOW (SHUT)',
         '🟡 V_bulk @ Trip': m.vBulkAtTrip.toFixed(0) + ' V',
-        '🟢 I_pri(t)': cur.I_pri.toFixed(1) + ' A',
+        '🟢 I_pri(t)': cur.I_pri.toFixed(2) + ' A',
         '@ Cursor t': (state.phase * T_TOTAL).toFixed(1) + ' ms'
       },
       equations: [
-        'V_{BO} = V_{ref}\\left(1 + \\frac{R_{top}}{R_{bo}}\\right)',
-        `\\Rightarrow V_{BO,norm} = ${m.vBoNorm.toFixed(2)}\\,\\text{V}\\;(V_{BI}=1.15,\\;V_{BO}=0.98)`,
-        '\\tau_{filt} = R_{eq} \\cdot C_{bo} > 20\\,\\text{ms}',
-        `\\Rightarrow t_{detect} = ${m.detDelayMs.toFixed(0)}\\,\\text{ms}\\;(${state.fault==='post'?'SLOW!':'< 2 cycles'})`,
-        'I_{pri} = \\frac{P_{out}}{\\eta \\cdot V_{in}}'
+        'V_{AC,trip} = \\frac{V_{BO}}{\\sqrt{2}}\\left(1 + \\frac{R_{top}}{R_{bo}}\\right)',
+        `\\Rightarrow V_{AC,trip} = ${m.vTripLine.toFixed(0)}\\,\\text{V}_{rms}\\;\\text{(before filter loss)},\\; V_{sense,pk} = ${m.vBoNorm.toFixed(2)}\\,\\text{V}`,
+        '\\tau_{filt} = (R_{top}\\parallel R_{bo}) \\cdot C_{bo}',
+        `\\Rightarrow \\tau_{filt} = ${(state.fault==='copen'?0:state.rbo*3600/(state.rbo+3600)*state.cbo/1000).toFixed(2)}\\,\\text{ms},\\; t_{detect} = ${m.running?m.detDelayMs.toFixed(0)+'\\,\\text{ms}':'\\text{not running}'}`,
+        'V_{bulk}(t) = \\sqrt{V_{pk}^2 - 2P_{in}t/C_{bulk}}',
+        `\\Rightarrow \\text{100 V is reached } ${m.tHold.toFixed(0)}\\,\\text{ms after the dropout starts}`,
+        'I_{pri,on} = \\frac{P_{in}}{V_{bulk} D},\\quad D = \\frac{V_R}{V_R + V_{bulk}}',
+        `\\Rightarrow I_{pri,on} = ${m.iNom.toFixed(2)}\\,\\text{A at full bulk},\\; ${m.iRunMax.toFixed(2)}\\,\\text{A worst case without shutdown}`
       ],
       steps: [
-        `• Step 1 (Pre-Bridge Sensing): D_sense1/2 tap L/N before C_bulk, producing ${m.vBoNorm.toFixed(2)} V filtered rectified sense.`,
-        `• Step 2 (Line Dropout @ 40 ms): V_BO falls below 0.98 V in ${m.detDelayMs.toFixed(0)} ms (${state.fault==='post'?'TOO SLOW — bulk drained!':'fast 1–2 cycle detect!'}).`,
-        `• Step 3 (Early /AC_OK Shutdown): Disables Q1 while C_bulk holds ${m.vBulkAtTrip.toFixed(0)} V DC, giving 15 ms warning before +5 V sag.`,
+        `• Step 1 (Pre-Bridge Sensing): D_sense1/2 tap L/N before C_bulk, producing ${m.vBoNorm.toFixed(2)} V peak at the filter output (V_BO is crossed twice per line cycle while the mains is healthy).`,
+        `• Step 2 (Line Dropout @ 40 ms): ${m.running ? `with no crossing for 25 ms the watchdog trips ${m.detDelayMs.toFixed(0)} ms after the dropout (${state.fault==='post'?'TOO SLOW — the tap must first wait for C_bulk to sag':'C_bulk still well charged'})` : 'the converter was never allowed to start'}.`,
+        `• Step 3 (Early /AC_OK Shutdown): Disables Q1 while C_bulk holds ${m.vBulkAtTrip.toFixed(0)} V DC, giving ${m.warnMs.toFixed(0)} ms warning before the 100 V DC minimum.`,
+        `• Model: 45 W input, 220 µF bulk, 100 V reflected voltage, 50 Hz. I_pri is the mean current during the on-time. Below 100 V DC the 50 % duty limit is reached and the output drops out of regulation.`,
         `• Step 4 (Recovery): AC returns at ${m.tRecov.toFixed(0)} ms; V_BO climbs past 1.15 V brown-in to restart cleanly.`,
-        '• Interview (Why Pre-Bridge?): Post-bridge sensing lags until C_bulk collapses (50+ ms), causing constant-power overcurrent thermal runaway!',
-        '• Interview (Constant-Power Stress): P_out/(η·V_in) skyrockets at low AC line — brownout shutdown protects primary MOSFET & transformer.',
-        '• Interview (Short Dip Immunity): 15 ms single-cycle dips ride through on C_bulk without nuisance reset if watchdog > 15 ms.',
+        '• Interview (Why Pre-Bridge?): Post-bridge sensing only reacts after C_bulk has sagged, and by then the constant-power primary current has already risen!',
+        '• Interview (Constant-Power Stress): P_out/(η·V_in) rises as 1/V at low AC line — brownout shutdown protects primary MOSFET & transformer.',
+        '• Interview (Short Dip Immunity): 15 ms single-cycle dips ride through on C_bulk without nuisance reset, because the 25 ms watchdog is longer than the gap between sense crossings.',
         '• Related: 64. UVLO Hysteresis Divider · 66. X-Cap Bleeder Network · Holdup Time Design.'
       ]
     });
@@ -447,16 +469,16 @@
   function updateUIAndTelemetry() {
     const m = calc();
     document.getElementById('hdrVbo').textContent = m.vBoNorm.toFixed(2) + ' V';
-    document.getElementById('hdrTrip').textContent = m.detDelayMs.toFixed(0) + ' ms';
+    document.getElementById('hdrTrip').textContent = m.running ? m.detDelayMs.toFixed(0) + ' ms' : 'off';
     document.getElementById('hdrBulk').textContent = m.vBulkAtTrip.toFixed(0) + ' V';
-    // Early warning = time from /AC_OK low until the bulk capacitor (τ = 70 ms discharge) reaches 100 V
-    const warnMs = Math.max(0, 70 * Math.log(m.vpk / 100) - m.detDelayMs);
+    // Early warning = time from /AC_OK low until C_bulk would reach 100 V at constant 45 W
+    const warnMs = m.warnMs;
     document.getElementById('kpiWarn').textContent = warnMs.toFixed(0) + ' ms';
-    document.getElementById('insetSummary').textContent = `/AC_OK drops with C_bulk at ${m.vBulkAtTrip.toFixed(0)} V DC, ${warnMs.toFixed(0)} ms before it falls to 100 V${warnMs > 5 ? ' (clean power-down)' : ' (too late!)'}`;
+    document.getElementById('insetSummary').textContent = !m.running ? `Line too low: sense peak ${m.vBoNorm.toFixed(2)} V never reaches the 1.15 V brown-in level, so the converter stays off` : !m.trips ? `The ${state.dropMs} ms dropout ends before the ${m.detDelayMs.toFixed(0)} ms detection time: ride-through on C_bulk` : `/AC_OK drops with C_bulk at ${m.vBulkAtTrip.toFixed(0)} V DC, ${warnMs.toFixed(0)} ms before it falls to 100 V${warnMs > 5 ? ' (clean power-down)' : ' (too late!)'}`;
     document.getElementById('lblVac').textContent = state.vac + ' VAC';
     document.getElementById('lblRbo').textContent = 'R_bo ' + state.rbo + 'k';
     document.getElementById('lblCbo').textContent = 'C_bo ' + state.cbo + 'nF';
-    document.getElementById('kpiDelay').textContent = m.detDelayMs.toFixed(0) + ' ms';
+    document.getElementById('kpiDelay').textContent = m.running ? m.detDelayMs.toFixed(0) + ' ms' : 'off';
     document.getElementById('kpiVbo').textContent = m.vBoNorm.toFixed(2) + ' V';
     document.getElementById('kpiBulk').textContent = m.vBulkAtTrip.toFixed(0) + ' V';
     const pct = Math.min(100, (m.vBulkAtTrip / Math.max(100, m.vpk)) * 100);
@@ -465,14 +487,18 @@
     const hdrSt = document.getElementById('hdrStatus'), chkW = document.getElementById('chkWarn'), fb = document.getElementById('faultBanner');
     if (state.fault === 'post') {
       hdrSt.className = 'status-pill status-err'; hdrSt.textContent = 'SLOW POST-BRIDGE!';
-      chkW.className = 'chk-badge fail'; chkW.textContent = '48 ms DELAY!';
+      chkW.className = 'chk-badge fail'; chkW.textContent = `${m.detDelayMs.toFixed(0)} ms DELAY!`;
       fb.style.display = 'inline'; document.getElementById('faultBannerText').textContent = 'FAULT: POST-BRIDGE TAP — OVERCURRENT RUNAWAY!';
-    } else if (m.vBoNorm < V_BO) {
+    } else if (state.fault === 'copen') {
+      hdrSt.className = 'status-pill status-warn'; hdrSt.textContent = 'NO SENSE FILTER';
+      chkW.className = 'chk-badge warn'; chkW.textContent = 'NOISE CAN TRIP U1'; fb.style.display = 'none';
+    } else if (!m.running) {
       hdrSt.className = 'status-pill status-warn'; hdrSt.textContent = 'BROWNOUT SHUTDOWN';
       chkW.className = 'chk-badge warn'; chkW.textContent = 'V_AC LOW'; fb.style.display = 'none';
     } else {
-      hdrSt.className = 'status-pill status-ok'; hdrSt.textContent = 'EARLY SHUTDOWN OK';
-      chkW.className = 'chk-badge'; chkW.textContent = `${warnMs.toFixed(0)} ms EARLY WARN`; fb.style.display = 'none';
+      const late = m.trips && warnMs < 5;
+      hdrSt.className = 'status-pill ' + (late ? 'status-warn' : 'status-ok'); hdrSt.textContent = !m.trips ? 'RIDE-THROUGH OK' : late ? 'LITTLE WARNING TIME' : 'EARLY SHUTDOWN OK';
+      chkW.className = 'chk-badge' + (late ? ' warn' : ''); chkW.textContent = m.trips ? `${warnMs.toFixed(0)} ms EARLY WARN` : 'NO TRIP NEEDED'; fb.style.display = 'none';
     }
     reportTelemetry();
   }
@@ -538,13 +564,13 @@
 
     const titles = [
       `CH1: V_AC_mains (${state.vac} VAC 50 Hz · Dropout @ 40 ms)`,
-      `CH2: V_BO_sense (BI = 1.15 V · BO = 0.98 V · Delay ${m.detDelayMs.toFixed(0)} ms)`,
-      `CH3: V_bulk DC Holdup & /AC_OK Early Warning Flag`,
-      `CH4: I_pri_MOSFET (Clean Shutdown vs. Red Dashed Runaway)`
+      `CH2: V_BO_sense (BI = 1.15 V · BO = 0.98 V · watchdog 25 ms · detect ${m.running ? m.detDelayMs.toFixed(0) + ' ms' : 'n/a'})`,
+      `CH3: /AC_OK flag (yellow) & V_bulk (white, 0–${(m.vpk*1.1).toFixed(0)} V)`,
+      `CH4: I_pri during on-time (red dashed: no shutdown, up to ${m.iRunMax.toFixed(2)} A)`
     ];
     titles.forEach((t, ch) => { ctx.fillStyle = colors[ch]; ctx.font = '600 10px ui-monospace, monospace'; ctx.fillText(t, 22, ch * trackH + 14); });
 
-    const N = 260;
+    const N = 420, iTop = Math.max(0.2, m.iRunMax * 1.15);
     if (state.chVis[0]) {
       ctx.strokeStyle = '#f87171'; ctx.lineWidth = 1.9; ctx.beginPath();
       for (let i = 0; i <= N; i++) {
@@ -575,20 +601,26 @@
         if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
       }
       ctx.stroke();
+      ctx.strokeStyle = 'rgba(226,232,240,0.75)'; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const vb = sampleAt((tStart + (i / N) * tWin) % 1).V_bulk, py = y3 + trackH * 0.9 - vb / (m.vpk * 1.1) * trackH * 0.66;
+        if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
+      }
+      ctx.stroke();
     }
     if (state.chVis[3]) {
       const y4 = trackH * 3;
       ctx.strokeStyle = 'rgba(248,113,113,0.55)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.4; ctx.beginPath();
       for (let i = 0; i <= N; i++) {
         const vr = sampleAt((tStart + (i / N) * tWin) % 1).I_run;
-        const py = y4 + trackH * 0.86 - (vr / 8) * trackH * 0.66;
+        const py = y4 + trackH * 0.86 - (vr / iTop) * trackH * 0.66;
         if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
       }
       ctx.stroke(); ctx.setLineDash([]);
       ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2; ctx.beginPath();
       for (let i = 0; i <= N; i++) {
         const v = sampleAt((tStart + (i / N) * tWin) % 1).I_pri;
-        const py = y4 + trackH * 0.86 - (v / 8) * trackH * 0.66;
+        const py = y4 + trackH * 0.86 - (v / iTop) * trackH * 0.66;
         if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
       }
       ctx.stroke();

@@ -99,7 +99,7 @@
     <div class="header-right">
       <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>I_G <span id="hdrIg">4.0→0.6A</span></span>
       <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>dv/dt <span id="hdrDvdt">25 V/ns</span></span>
-      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>EMI <span id="hdrEmi">−16 dB</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>EMI <span id="hdrEmi">−11 dB</span></span>
       <span class="cursor-pill" id="hdrCursor">t = 0 ns</span>
       <span class="status-pill status-ok" id="hdrStatus">PARETO OPTIMAL</span>
     </div>
@@ -128,7 +128,7 @@
             <circle id="haloDrv" cx="142" cy="240" r="46" fill="url(#glowDrv)" opacity="0.22" />
 
             <!-- Programmable Multi-Segment Current-Source Driver IC -->
-            <g class="comp-click" data-tip="Multi-Segment Driver IC|Dynamically switches current DAC stages: fast pre-charge (I_G1), controlled slew (I_G2), then full overdrive (I_G3).">
+            <g class="comp-click" data-tip="Multi-Segment Driver IC|Dynamically switches current DAC stages: fast pre-discharge (I_G1), controlled slew (I_G2), then full pull-down (I_G3).">
               <rect x="44" y="156" width="194" height="178" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
               <text x="141" y="174" text-anchor="middle" fill="#e2e8f0" font-family="monospace" font-size="8.2" font-weight="700">CURRENT-SOURCE DRIVER IC</text>
               <!-- 3 Current Source Circles -->
@@ -142,9 +142,9 @@
               <line x1="141" y1="208" x2="141" y2="156" stroke="#38bdf8" stroke-width="2.2" />
               <line x1="202" y1="208" x2="202" y2="190" stroke="#38bdf8" stroke-width="1.5" />
               <line x1="80" y1="190" x2="202" y2="190" stroke="#38bdf8" stroke-width="1.5" />
-              <text x="80" y="248" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="6.4">Pre-Chg</text>
+              <text x="80" y="248" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="6.4">Pre-Disch</text>
               <text x="141" y="248" text-anchor="middle" fill="#fde047" font-family="monospace" font-size="6.4">Slew Ctrl</text>
-              <text x="202" y="248" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="6.4">Overdrv</text>
+              <text x="202" y="248" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="6.4">Pull-Down</text>
               <!-- Slew-Rate Controller Logic Block -->
               <rect x="64" y="272" width="154" height="44" rx="4" fill="#1e293b" stroke="#facc15" stroke-width="1.4" />
               <text x="141" y="291" text-anchor="middle" fill="#fde047" font-family="monospace" font-size="7.6" font-weight="700">SLEW-RATE CONTROLLER</text>
@@ -169,7 +169,7 @@
             <line x1="432" y1="70" x2="432" y2="88" stroke="#facc15" stroke-width="2.2" />
 
             <!-- Q1 SiC MOSFET (1200 V, gate center y=108) -->
-            <g class="comp-click" data-tip="Q1 (1200 V SiC MOSFET)|Controlled turn-on caps dv/dt at 25 V/ns and di/dt at 1.2 kA/µs while avoiding slow high-R_g switching loss.">
+            <g class="comp-click" data-tip="Q1 (1200 V SiC MOSFET)|Controlled turn-off caps dv/dt at 25 V/ns and di/dt at 1.2 kA/µs (I_G2 = 0.6 A, C_gd = 24 pF, g_m/C_iss = 2 kA/µs per amp).">
               <line x1="396" y1="86" x2="396" y2="130" stroke="#e2e8f0" stroke-width="2.2" />
               <line x1="404" y1="83" x2="404" y2="95" stroke="#e2e8f0" stroke-width="2.5" />
               <line x1="404" y1="102" x2="404" y2="114" stroke="#e2e8f0" stroke-width="2.5" />
@@ -220,9 +220,9 @@
             <!-- Net Badges (right open space) -->
             <g id="netBadgesLayer">
               <rect x="546" y="160" width="194" height="22" rx="4" fill="#0f172a" stroke="#facc15" stroke-width="1.2" />
-              <text x="643" y="174" text-anchor="middle" fill="#fde047" font-family="monospace" font-size="8.2" font-weight="700" id="badgeDvdt">dv/dt: 25 V/ns (Raw: 90 V/ns!)</text>
+              <text x="643" y="174" text-anchor="middle" fill="#fde047" font-family="monospace" font-size="8.2" font-weight="700" id="badgeDvdt">dv/dt: 25 V/ns (Raw: 91 V/ns!)</text>
               <rect x="546" y="188" width="194" height="22" rx="4" fill="#0f172a" stroke="#34d399" stroke-width="1.2" />
-              <text x="643" y="202" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="8.2" font-weight="700" id="badgeOver">Over: +48 V (Raw: +210 V!)</text>
+              <text x="643" y="202" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="8.2" font-weight="700" id="badgeOver">Over: +42 V (Raw: +280 V!)</text>
             </g>
 
             <!-- High-Visibility Current Flow Pointers Layer -->
@@ -269,8 +269,8 @@
         </div>
         <div class="ip-body">
           <div class="sliders-grid">
-            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Pre-Charge I_G1/3</span><span class="slider-val" id="valIg1">+4.0 A</span></div><input type="range" id="slIg1" min="1.0" max="8.0" step="0.2" value="4.0" /></div>
-            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Slew Current I_G2</span><span class="slider-val" id="valIg2">+0.6 A</span></div><input type="range" id="slIg2" min="0.2" max="3.0" step="0.1" value="0.6" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Fast Sink I_G1/3</span><span class="slider-val" id="valIg1">4.0 A</span></div><input type="range" id="slIg1" min="1.0" max="8.0" step="0.2" value="4.0" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Slew Sink I_G2 (max)</span><span class="slider-val" id="valIg2">0.6 A</span></div><input type="range" id="slIg2" min="0.2" max="3.0" step="0.1" value="0.6" /></div>
             <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Target dv/dt</span><span class="slider-val" id="valDvdt">25 V/ns</span></div><input type="range" id="slDvdt" min="10" max="90" step="5" value="25" /></div>
             <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Loop L_stray</span><span class="slider-val" id="valLs">35 nH</span></div><input type="range" id="slLs" min="10" max="80" step="5" value="35" /></div>
           </div>
@@ -302,16 +302,16 @@
         </div>
         <div class="op-body">
           <div class="stage-strip">
-            <div class="stage-pill" id="stgPre">1. PRE-CHG (+4A)</div>
-            <div class="stage-pill" id="stgSlew">2. SLEW (+0.6A)</div>
-            <div class="stage-pill" id="stgOvr">3. OVERDRV (+4A)</div>
-            <div class="stage-pill" id="stgOn">4. HELD ON</div>
+            <div class="stage-pill" id="stgPre">1. PRE-DISCH (−4.0A)</div>
+            <div class="stage-pill" id="stgSlew">2. SLEW (−0.6A)</div>
+            <div class="stage-pill" id="stgOvr">3. PULL-DOWN (−4.0A)</div>
+            <div class="stage-pill" id="stgOn">4. HELD OFF</div>
           </div>
           <div class="kpi-grid">
-            <div class="kpi-box"><span class="kpi-lbl">Controlled dv/dt</span><span class="kpi-val" id="kpiDvdt">25 V/ns</span><span class="kpi-sub">Raw: 90 V/ns</span></div>
-            <div class="kpi-box"><span class="kpi-lbl">Overshoot ΔV</span><span class="kpi-val" id="kpiOver">+48 V</span><span class="kpi-sub">Raw: +210 V</span></div>
-            <div class="kpi-box"><span class="kpi-lbl">EMI Reduction</span><span class="kpi-val" id="kpiEmi">−16 dB</span><span class="kpi-sub">30–100 MHz</span></div>
-            <div class="kpi-box"><span class="kpi-lbl">E_sw Saved</span><span class="kpi-val" id="kpiEsw">−42%</span><span class="kpi-sub">vs High R_g</span></div>
+            <div class="kpi-box"><span class="kpi-lbl">Controlled dv/dt</span><span class="kpi-val" id="kpiDvdt">25 V/ns</span><span class="kpi-sub" id="kpiDvRaw">Raw: 91 V/ns</span></div>
+            <div class="kpi-box"><span class="kpi-lbl">Overshoot ΔV</span><span class="kpi-val" id="kpiOver">+42 V</span><span class="kpi-sub" id="kpiOvRaw">Raw: +280 V</span></div>
+            <div class="kpi-box"><span class="kpi-lbl">EMI Reduction</span><span class="kpi-val" id="kpiEmi">−11 dB</span><span class="kpi-sub">30–100 MHz</span></div>
+            <div class="kpi-box"><span class="kpi-lbl">E_off Saved</span><span class="kpi-val" id="kpiEsw">15%</span><span class="kpi-sub">vs fixed R_g, same dv/dt</span></div>
           </div>
           <div class="pareto-row">
             <span class="pareto-lbl">EMI ⇄ SPEED:</span>
@@ -362,10 +362,10 @@
   'use strict';
 
   const TITLE = '040. Active di/dt & dv/dt Slew-Rate Control';
-  const V_BUS = 800, T_TOTAL = 500.0; // 500 ns (50 ns/div)
+  const V_BUS = 800, T_TOTAL = 300.0; // 300 ns (30 ns/div)
 
   const SIGNALS = {
-    I_G:  { name: 'I_G_seg', unit: 'A', fmt: v => '+'+v.toFixed(2)+' A' },
+    I_G:  { name: 'I_G_seg', unit: 'A', fmt: v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2)+' A' },
     V_GS: { name: 'V_GS',    unit: 'V', fmt: v => v.toFixed(1)+' V' },
     V_DS: { name: 'V_DS',    unit: 'V', fmt: v => v.toFixed(0)+' V' },
     I_D:  { name: 'I_D',     unit: 'A', fmt: v => v.toFixed(1)+' A' }
@@ -382,47 +382,56 @@
 
   let metrics = {};
 
+  // 1200 V SiC module data used by the model: C_gd 24 pF, C_iss 5 nF, g_m 10 S, V_th 4 V, C_oss 440 pF, I_D 40 A, V_GS,on 15 V
+  const C_GD = 24e-12, C_ISS = 5e-9, G_M = 10, V_TH = 4, C_OSS = 440e-12, I_D0 = 40, V_ON_G = 15, BV_DS = 1200, T_START = 40;
+  const V_PL = V_TH + I_D0 / G_M;                                    // Miller plateau, 8 V
+
+  function edge(igFast, igSlew, ls) {                                // turn-off edge for a given pair of sink currents
+    const dvdt = Math.min(igSlew / C_GD, I_D0 / C_OSS);              // V/s: gate-limited or load-limited
+    const didt = G_M * igSlew / C_ISS;                               // A/s
+    const tPre = C_ISS * (V_ON_G - V_PL) / igFast, tV = V_BUS / dvdt, tI = I_D0 / didt, tHold = C_ISS * V_TH / igFast;
+    const over = Math.min(BV_DS - V_BUS, ls * didt);
+    const eOff = 0.5 * V_BUS * I_D0 * tV + 0.5 * (V_BUS + over) * I_D0 * tI;
+    return { dvdt, didt, tPre: tPre * 1e9, tV: tV * 1e9, tI: tI * 1e9, tHold: tHold * 1e9, over, eOff };
+  }
+
   function computePhysics() {
-    const dvEff = state.fault === 'openloop' ? 90 : state.dvdt;
-    const vOver = Math.round(48 * (dvEff / 25) * (state.ls / 35));
-    const vOverRaw = Math.round(210 * (state.ls / 35));
-    const emiDrop = state.fault === 'openloop' ? 0 : Math.round(Math.max(4, Math.min(26, 20 * Math.log10(90 / Math.max(10, dvEff)) + 5)));
-    const eswSave = state.fault === 'openloop' ? 52 : Math.round(Math.max(15, Math.min(55, 25 + state.ig1 * 4.2)));
-    const paretoPct = Math.round((dvEff / 90) * 100);
+    const ls = state.ls * 1e-9, open = state.fault === 'openloop';
+    // The loop throttles I_G2 to C_gd·(dv/dt)target; it cannot exceed the I_G2 that is set
+    const igSlew = Math.min(state.ig2, C_GD * state.dvdt * 1e9);
+    const raw = edge(state.ig1, state.ig1, ls), ctl = open ? raw : edge(state.ig1, igSlew, ls);
+    // Reference: one fixed R_g that gives the same dv/dt. Its current falls with V_GS during the di/dt phase.
+    const refSlew = edge(state.ig1, igSlew, ls), rgRef = V_PL / igSlew;
+    const tIref = refSlew.tI * V_PL / ((V_PL + V_TH) / 2);
+    const eRef = (0.5 * V_BUS * I_D0 * refSlew.tV + 0.5 * (V_BUS + refSlew.over) * I_D0 * tIref) * 1e-9;
+    const tPreRef = rgRef * C_ISS * Math.log(V_ON_G / V_PL) * 1e9;
+    const dvEff = Math.round(ctl.dvdt / 1e9), dvRaw = Math.round(raw.dvdt / 1e9);
+    const vOver = Math.round(ctl.over), vOverRaw = Math.round(raw.over);
+    // Trapezoid spectrum envelope 1/(π·f·t_edge) at 55 MHz, the middle of 30-100 MHz
+    const env = t => Math.min(1, 1 / (Math.PI * 55e6 * t * 1e-9));
+    const emiDrop = Math.round(20 * Math.log10(env(raw.tV) / env(ctl.tV)));
+    const eswSave = open ? 0 : Math.round(100 * (1 - ctl.eOff / eRef));
+    const paretoPct = Math.min(100, Math.round((dvEff / Math.max(1, dvRaw)) * 100));
     let statusText = 'PARETO OPTIMAL', statusClass = 'status-ok';
-    if (state.fault === 'openloop' || vOver > 180) { statusText = 'UNCONTROLLED RING!'; statusClass = 'status-err'; }
+    if (open || vOver > 180) { statusText = open ? 'UNCONTROLLED RING!' : 'HIGH OVERSHOOT!'; statusClass = 'status-err'; }
     else if (dvEff > 55) { statusText = 'HIGH EMI EDGE'; statusClass = 'status-warn'; }
-    metrics = { dvEff, vOver, vOverRaw, emiDrop, eswSave, paretoPct, statusText, statusClass };
+    else if (state.dvdt * 1e9 * C_GD > state.ig2 * 1.02) { statusText = 'I_G2 LIMITS dv/dt'; statusClass = 'status-warn'; }
+    metrics = { raw, ctl, igSlew: open ? state.ig1 : igSlew, rgRef, tPreRef, dvEff, dvRaw, vOver, vOverRaw, emiDrop, eswSave, paretoPct, statusText, statusClass };
   }
 
   function sampleAt(u, rawMode = false) {
-    const m = metrics, t = u * T_TOTAL; // 0..500 ns
-    const isRaw = rawMode || state.fault === 'openloop';
-    let ig = 0, vgs = 0, vds = 0, id = 0;
-
-    if (t >= 95 && t < 135) { ig = state.ig1; vgs = 5.2 * Math.min(1, (t - 95) / 28); }
-    else if (t >= 135 && t < 355) {
-      ig = isRaw ? state.ig1 : state.ig2;
-      vgs = 5.2 + 2.0 * ((t - 135) / 220);
-      if (isRaw) {
-        if (t >= 260) {
-          const dt = t - 260;
-          vds = V_BUS * Math.min(1, dt / 18) + m.vOverRaw * Math.exp(-dt / 24) * Math.sin(dt * 0.28);
-          id = 40.0 * Math.exp(-dt / 20);
-        } else { id = 40.0 * Math.min(1, (t - 95) / 40); }
-      } else {
-        const dt = t - 135;
-        vds = V_BUS * Math.min(1, dt / Math.max(30, 215 * (25 / m.dvEff)));
-        id = 40.0 * Math.min(1, (t - 95) / 45);
-      }
-    } else if (t >= 355 && t < 435) {
-      ig = state.ig1;
-      vgs = 7.2 + 7.8 * Math.min(1, (t - 355) / 30);
-      const dt = t - 355;
-      vds = V_BUS + (isRaw ? m.vOverRaw : m.vOver) * Math.exp(-dt / (isRaw ? 26 : 16)) * Math.sin(dt * (isRaw ? 0.26 : 0.14));
-      id = Math.max(0, 40.0 * (1 - dt / 18));
-    } else if (t >= 435) {
-      ig = 0; vgs = 15.0; vds = V_BUS; id = 0;
+    const m = metrics, t = u * T_TOTAL; // 0..300 ns, turn-off edge
+    const isRaw = rawMode || state.fault === 'openloop', e = isRaw ? m.raw : m.ctl, igS = isRaw ? state.ig1 : m.igSlew;
+    const t1 = T_START + e.tPre, t2 = t1 + e.tV, t3 = t2 + e.tI, t4 = t3 + e.tHold;
+    let ig = 0, vgs = V_ON_G, vds = 1.0, id = I_D0;
+    if (t >= t4) { vgs = 0; vds = V_BUS; id = 0; }
+    else if (t >= t3) { ig = -state.ig1; vgs = V_TH * (1 - (t - t3) / e.tHold); vds = V_BUS; id = 0; }
+    else if (t >= t2) { const k = (t - t2) / e.tI; ig = -igS; vgs = V_PL - (V_PL - V_TH) * k; vds = V_BUS + e.over; id = I_D0 * (1 - k); }
+    else if (t >= t1) { ig = -igS; vgs = V_PL; vds = V_BUS * (t - t1) / e.tV; }
+    else if (t >= T_START) { ig = -state.ig1; vgs = V_ON_G - (V_ON_G - V_PL) * (t - T_START) / e.tPre; }
+    if (t >= t3) { // L_stray rings with C_oss after the current is gone
+      const w = 1e-9 / Math.sqrt(state.ls * 1e-9 * C_OSS);
+      vds += e.over * Math.exp(-(t - t3) / 22) * Math.cos(w * (t - t3));
     }
     return { I_G: ig, V_GS: vgs, V_DS: vds, I_D: id };
   }
@@ -505,17 +514,19 @@
   }
 
   function updateStageStrip(t) {
-    document.getElementById('stgPre').className  = 'stage-pill' + (t >= 95 && t < 135 ? ' active-pre' : '');
-    document.getElementById('stgSlew').className = 'stage-pill' + (t >= 135 && t < 355 ? ' active-slew' : '');
-    document.getElementById('stgOvr').className  = 'stage-pill' + (t >= 355 && t < 435 ? ' active-ovr' : '');
-    document.getElementById('stgOn').className   = 'stage-pill' + (t >= 435 || t < 95 ? ' active-on' : '');
+    const e = metrics.ctl, a = T_START, b = a + e.tPre, c = b + e.tV + e.tI, d = c + e.tHold;
+    document.getElementById('stgPre').className  = 'stage-pill' + (t >= a && t < b ? ' active-pre' : '');
+    document.getElementById('stgSlew').className = 'stage-pill' + (t >= b && t < c ? ' active-slew' : '');
+    document.getElementById('stgOvr').className  = 'stage-pill' + (t >= c && t < d ? ' active-ovr' : '');
+    document.getElementById('stgOn').className   = 'stage-pill' + (t >= d || t < a ? ' active-on' : '');
   }
 
   function renderParticles(u) {
     const s = sampleAt(u), dir = state.flowMode === 'conv' ? 1 : -1;
     let html = __fpDrawGuidesOnly(PATHS.gate, '#38bdf8', dir) + __fpDrawGuidesOnly(PATHS.fb1, '#facc15', dir) + __fpDrawGuidesOnly(PATHS.fb2, '#facc15', dir);
-    if (s.I_G > 0.1) html += __fpDrawBranch(PATHS.gate, '#38bdf8', dir, 3, state.phase * 4.8 * dir, `I_G +${s.I_G.toFixed(1)}A`);
-    if (u * T_TOTAL >= 135 && u * T_TOTAL < 395 && state.fault === 'normal') {
+    if (s.I_G < -0.05) html += __fpDrawBranch(PATHS.gate, '#38bdf8', -dir, 3, -state.phase * 4.8 * dir, `I_G −${(-s.I_G).toFixed(1)}A`);
+    const tn = u * T_TOTAL - T_START - metrics.ctl.tPre;
+    if (tn >= 0 && tn < metrics.ctl.tV + metrics.ctl.tI && state.fault === 'normal') {
       html += __fpDrawBranch(PATHS.fb1, '#facc15', dir, 2, state.phase * 4.4 * dir, '');
       html += __fpDrawBranch(PATHS.fb2, '#facc15', dir, 3, state.phase * 4.4 * dir, 'dv/dt fb');
     }
@@ -528,24 +539,27 @@
     window.wb?.report?.({
       title: TITLE,
       params: {
-        'I_G1/3 (Fast) / I_G2': `+${state.ig1.toFixed(1)} A / +${state.ig2.toFixed(1)} A`,
-        'Target dv/dt / L_stray': `${m.dvEff} V/ns / ${state.ls} nH`,
-        '🔴 I_G_seg [CH1] (Cur)': `+${cur.I_G.toFixed(2)} A`,
+        'I_G1/3 (Fast) / I_G2': `−${state.ig1.toFixed(1)} A / −${m.igSlew.toFixed(2)} A`,
+        'dv/dt / L_stray': `${m.dvEff} V/ns / ${state.ls} nH`,
+        '🔴 I_G_seg [CH1] (Cur)': SIGNALS.I_G.fmt(cur.I_G),
         '🔵 V_GS [CH2] (Cur)': `${cur.V_GS.toFixed(1)} V`,
         '🟡 V_DS [CH3] (Cur)': `${cur.V_DS.toFixed(0)} V`,
         '🟢 I_D [CH4] (Cur)': `${cur.I_D.toFixed(1)} A`,
         '@ Cursor t': `${(state.phase * T_TOTAL).toFixed(0)} ns`,
-        'EMI Drop / E_sw Save': `−${m.emiDrop} dB / −${m.eswSave}%`
+        'EMI Drop / E_off Save': `${m.emiDrop ? '−' : ''}${m.emiDrop} dB / ${m.eswSave}%`
       },
       equations: [
         'I_{G2} = C_{gd} \\cdot \\left(\\frac{dV_{DS}}{dt}\\right)_{target}',
-        'V_{LS} = L_{source} \\cdot \\frac{di_D}{dt}',
-        `\\Rightarrow \\Delta V_{over} = +${m.vOver}\\,\\text{V} \\;(\\text{raw } +${m.vOverRaw}\\,\\text{V})`
+        `\\Rightarrow \\frac{dV_{DS}}{dt} = \\frac{${m.igSlew.toFixed(2)}\\,\\text{A}}{24\\,\\text{pF}} \\Rightarrow ${m.dvEff}\\,\\text{V/ns}${m.igSlew / 24e-12 > I_D0 / C_OSS ? '\\;(\\text{limited by } I_D/C_{oss})' : ''}`,
+        '\\frac{di_D}{dt} = \\frac{g_m I_{G2}}{C_{iss}},\\quad \\Delta V_{over} = L_{stray}\\frac{di_D}{dt}',
+        `\\Rightarrow \\frac{di_D}{dt} = ${(m.ctl.didt/1e9).toFixed(2)}\\,\\text{kA/}\\mu\\text{s},\\quad \\Delta V_{over} = +${m.vOver}\\,\\text{V} \\;(\\text{raw } +${m.vOverRaw}\\,\\text{V})`,
+        `E_{off} = \\frac{1}{2} V_{bus} I_D (t_v + t_i) \\Rightarrow ${(m.ctl.eOff*1e3).toFixed(2)}\\,\\text{mJ}\\;(t_v = ${m.ctl.tV.toFixed(0)}\\,\\text{ns},\\; t_i = ${m.ctl.tI.toFixed(0)}\\,\\text{ns})`
       ],
       steps: [
-        `• Interview (Core Idea): Unlike a fixed R_g resistor (which slows the entire switching edge and wastes energy), active multi-stage current-source drive sprints through non-critical regions (+${state.ig1.toFixed(1)} A) and throttles only inside the Miller dv/dt window (+${state.ig2.toFixed(1)} A).`,
+        `• Interview (Core Idea): Unlike a fixed R_g resistor (which slows the entire switching edge and wastes energy), active multi-stage current-source drive sprints through non-critical regions (−${state.ig1.toFixed(1)} A) and throttles only during the dv/dt and di/dt phases (−${m.igSlew.toFixed(2)} A).`,
         `• Interview (Dual Feedback Loops): Kelvin source inductance L_source feeds V_LS = L_source·di_D/dt back to limit di/dt; capacitive tap C_fb feeds C_fb·dv_DS/dt to cap dv/dt.`,
-        `• Interview (Pareto Gain): Saves ~${m.eswSave}% switching energy compared to a large fixed R_g while cutting 30–100 MHz EMI by ~${m.emiDrop} dB.`,
+        `• Interview (Pareto Gain): Against a fixed R_g = ${m.rgRef.toFixed(0)} Ω with the same dv/dt, turn-off energy is ${m.eswSave}% lower and the turn-off delay drops from ${m.tPreRef.toFixed(0)} ns to ${m.ctl.tPre.toFixed(0)} ns. Against full-current drive, 30–100 MHz EMI falls by about ${m.emiDrop} dB.`,
+        `• Model data: 1200 V SiC module, C_gd 24 pF, C_iss 5 nF, g_m 10 S, V_th 4 V, C_oss 440 pF, 40 A load, turn-off edge.`,
         `• Related Topologies: Two-Level Turn-Off (#41), Asymmetric Gate Drive (#29), Active Miller Clamp (#30).`,
         `• Related Concepts: Pareto Loss-vs-EMI Frontier, Miller Plateau Shaping, Kelvin Source Sensing.`
       ]
@@ -557,21 +571,22 @@
     const m = metrics, cur = sampleAt(state.phase);
     document.getElementById('hdrIg').textContent = `${state.ig1.toFixed(1)}→${state.ig2.toFixed(1)}A`;
     document.getElementById('hdrDvdt').textContent = `${m.dvEff} V/ns`;
-    document.getElementById('hdrEmi').textContent = `−${m.emiDrop} dB`;
+    document.getElementById('hdrEmi').textContent = `${m.emiDrop ? '−' : ''}${m.emiDrop} dB`;
     document.getElementById('hdrCursor').textContent = `t = ${(state.phase * T_TOTAL).toFixed(0)} ns`;
     const stEl = document.getElementById('hdrStatus'); stEl.textContent = m.statusText; stEl.className = 'status-pill ' + m.statusClass;
 
-    document.getElementById('badgeDvdt').textContent = `dv/dt: ${m.dvEff} V/ns (Raw: 90 V/ns!)`;
+    document.getElementById('badgeDvdt').textContent = `dv/dt: ${m.dvEff} V/ns (Raw: ${m.dvRaw} V/ns!)`;
     document.getElementById('badgeOver').textContent = `Over: +${m.vOver} V (Raw: +${m.vOverRaw} V!)`;
     document.getElementById('netBadgesLayer').style.display = state.showBadges ? 'inline' : 'none';
-    document.getElementById('stgPre').textContent = `1. PRE-CHG (+${state.ig1.toFixed(1)}A)`;
-    document.getElementById('stgSlew').textContent = `2. SLEW (+${state.ig2.toFixed(1)}A)`;
-    document.getElementById('stgOvr').textContent = `3. OVERDRV (+${state.ig1.toFixed(1)}A)`;
+    document.getElementById('stgPre').textContent = `1. PRE-DISCH (−${state.ig1.toFixed(1)}A)`;
+    document.getElementById('stgSlew').textContent = `2. SLEW (−${m.igSlew.toFixed(1)}A)`;
+    document.getElementById('stgOvr').textContent = `3. PULL-DOWN (−${state.ig1.toFixed(1)}A)`;
 
     document.getElementById('kpiDvdt').textContent = `${m.dvEff} V/ns`;
     document.getElementById('kpiOver').textContent = `+${m.vOver} V`;
-    document.getElementById('kpiEmi').textContent = `−${m.emiDrop} dB`;
-    document.getElementById('kpiEsw').textContent = `−${m.eswSave}%`;
+    document.getElementById('kpiEmi').textContent = `${m.emiDrop ? '−' : ''}${m.emiDrop} dB`;
+    document.getElementById('kpiEsw').textContent = `${m.eswSave}%`;
+    document.getElementById('kpiDvRaw').textContent = `Raw: ${m.dvRaw} V/ns`; document.getElementById('kpiOvRaw').textContent = `Raw: +${m.vOverRaw} V`;
     document.getElementById('paretoFill').style.width = `${m.paretoPct}%`;
     document.getElementById('paretoLbl').textContent = m.dvEff <= 20 ? 'Low EMI' : m.dvEff >= 60 ? 'Fast Edge' : 'Balanced';
 
@@ -585,7 +600,8 @@
   }
 
   function mapY(sk, val, yTop, trackH) {
-    const maxS = sk === 'I_G' ? Math.max(5.5, state.ig1 * 1.25) : sk === 'V_GS' ? 19 : sk === 'V_DS' ? 1150 : 52;
+    const maxS = sk === 'I_G' ? Math.max(5.5, state.ig1 * 1.25) : sk === 'V_GS' ? 19 : sk === 'V_DS' ? 1250 : 52;
+    if (sk === 'I_G') val = -val; // gate sink current drawn upwards
     return Math.max(yTop + 6, Math.min(yTop + trackH - 4, yTop + trackH * 0.84 - (val / maxS) * trackH * 0.64 * state.vZoom));
   }
 
@@ -690,8 +706,8 @@
   });
 
   function bindSlider(id, prop, valId, fmt) { document.getElementById(id).addEventListener('input', e => { state[prop] = parseFloat(e.target.value); document.getElementById(valId).textContent = fmt(state[prop]); updateUIAndTelemetry(); }); }
-  bindSlider('slIg1',  'ig1',  'valIg1',  v => '+'+v.toFixed(1)+' A');
-  bindSlider('slIg2',  'ig2',  'valIg2',  v => '+'+v.toFixed(1)+' A');
+  bindSlider('slIg1',  'ig1',  'valIg1',  v => v.toFixed(1)+' A');
+  bindSlider('slIg2',  'ig2',  'valIg2',  v => v.toFixed(1)+' A');
   bindSlider('slDvdt', 'dvdt', 'valDvdt', v => v.toFixed(0)+' V/ns');
   bindSlider('slLs',   'ls',   'valLs',   v => v.toFixed(0)+' nH');
 
@@ -703,8 +719,8 @@
   document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
     document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active')); btn.classList.add('active');
     Object.assign(state, PRESETS[btn.dataset.preset]);
-    document.getElementById('slIg1').value=state.ig1;   document.getElementById('valIg1').textContent='+'+state.ig1.toFixed(1)+' A';
-    document.getElementById('slIg2').value=state.ig2;   document.getElementById('valIg2').textContent='+'+state.ig2.toFixed(1)+' A';
+    document.getElementById('slIg1').value=state.ig1;   document.getElementById('valIg1').textContent=state.ig1.toFixed(1)+' A';
+    document.getElementById('slIg2').value=state.ig2;   document.getElementById('valIg2').textContent=state.ig2.toFixed(1)+' A';
     document.getElementById('slDvdt').value=state.dvdt; document.getElementById('valDvdt').textContent=state.dvdt+' V/ns';
     document.getElementById('slLs').value=state.ls;     document.getElementById('valLs').textContent=state.ls+' nH';
     document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b.dataset.fault === 'normal'); b.classList.remove('fault-active'); });

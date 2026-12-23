@@ -94,14 +94,14 @@
   <header class="top-header">
     <div class="title-block">
       <div class="title-main">052. NTC THERMISTOR + ELECTROMAGNETIC BYPASS RELAY</div>
-      <div class="title-sub">Zero-Loss High-Power Inrush Limiting with Instantaneous Hot-Restart Recovery via Voltage-Supervised Relay Bypass</div>
+      <div class="title-sub">Low-Loss High-Power Inrush Limiting with Instantaneous Hot-Restart Recovery via Voltage-Supervised Relay Bypass</div>
     </div>
     <div class="header-right">
       <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>I_pk <span id="hdrIpk">21.0 A</span></span>
-      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>K1 <span id="hdrK1">62 ms</span></span>
-      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>P_loss <span id="hdrPloss">0.14 W</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>K1 <span id="hdrK1">94 ms</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>P_loss <span id="hdrPloss">1.15 W</span></span>
       <span class="cursor-pill" id="hdrCursor">t = 0.0 ms</span>
-      <span class="status-pill status-ok" id="hdrStatus">ZERO-ARC BYPASS</span>
+      <span class="status-pill status-ok" id="hdrStatus">SAFE BYPASS</span>
     </div>
   </header>
 
@@ -187,7 +187,7 @@
             </g>
 
             <!-- R_NTC -->
-            <g class="comp-click" data-tip="R_NTC (Pre-Charge Limiter)|Stays COOL (~38°C) once K1 bypasses it — ready for immediate hot restarts without waiting 60–90 s!">
+            <g class="comp-click" data-tip="R_NTC (Pre-Charge Limiter)|The charging surge warms it only to about 35–40 °C, and K1 then carries the load — so it is ready for an immediate restart.">
               <rect x="352" y="103" width="66" height="26" rx="3" fill="#0f172a" stroke="#f87171" stroke-width="2.2" />
               <line x1="358" y1="136" x2="410" y2="96" stroke="#f87171" stroke-width="1.8" />
               <text x="385" y="120" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" id="lblRntc">15.0 Ω</text>
@@ -195,7 +195,7 @@
             </g>
 
             <!-- K1 Relay Contact (20A SPST-NO) -->
-            <g class="comp-click" data-tip="K1 Bypass Relay (20 A SPST-NO, &lt;10 mΩ)|Closes only when V_bus ≥ 90% V_pk (ΔV &lt; 30 V) to eliminate contact welding and drop I²R loss to 0.14 W.">
+            <g class="comp-click" data-tip="K1 Bypass Relay (20 A SPST-NO, &lt;10 mΩ)|Closes only when V_bus ≥ 90% V_pk (ΔV &lt; 30 V) to keep the make current inside the 100 A contact rating; the 8 mΩ contact then loses about 1.2 W at 12 A.">
               <rect x="342" y="154" width="86" height="72" rx="5" fill="rgba(15,23,42,0.5)" stroke="#334155" stroke-dasharray="4,3" />
               <circle cx="362" cy="172" r="3.5" fill="#facc15" />
               <circle cx="408" cy="172" r="3.5" fill="#facc15" />
@@ -245,8 +245,8 @@
             <g transform="translate(24,330)">
               <rect x="0" y="0" width="712" height="40" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
               <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">BYPASS RELAY RULES:</text>
-              <text x="150" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.5">P_saved = I_rms² · R_NTC(hot)  |  Close K1 only when V_bus ≥ 90% V_pk (ΔV &lt; 35 V) to prevent welding!</text>
-              <text x="14" y="31" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.9" id="insetSummary">Instant hot-restart ready: R_NTC stays cool (~38°C) once K1 bypasses load current.</text>
+              <text x="150" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.5">P_saved = I² · (R_hot − R_contact)  |  Close K1 only when V_bus ≥ 90% V_pk (ΔV &lt; 35 V): no weld</text>
+              <text x="14" y="31" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.9" id="insetSummary">Hot-restart ready: the surge warms R_NTC only to about 35–40 °C, and K1 then carries the load.</text>
             </g>
 
             <!-- Fault Banner -->
@@ -343,7 +343,7 @@
       <div class="panel">
         <div class="panel-hdr">
           <span class="panel-title">O/P — RELAY TIMING &amp; CONTACT SAFETY</span>
-          <span class="chk-badge" id="chkWeld">ZERO CONTACT ARC</span>
+          <span class="chk-badge" id="chkWeld">CLOSE STEP OK</span>
         </div>
         <div class="op-body">
           <div class="seq-strip">
@@ -353,18 +353,18 @@
           </div>
           <div class="kpi-grid">
             <div class="kpi-box"><div class="kpi-lbl">I_inrush Pk</div><div class="kpi-val" id="kpiIpk">21.0 A</div><div class="kpi-sub">Pre-charge</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Close Step</div><div class="kpi-val" id="kpiIstep">1.8 A</div><div class="kpi-sub" id="kpiDv">ΔV = 30 V</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">P_saved (K1)</div><div class="kpi-val" id="kpiPsav">62.5 W</div><div class="kpi-sub">vs un-bypassed</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">T_NTC End</div><div class="kpi-val" id="kpiTemp">38 °C</div><div class="kpi-sub">Hot-restart OK</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Close Step (max)</div><div class="kpi-val" id="kpiIstep">55.6 A</div><div class="kpi-sub" id="kpiDv">ΔV = 28 V</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">P_saved (K1)</div><div class="kpi-val" id="kpiPsav">5.7 W</div><div class="kpi-sub">vs un-bypassed</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">T_NTC End</div><div class="kpi-val" id="kpiTemp">35 °C</div><div class="kpi-sub" id="kpiTempSub">after the surge</div></div>
           </div>
           <div class="bar-row">
-            <span class="bar-lbl">Contact Weld Risk (ΔV vs 100V)</span>
+            <span class="bar-lbl">Contact Make Current vs 100 A Rating</span>
             <div class="bar-track"><div class="bar-fill" id="barWeld" style="width:30%"></div></div>
             <span class="bar-lbl" id="barWeldLbl">30%</span>
           </div>
           <div class="check-strip">
-            <span class="chk-badge" id="chkCloseT">t_close: 62 ms</span>
-            <span class="chk-badge" id="chkPloss">P_loss: 0.14 W</span>
+            <span class="chk-badge" id="chkCloseT">t_close: 94 ms</span>
+            <span class="chk-badge" id="chkPloss">P_loss: 1.15 W</span>
             <span class="chk-badge" id="chkReady">Hot-Restart: Ready</span>
           </div>
         </div>
@@ -413,7 +413,7 @@
     I_in:   { name: 'I_inrush',    unit: 'A', fmt: v => v.toFixed(1) + ' A' },
     V_bus:  { name: 'V_bus_bulk',  unit: 'V', fmt: v => v.toFixed(0) + ' V' },
     V_coil: { name: 'V_coil_K1',   unit: 'V', fmt: v => v.toFixed(1) + ' V' },
-    P_loss: { name: 'P_loss',      unit: 'W', fmt: v => v.toFixed(2) + ' W' }
+    P_loss: { name: 'P_loss',      unit: 'W', fmt: v => v >= 1000 ? (v / 1000).toFixed(2) + ' kW' : v.toFixed(2) + ' W' }
   };
   const state = {
     r25: 15.0, cbulk: 1000, vth: 295, iload: 12.0, fault: 'normal',
@@ -424,38 +424,46 @@
     probes: ['I_in', 'V_bus', 'V_coil', 'P_loss']
   };
 
+  // 65 J disc: dissipation constant 30 mW/K, heat capacity 4 J/K, 25 °C ambient. Mains applied at the 90° peak; the bridge
+  // conducts only while |v_ac| exceeds V_bus. The converter stays off until the bypass has closed.
+  const B_BETA = 3950, R_S = 0.5, DISS = 0.03, C_TH = 4.0, T_AMB = 25, DT = 0.02, N_PT = Math.round(T_TOTAL / DT);
+  const rOfT = T => state.r25 * Math.exp(B_BETA * (1 / (T + 273.15) - 1 / 298.15));
+  function steadyT(i) { let lo = T_AMB, hi = 600; for (let n = 0; n < 50; n++) { const mid = (lo + hi) / 2; if (i * i * rOfT(mid) > DISS * (mid - T_AMB)) lo = mid; else hi = mid; } return lo; }
+  let cacheKey = '', cache = null;
   function calc() {
-    const iPk = V_PK / (state.r25 + 0.5);
-    const tauMs = Math.max(8, state.r25 * (state.cbulk * 1e-6) * 1000 * 1.45);
-    const tTrip = state.fault === 'stuckopen' ? 999 : T_START - tauMs * Math.log(Math.max(0.02, 1 - state.vth / V_PK));
-    const tClose = tTrip + T_MECH;
-    const dv = Math.max(0, V_PK - state.vth);
-    const iStep = dv / 16.5; // realistic contact step current
-    const rHotNoByp = state.r25 * 0.032; // ~0.48 Ω at 110°C
+    const key = [state.r25, state.cbulk, state.vth, state.iload, state.fault].join();
+    if (key === cacheKey) return cache;
+    const cF = state.cbulk * 1e-6, I = new Float32Array(N_PT + 1), V = new Float32Array(N_PT + 1), P = new Float32Array(N_PT + 1), T = new Float32Array(N_PT + 1);
+    let v = 0, tb = T_AMB, tTrip = Infinity, tClose = Infinity, vClose = 0, iMax = 0;
+    for (let k = 0; k <= N_PT || (state.fault !== 'stuckopen' && tClose === Infinity && k < 500000); k++) {
+      const t = k * DT, r = rOfT(tb), shut = t >= tClose;
+      const i = t < T_START ? 0 : Math.max(0, (V_PK * Math.abs(Math.cos(Math.PI * (t - T_START) / 10)) - v) / (R_S + (shut ? R_CONTACT : r)));
+      const p = i * i * (shut ? R_CONTACT : r);
+      if (k <= N_PT) { I[k] = i; V[k] = v; P[k] = p; T[k] = tb; if (i > iMax) iMax = i; }
+      v += i * DT * 1e-3 / cF;
+      if (!shut) tb += p * DT * 1e-3 / C_TH;
+      if (state.fault !== 'stuckopen') {
+        if (tTrip === Infinity && v >= state.vth) tTrip = t;
+        if (tClose === Infinity && t >= tTrip + T_MECH) { tClose = t; vClose = v; }
+      }
+    }
+    const iPk = V_PK / (state.r25 + R_S);
+    const dv = state.fault === 'stuckopen' ? V_PK - v : V_PK - vClose;
+    const iStep = dv / (R_S + R_CONTACT); // worst case: contacts close at a line peak
+    const tHot = steadyT(state.iload), rHotNoByp = rOfT(tHot);
     const pNoByp = state.iload * state.iload * rHotNoByp;
     const pByp = state.iload * state.iload * R_CONTACT;
     const pLossSteady = state.fault === 'stuckopen' ? pNoByp : pByp;
     const pSaved = Math.max(0, pNoByp - pByp);
-    const tNtcEnd = state.fault === 'stuckopen' ? Math.min(135, 25 + state.iload * 7.8) : 25 + Math.min(28, state.cbulk / 80);
-    return { iPk, tauMs, tTrip, tClose, dv, iStep, pNoByp, pByp, pLossSteady, pSaved, tNtcEnd };
+    const tNtcEnd = state.fault === 'stuckopen' ? tHot : tb;
+    cacheKey = key;
+    return cache = { iPk, tTrip, tClose, dv, iStep, iMax, pNoByp, pByp, pLossSteady, pSaved, tNtcEnd, tHot, rHotNoByp, tSurge: tb, I, V, P, T };
   }
 
   function sampleAt(ph) {
-    const m = calc(), tMs = ph * T_TOTAL;
-    if (tMs < T_START) return { I_in: 0, V_bus: 0, V_coil: 0, P_loss: 0, T_ntc: 25, closed: false };
-    const dt = tMs - T_START;
-    const closed = state.fault !== 'stuckopen' && tMs >= m.tClose;
-    const vPre = V_PK * (1 - Math.exp(-dt / m.tauMs));
-    const vBus = closed ? V_PK - (V_PK - vPre) * Math.exp(-(tMs - m.tClose) / 3.5) : vPre;
-    let iIn = m.iPk * (1 - Math.exp(-dt / 1.5)) * Math.exp(-dt / m.tauMs);
-    if (closed) {
-      const ds = tMs - m.tClose;
-      iIn += m.iStep * Math.exp(-ds / 4.2);
-    }
-    const vCoil = state.fault === 'stuckopen' ? 0 : tMs >= m.tTrip && tMs < m.tTrip + 22 ? 12.0 : tMs >= m.tTrip ? 5.2 : 0;
-    const tNtc = 25 + (m.tNtcEnd - 25) * (1 - Math.exp(-dt / 26));
-    const pLoss = closed ? m.pByp : Math.min(45, iIn * iIn * state.r25 * 0.04 + (state.fault === 'stuckopen' ? m.pNoByp * 0.85 : 0));
-    return { I_in: iIn, V_bus: vBus, V_coil: vCoil, P_loss: pLoss, T_ntc: tNtc, closed };
+    const m = calc(), tMs = ph * T_TOTAL, k = Math.max(0, Math.min(N_PT, Math.round(tMs / DT)));
+    const vCoil = tMs >= m.tTrip && tMs < m.tTrip + 22 ? 12.0 : tMs >= m.tTrip ? 5.2 : 0;
+    return { I_in: m.I[k], V_bus: m.V[k], V_coil: vCoil, P_loss: m.P[k], T_ntc: m.T[k], closed: tMs >= m.tClose };
   }
 
   function reportTelemetry() {
@@ -477,17 +485,22 @@
         '@ Cursor t': (state.phase * T_TOTAL).toFixed(1) + ' ms'
       },
       equations: [
-        'P_{saved} = I_{rms}^2 \\cdot R_{NTC(hot)}',
-        `\\Rightarrow P_{saved} = (${state.iload.toFixed(1)})^2 \\cdot R_{hot} = ${m.pSaved.toFixed(1)}\\,\\text{W}`,
+        'P_{saved} = I_{load}^2 (R_{NTC(hot)} - R_{contact})',
+        `\\Rightarrow P_{saved} = (${state.iload.toFixed(1)})^2 (${m.rHotNoByp.toFixed(4)} - 0.008) = ${m.pSaved.toFixed(1)}\\,\\text{W}`,
         't_{delay} > 3 R_{NTC} C_{bulk}',
         `\\Rightarrow t_{close} = ${state.fault==='stuckopen'?'\\infty':m.tClose.toFixed(0)+'\\,\\text{ms}'}\\;\\;(\\Delta V = ${m.dv.toFixed(0)}\\,\\text{V})`,
-        'P_{contact} = I_{load}^2 \\cdot R_{contact}'
+        'P_{contact} = I_{load}^2 \\cdot R_{contact}',
+        `\\Rightarrow P_{contact} = (${state.iload.toFixed(1)})^2 (0.008) = ${m.pByp.toFixed(2)}\\,\\text{W}`,
+        'I_{step,max} = \\frac{\\Delta V}{R_{line} + ESR + R_{contact}}',
+        `\\Rightarrow I_{step,max} = \\frac{${m.dv.toFixed(1)}}{0.508} = ${m.iStep.toFixed(1)}\\,\\text{A}`
       ],
       steps: [
         `• Step 1 (Pre-Charge, K1 Open): Cold R_NTC = ${state.r25.toFixed(1)} Ω limits initial surge to ${m.iPk.toFixed(1)} A while charging ${state.cbulk} µF.`,
         `• Step 2 (Supervisory Trip): U1 energizes K1 coil at V_bus ≥ ${state.vth} V (t ≈ ${state.fault==='stuckopen'?'never':m.tTrip.toFixed(0)+' ms'}).`,
-        `• Step 3 (Contact Closure): After 8 ms mechanical lag, K1 closes at ΔV = ${m.dv.toFixed(0)} V (${m.iStep.toFixed(1)} A step — ${m.dv>60?'WELDING RISK!':'zero arc!'}).`,
-        `• Step 4 (Zero-Loss Conduction): <10 mΩ contacts cut steady loss to ${m.pLossSteady.toFixed(2)} W (saving ${m.pSaved.toFixed(1)} W) & keep R_NTC at ${m.tNtcEnd.toFixed(0)}°C.`,
+        `• Step 3 (Contact Closure): After 8 ms mechanical lag, K1 closes at ΔV = ${m.dv.toFixed(0)} V (up to ${m.iStep.toFixed(0)} A if it closes at a line peak, ${m.iStep>100?'over the 100 A contact rating: WELDING RISK!':'inside the 100 A contact rating'}).`,
+        `• Step 4 (Zero-Loss Conduction): <10 mΩ contacts cut steady loss to ${m.pByp.toFixed(2)} W (saving ${m.pSaved.toFixed(1)} W); R_NTC peaks at ${m.tSurge.toFixed(0)}°C.`,
+        `• Without the bypass R_NTC would settle at ${m.tHot.toFixed(0)}°C and ${m.rHotNoByp.toFixed(3)} Ω, losing ${m.pNoByp.toFixed(1)} W: ${m.tHot>170?'far above its ~170 °C limit, so the relay is there to protect the disc, not only to save power.':'hot, so a quick restart would not be limited.'}`,
+        `• Model: 0.5 Ω line + ESR, 65 J disc with 4 J/K and 30 mW/K, mains switched on at the 90° peak, converter off until K1 has closed.`,
         '• Interview (Why ≥90% V_pk?): Closing K1 early across large ΔV causes high surge current that welds relay contacts shut!',
         '• Interview (Hot-Restart Advantage): Because K1 shunts continuous load current, R_NTC stays cool and immediately protects against brief AC brownouts.',
         '• Interview (Fault Protection): Always wire an aux contact / timer interlock so the inverter stays disabled if K1 fails stuck-open (preventing NTC fire).',
@@ -510,7 +523,8 @@
     document.getElementById('kpiDv').textContent = `ΔV = ${m.dv.toFixed(0)} V`;
     document.getElementById('kpiPsav').textContent = m.pSaved.toFixed(1) + ' W';
     document.getElementById('kpiTemp').textContent = m.tNtcEnd.toFixed(0) + ' °C';
-    const wPct = Math.min(100, (m.dv / 100) * 100);
+    document.getElementById('kpiTempSub').textContent = state.fault === 'stuckopen' ? 'running at full load' : 'after the surge';
+    const wPct = Math.min(100, m.iStep); // worst-case make current against a 100 A contact rating
     document.getElementById('barWeld').style.width = wPct.toFixed(0) + '%';
     document.getElementById('barWeldLbl').textContent = wPct.toFixed(0) + '%';
     document.getElementById('chkCloseT').textContent = state.fault === 'stuckopen' ? 't_close: OPEN FAULT' : `t_close: ${m.tClose.toFixed(0)} ms`;
@@ -525,13 +539,13 @@
       hdrSt.className = 'status-pill status-err'; hdrSt.textContent = 'D_COIL OPEN';
       chkW.className = 'chk-badge fail'; chkW.textContent = 'FLYBACK HAZARD';
       fb.style.display = 'inline'; document.getElementById('faultBannerText').textContent = 'FAULT: D_COIL OPEN — Q_DRV KICKBACK SPIKE!';
-    } else if (m.dv > 60) {
+    } else if (m.iStep > 100) {
       hdrSt.className = 'status-pill status-warn'; hdrSt.textContent = 'WELDING RISK';
-      chkW.className = 'chk-badge warn'; chkW.textContent = `ARC RISK ΔV=${m.dv}V`;
+      chkW.className = 'chk-badge warn'; chkW.textContent = `WELD RISK ${m.iStep.toFixed(0)} A`;
       fb.style.display = 'none';
     } else {
-      hdrSt.className = 'status-pill status-ok'; hdrSt.textContent = 'ZERO-ARC BYPASS';
-      chkW.className = 'chk-badge'; chkW.textContent = 'ZERO CONTACT ARC';
+      hdrSt.className = 'status-pill status-ok'; hdrSt.textContent = 'SAFE BYPASS';
+      chkW.className = 'chk-badge'; chkW.textContent = 'CLOSE STEP OK';
       fb.style.display = 'none';
     }
     reportTelemetry();
@@ -561,7 +575,7 @@
     document.getElementById('relayArm').setAttribute('y2', cur.closed ? '172' : '158');
     document.getElementById('lblK1State').textContent = cur.closed ? 'K1 CLOSED' : 'K1 OPEN';
     document.getElementById('haloRelay').setAttribute('opacity', cur.V_coil > 1 ? '0.65' : '0.06');
-    document.getElementById('haloNtc').setAttribute('opacity', Math.min(0.85, (cur.T_ntc - 20) / 110).toFixed(2));
+    document.getElementById('haloNtc').setAttribute('opacity', Math.min(0.85, (cur.T_ntc - 20) / 40).toFixed(2));
     document.getElementById('nbVbus').textContent = `V_bus ${cur.V_bus.toFixed(0)} V`;
     document.getElementById('seq1').classList.toggle('on', !cur.closed && tMs < m.tTrip);
     document.getElementById('seq2').classList.toggle('on', !cur.closed && tMs >= m.tTrip);
@@ -606,19 +620,19 @@
     }
 
     const titles = [
-      `CH1: I_inrush (${m.iPk.toFixed(1)} A pk · Close step: ${m.iStep.toFixed(1)} A)`,
+      `CH1: I_inrush (${m.iPk.toFixed(1)} A pk · Close step ≤ ${m.iStep.toFixed(0)} A)`,
       `CH2: V_bus_bulk (0 → +325 V DC · Trip = ${state.vth} V)`,
       `CH3: V_coil_K1 (12 V Pickup → 5.2 V Hold · t_close = ${state.fault==='stuckopen'?'OPEN':m.tClose.toFixed(0)+' ms'})`,
-      `CH4: T_NTC(t) (${m.tNtcEnd.toFixed(0)}°C) & P_loss (${m.pLossSteady.toFixed(2)} W steady)`
+      `CH4: NTC / contact power (peak ${(m.P.reduce((a,b)=>Math.max(a,b),0)/1000).toFixed(1)} kW) & T_NTC dashed (${m.tSurge.toFixed(0)}°C after the surge) · running loss ${m.pLossSteady.toFixed(2)} W`
     ];
     titles.forEach((t, ch) => { ctx.fillStyle = colors[ch]; ctx.font = '600 10px ui-monospace, monospace'; ctx.fillText(t, 22, ch * trackH + 14); });
 
-    const N = 260;
+    const N = 700, pTop = m.P.reduce((a, b) => Math.max(a, b), 1) * 1.08;
     if (state.chVis[0]) {
       ctx.strokeStyle = '#f87171'; ctx.lineWidth = 2.1; ctx.beginPath();
       for (let i = 0; i <= N; i++) {
         const v = sampleAt((tStart + (i / N) * tWin) % 1).I_in;
-        const py = Math.max(16, trackH * 0.86 - (v / Math.max(40, m.iPk * 1.35)) * trackH * 0.66 * state.vZoom);
+        const py = Math.max(16, trackH * 0.86 - (v / Math.max(30, m.iMax * 1.12)) * trackH * 0.66 * state.vZoom);
         if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
       }
       ctx.stroke();
@@ -650,14 +664,14 @@
       ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.1; ctx.beginPath();
       for (let i = 0; i <= N; i++) {
         const P = sampleAt((tStart + (i / N) * tWin) % 1).P_loss;
-        const py = Math.max(y4 + 16, y4 + trackH * 0.86 - (Math.min(48, P) / 50) * trackH * 0.66);
+        const py = Math.max(y4 + 16, y4 + trackH * 0.86 - (P / pTop) * trackH * 0.66);
         if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
       }
       ctx.stroke();
       ctx.strokeStyle = 'rgba(110,231,183,0.55)'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5; ctx.beginPath();
       for (let i = 0; i <= N; i++) {
         const T = sampleAt((tStart + (i / N) * tWin) % 1).T_ntc;
-        const py = Math.max(y4 + 16, y4 + trackH * 0.86 - ((T - 20) / 130) * trackH * 0.66);
+        const py = Math.max(y4 + 16, y4 + trackH * 0.86 - ((T - 20) / 30) * trackH * 0.66);
         if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
       }
       ctx.stroke(); ctx.setLineDash([]);
@@ -675,12 +689,12 @@
       ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke(); ctx.setLineDash([]);
       const cur = sampleAt(state.phase);
       const yArr = [
-        Math.max(16, trackH * 0.86 - (cur.I_in / Math.max(40, m.iPk * 1.35)) * trackH * 0.66 * state.vZoom),
+        Math.max(16, trackH * 0.86 - (cur.I_in / Math.max(30, m.iMax * 1.12)) * trackH * 0.66 * state.vZoom),
         Math.max(trackH + 16, trackH * 1.86 - (cur.V_bus / 380) * trackH * 0.66 * state.vZoom),
         Math.max(trackH * 2 + 16, trackH * 2.86 - (cur.V_coil / 15) * trackH * 0.66),
-        Math.max(trackH * 3 + 16, trackH * 3.86 - (Math.min(48, cur.P_loss) / 50) * trackH * 0.66)
+        Math.max(trackH * 3 + 16, trackH * 3.86 - (cur.P_loss / pTop) * trackH * 0.66)
       ];
-      const lbls = [cur.I_in.toFixed(1)+' A', cur.V_bus.toFixed(0)+' V', cur.V_coil.toFixed(1)+' V', cur.P_loss.toFixed(1)+' W'];
+      const lbls = [cur.I_in.toFixed(1)+' A', cur.V_bus.toFixed(0)+' V', cur.V_coil.toFixed(1)+' V', SIGNALS.P_loss.fmt(cur.P_loss)];
       for (let ch = 0; ch < 4; ch++) {
         if (!state.chVis[ch]) continue;
         const py = Math.min((ch + 1) * trackH - 6, yArr[ch]);

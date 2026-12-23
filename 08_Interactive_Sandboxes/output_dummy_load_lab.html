@@ -97,7 +97,7 @@
       <div class="title-sub">Minimum-Load Bleed Network Preventing Multi-Output Flyback Cross-Regulation Drift &amp; No-Load Peak-Charging Runaway</div>
     </div>
     <div class="header-right">
-      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>V_out2 <span id="hdrV2">+12.2 V</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>V_out2 <span id="hdrV2">+12.4 V</span></span>
       <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>I_pre2 <span id="hdrIpre">25.5 mA</span></span>
       <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>P_pre2 <span id="hdrPpre">0.31 W</span></span>
       <span class="cursor-pill" id="hdrCursor">t = 0.0 ms</span>
@@ -199,7 +199,7 @@
             </g>
 
             <!-- R_pre2 Dummy Load Resistor -->
-            <g class="comp-click" data-tip="R_pre2 Dummy / Pre-Load Resistor (470 Ω, 0.5 W)|Continuously bleeds 25.5 mA (0.31 W) from V_out2 to absorb flyback leakage spikes and clamp cross-regulation within +1.7%!">
+            <g class="comp-click" data-tip="R_pre2 Dummy / Pre-Load Resistor (470 Ω, 0.5 W)|Continuously bleeds 25.5 mA (0.31 W) from V_out2 to absorb the leakage power (about 0.33 W with 2 A on the main rail) and hold the unloaded rail near 12 V!">
               <rect x="411" y="224" width="26" height="36" rx="2" fill="#0f172a" stroke="#facc15" stroke-width="2.1" id="rectRpre2" />
               <text x="404" y="239" text-anchor="end" fill="#fde047" font-family="ui-monospace, monospace" font-size="8.0" font-weight="700" id="lblRpre2">R_pre2 470Ω</text>
               <text x="404" y="250" text-anchor="end" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="7.0" id="lblPpre2">0.31 W · 25.5mA</text>
@@ -210,7 +210,7 @@
             </g>
 
             <!-- Ext Load 2 Switch -->
-            <g class="comp-click" data-tip="Ext Load 2 (1.5 A → 0.0 A Disconnect @ 10 ms)|When downstream load disconnects while Main +5 V stays heavy, cross-regulated V_out2 peak-charges unless R_pre2 clamps it!">
+            <g class="comp-click" data-tip="Ext Load 2 (1.5 A → 0.0 A Disconnect @ 100 ms)|When downstream load disconnects while Main +5 V stays heavy, cross-regulated V_out2 peak-charges unless R_pre2 clamps it!">
               <circle cx="496" cy="218" r="3" fill="#f87171" />
               <line x1="496" y1="218" x2="496" y2="254" stroke="#f87171" stroke-width="2.6" id="load2Blade" />
               <circle cx="496" cy="254" r="3" fill="#94a3b8" />
@@ -242,7 +242,7 @@
               <rect x="0" y="0" width="712" height="42" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
               <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.3" font-weight="700">PRE-LOAD SIZING:</text>
               <text x="136" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.2">R_dummy = V_out / I_min  (1–3% full load)   |   P_dummy = V_out² / R_dummy</text>
-              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.8" id="insetSummary">R_pre2 = 470 Ω bleeds 25.5 mA (0.31 W) → Clamps V_out2 to +12.2 V (+1.7% error) vs. +18.4 V runaway!</text>
+              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.8" id="insetSummary">R_pre2 = 470 Ω bleeds 25.5 mA (0.31 W) → V_out2 settles at +12.4 V (+3.5%) vs. +18.9 V open. Leakage power 0.33 W needs R ≤ 437 Ω</text>
             </g>
 
             <!-- Fault Banner -->
@@ -341,17 +341,17 @@
       <div class="panel">
         <div class="panel-hdr">
           <span class="panel-title">O/P — CROSS-REGULATION &amp; BLEED DISSIPATION</span>
-          <span class="chk-badge" id="chkReg">ERR: +1.7% PASS</span>
+          <span class="chk-badge" id="chkReg">ERR: +3.5% PASS</span>
         </div>
         <div class="op-body">
           <div class="seq-strip">
-            <div class="seq-step on" id="seq1">1. LOADED (0–10 ms)</div>
-            <div class="seq-step" id="seq2">2. UNLOAD STEP (10 ms)</div>
+            <div class="seq-step on" id="seq1">1. LOADED (0–100 ms)</div>
+            <div class="seq-step" id="seq2">2. UNLOAD STEP (100 ms)</div>
             <div class="seq-step" id="seq3">3. CLAMP / RUNAWAY</div>
           </div>
           <div class="kpi-grid">
-            <div class="kpi-box"><div class="kpi-lbl">V_out2 Unloaded</div><div class="kpi-val" id="kpiV2">+12.2 V</div><div class="kpi-sub" id="kpiV2Sub">vs +18.4 V open</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Cross-Reg Err</div><div class="kpi-val" id="kpiErr">+1.7%</div><div class="kpi-sub">Target &lt; ±5%</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">V_out2 Unloaded</div><div class="kpi-val" id="kpiV2">+12.4 V</div><div class="kpi-sub" id="kpiV2Sub">vs +18.9 V open</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Cross-Reg Err</div><div class="kpi-val" id="kpiErr">+3.5%</div><div class="kpi-sub">Target &lt; ±5%</div></div>
             <div class="kpi-box"><div class="kpi-lbl">I_pre2 Bleed</div><div class="kpi-val" id="kpiIpre">25.5 mA</div><div class="kpi-sub">Min-load path</div></div>
             <div class="kpi-box"><div class="kpi-lbl">P_Rpre2 Loss</div><div class="kpi-val" id="kpiPpre">0.31 W</div><div class="kpi-sub" id="kpiRating">Use 1 W rated</div></div>
           </div>
@@ -372,7 +372,7 @@
     <section class="right-col">
       <div class="panel" style="flex:1">
         <div class="panel-hdr">
-          <span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; CROSS-REGULATION ANALYZER (0–40 ms)</span>
+          <span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; CROSS-REGULATION ANALYZER (0–400 ms)</span>
           <div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div>
         </div>
         <div class="osc-toolbar">
@@ -406,7 +406,7 @@
 
 <script>
 (() => {
-  const T_TOTAL = 40.0, T_STEP = 10.0; // ms
+  const T_TOTAL = 400.0, T_STEP = 100.0, DT = 0.2, N_PT = Math.round(T_TOTAL / DT); // ms
   const SIGNALS = {
     I_load2: { name: 'I_ext_load2',  short: 'I_load2', fmt: v => v.toFixed(2) + ' A' },
     V_out2:  { name: 'V_out2_aux',   short: 'V_out2',  fmt: v => '+' + v.toFixed(1) + ' V' },
@@ -423,12 +423,37 @@
     probes: ['I_load2', 'V_out2', 'I_pre2', 'P_pre2']
   };
 
+  // Leakage model, 100 kHz DCM flyback: L_p 400 µH, 2.8 % leakage (11 µH), 85 % efficiency, V_R 100 V, 2 nF snubber/node capacitance.
+  // Every cycle the primary leakage spike lifts the lightly loaded winding. The rail can climb to V_nom·(1 + V_spike/V_R); on the way
+  // the power it receives falls as P_lk·(1 - x²), where x is the fraction of that climb already made. V_nom is the lower clamp.
+  const L_P = 400e-6, K_LK = 0.028, F_SW = 100e3, ETA = 0.85, V_REFL = 100, C_SPK = 2e-9, C_OUT2 = 470e-6;
+  function leak(i1, vNom) {
+    const pIn = 5 * i1 / ETA, iPk = Math.sqrt(2 * pIn / (L_P * F_SW)), pLk = K_LK * pIn, vSpk = iPk * Math.sqrt(K_LK * L_P / C_SPK);
+    return { iPk, pLk, vSpk, vRun: vNom * (1 + vSpk / V_REFL) };
+  }
+  // Rail voltage where received power equals the bleed V²/R
+  function settle(k, vNom, r) {
+    let lo = vNom, hi = k.vRun;
+    for (let n = 0; n < 50; n++) { const v = (lo + hi) / 2, x = (v - vNom) / (k.vRun - vNom); if (k.pLk * (1 - x * x) > v * v / r) lo = v; else hi = v; }
+    return lo;
+  }
+  function slope(k, vNom, v, r, iLoad) { // dV/dt of C_out2, V/s
+    const x = (v - vNom) / (k.vRun - vNom);
+    return (k.pLk * (1 - x * x) / v - v / r - iLoad) / C_OUT2;
+  }
+  function trace(k, r, iLoad) {
+    const out = new Float32Array(N_PT + 1); let v = state.vOut2;
+    for (let n = 0; n <= N_PT; n++) { out[n] = v; v = Math.max(state.vOut2, v + slope(k, state.vOut2, v, r, n * DT < T_STEP ? iLoad : 0) * DT * 1e-3); }
+    return out;
+  }
+  let cacheKey = '', cache = null;
   function calc() {
+    const key = [state.rPre2, state.vOut2, state.iLoad2, state.iLoad1, state.fault, state.activeMode].join();
+    if (key === cacheKey) return cache;
     const i1Eff = state.fault === 'heavy' ? 3.5 : state.iLoad1;
-    const rEff = state.fault === 'open' ? 1e6 : state.rPre2;
-    const vRunMax = state.vOut2 * (1 + 0.533 * (i1Eff / 2.0)); // +18.4 V @ 12V / 2.0A
-    const bleedFactor = rEff / (rEff + 14500); // ~0.0314 @ 470Ω → +1.7% error!
-    const vClamped = state.vOut2 + (vRunMax - state.vOut2) * bleedFactor;
+    const rEff = state.fault === 'open' ? 1e7 : state.rPre2;
+    const k = leak(i1Eff, state.vOut2), vRunMax = settle(k, state.vOut2, 1e6); // 1 MΩ = capacitor and diode leakage only
+    const vClamped = state.fault === 'open' ? vRunMax : settle(k, state.vOut2, rEff);
     const errPct = ((vClamped - state.vOut2) / state.vOut2) * 100;
     const runErrPct = ((vRunMax - state.vOut2) / state.vOut2) * 100;
     const iPreNom = state.fault === 'open' ? 0 : state.vOut2 / rEff;
@@ -436,37 +461,18 @@
     const pPre = state.fault === 'open' ? 0 : (state.vOut2 * state.vOut2) / rEff;
     const pass = errPct < 5.0;
     const warn = errPct >= 5.0 && errPct < 15.0;
-    return { i1Eff, rEff, vRunMax, vClamped, errPct, runErrPct, iPreNom, iPreClamped, pPre, pass, warn };
+    const rNeed = state.vOut2 * state.vOut2 / k.pLk; // largest resistor that still absorbs all leakage power at V_nom
+    cacheKey = key;
+    return cache = { i1Eff, rEff, vRunMax, vClamped, errPct, runErrPct, iPreNom, iPreClamped, pPre, pass, warn, rNeed, pLk: k.pLk, iPk: k.iPk, vSpk: k.vSpk,
+      tr: trace(k, state.fault === 'open' ? 1e6 : rEff, state.iLoad2), trRun: trace(k, 1e6, state.iLoad2) };
   }
 
   function sampleAt(ph) {
-    const m = calc(), t = ph * T_TOTAL;
-    const unloaded = t >= T_STEP;
-    const iLoad2 = unloaded ? 0 : state.iLoad2;
-    let vOut2, vRun, errTrace, errRunTrace, iPre2, iPreActive, pPre2;
-    if (!unloaded) {
-      vOut2 = state.vOut2;
-      vRun = state.vOut2;
-      errTrace = 0;
-      errRunTrace = 0;
-      iPre2 = state.activeMode ? 0 : m.iPreNom;
-      iPreActive = 0;
-      pPre2 = state.activeMode ? 0 : m.pPre;
-    } else {
-      const dt = t - T_STEP;
-      // Fast clamp settle (~1.2 ms) vs slow exponential peak-charge runaway (~22 ms)
-      const kClamp = 1 - Math.exp(-dt / 1.2);
-      const kRun = Math.pow(dt / 30.0, 1.35);
-      vRun = state.vOut2 + (m.vRunMax - state.vOut2) * Math.min(1, kRun);
-      vOut2 = state.fault === 'open' ? vRun : state.vOut2 + (m.vClamped - state.vOut2) * kClamp;
-      errTrace = ((vOut2 - state.vOut2) / state.vOut2) * 100;
-      errRunTrace = ((vRun - state.vOut2) / state.vOut2) * 100;
-      iPre2 = m.iPreClamped;
-      iPreActive = m.iPreClamped;
-      pPre2 = m.pPre;
-    }
-    const stage = t < T_STEP ? 1 : (t < 15 ? 2 : 3);
-    return { I_load2: iLoad2, V_out2: vOut2, V_run: vRun, I_pre2: iPre2, I_act: iPreActive, P_pre2: pPre2, err: errTrace, errRun: errRunTrace, stage, t };
+    const m = calc(), t = ph * T_TOTAL, n = Math.max(0, Math.min(N_PT, Math.round(t / DT))), unloaded = t >= T_STEP;
+    const vOut2 = m.tr[n], vRun = m.trRun[n], r = m.rEff, bled = state.fault !== 'open', on = bled && (unloaded || !state.activeMode);
+    const stage = !unloaded ? 1 : (t < T_STEP + 50 ? 2 : 3);
+    return { I_load2: unloaded ? 0 : state.iLoad2, V_out2: vOut2, V_run: vRun, I_pre2: on ? vOut2 / r : 0, I_act: bled && unloaded ? vOut2 / r : 0, P_pre2: on ? vOut2 * vOut2 / r : 0,
+      err: (vOut2 / state.vOut2 - 1) * 100, errRun: (vRun / state.vOut2 - 1) * 100, stage, t };
   }
 
   function reportTelemetry() {
@@ -490,13 +496,17 @@
         `\\Rightarrow I_{pre2} = \\frac{${state.vOut2.toFixed(1)}\\,\\text{V}}{${state.fault==='open'?'\\infty':state.rPre2+'\\,\\Omega'}} = ${(m.iPreNom*1000).toFixed(1)}\\,\\text{mA}`,
         'P_{dummy} = \\frac{V_{out}^2}{R_{dummy}}',
         `\\Rightarrow P_{R_{pre2}} = \\frac{${state.vOut2.toFixed(1)}^2}{${state.fault==='open'?'\\infty':state.rPre2}} = ${m.pPre.toFixed(2)}\\,\\text{W}`,
-        '\\%\\text{Err} = \\frac{V_{out2} - V_{nom}}{V_{nom}} \\times 100'
+        '\\%\\text{Err} = \\frac{V_{out2} - V_{nom}}{V_{nom}} \\times 100',
+        `\\Rightarrow \\%\\text{Err} = \\frac{${m.vClamped.toFixed(2)} - ${state.vOut2.toFixed(1)}}{${state.vOut2.toFixed(1)}} \\times 100 = ${m.errPct.toFixed(1)}\\%`,
+        'P_{lk} = \\tfrac{1}{2} L_{lk} I_{pk}^2 f_{sw}',
+        `\\Rightarrow P_{lk} = \\tfrac{1}{2}(11.2\\,\\mu\\text{H})(${m.iPk.toFixed(3)})^2(100\\,\\text{kHz}) = ${m.pLk.toFixed(2)}\\,\\text{W},\\; R_{dummy} \\leq ${m.rNeed.toFixed(0)}\\,\\Omega`
       ],
       steps: [
-        `• Step 1 (Loaded 0–10 ms): Main +5 V carries ${m.i1Eff.toFixed(1)} A and Aux +${state.vOut2.toFixed(1)} V carries ${state.iLoad2.toFixed(1)} A; rail sits steady.`,
-        `• Step 2 (Load2 Unload @ 10 ms): Ext Load 2 drops to 0.0 A while heavy main load still creates leakage-inductance spikes in T1.`,
+        `• Step 1 (Loaded 0–100 ms): Main +5 V carries ${m.i1Eff.toFixed(1)} A and Aux +${state.vOut2.toFixed(1)} V carries ${state.iLoad2.toFixed(1)} A; rail sits steady.`,
+        `• Step 2 (Load2 Unload @ 100 ms): Ext Load 2 drops to 0.0 A while heavy main load still creates leakage-inductance spikes in T1.`,
         `• Step 3 (Clamping Action): ${state.fault==='open' ? 'R_pre2 OPEN — spikes peak-charge C_out2 unchecked to +' + m.vRunMax.toFixed(1) + ' V (+' + m.runErrPct.toFixed(0) + '%)!' : 'R_pre2 drains ' + (m.iPreNom*1000).toFixed(1) + ' mA continuously, clamping V_out2 at +' + m.vClamped.toFixed(1) + ' V (+' + m.errPct.toFixed(1) + '% err).'}`,
         `• Step 4 (Thermal & Green Trade-Off): P_Rpre2 = ${m.pPre.toFixed(2)} W continuous (${state.activeMode ? 'Switched Active #69 saves power when loaded!' : 'use 1 W rated resistor for 2× derating'}).`,
+        `• Model: 100 kHz flyback, L_p 400 µH with 2.8 % leakage, V_R 100 V. ${m.pLk.toFixed(2)} W of leakage power reaches the unloaded rail; the bleed must absorb it, which needs R_pre2 ≤ ${m.rNeed.toFixed(0)} Ω. Below that value the rail stays at its nominal voltage.`,
         '• Interview (Why Peak-Charging Happens?): Heavy primary current stores huge E_lk = ½·L_lk·I_pk²; unloaded aux diodes rectify the spike to well above nominal V_out!',
         '• Interview (Typical Sizing): Pre-load draws 1–3% of full output current — enough to bleed leakage energy without destroying light-load efficiency.',
         '• Interview (Active Option #69): Switching R_pre2 via comparator + MOSFET below 5% load eliminates continuous standby heat while keeping tight cross-regulation.',
@@ -518,7 +528,7 @@
     document.getElementById('lblInsetActive').textContent = `Saves ${m.pPre.toFixed(2)} W continuous at heavy load!`;
     document.getElementById('insetSummary').textContent = state.fault === 'open'
       ? `FAULT: R_pre2 OPEN → Unloaded V_out2 peak-charges to +${m.vRunMax.toFixed(1)} V (+${m.runErrPct.toFixed(0)}% OVP failure)!`
-      : `R_pre2 = ${state.rPre2} Ω bleeds ${(m.iPreNom*1000).toFixed(1)} mA (${m.pPre.toFixed(2)} W) → Clamps V_out2 to +${m.vClamped.toFixed(1)} V (+${m.errPct.toFixed(1)}% err) vs. +${m.vRunMax.toFixed(1)} V runaway!`;
+      : `R_pre2 = ${state.rPre2} Ω bleeds ${(m.iPreNom*1000).toFixed(1)} mA (${m.pPre.toFixed(2)} W) → V_out2 settles at +${m.vClamped.toFixed(1)} V (+${m.errPct.toFixed(1)}%) vs. +${m.vRunMax.toFixed(1)} V open. Leakage power ${m.pLk.toFixed(2)} W needs R ≤ ${m.rNeed.toFixed(0)} Ω`;
 
     document.getElementById('kpiV2').textContent = '+' + m.vClamped.toFixed(1) + ' V';
     document.getElementById('kpiV2Sub').textContent = `vs +${m.vRunMax.toFixed(1)} V open`;
@@ -614,7 +624,7 @@
     const N = 260;
     if (sigKey === 'I_load2') {
       ctx.fillStyle = color; ctx.font = '600 9.6px ui-monospace, monospace';
-      ctx.fillText(`CH${ch+1}: I_ext_load2 (${state.iLoad2.toFixed(1)} A → 0.0 A Disconnect @ 10 ms · Main +5V: ${m.i1Eff.toFixed(1)} A)`, 22, yTop + 13);
+      ctx.fillText(`CH${ch+1}: I_ext_load2 (${state.iLoad2.toFixed(1)} A → 0.0 A Disconnect @ 100 ms · Main +5V: ${m.i1Eff.toFixed(1)} A)`, 22, yTop + 13);
       const yBase = yTop + trackH * 0.85, maxI = Math.max(2.0, state.iLoad2 * 1.25);
       ctx.strokeStyle = color; ctx.lineWidth = 2.0; ctx.beginPath();
       for (let i = 0; i <= N; i++) {
@@ -700,7 +710,7 @@
       if (state.chVis[ch]) drawSignalTrack(ch, state.probes[ch], yTop, trackH, w, tStart, tWin, m, colors[ch]);
     }
     ctx.fillStyle = '#94a3b8'; ctx.font = '9px ui-monospace, monospace';
-    ['0 ms', '10 ms', '20 ms', '30 ms', '40 ms'].forEach((lbl, idx) => ctx.fillText(lbl, Math.min(w - 34, idx * (w / 4.1) + 4), h - 3));
+    ['0 ms', '100 ms', '200 ms', '300 ms', '400 ms'].forEach((lbl, idx) => ctx.fillText(lbl, Math.min(w - 34, idx * (w / 4.1) + 4), h - 3));
 
     const rel = ((state.phase - tStart) % 1 + 1) % 1;
     if (rel <= tWin) {

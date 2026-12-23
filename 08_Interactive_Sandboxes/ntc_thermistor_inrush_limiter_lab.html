@@ -97,9 +97,9 @@
       <div class="title-sub">Negative Temperature Coefficient Disc Resistor Limiting Bulk Capacitor Charging Surges at AC/DC Power-Up</div>
     </div>
     <div class="header-right">
-      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>I_pk <span id="hdrIpk">28.0 A</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>I_pk <span id="hdrIpk">27.9 A</span></span>
       <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>V_bus <span id="hdrVbus">+325 V</span></span>
-      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>R_hot <span id="hdrRhot">0.38 Ω</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>R_hot <span id="hdrRhot">0.35 Ω</span></span>
       <span class="cursor-pill" id="hdrCursor">t = 0.0 ms</span>
       <span class="status-pill status-ok" id="hdrStatus">SURGE LIMITED</span>
     </div>
@@ -183,7 +183,7 @@
             </g>
 
             <!-- R_NTC Disc Thermistor -->
-            <g class="comp-click" data-tip="R_NTC (Negative Temperature Coefficient Disc)|Cold high resistance limits peak charging surge; self-heating drops R(T) to ~0.35 Ω. Allow 60–90 s cool-down before hot restart!">
+            <g class="comp-click" data-tip="R_NTC (Negative Temperature Coefficient Disc)|Cold high resistance limits peak charging surge; the running current then heats it to about 0.36 Ω. Allow about 2 minutes to cool before a restart!">
               <rect id="ntcBox" x="326" y="179" width="64" height="26" rx="3" fill="#0f172a" stroke="#facc15" stroke-width="2.4" />
               <line x1="334" y1="212" x2="384" y2="171" stroke="#facc15" stroke-width="2" />
               <line x1="322" y1="212" x2="334" y2="212" stroke="#facc15" stroke-width="2" />
@@ -227,8 +227,8 @@
               <line x1="28" y1="26" x2="28" y2="92" stroke="#475569" stroke-width="1.2" />
               <path id="ntcCurvePath" d="" stroke="#facc15" stroke-width="2.2" fill="none" />
               <circle id="ntcCurveDot" cx="38" cy="34" r="5" fill="#facc15" stroke="#ffffff" stroke-width="1.4" />
-              <text x="34" y="34" fill="#fde047" font-family="ui-monospace, monospace" font-size="8" id="lblCurveStart">10Ω@25°C</text>
-              <text x="160" y="83" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8" id="lblCurveEnd">0.38Ω@112°C</text>
+              <text x="34" y="34" fill="#fde047" font-family="ui-monospace, monospace" font-size="8" id="lblCurveStart">10.0Ω@25°C</text>
+              <text x="160" y="83" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8" id="lblCurveEnd">0.35Ω@126°C</text>
               <text x="123" y="106" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8">Temperature (°C): 25°C → 130°C</text>
             </g>
 
@@ -237,7 +237,7 @@
               <rect x="0" y="0" width="712" height="40" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
               <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">INRUSH PHYSICS:</text>
               <text x="122" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.5">I_pk = V_pk / (R_NTC(T₀) + ESR + R_line)  |  E_surge = ½ · C_bulk · V_pk²  |  R(T) = R₂₅·e^(B(1/T − 1/T₀))</text>
-              <text x="14" y="31" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="8.9" id="insetSummary">Hot-restart warning: R_NTC remains low (&lt;0.5 Ω) until allowed 60–90 s cool-down or bypassed by K_bypass.</text>
+              <text x="14" y="31" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="8.9" id="insetSummary">Hot-restart warning: R_NTC stays low (&lt;0.5 Ω) until it has cooled for about 2 min, unless K_bypass carries the load.</text>
             </g>
 
             <!-- Fault Banner -->
@@ -341,14 +341,14 @@
         <div class="op-body">
           <div class="seq-strip">
             <div class="seq-step on" id="seq1">1. COLD LIMITING (0–15 ms)</div>
-            <div class="seq-step" id="seq2">2. SELF-HEATING (15–60 ms)</div>
-            <div class="seq-step" id="seq3">3. STEADY / BYPASS (&gt;60 ms)</div>
+            <div class="seq-step" id="seq2">2. CHARGE COMPLETES (15–60 ms)</div>
+            <div class="seq-step" id="seq3">3. RUN / BYPASS (&gt;60 ms)</div>
           </div>
           <div class="kpi-grid">
-            <div class="kpi-box"><div class="kpi-lbl">I_inrush Peak</div><div class="kpi-val" id="kpiIpk">28.0 A</div><div class="kpi-sub" id="kpiIunlim">vs 195 A no NTC</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Surge Energy</div><div class="kpi-val" id="kpiE">24.8 J</div><div class="kpi-sub">35 J disc rating</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">R_hot (End)</div><div class="kpi-val" id="kpiRhot">0.38 Ω</div><div class="kpi-sub" id="kpiThot">T = 112 °C</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">P_steady</div><div class="kpi-val" id="kpiPst">2.80 W</div><div class="kpi-sub" id="kpiBypNote">No bypass</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">I_inrush Peak</div><div class="kpi-val" id="kpiIpk">27.9 A</div><div class="kpi-sub" id="kpiIunlim">vs 195 A no NTC</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Surge Energy</div><div class="kpi-val" id="kpiE">24.9 J</div><div class="kpi-sub">35 J disc rating</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">R_hot (Running)</div><div class="kpi-val" id="kpiRhot">0.35 Ω</div><div class="kpi-sub" id="kpiThot">T = 126 °C</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">P_steady</div><div class="kpi-val" id="kpiPst">2.53 W</div><div class="kpi-sub" id="kpiBypNote">at 2.7 A rms</div></div>
           </div>
           <div class="bar-row">
             <span class="bar-lbl">Surge Energy vs 35 J Rating</span>
@@ -356,9 +356,9 @@
             <span class="bar-lbl" id="barELbl">71%</span>
           </div>
           <div class="check-strip">
-            <span class="chk-badge" id="chkFuse">F1 (6.3A): No nuisance trip</span>
+            <span class="chk-badge" id="chkFuse">F1 (6.3A): Safe</span>
             <span class="chk-badge" id="chkHot">Restart: Safe (Cold)</span>
-            <span class="chk-badge" id="chkLoss">I²R Loss: Active</span>
+            <span class="chk-badge" id="chkLoss">I²R Loss: 2.53 W</span>
           </div>
         </div>
       </div>
@@ -402,6 +402,8 @@
 <script>
 (() => {
   const B_BETA = 3950, R_ESR = 1.67, E_MAX_RATING = 35.0, T_TOTAL = 150.0; // ms
+  // 20 mm class disc: dissipation constant 25 mW/K, heat capacity 2.5 J/K (time constant 100 s), 25 °C ambient, 2.7 A rms running current
+  const DISS = 0.025, C_TH = 2.5, T_AMB = 25, I_RUN = 2.7, T_ON = 8, T_BYP = 60, DT = 0.02, N_PT = Math.round(T_TOTAL / DT);
   const SIGNALS = {
     I_in:  { name: 'I_inrush',    unit: 'A',  fmt: v => v.toFixed(1) + ' A' },
     V_bus: { name: 'V_bus_bulk',  unit: 'V',  fmt: v => v.toFixed(0) + ' V' },
@@ -421,40 +423,46 @@
     return r25 * Math.exp(B_BETA * (1 / (tempC + 273.15) - 1 / 298.15));
   }
 
+  // Worst case: mains applied at the 90° peak. The bridge conducts only while |v_ac| exceeds V_bus.
+  function charge(vpk, mode) {
+    const cF = state.cbulk * 1e-6, I = new Float32Array(N_PT + 1), V = new Float32Array(N_PT + 1), R = new Float32Array(N_PT + 1), T = new Float32Array(N_PT + 1), E = new Float32Array(N_PT + 1);
+    let v = 0, tb = state.t0, e = 0, t90 = 0;
+    for (let k = 0; k <= N_PT; k++) {
+      const t = k * DT, r = mode === 'short' ? 0 : rOfT(state.r25, tb), shunted = mode === 'short' || (mode === 'bypass' && t >= T_BYP);
+      let i = 0;
+      if (t >= T_ON) { const src = vpk * Math.abs(Math.cos(Math.PI * (t - T_ON) / 10)); i = Math.max(0, (src - v) / ((shunted ? 0 : r) + R_ESR)); }
+      I[k] = i; V[k] = v; R[k] = r; T[k] = tb; E[k] = e;
+      v += i * DT * 1e-3 / cF;
+      if (!shunted) { const w = i * i * r * DT * 1e-3; e += w; tb += w / C_TH; }
+      if (!t90 && v >= 0.9 * vpk) t90 = t - T_ON;
+    }
+    return { I, V, R, T, E, e, tb, t90 };
+  }
+  let cacheKey = '', cache = null;
   function calc() {
+    const key = [state.r25, state.cbulk, state.vac, state.t0, state.mode].join();
+    if (key === cacheKey) return cache;
     const vpk = state.vac * Math.SQRT2;
     const rInit = state.mode === 'short' ? 0 : rOfT(state.r25, state.t0);
     const iPk = vpk / (rInit + R_ESR);
     const iNoNtc = vpk / R_ESR;
-    const cF = state.cbulk * 1e-6;
-    const eSurge = 0.5 * cF * vpk * vpk;
-    const tHot = state.mode === 'short' ? state.t0 : Math.min(130, state.t0 + eSurge * 3.5);
-    const rHot = state.mode === 'short' ? 0 : rOfT(state.r25, tHot);
-    const iLoadRms = 2.7; // A steady-state
-    const pSteady = state.mode === 'bypass' || state.mode === 'short' ? 0.0 : iLoadRms * iLoadRms * rHot;
-    const tauMs = Math.max(2.0, (rInit + R_ESR) * cF * 1000);
-    return { vpk, rInit, iPk, iNoNtc, eSurge, tHot, rHot, pSteady, tauMs };
+    const eSurge = 0.5 * state.cbulk * 1e-6 * vpk * vpk;
+    const sim = charge(vpk, state.mode), bare = charge(vpk, 'short');
+    // Running temperature: I²·R(T) = DISS·(T - T_AMB)
+    let lo = T_AMB, hi = 400;
+    for (let n = 0; n < 50; n++) { const mid = (lo + hi) / 2; if (I_RUN * I_RUN * rOfT(state.r25, mid) > DISS * (mid - T_AMB)) lo = mid; else hi = mid; }
+    const cooled = state.mode !== 'normal';
+    const tHot = state.mode === 'short' ? state.t0 : cooled ? sim.tb : lo, rHot = state.mode === 'short' ? 0 : rOfT(state.r25, tHot);
+    const pSteady = cooled ? 0 : I_RUN * I_RUN * rHot;
+    const tCool = cooled ? 0 : (C_TH / DISS) * Math.log(Math.max(1, (tHot - T_AMB) / 25)); // seconds until the disc is back at 50 °C
+    cacheKey = key;
+    return cache = { vpk, rInit, iPk, iNoNtc, eSurge, tHot, rHot, pSteady, tCool, eNtc: sim.e, tSurge: sim.tb, rSurge: state.mode === 'short' ? 0 : rOfT(state.r25, sim.tb), t90: sim.t90, sim, bare };
   }
 
   function sampleAt(ph) {
-    const m = calc();
-    const tMs = ph * T_TOTAL;
-    const tStart = 8.0; // surge begins at 8 ms
-    if (tMs < tStart) {
-      return { I_in: 0, I_no: 0, V_bus: 0, R_ntc: m.rInit, T_body: state.t0, E_j: 0, P_st: 0 };
-    }
-    const dt = tMs - tStart;
-    const chargeFrac = 1 - Math.exp(-dt / Math.max(4, m.tauMs * 2.2));
-    const iWave = m.iPk * (1 - Math.exp(-dt / 1.5)) * Math.exp(-dt / Math.max(6, m.tauMs * 2.5));
-    const iNoWave = m.iNoNtc * (1 - Math.exp(-dt / 0.8)) * Math.exp(-dt / 3.8);
-    const vBus = m.vpk * chargeFrac;
-    const eJ = m.eSurge * Math.min(1, 1 - Math.exp(-dt / Math.max(8, m.tauMs * 2.8)));
-    const heatFrac = 1 - Math.exp(-dt / 38.0);
-    const tBody = state.mode === 'short' ? state.t0 : state.t0 + (m.tHot - state.t0) * heatFrac;
-    const rNtc = state.mode === 'short' ? 0 : rOfT(state.r25, tBody);
-    const bypassed = state.mode === 'bypass' && tMs >= 60.0;
-    const pSt = bypassed || state.mode === 'short' ? 0 : m.pSteady * (0.3 + 0.7 * heatFrac);
-    return { I_in: iWave, I_no: iNoWave, V_bus: vBus, R_ntc: rNtc, T_body: tBody, E_j: eJ, P_st: pSt, bypassed };
+    const m = calc(), tMs = ph * T_TOTAL, k = Math.max(0, Math.min(N_PT, Math.round(tMs / DT))), s = m.sim;
+    const bypassed = state.mode === 'bypass' && tMs >= T_BYP;
+    return { I_in: s.I[k], I_no: m.bare.I[k], V_bus: s.V[k], R_ntc: s.R[k], T_body: s.T[k], E_j: s.E[k], P_st: bypassed ? 0 : m.pSteady, bypassed };
   }
 
   function drawCurveInset() {
@@ -488,7 +496,8 @@
         '🔵 CH2 V_bus(t)': cur.V_bus.toFixed(0) + ' V',
         '🟡 CH3 R_NTC(t)': cur.R_ntc.toFixed(2) + ' Ω',
         '🟡 T_body(t)': cur.T_body.toFixed(0) + ' °C',
-        '🟢 E_surge (Total)': m.eSurge.toFixed(1) + ' J',
+        '🟢 E_surge (½CV²)': m.eSurge.toFixed(1) + ' J',
+        '🟢 E in NTC (150 ms)': m.eNtc.toFixed(1) + ' J',
         '🟢 P_steady': m.pSteady.toFixed(2) + ' W',
         '@ Cursor t': (state.phase * T_TOTAL).toFixed(1) + ' ms'
       },
@@ -497,14 +506,16 @@
         `\\Rightarrow I_{pk} = \\frac{${m.vpk.toFixed(0)}}{${m.rInit.toFixed(2)} + ${R_ESR}} = ${m.iPk.toFixed(1)}\\,\\text{A}`,
         'E_{surge} = \\frac{1}{2} C_{bulk} V_{pk}^2',
         `\\Rightarrow E_{surge} = 0.5(${state.cbulk}\\,\\mu\\text{F})(${m.vpk.toFixed(0)}\\,\\text{V})^2 = ${m.eSurge.toFixed(1)}\\,\\text{J}`,
-        'R(T) = R_{25} \\exp\\!\\left(B\\left(\\frac{1}{T} - \\frac{1}{298.15}\\right)\\right)'
+        'R(T) = R_{25} \\exp\\!\\left(B\\left(\\frac{1}{T} - \\frac{1}{298.15}\\right)\\right)',
+        'I_{run}^2 R(T_{hot}) = \\delta\\,(T_{hot} - T_{amb})',
+        state.mode === 'normal' ? `\\Rightarrow (2.7)^2(${m.rHot.toFixed(3)}) = 0.025(${m.tHot.toFixed(1)} - 25) = ${m.pSteady.toFixed(2)}\\,\\text{W}` : '\\Rightarrow \\text{NTC not in the running path: } 0\\,\\text{W}'
       ],
       steps: [
         `• Step 1 (Cold Limiting): At T₀ = ${state.t0}°C, R_NTC = ${m.rInit.toFixed(2)} Ω clamps peak charging surge to ${m.iPk.toFixed(1)} A (vs ${m.iNoNtc.toFixed(0)} A un-limited).`,
-        `• Step 2 (Capacitor Charge): C_bulk = ${state.cbulk} µF charges smoothly to +${m.vpk.toFixed(0)} V DC with τ ≈ ${(m.tauMs*2.2).toFixed(1)} ms.`,
-        `• Step 3 (Self-Heating): Absorbing ${m.eSurge.toFixed(1)} J heats disc to ~${m.tHot.toFixed(0)}°C, dropping resistance to ${m.rHot.toFixed(2)} Ω.`,
-        `• Step 4 (Steady-State Loss): Continuous dissipation is ${m.pSteady.toFixed(2)} W (${state.mode === 'bypass' ? 'eliminated at 60 ms by K_bypass!' : 'use bypass relay for high power'}).`,
-        '• Interview (Hot-Restart Hazard): Brief AC brownout leaves NTC hot (<0.5 Ω); re-applying mains before 60–90 s cool-down causes massive inrush!',
+        `• Step 2 (Capacitor Charge): C_bulk = ${state.cbulk} µF charges in half-cycle pulses and reaches 90 % of ${m.vpk.toFixed(0)} V in ${m.t90.toFixed(0)} ms.`,
+        `• Step 3 (Self-Heating): the surge puts ${m.eNtc.toFixed(1)} J into the disc (2.5 J/K), warming it only to ${m.tSurge.toFixed(0)}°C (${m.rSurge.toFixed(1)} Ω). ${state.mode==='normal' ? 'Over the next few minutes the 2.7 A running current heats it to '+m.tHot.toFixed(0)+'°C and '+m.rHot.toFixed(2)+' Ω.' : state.mode==='bypass' ? 'K_bypass then carries the load, so the disc cools again.' : ''}`,
+        `• Step 4 (Steady-State Loss): Continuous dissipation is ${m.pSteady.toFixed(2)} W at 2.7 A rms, with 25 mW/K to air (${state.mode === 'bypass' ? 'eliminated at 60 ms by K_bypass!' : 'use bypass relay for high power'}).`,
+        '• Interview (Hot-Restart Hazard): Brief AC brownout leaves NTC hot (<0.5 Ω); re-applying mains before it has cooled (about 2 min for this disc) gives a very large inrush!',
         '• Interview (Energy Conservation): E_R = E_cap = ½·C·V² independent of R_NTC value — raising R₂₅ lowers peak current, NOT total Joule energy.',
         '• Interview (Why Bypass Relay?): Above ~200–300 W, shorting the hot NTC cuts I²R heat loss and lets the thermistor cool down immediately for hot restarts.',
         '• Related: 54. NTC + Electromagnetic Bypass Relay · 55. NTC + SCR/Triac Bypass · Inrush Current Limiting Standards.'
@@ -526,7 +537,7 @@
     document.getElementById('kpiRhot').textContent = m.rHot.toFixed(2) + ' Ω';
     document.getElementById('kpiThot').textContent = `T = ${m.tHot.toFixed(0)} °C`;
     document.getElementById('kpiPst').textContent = m.pSteady.toFixed(2) + ' W';
-    document.getElementById('kpiBypNote').textContent = state.mode === 'bypass' ? 'Bypassed @ 60ms' : 'No bypass';
+    document.getElementById('kpiBypNote').textContent = state.mode === 'bypass' ? 'Bypassed @ 60ms' : state.mode === 'short' ? 'No NTC fitted' : 'at 2.7 A rms';
     const ePct = Math.min(100, (m.eSurge / E_MAX_RATING) * 100);
     document.getElementById('barE').style.width = ePct.toFixed(0) + '%';
     document.getElementById('barELbl').textContent = ePct.toFixed(0) + '%';
@@ -643,8 +654,8 @@
     const titles = [
       `CH1: I_inrush (${m.iPk.toFixed(1)} A pk · Red Dashed: No NTC ${m.iNoNtc.toFixed(0)} A)`,
       `CH2: V_bus_bulk (0 → +${m.vpk.toFixed(0)} V DC Soft Charge)`,
-      `CH3: R_NTC(t) (${m.rInit.toFixed(1)}→${m.rHot.toFixed(2)} Ω) & T_body (${state.t0}→${m.tHot.toFixed(0)}°C)`,
-      `CH4: E_pulse (${m.eSurge.toFixed(1)} J vs 35 J limit) & P_steady`
+      `CH3: R_NTC(t) (${m.rInit.toFixed(1)}→${m.rSurge.toFixed(1)} Ω) & T_body (${state.t0}→${m.tSurge.toFixed(0)}°C after the surge)`,
+      `CH4: E into NTC (${m.eNtc.toFixed(1)} J, ½CV² = ${m.eSurge.toFixed(1)} J, limit 35 J) & running loss ${m.pSteady.toFixed(2)} W`
     ];
     titles.forEach((t, ch) => { ctx.fillStyle = colors[ch]; ctx.font = '600 10px ui-monospace, monospace'; ctx.fillText(t, 22, ch * trackH + 14); });
 
@@ -691,7 +702,7 @@
       ctx.strokeStyle = 'rgba(253,224,71,0.55)'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 3]); ctx.beginPath();
       for (let i = 0; i <= N; i++) {
         const T = sampleAt((tStart + (i / N) * tWin) % 1).T_body;
-        const py = Math.max(y3 + 16, y3 + trackH * 0.86 - ((T - 20) / 120) * trackH * 0.64);
+        const py = Math.max(y3 + 16, y3 + trackH * 0.86 - ((T - state.t0 + 4) / 44) * trackH * 0.64);
         if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
       }
       ctx.stroke(); ctx.setLineDash([]);

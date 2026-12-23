@@ -181,7 +181,7 @@
             <text x="204" y="196" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.2" font-weight="700">D1–D4</text>
 
             <!-- R_NTC -->
-            <g class="comp-click" data-tip="R_NTC (Cold Inrush Limiter)|Blocks charging surge while Q_SCR is off. Stays cool (~37°C) once SCR commutates load current.">
+            <g class="comp-click" data-tip="R_NTC (Cold Inrush Limiter)|Blocks charging surge while Q_SCR is off. The surge warms it only to about 35–40 °C; the SCR then carries the load current.">
               <rect x="352" y="105" width="66" height="26" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2" />
               <line x1="358" y1="138" x2="410" y2="98" stroke="#38bdf8" stroke-width="1.8" />
               <text x="385" y="122" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" id="lblRntc">15.0 Ω</text>
@@ -333,8 +333,8 @@
           <div class="kpi-grid">
             <div class="kpi-box"><div class="kpi-lbl">I_inrush Pk</div><div class="kpi-val" id="kpiIpk">21.0 A</div><div class="kpi-sub">Pre-charge</div></div>
             <div class="kpi-box"><div class="kpi-lbl">V_AK (ON)</div><div class="kpi-val" id="kpiVak">1.15 V</div><div class="kpi-sub">Zero bounce</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">P_SCR Loss</div><div class="kpi-val" id="kpiPscr">13.8 W</div><div class="kpi-sub">vs 0.14 W relay</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">T_NTC End</div><div class="kpi-val" id="kpiTemp">37 °C</div><div class="kpi-sub">Cool / Ready</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">P_SCR Loss</div><div class="kpi-val" id="kpiPscr">13.8 W</div><div class="kpi-sub" id="kpiRelay">vs 1.15 W relay</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">T_NTC End</div><div class="kpi-val" id="kpiTemp">35 °C</div><div class="kpi-sub">Cool / Ready</div></div>
           </div>
           <div class="bar-row">
             <span class="bar-lbl">SCR Loss vs 25W Heatsink</span>
@@ -342,7 +342,7 @@
             <span class="bar-lbl" id="barPscrLbl">55%</span>
           </div>
           <div class="check-strip">
-            <span class="chk-badge" id="chkFireT">t_fire: 62 ms</span>
+            <span class="chk-badge" id="chkFireT">t_fire: 86 ms</span>
             <span class="chk-badge" id="chkSnub">RC Snub: 47Ω/10nF OK</span>
             <span class="chk-badge" id="chkWear">Contact Wear: None (∞)</span>
           </div>
@@ -403,31 +403,40 @@
     probes: ['I_in', 'V_bus', 'V_ak', 'P_scr']
   };
 
+  // 65 J disc: dissipation constant 30 mW/K, heat capacity 4 J/K, 25 °C ambient. Mains applied at the 90° peak; the bridge
+  // conducts only while |v_ac| exceeds V_bus. The converter stays off until the bypass has closed.
+  const B_BETA = 3950, R_S = 0.5, DISS = 0.03, C_TH = 4.0, T_AMB = 25, DT = 0.02, N_PT = Math.round(T_TOTAL / DT);
+  const rOfT = T => state.r25 * Math.exp(B_BETA * (1 / (T + 273.15) - 1 / 298.15));
+  function steadyT(i) { let lo = T_AMB, hi = 600; for (let n = 0; n < 50; n++) { const mid = (lo + hi) / 2; if (i * i * rOfT(mid) > DISS * (mid - T_AMB)) lo = mid; else hi = mid; } return lo; }
+  let cacheKey = '', cache = null;
   function calc() {
-    const iPk = state.fault === 'dvdt' ? 145.0 : V_PK / (state.r25 + 0.5);
-    const tauMs = Math.max(8, state.r25 * (C_BULK_UF * 1e-6) * 1000 * 1.45);
-    const tFire = state.fault === 'gateopen' ? 999 : state.fault === 'dvdt' ? 10.0 : T_START - tauMs * Math.log(Math.max(0.02, 1 - state.vth / V_PK));
-    const dv = state.fault === 'dvdt' ? 285 : Math.max(0, V_PK - state.vth);
-    const iStep = dv / 18.0;
+    const key = [state.r25, state.vtm, state.vth, state.iload, state.fault].join();
+    if (key === cacheKey) return cache;
+    const cF = C_BULK_UF * 1e-6, I = new Float32Array(N_PT + 1), V = new Float32Array(N_PT + 1), VA = new Float32Array(N_PT + 1), T = new Float32Array(N_PT + 1);
+    let v = 0, tb = T_AMB, tFire = state.fault === 'dvdt' ? T_START : Infinity, vFire = 0, iMax = 0;
+    for (let k = 0; k <= N_PT || (state.fault !== 'gateopen' && tFire === Infinity && k < 500000); k++) {
+      const t = k * DT, r = rOfT(tb), on = t >= tFire;
+      const src = t < T_START ? 0 : V_PK * Math.abs(Math.cos(Math.PI * (t - T_START) / 10));
+      const i = t < T_START ? 0 : on ? Math.max(0, (src - v - state.vtm) / R_S) : Math.max(0, (src - v) / (R_S + r));
+      if (k <= N_PT) { I[k] = i; V[k] = v; VA[k] = on ? state.vtm : i * r; T[k] = tb; if (i > iMax) iMax = i; } // the SCR sits across R_NTC
+      v += i * DT * 1e-3 / cF;
+      if (!on) tb += i * i * r * DT * 1e-3 / C_TH;
+      if (state.fault !== 'gateopen' && tFire === Infinity && v >= state.vth) { tFire = t; vFire = v; }
+    }
+    const iPk = state.fault === 'dvdt' ? (V_PK - state.vtm) / R_S : V_PK / (state.r25 + R_S);
+    const dv = state.fault === 'gateopen' ? V_PK - v : V_PK - vFire;
+    const iStep = Math.max(0, dv - state.vtm) / R_S; // worst case: fired at a line peak
     const pScr = state.fault === 'gateopen' ? 0 : state.vtm * state.iload;
-    const tNtcEnd = state.fault === 'gateopen' ? Math.min(135, 25 + state.iload * 7.6) : 37;
-    return { iPk, tauMs, tFire, dv, iStep, pScr, tNtcEnd };
+    const pRelay = state.iload * state.iload * 0.008, tHot = steadyT(state.iload), pNtcHot = state.iload * state.iload * rOfT(tHot);
+    const tNtcEnd = state.fault === 'gateopen' ? tHot : tb;
+    cacheKey = key;
+    return cache = { iPk, tFire, dv, iStep, iMax, pScr, pRelay, pNtcHot, tHot, tNtcEnd, I, V, VA, T };
   }
 
   function sampleAt(ph) {
-    const m = calc(), tMs = ph * T_TOTAL;
-    if (tMs < T_START) return { I_in: 0, V_bus: 0, V_ak: 0, V_gate: 0, P_scr: 0, T_ntc: 25, on: false };
-    const dt = tMs - T_START;
-    const on = state.fault !== 'gateopen' && tMs >= m.tFire;
-    const vPre = V_PK * (1 - Math.exp(-dt / m.tauMs));
-    const vBus = on ? V_PK - (V_PK - vPre) * Math.exp(-(tMs - m.tFire) / 2.2) : vPre;
-    let iIn = m.iPk * (1 - Math.exp(-dt / 1.2)) * Math.exp(-dt / (state.fault === 'dvdt' ? 5.5 : m.tauMs));
-    if (on && state.fault !== 'dvdt') iIn += m.iStep * Math.exp(-(tMs - m.tFire) / 3.0);
-    const vAk = on ? state.vtm : Math.max(0, V_PK - vBus);
-    const vGate = on && tMs < m.tFire + 20 ? 5.0 : 0;
-    const pScr = on ? m.pScr * Math.min(1, 0.4 + (tMs - m.tFire) / 22) : 0;
-    const tNtc = 25 + (m.tNtcEnd - 25) * (1 - Math.exp(-dt / 26));
-    return { I_in: iIn, V_bus: vBus, V_ak: vAk, V_gate: vGate, P_scr: pScr, T_ntc: tNtc, on };
+    const m = calc(), tMs = ph * T_TOTAL, k = Math.max(0, Math.min(N_PT, Math.round(tMs / DT))), on = tMs >= m.tFire;
+    // The gate stays driven: SCR current falls to zero in every half-cycle, so a single pulse would let it turn off again
+    return { I_in: m.I[k], V_bus: m.V[k], V_ak: m.VA[k], V_gate: on ? 5.0 : 0, P_scr: on ? m.pScr : 0, T_ntc: m.T[k], on };
   }
 
   function reportTelemetry() {
@@ -444,14 +453,14 @@
         '🟡 CH3 V_AK(t)': cur.V_ak.toFixed(2) + ' V',
         '🟡 t_fire (SCR)': state.fault === 'gateopen' ? 'OPEN FAULT' : m.tFire.toFixed(0) + ' ms',
         '🟢 P_SCR (Cond)': m.pScr.toFixed(1) + ' W',
-        'vs. Relay (#54)': '0.14 W',
+        'vs. Relay (#54)': m.pRelay.toFixed(2) + ' W',
         'T_NTC (End)': m.tNtcEnd.toFixed(0) + ' °C',
         '@ Cursor t': (state.phase * T_TOTAL).toFixed(1) + ' ms'
       },
       equations: [
         'P_{loss(bypass)} = V_{TM} \\cdot I_{avg}',
         state.fault === 'gateopen' ? '\\Rightarrow \\text{SCR never fires: } P_{SCR} = 0\\;\\text{(NTC keeps carrying } I_{load})' : `\\Rightarrow P_{SCR} = ${state.vtm.toFixed(2)}\\,\\text{V} \\times ${state.iload.toFixed(1)}\\,\\text{A} = ${m.pScr.toFixed(1)}\\,\\text{W}`,
-        't_{fire} \\approx -\\tau \\ln\\!\\left(1 - \\frac{V_{th}}{V_{pk}}\\right)',
+        'V_{AK,off} = I_{in} \\cdot R_{NTC}(T)\\;\\text{(SCR in parallel with the NTC)}',
         `\\Rightarrow t_{fire} = ${state.fault==='gateopen'?'\\infty':m.tFire.toFixed(0)+'\\,\\text{ms}'}\\;\\;(V_{AK} \\to ${state.vtm.toFixed(2)}\\,\\text{V})`,
         'R_{snub} = 47\\,\\Omega,\\; C_{snub} = 10\\,\\text{nF}\\;(\\text{dV/dt clamp})'
       ],
@@ -459,7 +468,9 @@
         `• Step 1 (Pre-Charge): Q_SCR blocks while cold R_NTC = ${state.r25.toFixed(1)} Ω clamps charging surge to ${m.iPk.toFixed(1)} A.`,
         `• Step 2 (Isolated Opto Trigger): U1 fires SCR gate at V_bus ≥ ${state.vth} V (t ≈ ${state.fault==='gateopen'?'never':m.tFire.toFixed(0)+' ms'}).`,
         `• Step 3 (Bounce-Free Commutation): V_AK collapses to V_TM = ${state.vtm.toFixed(2)} V in <2 µs with zero mechanical bounce or arcing.`,
-        `• Step 4 (Thermal Budget): Solid-state loss is P_SCR = ${m.pScr.toFixed(1)} W (vs 0.14 W for #54 relay — requires heatsink at high current).`,
+        `• Step 4 (Thermal Budget): Solid-state loss is P_SCR = ${m.pScr.toFixed(1)} W (vs ${m.pRelay.toFixed(2)} W for the 8 mΩ contact of the #54 relay — requires a heatsink at high current).`,
+        `• Model: 0.5 Ω line + ESR, 65 J disc with 4 J/K and 30 mW/K, mains switched on at the 90° peak, converter off until the SCR conducts. Firing at a line peak gives up to ${m.iStep.toFixed(0)} A.`,
+        `• Why bypass at all: left in circuit, R_NTC would settle at ${m.tHot.toFixed(0)}°C and lose ${m.pNtcHot.toFixed(1)} W, less than the SCR's ${m.pScr.toFixed(1)} W. The SCR is there to keep the disc cool and ready for a restart, not to save power.`,
         '• Interview (SCR vs. Relay): SCR gives infinite life, µs turn-on & zero contact weld, but pays ~1.15 V × I_load steady conduction loss.',
         '• Interview (Why RC Snubber?): Fast line transients (dV/dt) inject C_jc displacement current into the gate and falsely fire the SCR during pre-charge!',
         '• Interview (AC-Side Triac Option): Placing a BTA16 Triac on the AC side handles both half-cycles directly before the bridge rectifier.',
@@ -481,6 +492,7 @@
     document.getElementById('kpiVak').textContent = state.vtm.toFixed(2) + ' V';
     document.getElementById('kpiPscr').textContent = m.pScr.toFixed(1) + ' W';
     document.getElementById('kpiTemp').textContent = m.tNtcEnd.toFixed(0) + ' °C';
+    document.getElementById('kpiRelay').textContent = `vs ${m.pRelay.toFixed(2)} W relay`;
     const pct = Math.min(100, (m.pScr / 25) * 100);
     document.getElementById('barPscr').style.width = pct.toFixed(0) + '%';
     document.getElementById('barPscrLbl').textContent = pct.toFixed(0) + '%';
@@ -490,10 +502,10 @@
     if (state.fault === 'gateopen') {
       hdrSt.className = 'status-pill status-err'; hdrSt.textContent = 'SCR GATE OPEN';
       chkH.className = 'chk-badge fail'; chkH.textContent = 'NTC OVERHEAT';
-      fb.style.display = 'inline'; document.getElementById('faultBannerText').textContent = 'FAULT: U1 GATE OPEN — R_NTC CARRIES FULL LOAD!';
+      fb.style.display = 'inline'; document.getElementById('faultBannerText').textContent = `FAULT: U1 GATE OPEN — R_NTC CARRIES THE LOAD AND RUNS AT ${m.tHot.toFixed(0)}°C!`;
     } else if (state.fault === 'dvdt') {
       hdrSt.className = 'status-pill status-err'; hdrSt.textContent = 'FALSE dV/dt FIRE';
-      chkH.className = 'chk-badge fail'; chkH.textContent = '145 A SURGE!';
+      chkH.className = 'chk-badge fail'; chkH.textContent = `${m.iPk.toFixed(0)} A SURGE!`;
       fb.style.display = 'inline'; document.getElementById('faultBannerText').textContent = 'FAULT: FALSE dV/dt TURN-ON — BYPASSED COLD NTC!';
     } else if (m.pScr > 20) {
       hdrSt.className = 'status-pill status-warn'; hdrSt.textContent = 'HIGH HEATSINK LOAD';
@@ -576,16 +588,16 @@
       `CH1: I_inrush (${m.iPk.toFixed(1)} A pk · Instantaneous bounce-free fire)`,
       `CH2: V_bus_bulk (0 → +325 V DC · Trip = ${state.vth} V)`,
       `CH3: V_AK_SCR (Collapses to ${state.vtm.toFixed(2)} V) & Gate Pulse`,
-      `CH4: P_SCR = ${m.pScr.toFixed(1)} W (Solid) vs. Relay 0.14 W (Dashed)`
+      `CH4: P_SCR = ${m.pScr.toFixed(1)} W (Solid) vs. 8 mΩ Relay ${m.pRelay.toFixed(2)} W (Dashed)`
     ];
     titles.forEach((t, ch) => { ctx.fillStyle = colors[ch]; ctx.font = '600 10px ui-monospace, monospace'; ctx.fillText(t, 22, ch * trackH + 14); });
 
-    const N = 260;
+    const N = 700;
     if (state.chVis[0]) {
       ctx.strokeStyle = '#f87171'; ctx.lineWidth = 2.1; ctx.beginPath();
       for (let i = 0; i <= N; i++) {
         const v = sampleAt((tStart + (i / N) * tWin) % 1).I_in;
-        const py = Math.max(16, trackH * 0.86 - (v / Math.max(40, m.iPk * 1.25)) * trackH * 0.66 * state.vZoom);
+        const py = Math.max(16, trackH * 0.86 - (v / Math.max(30, m.iMax * 1.12)) * trackH * 0.66 * state.vZoom);
         if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
       }
       ctx.stroke();
@@ -621,8 +633,8 @@
     }
     if (state.chVis[3]) {
       const y4 = trackH * 3;
-      // Relay 0.14W comparison dashed baseline
-      const yRel = y4 + trackH * 0.86 - (0.14 / 30) * trackH * 0.66;
+      // 8 mΩ relay contact for comparison
+      const yRel = y4 + trackH * 0.86 - (m.pRelay / 30) * trackH * 0.66;
       ctx.strokeStyle = 'rgba(56,189,248,0.55)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, yRel); ctx.lineTo(w, yRel); ctx.stroke(); ctx.setLineDash([]);
       ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2; ctx.beginPath();
       for (let i = 0; i <= N; i++) {
@@ -645,7 +657,7 @@
       ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke(); ctx.setLineDash([]);
       const cur = sampleAt(state.phase);
       const yArr = [
-        Math.max(16, trackH * 0.86 - (cur.I_in / Math.max(40, m.iPk * 1.25)) * trackH * 0.66 * state.vZoom),
+        Math.max(16, trackH * 0.86 - (cur.I_in / Math.max(30, m.iMax * 1.12)) * trackH * 0.66 * state.vZoom),
         Math.max(trackH + 16, trackH * 1.86 - (cur.V_bus / 380) * trackH * 0.66 * state.vZoom),
         Math.max(trackH * 2 + 16, trackH * 2.86 - (cur.V_ak / 360) * trackH * 0.66),
         Math.max(trackH * 3 + 16, trackH * 3.86 - (Math.min(29, cur.P_scr) / 30) * trackH * 0.66)

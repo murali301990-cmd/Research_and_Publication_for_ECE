@@ -95,8 +95,8 @@
     </div>
     <div class="header-right">
       <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>|A(s)| <span id="hdrGain">30 dB</span></span>
-      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>V_res <span id="hdrVres">62 mVpp</span></span>
-      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>CISPR <span id="hdrCispr">+13 dB</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>V_res <span id="hdrVres">15 mVpp</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>CISPR <span id="hdrCispr">+4.6 dB</span></span>
       <span class="cursor-pill" id="hdrCursor">t = 0.0 µs</span>
       <span class="status-pill status-ok" id="hdrStatus">CISPR 32 PASS</span>
     </div>
@@ -164,14 +164,14 @@
             </g>
 
             <!-- L_aux Compact Auxiliary CMC -->
-            <g class="comp-click" data-tip="L_aux (Compact Auxiliary CMC)|Handles >10 MHz CM noise above amplifier GBW — 75–80% smaller than a passive multi-mH CMC.">
+            <g class="comp-click" data-tip="L_aux (Compact Auxiliary CMC)|Handles >10 MHz CM noise above amplifier GBW — smaller than a passive multi-mH CMC because A(s) multiplies C_inj.">
               <rect x="195" y="102" width="70" height="76" rx="4" fill="rgba(15,23,42,0.55)" stroke="#334155" stroke-dasharray="4,3" />
               <path d="M 195 116 C 202 103, 212 103, 218 116 C 225 103, 235 103, 241 116 C 248 103, 258 103, 265 116" stroke="#38bdf8" stroke-width="2.4" fill="none" />
               <path d="M 195 164 C 202 177, 212 177, 218 164 C 225 177, 235 177, 241 164 C 248 177, 258 177, 265 164" stroke="#38bdf8" stroke-width="2.4" fill="none" />
               <line x1="202" y1="136" x2="258" y2="136" stroke="#94a3b8" stroke-width="1.6" />
               <line x1="202" y1="143" x2="258" y2="143" stroke="#94a3b8" stroke-width="1.6" />
               <text x="230" y="96" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" id="lblLaux">L_aux 470 µH</text>
-              <text x="230" y="191" text-anchor="middle" fill="#94a3b8" font-size="8.2">80% smaller core</text>
+              <text x="230" y="191" text-anchor="middle" fill="#94a3b8" font-size="8.2">compact core</text>
             </g>
 
             <!-- Sense capacitors -->
@@ -202,7 +202,7 @@
               <rect x="483" y="182" width="18" height="10" fill="#0f172a" />
               <line x1="483" y1="184" x2="501" y2="184" stroke="#34d399" stroke-width="2.4" />
               <line x1="483" y1="191" x2="501" y2="191" stroke="#34d399" stroke-width="2.4" />
-              <text x="480" y="253" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="8.3" id="lblCinj">C_inj 1.0 nF</text>
+              <text x="480" y="253" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="8.3" id="lblCinj">C_inj 1.00 nF</text>
             </g>
 
             <!-- TVS Surge Protection -->
@@ -249,7 +249,7 @@
             <g transform="translate(24,332)">
               <rect x="0" y="0" width="712" height="38" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
               <text x="14" y="15" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">AEF CANCELLATION LAW:</text>
-              <text x="165" y="15" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.5">Attenuation_dB = 20·log₁₀(1 + |G_loop(s)|)  |  I_inj = −I_CM (180° inverted)</text>
+              <text x="165" y="15" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.5">Attenuation = |1 + (1 + A)·Z_node / Z_Cinj|  |  I_inj = −I_CM (180° inverted)</text>
               <text x="14" y="30" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="9" id="insetSummary">Active loop dominates 150 kHz – 5 MHz; compact L_aux attenuates &gt;10 MHz above amplifier GBW.</text>
             </g>
 
@@ -262,7 +262,7 @@
             <!-- Net Badges -->
             <g id="netBadgesLayer">
               <rect x="122" y="74" width="84" height="17" rx="3" fill="#0f172a" stroke="#facc15" stroke-width="1" />
-              <text x="164" y="86" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="8.8" font-weight="700" id="nbVres">V_res 62 mV</text>
+              <text x="164" y="86" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="8.8" font-weight="700" id="nbVres">V_res 15 mV</text>
               <rect x="515" y="74" width="88" height="17" rx="3" fill="#0f172a" stroke="#f87171" stroke-width="1" />
               <text x="559" y="86" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8.8" font-weight="700">Raw 2.4 Vpp</text>
             </g>
@@ -353,10 +353,10 @@
         </div>
         <div class="op-body">
           <div class="kpi-grid">
-            <div class="kpi-box"><div class="kpi-lbl">CM Atten</div><div class="kpi-val" id="kpiAtt">31.5 dB</div><div class="kpi-sub">Active loop</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">V_CM Residual</div><div class="kpi-val" id="kpiVres">63 mVpp</div><div class="kpi-sub">vs 2.4 V raw</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">I_inj Peak</div><div class="kpi-val" id="kpiIinj">180 mA</div><div class="kpi-sub">180° anti-phase</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">CISPR Margin</div><div class="kpi-val" id="kpiMargin">+13.2 dB</div><div class="kpi-sub">150k–30MHz</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">CM Atten</div><div class="kpi-val" id="kpiAtt">43.9 dB</div><div class="kpi-sub">Active loop</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">V_CM Residual</div><div class="kpi-val" id="kpiVres">15 mVpp</div><div class="kpi-sub">vs 2.4 V raw</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">I_inj Peak</div><div class="kpi-val" id="kpiIinj">0.75 mA</div><div class="kpi-sub">180° anti-phase</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">CISPR Margin</div><div class="kpi-val" id="kpiMargin">+4.6 dB</div><div class="kpi-sub">150k–30MHz</div></div>
           </div>
           <div class="bar-row">
             <span class="bar-lbl">CMC Volume Savings</span>
@@ -364,8 +364,8 @@
             <span class="bar-lbl" id="barVolLbl">76%</span>
           </div>
           <div class="check-strip">
-            <span class="chk-badge" id="chkLoop">Loop: Stable (PM &gt; 52°)</span>
-            <span class="chk-badge" id="chkLeak">Y-Cap Leak: &lt; 0.12 mA</span>
+            <span class="chk-badge" id="chkLoop">Loop: PM 56° @ 63 kHz</span>
+            <span class="chk-badge" id="chkLeak">Y-Cap Leak: 0.14 mA</span>
             <span class="chk-badge" id="chkHf">HF (&gt;10 MHz): L_aux</span>
           </div>
         </div>
@@ -412,7 +412,7 @@
   const V_RAW = 2.4, T_TOTAL = 10.0; // µs
   const SIGNALS = {
     V_raw: { name: 'V_CM_raw',      unit: 'V',  fmt: v => v.toFixed(2) + ' V' },
-    I_inj: { name: 'I_inj_anti',    unit: 'mA', fmt: v => v.toFixed(0) + ' mA' },
+    I_inj: { name: 'I_inj_anti',    unit: 'mA', fmt: v => v.toFixed(2) + ' mA' },
     V_res: { name: 'V_CM_residual', unit: 'mV', fmt: v => v.toFixed(0) + ' mV' },
     EMI:   { name: 'CISPR_Margin',  unit: 'dB', fmt: v => (v>=0?'+':'') + v.toFixed(1) + ' dB' }
   };
@@ -425,17 +425,39 @@
     probes: ['V_raw', 'I_inj', 'V_res', 'EMI']
   };
 
+  // Common-mode model of the injection node. C_par (150 pF) feeds the node; L_aux (‖ 5 kΩ core loss ‖ 10 pF) leads to the 25 Ω
+  // common-mode LISN; C_inj (both lines together) is driven by A(s): 150 kHz sense high-pass and 200 MHz gain-bandwidth.
+  const R_CM = 25, C_PAR = 150e-12, C_SNS = 0.94, CY_REF = 9.4;
+  const cAdd = (a, b) => [a[0] + b[0], a[1] + b[1]], cMul = (a, b) => [a[0]*b[0] - a[1]*b[1], a[0]*b[1] + a[1]*b[0]];
+  const cInv = a => { const d = a[0]*a[0] + a[1]*a[1]; return [a[0]/d, -a[1]/d]; }, cAbs = a => Math.hypot(a[0], a[1]);
+  function limitAv(f) { return f < 5e5 ? 56 - 10*Math.log10(f/1.5e5)/Math.log10(5e5/1.5e5) : f < 5e6 ? 46 : 50; } // dBµV, class B average
+  function cmNet(f, a0) {
+    const w = 2*Math.PI*f, zl = cInv([1/5e3, w*10e-12 - 1/(w*state.laux*1e-6)]), zs = [zl[0] + R_CM, zl[1]];
+    const yn = cAdd(cInv(zs), [0, w*C_PAR]), zn = cInv(yn), yi = [0, w*state.cinj*1e-9];
+    const A = a0 > 0 ? cMul(cMul([0, f/150e3], cInv([1, f/150e3])), cMul([a0, 0], cInv([1, f*a0/200e6]))) : [0, 0];
+    const wire = state.fault !== 'ampopen', k = cAdd([1, 0], A);                       // 1 + A multiplies C_inj
+    const att = wire ? cAbs(cAdd([1, 0], cMul(cMul(zn, yi), k))) : 1;                   // node voltage AEF off / on
+    const T = cMul(A, cMul(yi, cInv(cAdd(yn, yi))));                                    // loop gain
+    return { att, T, zn: cAbs(zn), div: R_CM/cAbs(zs), iPerV: wire ? cAbs(cMul(yi, k)) : 0, k: wire ? cAbs(k) : 0 };
+  }
+  let cacheKey = '', cache = null;
   function calc() {
+    const key = [state.gain, state.laux, state.cinj, state.fsw, state.fault].join();
+    if (key === cacheKey) return cache;
     const effGainDb = state.fault === 'normal' ? state.gain : 0;
-    const gLin = Math.pow(10, effGainDb / 20);
-    const cinjScale = Math.min(1.25, Math.sqrt(state.cinj / 1.0));
-    const lauxBonus = 6 * Math.log10(Math.max(1, state.laux / 250));
-    const attDb = state.fault !== 'normal' ? lauxBonus : 20 * Math.log10(1 + gLin * cinjScale * 0.9) + lauxBonus * 0.45;
-    const vResMv = (V_RAW * 1000) / Math.pow(10, attDb / 20);
-    const iInjMa = state.fault === 'normal' ? 185 * (1 - Math.exp(-state.gain / 18)) * cinjScale : (state.fault === 'tvsshort' ? 420 : 0);
-    const marginDb = attDb - 18.0; // relative to CISPR 32 Class B limit
-    const volSave = Math.max(0, Math.min(82, 85 - (state.laux / 2000) * 60 - (state.gain < 10 ? 50 : 0)));
-    return { effGainDb, attDb, vResMv, iInjMa, marginDb, volSave };
+    const a0 = state.fault === 'normal' && state.gain > 0 ? Math.pow(10, state.gain/20) : 0; // 0 dB setting = amplifier off
+    const fs = state.fsw*1e3, n1 = cmNet(fs, a0), v1 = V_RAW/2*4/Math.PI;
+    const attDb = 20*Math.log10(n1.att), vResMv = V_RAW*1000/n1.att, iInjMa = v1/n1.att*n1.iPerV*1000;
+    const lisn = (f, on) => 20*Math.log10(v1/(f/fs)/Math.SQRT2*cmNet(f, a0).div/(on ? cmNet(f, a0).att : 1)*1e6);
+    let marginDb = 99, fWorst = fs;
+    for (let n = 1; n*fs < 30e6; n += 2) { const m = limitAv(n*fs) - lisn(n*fs, true); if (m < marginDb) { marginDb = m; fWorst = n*fs; } }
+    let pm = 180, fc = 0, last = null;                                                   // low-side crossover of the loop
+    if (a0 > 1) for (let f = 5e3; f < 1e6; f *= 1.01) { const T = cmNet(f, a0).T, g = cAbs(T); if (last !== null && (last - 1)*(g - 1) < 0) { const p = 180 - Math.abs(Math.atan2(T[1], T[0])*180/Math.PI); if (p < pm) { pm = p; fc = f; } } last = g; }
+    // Equivalent passive filter: 2 × 4.7 nF Y-capacitors need C_eff/9.4 nF times the inductance; core volume follows (L·I²)^0.75
+    const cEff = state.cinj*n1.k, volSave = cEff > CY_REF ? 100*(1 - Math.pow(CY_REF/cEff, 0.75)) : 0;
+    const leakMa = 2*Math.PI*50*(C_SNS + state.cinj)*1e-9*230*1000;
+    cacheKey = key;
+    return cache = { effGainDb, a0, attDb, vResMv, iInjMa, marginDb, fWorst, pm, fc, cEff, volSave, leakMa, lisn };
   }
 
   function sqRing(ph, cycles) {
@@ -450,8 +472,7 @@
     const m = calc();
     const cyc = Math.max(2, Math.round(state.fsw / 100));
     const raw = sqRing(ph, cyc) * (V_RAW * 0.5);
-    const activeFactor = state.fault === 'normal' ? (1 - Math.exp(-state.gain / 16)) : 0;
-    const iinj = -raw / (V_RAW * 0.5) * m.iInjMa * (activeFactor || 0.001);
+    const iinj = -raw / (V_RAW * 0.5) * m.iInjMa;
     const res = raw * 1000 / Math.pow(10, m.attDb / 20);
     return { V_raw: raw, I_inj: iinj, V_res: res, EMI: m.marginDb };
   }
@@ -466,7 +487,7 @@
         'C_inj (Injection)': state.cinj.toFixed(2) + ' nF',
         'f_sw (Converter)': state.fsw.toFixed(0) + ' kHz',
         '🔴 CH1 V_CM_raw(t)': cur.V_raw.toFixed(2) + ' V',
-        '🔵 CH2 I_inj(t)': cur.I_inj.toFixed(0) + ' mA',
+        '🔵 CH2 I_inj(t)': cur.I_inj.toFixed(2) + ' mA',
         '🟡 CH3 V_CM_res(t)': cur.V_res.toFixed(0) + ' mV',
         '🟡 Residual V_pp': m.vResMv.toFixed(0) + ' mVpp',
         '🟢 Attenuation': m.attDb.toFixed(1) + ' dB',
@@ -475,18 +496,19 @@
         '@ Cursor t': (state.phase * T_TOTAL).toFixed(2) + ' µs'
       },
       equations: [
-        '\\text{Atten}_{dB} = 20\\log_{10}(1 + |G_{loop}(s)|)',
+        '\\text{Atten}_{dB} = 20\\log_{10}\\left|1 + \\frac{Z_{node}}{Z_{C_{inj}}}(1 + A(s))\\right|',
         `\\Rightarrow \\text{Atten} = ${m.attDb.toFixed(1)}\\,\\text{dB}\\;\\;(V_{res} = ${m.vResMv.toFixed(0)}\\,\\text{mV}_{pp})`,
         'I_{inj}(s) = -I_{CM,noise}(s)',
-        `\\Rightarrow I_{inj,pk} \\approx ${m.iInjMa.toFixed(0)}\\,\\text{mA}\\;(180^\\circ\\text{ anti-phase})`,
-        'f_{cm,aux} = \\frac{1}{2\\pi\\sqrt{L_{aux} C_{inj}}}',
-        `\\Rightarrow L_{aux} = ${state.laux}\\,\\mu\\text{H}\\text{ suppresses } >10\\,\\text{MHz}`
+        `\\Rightarrow I_{inj,pk} = ${m.iInjMa.toFixed(2)}\\,\\text{mA}\\;(180^\\circ\\text{ anti-phase})`,
+        'C_{eff} = C_{inj}\\,|1 + A(s)|',
+        `\\Rightarrow C_{eff} = ${m.cEff.toFixed(1)}\\,\\text{nF},\\; \\text{leakage of only } ${(state.cinj+0.94).toFixed(2)}\\,\\text{nF}`
       ],
       steps: [
         `• Step 1 (CM Noise Sense): C_sense1/2 (470 pF) sample ${V_RAW.toFixed(1)} Vpp switching noise at f_sw = ${state.fsw} kHz.`,
-        `• Step 2 (Anti-Phase Injection): Wideband A(s) (${m.effGainDb} dB) drives ${m.iInjMa.toFixed(0)} mA 180° inverted through C_inj = ${state.cinj.toFixed(2)} nF.`,
-        `• Step 3 (LISN Cancellation): Residual CM voltage drops to ${m.vResMv.toFixed(0)} mVpp (${m.attDb.toFixed(1)} dB reduction).`,
-        `• Step 4 (CISPR 32 Class B): Margin is ${m.marginDb>=0?'+':''}${m.marginDb.toFixed(1)} dB across 150 kHz – 30 MHz with ${m.volSave.toFixed(0)}% smaller choke.`,
+        `• Step 2 (Anti-Phase Injection): Wideband A(s) (${m.effGainDb} dB) drives ${m.iInjMa.toFixed(2)} mA 180° inverted through C_inj = ${state.cinj.toFixed(2)} nF.`,
+        `• Step 3 (Cancellation): Residual CM voltage at the injection node drops to ${m.vResMv.toFixed(0)} mVpp (${m.attDb.toFixed(1)} dB reduction).`,
+        `• Step 4 (CISPR 32 Class B): Margin is ${m.marginDb>=0?'+':''}${m.marginDb.toFixed(1)} dB at the worst harmonic (${(m.fWorst/1e3).toFixed(0)} kHz, average limit), with a choke about ${m.volSave.toFixed(0)}% smaller than a passive filter with 2 × 4.7 nF Y-capacitors.`,
+        `• Model: 2.4 Vpp at the node with the AEF off, C_par 150 pF, 25 Ω common-mode LISN, amplifier with 150 kHz sense high-pass and 200 MHz GBW. Lowest phase margin ${m.a0 > 1 ? m.pm.toFixed(0) + '° at ' + (m.fc/1e3).toFixed(0) + ' kHz' : 'not applicable (amplifier off)'}.`,
         '• Interview (Why Hybrid AEF + L_aux?): Op-amp gain rolls off above 5–10 MHz, so a tiny passive L_aux CMC handles HF bands above GBW.',
         '• Interview (Safety / Surge): TVS clamp protects ±12 V amplifier output during IEC 61000-4-5 surges without blowing A(s).',
         '• Interview (Touch Leakage): Active cancellation lets designers shrink Y-capacitors well below the 0.25–0.5 mA safety touch-current limit.',
@@ -507,7 +529,9 @@
     document.getElementById('nbVres').textContent = 'V_res ' + m.vResMv.toFixed(0) + ' mV';
     document.getElementById('kpiAtt').textContent = m.attDb.toFixed(1) + ' dB';
     document.getElementById('kpiVres').textContent = m.vResMv.toFixed(0) + ' mVpp';
-    document.getElementById('kpiIinj').textContent = m.iInjMa.toFixed(0) + ' mA';
+    document.getElementById('kpiIinj').textContent = m.iInjMa.toFixed(2) + ' mA';
+    { const e = document.getElementById('chkLoop'), run = m.a0 > 1; e.textContent = run ? `Loop: PM ${m.pm.toFixed(0)}° @ ${(m.fc/1e3).toFixed(0)} kHz` : 'Loop: amplifier off'; e.className = 'chk-badge' + (run && m.pm < 45 ? ' warn' : ''); }
+    document.getElementById('chkLeak').textContent = `Y-Cap Leak: ${m.leakMa.toFixed(2)} mA`;
     document.getElementById('kpiMargin').textContent = (m.marginDb>=0?'+':'') + m.marginDb.toFixed(1) + ' dB';
     document.getElementById('barVol').style.width = m.volSave.toFixed(0) + '%';
     document.getElementById('barVolLbl').textContent = m.volSave.toFixed(0) + '%';
@@ -600,9 +624,9 @@
 
     const titles = [
       `CH1: V_CM_raw (Uncompensated ${V_RAW.toFixed(1)} Vpp @ ${state.fsw} kHz)`,
-      `CH2: I_inj_anti (180° Inverted · ${m.iInjMa.toFixed(0)} mA pk)`,
-      `CH3: V_CM_residual at LISN (${m.vResMv.toFixed(0)} mVpp · ${m.attDb.toFixed(1)} dB canceled)`,
-      `CH4: CISPR 32 Class B Spectrum (150 kHz – 30 MHz) · Red Dashed: AEF OFF`
+      `CH2: I_inj_anti (180° Inverted · ${m.iInjMa.toFixed(2)} mA pk)`,
+      `CH3: V_CM_residual at the injection node (${m.vResMv.toFixed(0)} mVpp · ${m.attDb.toFixed(1)} dB canceled)`,
+      `CH4: LISN level vs CISPR 32 Class B average limit (150 kHz – 30 MHz) · Red Dashed: AEF OFF`
     ];
     titles.forEach((t, ch) => { ctx.fillStyle = colors[ch]; ctx.font = '600 10px ui-monospace, monospace'; ctx.fillText(t, 22, ch * trackH + 14); });
 
@@ -613,7 +637,7 @@
       ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
       for (let i = 0; i <= N; i++) {
         const v = sampleAt((tStart + (i / N) * tWin) % 1)[sk];
-        const norm = sk === 'V_raw' ? v / 2.2 : sk === 'I_inj' ? v / 280 : v / 1300;
+        const norm = sk === 'V_raw' ? v / 2.2 : sk === 'I_inj' ? v / Math.max(0.01, m.iInjMa * 1.85) : v / (m.vResMv * 0.92);
         const py = Math.max(yTop + 16, Math.min(yTop + trackH - 4, yTop + trackH * 0.56 - norm * trackH * 0.42 * state.vZoom));
         if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
       }
@@ -623,29 +647,15 @@
     // CH4 CISPR 32 Spectrum
     if (state.chVis[3]) {
       const y4 = trackH * 3;
-      const yLim = y4 + trackH * 0.34;
-      ctx.strokeStyle = 'rgba(248,113,113,0.75)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, yLim); ctx.lineTo(w, yLim); ctx.stroke();
-      ctx.fillStyle = '#fca5a5'; ctx.font = '8.8px ui-monospace, monospace'; ctx.fillText('CISPR 32 Class B Limit', w - 122, yLim - 3);
+      const Y4 = db => Math.max(y4 + 18, Math.min(y4 + trackH - 13, y4 + trackH - 13 - (db / 100) * (trackH - 32)));
+      const line4 = fnDb => { ctx.beginPath(); let on = false; for (let i = 0; i <= 180; i++) { const f = 150e3 * Math.pow(200, i / 180), db = fnDb(f); if (db === null) continue; if (!on) { ctx.moveTo((i / 180) * w, Y4(db)); on = true; } else ctx.lineTo((i / 180) * w, Y4(db)); } ctx.stroke(); };
+      const fs4 = state.fsw * 1e3 * 0.985;
+      ctx.strokeStyle = 'rgba(248,113,113,0.75)'; ctx.lineWidth = 1.4; line4(limitAv);
+      ctx.fillStyle = '#fca5a5'; ctx.font = '8.8px ui-monospace, monospace'; ctx.fillText('Class B average limit', w - 118, Y4(50) - 3);
       // AEF OFF dashed
-      ctx.strokeStyle = 'rgba(248,113,113,0.6)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; ctx.beginPath();
-      for (let i = 0; i <= 180; i++) {
-        const f = 150 * Math.pow(200, i / 180);
-        const rawDb = 66 - 16 * Math.log10(f / 150) + Math.exp(-Math.pow((Math.log10(f / state.fsw)) * 6, 2)) * 12;
-        const py = Math.max(y4 + 16, Math.min(y4 + trackH - 12, y4 + trackH * 0.85 - ((rawDb - 18) / 72) * trackH * 0.7));
-        if (i === 0) ctx.moveTo((i / 180) * w, py); else ctx.lineTo((i / 180) * w, py);
-      }
-      ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(248,113,113,0.6)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; line4(f => f < fs4 ? null : m.lisn(f, false)); ctx.setLineDash([]); // envelope of the switching harmonics
       // AEF ON solid
-      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2; ctx.beginPath();
-      for (let i = 0; i <= 180; i++) {
-        const f = 150 * Math.pow(200, i / 180);
-        const roll = f > 4000 ? 18 * Math.log10(f / 4000) : 0;
-        const effAtt = Math.max(6 * Math.log10(Math.max(1, state.laux / 250)), m.attDb - roll);
-        const onDb = 66 - 16 * Math.log10(f / 150) - effAtt * 0.88 + 3 * Math.sin(i * 0.35);
-        const py = Math.max(y4 + 16, Math.min(y4 + trackH - 12, y4 + trackH * 0.85 - ((onDb - 18) / 72) * trackH * 0.7));
-        if (i === 0) ctx.moveTo((i / 180) * w, py); else ctx.lineTo((i / 180) * w, py);
-      }
-      ctx.stroke();
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2; line4(f => f < fs4 ? null : m.lisn(f, true));
       ctx.fillStyle = '#94a3b8'; ctx.font = '9px ui-monospace, monospace';
       ctx.fillText('150 kHz', 6, y4 + trackH - 3); ctx.fillText('1 MHz', w * 0.35, y4 + trackH - 3);
       ctx.fillText('10 MHz', w * 0.72, y4 + trackH - 3); ctx.fillText('30 MHz', w - 40, y4 + trackH - 3);
@@ -663,7 +673,7 @@
       for (let ch = 0; ch < 3; ch++) {
         if (!state.chVis[ch]) continue;
         const sk = state.probes[ch], yTop = ch * trackH, v = cur[sk];
-        const norm = sk === 'V_raw' ? v / 2.2 : sk === 'I_inj' ? v / 280 : v / 1300;
+        const norm = sk === 'V_raw' ? v / 2.2 : sk === 'I_inj' ? v / Math.max(0.01, m.iInjMa * 1.85) : v / (m.vResMv * 0.92);
         const py = Math.max(yTop + 16, Math.min(yTop + trackH - 6, yTop + trackH * 0.56 - norm * trackH * 0.42 * state.vZoom));
         ctx.strokeStyle = colors[ch]; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.arc(cx, py, 9, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;

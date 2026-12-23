@@ -99,13 +99,13 @@
             </g>
 
             <!-- Error Amp U1 -->
-            <g class="comp-click" data-tip="U1: Error Amp (Type II: 33k / 2.2nF / 100pF)|Outputs V_EA_sec: +1.65 V steady → +2.70 V during 5→20 A load step.">
+            <g class="comp-click" data-tip="U1: Error Amp (Type II: 100k / 2.2nF / 33pF)|Outputs V_EA_sec: +1.65 V steady → +2.70 V during 5→20 A load step.">
               <polygon points="128,166 128,226 176,196" fill="#0f172a" stroke="#f87171" stroke-width="1.9" />
               <text x="136" y="191" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="9">−</text>
               <text x="136" y="211" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="9">+</text>
               <text x="152" y="158" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="7.1" font-weight="700">U1 EA</text>
               <rect x="142" y="243" width="32" height="14" rx="2" fill="#0f172a" stroke="#f87171" stroke-width="1.4" />
-              <text x="158" y="269" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.9">33k / 2.2nF / 100pF</text>
+              <text x="158" y="269" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.9">100k / 2.2nF / 33pF</text>
             </g>
 
             <!-- 2.0 MHz Sawtooth PWM Modulator -->
@@ -127,7 +127,7 @@
               <line x1="428" y1="184" x2="428" y2="208" stroke="#facc15" stroke-width="2.2" />
               <text x="319" y="199" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.0">IN_A</text>
               <text x="473" y="199" text-anchor="end" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.0">OUT_A</text>
-              <text x="396" y="230" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="6.0" id="lblCiso">C_iso = 100 fF · t_p 10 ns</text>
+              <text x="396" y="230" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="6.0" id="lblCiso">C_iso = 0.10 pF · t_p 10 ns</text>
               <g id="vddFaultX" style="display:none"><line x1="318" y1="158" x2="474" y2="236" stroke="#ef4444" stroke-width="2.6"/><line x1="474" y1="158" x2="318" y2="236" stroke="#ef4444" stroke-width="2.6"/></g>
             </g>
 
@@ -220,7 +220,7 @@
             <div class="kpi-box"><div class="kpi-lbl">CM Current I_cm</div><div class="kpi-val" id="kpiIcm">8.0 mA</div><div class="kpi-sub">C_iso · dv/dt</div></div>
             <div class="kpi-box"><div class="kpi-lbl">LPF Cutoff f_LPF</div><div class="kpi-val" id="kpiFlpf">72.3 kHz</div><div class="kpi-sub">1/(2π·R_f·C_f)</div></div>
             <div class="kpi-box"><div class="kpi-lbl">Total Delay</div><div class="kpi-val" id="kpiDelay">2.21 µs</div><div class="kpi-sub">10 ns + τ_LPF</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Droop / Rec</div><div class="kpi-val">−70 mV</div><div class="kpi-sub">135 µs (+64° PM)</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Droop / Rec</div><div class="kpi-val" id="kpiDroop">-354 mV</div><div class="kpi-sub" id="kpiRec">535 µs (71° PM)</div></div>
           </div>
           <div class="bar-row"><span class="bar-lbl">Common-Mode dv/dt Stress vs. 100 kV/µs CMTI Rating</span><div class="bar-track"><div class="bar-fill" id="barCmti" style="width:65%"></div></div><span class="bar-lbl" id="barCmtiLbl">80 / 100 kV/µs</span></div>
           <div class="check-strip">
@@ -265,6 +265,9 @@
 <script>
 (() => {
   const T_TOTAL = 2.0, T_STEP = 1.0, V_SAW = 3.30, T_PROP_US = 0.01;
+  // Power stage: 14.3 A per volt of COMP into 680 µF, 12 V output, load step 5 → 20 A (COMP 1.65 → 2.70 V), ESR neglected.
+  // Error amplifier: R_top 38.1k, R_z 100k, C_z 2.2 nF, C_p 33 pF; duty limited to 95 %.
+  const GM = 15 / 1.05, C_OUT = 680e-6, V_OUT = 12, COMP0 = 1.65, G_MID = 100 / 38.1, F_Z = 1 / (2 * Math.PI * 100e3 * 2.2e-9), F_P = 1 / (2 * Math.PI * 100e3 * 33e-12), R_LOAD = 0.6, F_LOAD = 1 / (2 * Math.PI * R_LOAD * C_OUT), TAU_OPTO = 15e-6;
   const SIGNALS = {
     vEa:   { name: 'V_EA_sec (Error Amp, V)',         short: 'V_EA',   fmt: v => v.toFixed(2) + ' V' },
     pwm:   { name: 'PWM_iso (2.0 MHz SiO₂ Out, V)',   short: 'PWM',    fmt: v => v.toFixed(1) + ' V' },
@@ -279,33 +282,68 @@
     chVis: [true, true, true, true], probes: ['vEa', 'pwm', 'vComp', 'vAc']
   };
 
+  // Discrete blocks for the closed-loop simulation (z, p in rad/s)
+  const lagBlk = (p, dt) => { let x = 0; const a = 1 - Math.exp(-p * dt); return u => (x += (u - x) * a); };
+  const leadBlk = (z, p, dt) => { let x = 0; const a = 1 - Math.exp(-p * dt), k = p / z; return u => { const y = k * u + (1 - k) * x; x += (u - x) * a; return y; }; };
+  // Highest unity-gain crossover of T(f) = { mag, ph } and the phase margin there
+  function crossover(T, f0, f1) {
+    let fc = 0, pm = 0, fp = f0, p = T(f0);
+    for (let i = 1; i <= 800; i++) {
+      const f = f0 * Math.pow(f1 / f0, i / 800), r = T(f);
+      if (p.mag > 1 && r.mag <= 1) { const x = Math.log(p.mag) / Math.log(p.mag / r.mag); fc = fp * Math.pow(f / fp, x); pm = 180 + p.ph + (r.ph - p.ph) * x; }
+      p = r; fp = f;
+    }
+    return { fc, pm };
+  }
+  // Largest dip after the load step, and the time until the error stays within 10 % of that dip
+  function stepStats(v, kStep, dt) {
+    let lo = 0, last = kStep;
+    for (let k = kStep; k < v.length; k++) if (v[k] < lo) lo = v[k];
+    for (let k = kStep; k < v.length; k++) if (Math.abs(v[k]) > 0.1 * Math.abs(lo)) last = k;
+    return { droopMv: lo * 1000, recUs: last < kStep + 0.9 * (v.length - kStep) ? Math.round((last - kStep) * dt * 1e6 / 5) * 5 : null };
+  }
+  const recTxt = us => us === null ? 'no settling' : us + ' µs';
+  function loopT(f, tau) { // tau = lag of the isolation link in seconds
+    const z = F_Z / f, a = 2 * Math.PI * f * tau;
+    return { mag: G_MID * Math.hypot(1, z) / Math.hypot(1, f / F_P) / Math.hypot(1, a) * GM * R_LOAD / Math.hypot(1, f / F_LOAD), ph: -(Math.atan(z) + Math.atan(f / F_P) + Math.atan(a) + Math.atan(f / F_LOAD)) * 180 / Math.PI };
+  }
+  function simulate(tau, lost) {
+    const N = 8000, dt = T_TOTAL * 1e-3 / N, v = new Float32Array(N + 1), vc = new Float32Array(N + 1), ea = new Float32Array(N + 1), w = 2 * Math.PI;
+    const pole = lagBlk(w * F_P, dt), link = lagBlk(1 / tau, dt);
+    let vo = 0, xi = 0;
+    for (let k = 0; k <= N; k++) {
+      const raw = COMP0 + pole(-G_MID * vo + xi), vEa = Math.max(0.05, Math.min(0.95 * V_SAW, raw));
+      if (vEa === raw || vo * (raw - vEa) > 0) xi -= G_MID * w * F_Z * vo * dt;
+      const comp = lost ? 0 : COMP0 + link(vEa - COMP0);
+      v[k] = vo; vc[k] = comp; ea[k] = vEa;
+      vo = Math.max(-V_OUT, vo + (Math.max(0, 5 + GM * (comp - COMP0)) - (k * dt * 1e3 >= T_STEP ? 20 : 5) * (1 + vo / V_OUT)) / C_OUT * dt); // resistive load
+    }
+    return { v, vc, ea, N, dt };
+  }
+  let cacheKey = '', cache = null;
   function calc() {
+    const key = [state.dvdtKvUs, state.cIsoPf, state.rFk, state.cFnf, state.fault].join();
+    if (key === cacheKey) return cache;
     const effDvdt = state.fault === 'cmti' ? Math.max(145, state.dvdtKvUs) : state.dvdtKvUs;
     const iCmMa = (state.cIsoPf * 1e-12) * (effDvdt * 1e9) * 1000;
     const fLpf = 1 / (2 * Math.PI * (state.rFk * 1000) * (state.cFnf * 1e-9));
     const tauUs = (state.rFk * 1000) * (state.cFnf * 1e-9) * 1e6;
     const tDelayUs = T_PROP_US + tauUs;
-    return { effDvdt, iCmMa, fLpfKhz: fLpf / 1000, tauUs, tDelayUs };
+    const x = crossover(f => loopT(f, tDelayUs * 1e-6), 20, 1e6), o = crossover(f => loopT(f, TAU_OPTO), 20, 1e6), sim = simulate(tDelayUs * 1e-6, state.fault === 'vddloss');
+    const st = stepStats(sim.v, sim.N / 2, sim.dt), ripMv = V_SAW * 0.25 * 0.5 / tauUs * 1000; // 2 MHz ripple after the RC filter at 50 % duty, mVpp
+    cacheKey = key;
+    return cache = { effDvdt, iCmMa, fLpfKhz: fLpf / 1000, tauUs, tDelayUs, fc: x.fc, pm: x.pm, pmOpto: o.pm, ripMv, droopMv: st.droopMv, recUs: x.pm < 5 ? null : st.recUs, vMax: sim.v.reduce((a, b) => Math.max(a, Math.abs(b)), 0.02), sim, opto: simulate(TAU_OPTO, false) };
   }
 
   function sampleAt(ph) {
-    const m = calc(), t = ph * T_TOTAL;
-    let vEa = 1.65, vCompOpto = 1.65, vAc = 0;
-    if (t >= T_STEP) {
-      const dt = t - T_STEP;
-      vEa = 1.65 + 1.05 * (1 - Math.exp(-dt / 0.02));
-      vCompOpto = 1.65 + 1.05 * (1 - Math.exp(-dt / 0.16));
-      vAc = -70 * Math.exp(-dt / 0.075) * Math.sin(Math.min(Math.PI, dt * 24));
-    }
-    const duty = state.fault === 'vddloss' ? 0 : Math.min(0.95, vEa / V_SAW);
-    const tauMs = Math.max(0.012, m.tauUs * 0.008);
-    let vComp = state.fault === 'vddloss' ? 0 : (1.65 + (duty * V_SAW - 1.65) * (t >= T_STEP ? (1 - Math.exp(-(t - T_STEP) / tauMs)) : 0));
-    if (state.fault === 'vddloss') vComp = 0;
+    const m = calc(), t = ph * T_TOTAL, k = Math.max(0, Math.min(m.sim.N, Math.round(ph * m.sim.N)));
+    const vEa = m.sim.ea[k], duty = state.fault === 'vddloss' ? 0 : vEa / V_SAW;
+    let vComp = m.sim.vc[k];
     const glitch = (state.fault === 'cmti' || m.effDvdt > 100) && Math.sin(ph * 180) > 0.92 ? 1.2 : 0;
     const pwmPhase = (ph * 32) % 1;
     let pwm = state.fault === 'vddloss' ? 0 : (pwmPhase < duty ? 3.3 : 0);
     if (glitch) { pwm = 3.3 - pwm; vComp = Math.min(3.3, Math.max(0, vComp + (Math.sin(ph * 190) * 0.42))); }
-    return { vEa, pwm, duty, vComp, vCompOpto, vAc, t, stage: t < T_STEP ? 1 : (t < T_STEP + 0.16 ? 2 : 3) };
+    return { vEa, pwm, duty, vComp, vCompOpto: m.opto.vc[k], vAc: m.sim.v[k] * 1000, t, stage: t < T_STEP ? 1 : (t < T_STEP + 0.16 ? 2 : 3) };
   }
 
   function reportTelemetry() {
@@ -322,18 +360,23 @@
         '🟡 V_COMP_pri [CH3] (RC→PWM)': c.vComp.toFixed(2) + ' V',
         '🟢 ΔV_out [CH4] (Sec+→SGND)': c.vAc.toFixed(0) + ' mV',
         'LPF Cutoff f_LPF': m.fLpfKhz.toFixed(1) + ' kHz',
+        'Crossover / PM': `${(m.fc / 1000).toFixed(1)} kHz / ${m.pm.toFixed(0)}°`,
+        '2 MHz ripple on COMP': m.ripMv.toFixed(0) + ' mVpp',
         '@ Cursor t': c.t.toFixed(2) + ' ms'
       },
       equations: [
         'I_{cm} = C_{iso} \\cdot \\frac{dv}{dt}',
         'I_{cm} = ' + state.cIsoPf.toFixed(2) + '\\,\\text{pF} \\cdot ' + m.effDvdt.toFixed(0) + '\\,\\text{kV/}\\mu\\text{s} = ' + m.iCmMa.toFixed(1) + '\\,\\text{mA}',
         'f_{LPF} = \\frac{1}{2\\pi R_f C_f}',
-        'f_{LPF} = ' + m.fLpfKhz.toFixed(1) + '\\,\\text{kHz}'
+        'f_{LPF} = ' + m.fLpfKhz.toFixed(1) + '\\,\\text{kHz}',
+        '\\Delta V_{COMP,pp} = \\frac{V_{DD}\\,D(1-D)\\,T_{mod}}{R_f C_f} = \\frac{3.3 \\cdot 0.25 \\cdot 0.5\\,\\mu\\text{s}}{' + m.tauUs.toFixed(2) + '\\,\\mu\\text{s}} = ' + m.ripMv.toFixed(0) + '\\,\\text{mV}'
       ],
       steps: [
         `• Step 1 (PWM Encoding): V_EA = ${c.vEa.toFixed(2)} V encodes to ${(c.duty * 100).toFixed(1)}% duty cycle @ 2.0 MHz.`,
         `• Step 2 (SiO₂ Coupling): 10 ns propagation delay with ${m.iCmMa.toFixed(1)} mA CM displacement current rejected differentially.`,
-        `• Step 3 (RC Recovery): R_f/C_f averages PWM_iso back to V_COMP = ${c.vComp.toFixed(2)} V in τ = ${m.tauUs.toFixed(1)} µs.`,
+        `• Step 3 (RC Recovery): R_f/C_f averages PWM_iso back to V_COMP = ${c.vComp.toFixed(2)} V in τ = ${m.tauUs.toFixed(1)} µs, with ${m.ripMv.toFixed(0)} mVpp of 2 MHz ripple left. A faster filter leaves more ripple.`,
+        `• Step 4 (Load step 5 → 20 A): f_c = ${(m.fc / 1000).toFixed(1)} kHz with ${m.pm.toFixed(0)}° PM (15 µs optocoupler lag: ${m.pmOpto.toFixed(0)}°) gives a ${m.droopMv.toFixed(0)} mV dip (${(-m.droopMv / 120).toFixed(1)} % of 12 V), back within 10 % of the dip after ${recTxt(m.recUs)}.`,
+        '• Model: 14.3 A per volt of COMP into 680 µF (ESR neglected), error amplifier 38.1k / 100k / 2.2 nF / 33 pF.',
         '• Interview (Why Capacitive vs Opto?): Zero CTR aging, 10 ns propagation delay, and >100 kV/µs CMTI tolerate brutal SiC/GaN dV/dt edges.',
         '• Interview (Dual Supply Requirement): Unlike passive optocouplers/transformers, digital isolators require independent VDD1 (primary) and VDD2 (secondary) rails.',
         '• Related: 83. Transformer-Coupled Feedback · 80. TL431 + Optocoupler Feedback · 82. PSR Aux Sensing.'
@@ -354,6 +397,7 @@
     document.getElementById('kpiIcm').textContent = m.iCmMa.toFixed(1) + ' mA';
     document.getElementById('kpiFlpf').textContent = m.fLpfKhz.toFixed(1) + ' kHz';
     document.getElementById('kpiDelay').textContent = m.tDelayUs.toFixed(2) + ' µs';
+    document.getElementById('kpiDroop').textContent = m.droopMv.toFixed(0) + ' mV'; document.getElementById('kpiRec').textContent = `${recTxt(m.recUs)} (${m.pm.toFixed(0)}° PM)`;
     document.getElementById('barCmti').style.width = Math.min(100, (m.effDvdt / 150) * 100).toFixed(0) + '%';
     document.getElementById('barCmtiLbl').textContent = `${m.effDvdt.toFixed(0)} / 100 kV/µs`;
     document.getElementById('insetSummary').textContent = `I_cm = ${m.iCmMa.toFixed(1)} mA @ ${m.effDvdt.toFixed(0)} kV/µs · f_LPF = ${m.fLpfKhz.toFixed(1)} kHz · t_delay = ${m.tDelayUs.toFixed(2)} µs (<<15 µs opto) · 0% aging drift!`;
@@ -430,7 +474,7 @@
         for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).pwm; const py = yB - (v / 3.8) * trackH * 0.62; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
         ctx.stroke(); curPy = yB - (cur.pwm / 3.8) * trackH * 0.62;
       } else if (k === 'vComp') {
-        ctx.fillText(`CH${ch + 1}: V_COMP_pri (Solid ${m.tDelayUs.toFixed(1)} µs vs Dashed 15 µs Opto Lag)`, 22, yTop + 13);
+        ctx.fillText(`CH${ch + 1}: V_COMP_pri (Solid: ${m.tDelayUs.toFixed(1)} µs lag, ${m.pm.toFixed(0)}° PM · Dashed: 15 µs opto lag, ${m.pmOpto.toFixed(0)}° PM)`, 22, yTop + 13);
         const yB = yTop + trackH * 0.88;
         ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(248,113,113,0.48)'; ctx.lineWidth = 1.4; ctx.beginPath();
         for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vCompOpto; const py = yB - (v / 3.6) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
@@ -439,11 +483,11 @@
         for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vComp; const py = yB - (v / 3.6) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
         ctx.stroke(); curPy = yB - (cur.vComp / 3.6) * trackH * 0.66;
       } else {
-        ctx.fillText(`CH${ch + 1}: V_out_AC (−70 mV Droop · 135 µs Recovery · +64° PM)`, 22, yTop + 13);
+        ctx.fillText(`CH${ch + 1}: V_out_AC (${state.fault === 'vddloss' ? 'link lost: the converter stops and V_out falls' : `${m.droopMv.toFixed(0)} mV Dip · ${recTxt(m.recUs)} · ${m.pm.toFixed(0)}° PM`})`, 22, yTop + 13);
         const yM = yTop + trackH * 0.36;
         ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
-        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vAc; const py = yM - (Math.max(-100, Math.min(50, v)) / 110) * trackH * 0.5; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
-        ctx.stroke(); curPy = yM - (Math.max(-100, Math.min(50, cur.vAc)) / 110) * trackH * 0.5;
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vAc; const py = yM - (v / (m.vMax * 1000)) * trackH * 0.5; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yM - (cur.vAc / (m.vMax * 1000)) * trackH * 0.5;
       }
       if (cx >= 0) {
         ctx.beginPath(); ctx.arc(cx, curPy, 7, 0, Math.PI * 2); ctx.fillStyle = colors[ch] + '38'; ctx.fill();

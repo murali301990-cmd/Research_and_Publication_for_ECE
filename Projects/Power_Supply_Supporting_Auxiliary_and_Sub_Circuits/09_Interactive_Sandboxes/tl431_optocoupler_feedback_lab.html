@@ -40,7 +40,7 @@
       <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>I_K <span id="hdrIk">2.80 mA</span></span>
       <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>f_opto <span id="hdrFop">31.8 kHz</span></span>
       <span class="cursor-pill" id="hdrCursor">t = 0.00 ms</span>
-      <span class="status-pill status-ok" id="hdrStatus">4 kV ISOLATED (+61° PM)</span>
+      <span class="status-pill status-ok" id="hdrStatus">4 kV ISOLATED (+76° PM)</span>
     </div>
   </header>
 
@@ -89,7 +89,7 @@
               <rect x="88" y="226" width="24" height="34" rx="2" fill="#0f172a" stroke="#94a3b8" stroke-width="1.8" /><text x="82" y="245" text-anchor="end" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="7.1">R_bot 10k</text>
             </g>
             <!-- TL431 (pointing UP: Cathode bar K at top y=208, Anode A at bottom y=234 -> SGND) -->
-            <g class="comp-click" data-tip="U2: TL431 Shunt Regulator (V_ref = 2.495 V)|Sinks I_K = I_bias + I_LED = 2.80 mA from Cathode (K, top bar) to Anode (A, SGND). Minimum I_K ≥ 1.0 mA mandatory for regulation accuracy! REF pin connects to R_top/R_bot tap.">
+            <g class="comp-click" data-tip="U2: TL431 Shunt Regulator (V_ref = 2.495 V)|Sinks I_K = I_bias + I_LED (about 2 mA) from Cathode (K, top bar) to Anode (A, SGND). Minimum I_K ≥ 1.0 mA mandatory for regulation accuracy! REF pin connects to R_top/R_bot tap.">
               <polygon points="138,234 170,234 154,208" fill="#0f172a" stroke="#38bdf8" stroke-width="1.9" />
               <path d="M 134 212 L 138 208 L 170 208 L 174 204" fill="none" stroke="#38bdf8" stroke-width="2" />
               <line x1="138" y1="198" x2="146" y2="220" stroke="#38bdf8" stroke-width="1.6" />
@@ -99,7 +99,7 @@
               <text x="154" y="262" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="6.4">V_ref 2.495V</text>
             </g>
             <!-- Type II Feedback R_z + C_z (Cathode K -> REF) -->
-            <g class="comp-click" data-tip="Type II Network: R_z = 22.0 kΩ + C_z = 4.7 nF (K → REF)|Places zero f_z = 1/(2π·R_z·C_z) = 1.54 kHz across the TL431 error amplifier to boost phase margin to +61°.">
+            <g class="comp-click" data-tip="Type II Network: R_z = 22.0 kΩ + C_z = 4.7 nF (K → REF)|Places zero f_z = 1/(2π·R_z·C_z) = 1.54 kHz across the TL431 error amplifier. With the direct path through R_LED the zero of the whole loop moves down to 0.56 kHz.">
               <rect x="144" y="170" width="34" height="16" rx="2" fill="#0f172a" stroke="#34d399" stroke-width="1.6" />
               <line x1="126" y1="168" x2="126" y2="188" stroke="#34d399" stroke-width="2.1" />
               <line x1="134" y1="168" x2="134" y2="188" stroke="#34d399" stroke-width="2.1" />
@@ -107,7 +107,7 @@
             </g>
             <!-- R_LED & R_bias -->
             <g class="comp-click" data-tip="R_LED = 1.00 kΩ · R_bias = 1.00 kΩ|R_bias guarantees I_bias = 1.20 mA (&gt;1.0 mA min!) even if opto LED turns OFF during load step!">
-              <rect x="262" y="96" width="24" height="34" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.9" /><text x="292" y="114" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="7.1" id="lblRled">R_LED 1.0k</text>
+              <rect x="262" y="96" width="24" height="34" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.9" /><text x="292" y="114" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="7.1" id="lblRled">R_LED 1.00k</text>
               <rect x="210" y="152" width="24" height="34" rx="2" fill="#0f172a" stroke="#facc15" stroke-width="1.8" /><text x="204" y="171" text-anchor="end" fill="#fde047" font-family="ui-monospace, monospace" font-size="7.0">R_bias 1.0k</text>
             </g>
             <!-- Optocoupler PC817 -->
@@ -132,7 +132,7 @@
             <g transform="translate(24,330)"><rect x="0" y="0" width="712" height="42" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
               <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.0" font-weight="700">TL431 + OPTO MATH:</text>
               <text x="148" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="8.8">V_out = 2.495·(1 + R_top/R_bot)  |  I_bias = 1.20 / R_bias  |  f_opto = 1/(2π·R_pullup·C_comp) = 31.8 kHz</text>
-              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.8" id="insetSummary">V_out = +12.00 V · I_bias = 1.20 mA (>1.0 mA min!) · f_z = 1.54 kHz · f_opto = 31.8 kHz · Inverted COMP +1.80→2.85 V!</text>
+              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.8" id="insetSummary">V_out = +12.00 V · I_K = 2.00 mA (min 1.0 mA) · f_z = 1.54 kHz · f_opto = 31.8 kHz · Inverted COMP</text>
             </g>
             <g id="faultBanner" style="display:none"><rect x="195" y="24" width="370" height="22" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.6" /><text x="380" y="39" text-anchor="middle" fill="#fecaca" font-family="ui-monospace, monospace" font-size="9.4" font-weight="700" id="faultBannerText">OPTO OPEN: V_OUT OVERVOLTAGE!</text></g>
             <g id="netBadgesLayer">
@@ -167,7 +167,7 @@
       </div>
 
       <div class="panel">
-        <div class="panel-hdr"><span class="panel-title">O/P — TL431 BIAS, OPTO POLE &amp; TRANSIENT</span><span class="chk-badge" id="chkOk">I_K &gt; 1.0 mA PASS</span></div>
+        <div class="panel-hdr"><span class="panel-title">O/P — TL431 BIAS, OPTO POLE &amp; TRANSIENT</span><span class="chk-badge" id="chkOk">I_K = 2.00 mA PASS</span></div>
         <div class="op-body">
           <div class="seq-strip"><div class="seq-step on" id="seq1">1. STEADY (I_K = 2.8mA)</div><div class="seq-step" id="seq2">2. STEP (1.0→4.0 A)</div><div class="seq-step" id="seq3">3. RECOVERY (210 µs)</div></div>
           <div class="kpi-grid">
@@ -177,7 +177,7 @@
             <div class="kpi-box"><div class="kpi-lbl">Type II Zero</div><div class="kpi-val">1.54 kHz</div><div class="kpi-sub">22k / 4.7 nF</div></div>
           </div>
           <div class="bar-row"><span class="bar-lbl">CTR Aging Derating Margin (vs. 50% Min Spec)</span><div class="bar-track"><div class="bar-fill" id="barCtr" style="width:65%"></div></div><span class="bar-lbl" id="barCtrLbl">80%</span></div>
-          <div class="check-strip"><span class="chk-badge">4 kV Galvanic Iso ✓</span><span class="chk-badge">−90 mV / 210 µs</span><span class="chk-badge">Inverted COMP OK</span></div>
+          <div class="check-strip"><span class="chk-badge">4 kV Galvanic Iso ✓</span><span class="chk-badge" id="chkDroop">-141 mV / 685 µs</span><span class="chk-badge">Inverted COMP OK</span></div>
         </div>
       </div>
     </section>
@@ -212,24 +212,68 @@
     vAc:   { name: 'V_out_AC_Sec',    short: 'ΔV_out', fmt: v => v.toFixed(0) + ' mV' }
   };
   const state = { rTopK: 38.1, rLedK: 1.0, cCompNf: 1.0, ctr: 80, fault: 'normal', flowMode: 'conv', speed: 1, showBadges: true, viewMode: 'default', paused: false, phase: 0, hZoom: 1, panT: 0, singleArm: false, scrubbing: false, chVis: [true, true, true, true], probes: ['mag', 'iLed', 'vComp', 'vAc'] };
+  // Discrete blocks for the closed-loop simulation (z, p in rad/s)
+  const lagBlk = (p, dt) => { let x = 0; const a = 1 - Math.exp(-p * dt); return u => (x += (u - x) * a); };
+  const leadBlk = (z, p, dt) => { let x = 0; const a = 1 - Math.exp(-p * dt), k = p / z; return u => { const y = k * u + (1 - k) * x; x += (u - x) * a; return y; }; };
+  // Highest unity-gain crossover of T(f) = { mag, ph } and the phase margin there
+  function crossover(T, f0, f1) {
+    let fc = 0, pm = 0, fp = f0, p = T(f0);
+    for (let i = 1; i <= 800; i++) {
+      const f = f0 * Math.pow(f1 / f0, i / 800), r = T(f);
+      if (p.mag > 1 && r.mag <= 1) { const x = Math.log(p.mag) / Math.log(p.mag / r.mag); fc = fp * Math.pow(f / fp, x); pm = 180 + p.ph + (r.ph - p.ph) * x; }
+      p = r; fp = f;
+    }
+    return { fc, pm };
+  }
+  // Largest dip after the load step, and the time until the error stays within 10 % of that dip
+  function stepStats(v, kStep, dt) {
+    let lo = 0, last = kStep;
+    for (let k = kStep; k < v.length; k++) if (v[k] < lo) lo = v[k];
+    for (let k = kStep; k < v.length; k++) if (Math.abs(v[k]) > 0.1 * Math.abs(lo)) last = k;
+    return { droopMv: lo * 1000, recUs: last < kStep + 0.9 * (v.length - kStep) ? Math.round((last - kStep) * dt * 1e6 / 5) * 5 : null };
+  }
+  const recTxt = us => us === null ? 'no settling' : us + ' µs';
+  // Current-mode flyback: 2.86 A per volt of COMP into 560 µF, load step 1 → 4 A (COMP 1.80 → 2.85 V). ESR and right-half-plane zero neglected.
+  // R_LED hangs on V_out, so the LED sees V_out directly (the "1 +" term) as well as through the TL431 with R_z = 22k, C_z = 4.7 nF.
+  const GM = 3 / 1.05, C_OUT = 560e-6, D_I = 3, V_C0 = 1.80, V_PU = 5, R_PU = 5000, V_F = 1.20, I_BIAS = 1.20, R_Z = 22e3, F_Z = 1 / (2 * Math.PI * 22e3 * 4.7e-9);
+  function loopT(f, m) {
+    const q = m.gEa * F_Z / f, sO = f / m.fOpto, sL = f / m.fLoad;             // (1 + G_EA) = 1 + gEa - j·q
+    return { mag: m.k * Math.hypot(1 + m.gEa, q) / Math.hypot(1, sO) * GM * m.rLoad / Math.hypot(1, sL), ph: -(Math.atan2(q, 1 + m.gEa) + Math.atan(sO) + Math.atan(sL)) * 180 / Math.PI };
+  }
+  function simulate(m) {
+    const N = 8000, dt = T_TOTAL * 1e-3 / N, v = new Float32Array(N + 1), vc = new Float32Array(N + 1), il = new Float32Array(N + 1);
+    const opto = lagBlk(2 * Math.PI * m.fOpto, dt), wz = 2 * Math.PI * F_Z, open = state.fault === 'optoopen', vMax = 0.25 * m.vOut;   // OVP clamps at +25 %
+    let vo = 0, xi = 0;
+    for (let k = 0; k <= N; k++) {
+      const raw = V_C0 - m.k * (1 + m.gEa) * vo + xi, tgt = open ? V_PU : Math.max(0.2, Math.min(V_PU, raw)); // LED current cannot go negative
+      if (tgt === raw) xi -= m.k * m.gEa * wz * vo * dt;
+      const comp = V_C0 + opto(tgt - V_C0);
+      v[k] = vo; vc[k] = comp; il[k] = open ? 0 : (V_PU - tgt) / (R_PU * state.ctr / 100) * 1e3;
+      vo = Math.min(vMax, vo + (GM * (comp - V_C0) - vo / m.rLoad - (k * dt * 1e3 >= T_STEP ? D_I : 0)) / C_OUT * dt);
+    }
+    return { v, vc, il, N, dt };
+  }
+  let cacheKey = '', cache = null;
   function calc() {
+    const key = [state.rTopK, state.rLedK, state.cCompNf, state.ctr, state.fault].join();
+    if (key === cacheKey) return cache;
     const vOut = V_REF * (1 + state.rTopK / 10.0);
-    const fOpto = 1 / (2 * Math.PI * 5000 * (state.cCompNf * 1e-9));
-    const gainScale = (state.ctr / 80) * (1.0 / state.rLedK);
-    return { vOut, fOpto, fZ: 1540, gainScale };
+    const fOpto = 1 / (2 * Math.PI * R_PU * (state.cCompNf * 1e-9)), rLoad = vOut / 4;
+    const m = { vOut, fOpto, fZ: F_Z, rLoad, fLoad: 1 / (2 * Math.PI * rLoad * C_OUT), k: state.ctr / 100 * R_PU / (state.rLedK * 1e3), gEa: R_Z / (state.rTopK * 1e3) };
+    const x = crossover(f => loopT(f, m), F_MIN, 1e6);
+    m.fc = x.fc; m.pm = x.pm; m.sim = simulate(m);
+    const st = stepStats(m.sim.v, Math.round(T_STEP / T_TOTAL * m.sim.N), m.sim.dt);
+    m.droopMv = st.droopMv; m.recUs = m.pm < 5 ? null : st.recUs;
+    m.iLed1 = (V_PU - V_C0) / (R_PU * state.ctr / 100) * 1e3; m.iLed2 = (V_PU - V_C0 - 1.05) / (R_PU * state.ctr / 100) * 1e3; // before / after the step
+    m.vK = vOut - (m.iLed1 + I_BIAS) * state.rLedK - V_F;                          // TL431 cathode voltage must stay above 2.5 V
+    m.vMax = m.sim.v.reduce((a, b) => Math.max(a, Math.abs(b)), 0.02);
+    cacheKey = key;
+    return cache = m;
   }
   function sampleAt(ph) {
-    const m = calc(), t = ph * T_TOTAL, f = F_MIN * Math.pow(F_MAX / F_MIN, ph);
-    const mag = 20 * Math.log10(Math.max(1e-3, m.gainScale * 5200 / Math.max(100, f) / Math.sqrt(1 + Math.pow(f / m.fOpto, 2))));
-    let iLed = 1.60, vComp = 1.80, vAc = 0;
-    if (state.fault === 'optoopen') { iLed = 0; vComp = 4.95; vAc = 320; }
-    else if (t >= T_STEP) {
-      const dt = t - T_STEP;
-      iLed = 1.60 - 1.05 * (1 - Math.exp(-dt / 0.14));
-      vComp = 1.80 + 1.05 * (1 - Math.exp(-dt / 0.14));
-      vAc = -90 * Math.exp(-dt / 0.08) * Math.sin(Math.min(Math.PI, dt * 20));
-    }
-    return { mag, iLed, iK: iLed + 1.20, vComp, vAc, stage: t < T_STEP ? 1 : (t < T_STEP + 0.25 ? 2 : 3), t, f };
+    const m = calc(), t = ph * T_TOTAL, f = F_MIN * Math.pow(F_MAX / F_MIN, ph), k = Math.max(0, Math.min(m.sim.N, Math.round(ph * m.sim.N)));
+    const mag = 20 * Math.log10(Math.max(1e-3, loopT(f, m).mag)), iLed = m.sim.il[k];
+    return { mag, iLed, iK: state.fault === 'optoopen' ? 0 : iLed + I_BIAS, vComp: m.sim.vc[k], vAc: m.sim.v[k] * 1000, stage: t < T_STEP ? 1 : (t < T_STEP + 0.1 ? 2 : 3), t, f };
   }
   function reportTelemetry() {
     const m = calc(), c = sampleAt(state.phase);
@@ -238,7 +282,7 @@
       params: {
         'R_top (V_out → REF)': state.rTopK.toFixed(1) + ' kΩ', 'V_out (2.495·(1+R1/R2))': '+' + m.vOut.toFixed(2) + ' V',
         'R_LED / R_bias': `${state.rLedK.toFixed(2)}k / 1.00k`, 'Opto CTR': state.ctr + '%',
-        'Opto Pole f_opto': (m.fOpto/1000).toFixed(1) + ' kHz',
+        'Opto Pole f_opto': (m.fOpto/1000).toFixed(1) + ' kHz', 'Crossover / PM': `${(m.fc/1000).toFixed(1)} kHz / ${m.pm.toFixed(0)}°`, 'TL431 V_KA (min 2.5 V)': m.vK.toFixed(2) + ' V',
         '🔴 |T(f)| [CH1]': c.mag.toFixed(1) + ' dB', '🔵 I_LED / I_K [CH2]': `${c.iLed.toFixed(2)} / ${c.iK.toFixed(2)} mA`,
         '🟡 COMP_pri [CH3]': c.vComp.toFixed(2) + ' V', '🟢 ΔV_out [CH4]': c.vAc.toFixed(0) + ' mV',
         '@ Cursor t': c.t.toFixed(2) + ' ms'
@@ -246,13 +290,17 @@
       equations: [
         'V_{out} = 2.495\\left(1 + \\frac{R_{top}}{R_{bot}}\\right) = ' + m.vOut.toFixed(2) + '\\,\\text{V}',
         'f_{p,opto} = \\frac{1}{2\\pi R_{pullup} C_{comp}} = ' + (m.fOpto/1000).toFixed(1) + '\\,\\text{kHz}',
-        'I_{bias} = \\frac{1.20\\,\\text{V}}{1.00\\,\\text{k}\\Omega} = 1.20\\,\\text{mA}'
+        'I_{bias} = \\frac{1.20\\,\\text{V}}{1.00\\,\\text{k}\\Omega} = 1.20\\,\\text{mA}',
+        'I_{LED} = \\frac{5\\,\\text{V} - V_{COMP}}{CTR \\cdot R_{pullup}} = \\frac{5 - 1.80}{' + (state.ctr / 100).toFixed(2) + ' \\cdot 5\\,\\text{k}\\Omega} = ' + m.iLed1.toFixed(2) + '\\,\\text{mA}',
+        'G(s) = \\frac{CTR\\,R_{pullup}}{R_{LED}}\\left(1 + \\frac{R_z}{R_{top}}\\left(1 + \\frac{\\omega_z}{s}\\right)\\right)',
+        '\\Rightarrow f_c = ' + (m.fc / 1000).toFixed(1) + '\\,\\text{kHz},\\; PM = ' + m.pm.toFixed(0) + '^\\circ'
       ],
       steps: [
         `• Step 1 (TL431 Bias): R_bias = 1 kΩ guarantees I_bias = 1.20 mA (>1.0 mA min!) even during full load steps.`,
-        `• Step 2 (Inverted Transfer): Load step drops I_LED 1.60 → 0.55 mA; primary COMP rises +1.80 → +2.85 V!`,
-        `• Step 3 (CTR Margin): Current CTR = ${state.ctr}% (design for worst-case 50% @ 85 °C).`,
-        '• Interview (Why Fast-Lane?): Connecting R_LED directly to V_out bypasses slow TL431 pole for fast transient gain.',
+        `• Step 2 (Inverted Transfer): the 1 → 4 A step lowers I_LED from ${m.iLed1.toFixed(2)} to ${m.iLed2.toFixed(2)} mA, so COMP rises from 1.80 to 2.85 V. V_out dips ${m.droopMv.toFixed(0)} mV and is back within 10 % of the dip after ${recTxt(m.recUs)}.`,
+        `• Step 3 (CTR Margin): Current CTR = ${state.ctr}% (design for worst-case 50% @ 85 °C). The TL431 also needs V_KA ≥ 2.5 V: V_out − (I_LED + I_bias)·R_LED − 1.2 V = ${m.vK.toFixed(2)} V.`,
+        '• Model: 2.86 A per volt of COMP into 560 µF, ESR and right-half-plane zero neglected. A real PC817 with a 5 kΩ pull-up often has its own pole near 10 kHz, which lowers the phase margin: measure it.',
+        '• Interview (Why Fast-Lane?): With R_LED fed from V_out the LED also follows V_out directly. That is the "1 +" in the gain, and it stays even where the TL431 gain has fallen.',
         '• Related: 81. Opto Bias & Fast-Lane · 78. Type II Error Amp · 82. PSR Aux Sensing.'
       ]
     });
@@ -266,13 +314,17 @@
     document.getElementById('kpiVout').textContent = '+' + m.vOut.toFixed(2) + ' V'; document.getElementById('kpiFop').textContent = (m.fOpto/1000).toFixed(1) + ' kHz';
     const ik0 = sampleAt(0).iK;
     { const e = document.getElementById('chkOk'), ok = ik0 >= 1.0; e.textContent = ok ? `I_K = ${ik0.toFixed(2)} mA PASS` : `I_K = ${ik0.toFixed(2)} mA < 1.0 mA`; e.className = 'chk-badge' + (ok ? '' : ' fail'); }
+    document.getElementById('seq1').textContent = `1. STEADY (I_K = ${ik0.toFixed(1)}mA)`; document.getElementById('seq3').textContent = m.recUs === null || state.fault === 'optoopen' ? '3. NO RECOVERY' : `3. RECOVERY (${m.recUs} µs)`;
+    { const e = document.getElementById('chkDroop'), bad = state.fault === 'optoopen'; e.textContent = bad ? 'OVP CLAMP +25 %' : `${m.droopMv.toFixed(0)} mV / ${recTxt(m.recUs)}`; e.className = 'chk-badge' + (bad ? ' fail' : ''); }
     document.getElementById('insetSummary').textContent = `V_out = +${m.vOut.toFixed(2)} V · I_K = ${ik0.toFixed(2)} mA (min 1.0 mA) · f_z = ${(m.fZ/1000).toFixed(2)} kHz · f_opto = ${(m.fOpto/1000).toFixed(1)} kHz · Inverted COMP`;
     document.getElementById('barCtr').style.width = Math.min(100, (state.ctr / 120) * 100).toFixed(0) + '%'; document.getElementById('barCtrLbl').textContent = state.ctr + '%';
     document.getElementById('optoFaultX').style.display = state.fault === 'optoopen' ? 'inline' : 'none';
     const fb = document.getElementById('faultBanner'), hs = document.getElementById('hdrStatus');
     if (state.fault === 'optoopen') { fb.style.display='inline'; hs.className='status-pill status-err'; hs.textContent='OPTO OPEN!'; }
-    else if (state.ctr < 50) { fb.style.display='none'; hs.className='status-pill status-warn'; hs.textContent='LOW CTR AGING!'; }
-    else { fb.style.display='none'; hs.className='status-pill status-ok'; hs.textContent='4 kV ISOLATED (+61° PM)'; }
+    else if (m.vK < 2.5) { fb.style.display='none'; hs.className='status-pill status-warn'; hs.textContent=`V_KA ${m.vK.toFixed(1)} V < 2.5 V`; }
+    else if (m.pm < 45) { fb.style.display='none'; hs.className='status-pill status-warn'; hs.textContent=`LOW MARGIN (${m.pm.toFixed(0)}° PM)`; }
+    else if (state.ctr <= 50) { fb.style.display='none'; hs.className='status-pill status-warn'; hs.textContent='LOW CTR AGING!'; }
+    else { fb.style.display='none'; hs.className='status-pill status-ok'; hs.textContent=`4 kV ISOLATED (+${m.pm.toFixed(0)}° PM)`; }
     for (let i = 0; i < 4; i++) document.getElementById(`footTag${i+1}`).textContent = `CH${i+1} ${SIGNALS[state.probes[i]].short}`;
     reportTelemetry();
   }
@@ -299,17 +351,17 @@
     for(let ch=0;ch<4;ch++){
       const yTop=ch*trackH,k=state.probes[ch];ctx.strokeStyle='rgba(71,85,105,0.55)';ctx.beginPath();ctx.moveTo(0,yTop);ctx.lineTo(w,yTop);ctx.stroke();ctx.fillStyle=colors[ch];ctx.fillRect(2,yTop+trackH*0.42,14,15);ctx.fillStyle='#0b0f17';ctx.font='700 9.5px ui-monospace, monospace';ctx.fillText(String(ch+1),6,yTop+trackH*0.42+11);
       if(!state.chVis[ch])continue;ctx.fillStyle=colors[ch];ctx.font='600 9.6px ui-monospace, monospace';
-      if(k==='mag'){ctx.fillText(`CH${ch+1}: |T(f)| Bode (f_c ~5.2 kHz · f_opto = ${(m.fOpto/1000).toFixed(1)} kHz)`,22,yTop+13);ctx.strokeStyle=colors[ch];ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=N;i++){const db=sampleAt(Math.min(0.999,tStart+(i/N)*tWin)).mag;const py=yTop+18+((50-Math.max(-35,Math.min(50,db)))/85)*(trackH-24);i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();}
-      else if(k==='iLed'){ctx.fillText(`CH${ch+1}: I_LED (1.60 → 0.55 mA) & I_K (2.80 → 1.75 mA >1 mA Min)`,22,yTop+13);const yB=yTop+trackH*0.86;ctx.strokeStyle='rgba(52,211,153,0.6)';ctx.lineWidth=1.5;ctx.beginPath();for(let i=0;i<=N;i++){const v=sampleAt(((tStart+(i/N)*tWin)%1+1)%1).iK;const py=yB-(v/3.6)*trackH*0.64;i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();ctx.strokeStyle=colors[ch];ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=N;i++){const v=sampleAt(((tStart+(i/N)*tWin)%1+1)%1).iLed;const py=yB-(v/3.6)*trackH*0.64;i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();}
+      if(k==='mag'){ctx.fillText(`CH${ch+1}: |T(f)| Bode (f_c = ${(m.fc/1000).toFixed(1)} kHz, PM ${m.pm.toFixed(0)}° · f_opto = ${(m.fOpto/1000).toFixed(1)} kHz)`,22,yTop+13);ctx.strokeStyle=colors[ch];ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=N;i++){const db=sampleAt(Math.min(0.999,tStart+(i/N)*tWin)).mag;const py=yTop+18+((50-Math.max(-35,Math.min(50,db)))/85)*(trackH-24);i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();}
+      else if(k==='iLed'){ctx.fillText(`CH${ch+1}: I_LED (${m.iLed1.toFixed(2)} → ${m.iLed2.toFixed(2)} mA) & I_K = I_LED + 1.20 mA (min 1 mA)`,22,yTop+13);const yB=yTop+trackH*0.86;ctx.strokeStyle='rgba(52,211,153,0.6)';ctx.lineWidth=1.5;ctx.beginPath();for(let i=0;i<=N;i++){const v=sampleAt(((tStart+(i/N)*tWin)%1+1)%1).iK;const py=yB-(v/3.6)*trackH*0.64;i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();ctx.strokeStyle=colors[ch];ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=N;i++){const v=sampleAt(((tStart+(i/N)*tWin)%1+1)%1).iLed;const py=yB-(v/3.6)*trackH*0.64;i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();}
       else if(k==='vComp'){ctx.fillText(`CH${ch+1}: V_COMP_primary (+1.80 V → +2.85 V Inverted Response!)`,22,yTop+13);const yB=yTop+trackH*0.86;ctx.strokeStyle=colors[ch];ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=N;i++){const v=sampleAt(((tStart+(i/N)*tWin)%1+1)%1).vComp;const py=yB-(v/5.2)*trackH*0.64;i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();}
-      else{ctx.fillText(`CH${ch+1}: V_out_AC (−90 mV Droop · 210 µs Recovery)`,22,yTop+13);const yM=yTop+trackH*0.36;ctx.strokeStyle=colors[ch];ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=N;i++){const v=sampleAt(((tStart+(i/N)*tWin)%1+1)%1).vAc;const py=yM-(Math.max(-130,Math.min(130,v))/150)*trackH*0.5;i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();}
+      else{ctx.fillText(`CH${ch+1}: V_out_AC (${state.fault === 'optoopen' ? 'opto open: rises to the +25 % OVP clamp' : m.droopMv.toFixed(0) + ' mV Dip · ' + recTxt(m.recUs) + ' Recovery'})`,22,yTop+13);const yM=yTop+trackH*0.36;ctx.strokeStyle=colors[ch];ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=N;i++){const v=sampleAt(((tStart+(i/N)*tWin)%1+1)%1).vAc;const py=yM-(v/(m.vMax*1000))*trackH*(v>0?0.18:0.5);i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();}
     }
     const rel=((state.phase-tStart)%1+1)%1;if(rel<=tWin){const cx=(rel/tWin)*w,g=ctx.createLinearGradient(cx-10,0,cx+10,0);g.addColorStop(0,'rgba(56,189,248,0)');g.addColorStop(0.5,'rgba(56,189,248,0.22)');g.addColorStop(1,'rgba(56,189,248,0)');ctx.fillStyle=g;ctx.fillRect(cx-10,0,20,h);ctx.strokeStyle='rgba(248,250,252,0.86)';ctx.lineWidth=1.3;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,h);ctx.stroke();ctx.setLineDash([]);}
   }
   document.querySelectorAll('[data-tip]').forEach(el=>{el.addEventListener('pointerenter',e=>{const [h,b]=el.dataset.tip.split('|');compTip.innerHTML=`<b>${h}</b>${b}`;const wr=wrapEl.getBoundingClientRect();compTip.style.left=Math.min(wr.width-245,Math.max(8,e.clientX-wr.left+12))+'px';compTip.style.top=Math.min(wr.height-90,Math.max(8,e.clientY-wr.top+12))+'px';compTip.style.display='block';});el.addEventListener('pointerleave',()=>{compTip.style.display='none';});});
   const bind=(id,p,v,f)=>document.getElementById(id).addEventListener('input',e=>{state[p]=parseFloat(e.target.value);document.getElementById(v).textContent=f(state[p]);updateUI();});
   bind('slRtop','rTopK','valRtop',v=>v.toFixed(1)+' kΩ');bind('slRled','rLedK','valRled',v=>v.toFixed(2)+' kΩ');bind('slCcomp','cCompNf','valCcomp',v=>v.toFixed(1)+' nF');bind('slCtr','ctr','valCtr',v=>v+'%');
-  document.querySelectorAll('[data-preset]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-preset]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(btn.dataset.preset==='v5'){state.rTopK=10.0;state.ctr=80;}else if(btn.dataset.preset==='aged'){state.rTopK=38.1;state.ctr=45;}else{state.rTopK=38.1;state.ctr=80;}document.getElementById('slRtop').value=state.rTopK;document.getElementById('valRtop').textContent=state.rTopK.toFixed(1)+' kΩ';document.getElementById('slCtr').value=state.ctr;document.getElementById('valCtr').textContent=state.ctr+'%';updateUI();}));
+  document.querySelectorAll('[data-preset]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-preset]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(btn.dataset.preset==='v5'){state.rTopK=10.0;state.ctr=80;state.rLedK=0.47;state.cCompNf=0.47;}else if(btn.dataset.preset==='aged'){state.rTopK=38.1;state.ctr=50;state.rLedK=1.0;state.cCompNf=1.0;}else{state.rTopK=38.1;state.ctr=80;state.rLedK=1.0;state.cCompNf=1.0;}document.getElementById('slRled').value=state.rLedK;document.getElementById('valRled').textContent=state.rLedK.toFixed(2)+' kΩ';document.getElementById('slCcomp').value=state.cCompNf;document.getElementById('valCcomp').textContent=state.cCompNf.toFixed(1)+' nF';document.getElementById('slRtop').value=state.rTopK;document.getElementById('valRtop').textContent=state.rTopK.toFixed(1)+' kΩ';document.getElementById('slCtr').value=state.ctr;document.getElementById('valCtr').textContent=state.ctr+'%';updateUI();}));
   document.querySelectorAll('[data-fault]').forEach(btn=>btn.addEventListener('click',()=>{state.fault=btn.dataset.fault;document.querySelectorAll('[data-fault]').forEach(b=>{b.classList.toggle('active',b===btn&&state.fault==='normal');b.classList.toggle('fault-active',b===btn&&state.fault!=='normal');});updateUI();}));
   document.getElementById('btnConv').addEventListener('click',()=>{state.flowMode='conv';document.getElementById('btnConv').classList.add('active');document.getElementById('btnElec').classList.remove('active');});
   document.getElementById('btnElec').addEventListener('click',()=>{state.flowMode='elec';document.getElementById('btnElec').classList.add('active');document.getElementById('btnConv').classList.remove('active');});

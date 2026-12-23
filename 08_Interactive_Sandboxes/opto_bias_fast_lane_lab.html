@@ -38,9 +38,9 @@
     <div class="header-right">
       <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>I_bias <span id="hdrIbias">1.20 mA</span></span>
       <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>G_fast <span id="hdrGfast">+14.0 dB</span></span>
-      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>PM <span id="hdrPm">+64°</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>PM <span id="hdrPm">+75°</span></span>
       <span class="cursor-pill" id="hdrCursor">t = 0.00 ms</span>
-      <span class="status-pill status-ok" id="hdrStatus">FAST-LANE + BIAS OK</span>
+      <span class="status-pill status-ok" id="hdrStatus">FAST-LANE +75° PM</span>
     </div>
   </header>
 
@@ -126,7 +126,7 @@
             </g>
 
             <!-- AC Speed-Up Branch (C_ff + R_ff) -->
-            <g class="comp-click" id="grpFastLane" data-tip="AC Speed-Up: C_ff = 2.2 nF + R_ff = 330 Ω|Bypasses R_LED during rapid ΔV_out edges to drive instant current into U1 LED, boosting phase margin by +22°–26°!">
+            <g class="comp-click" id="grpFastLane" data-tip="AC Speed-Up: C_ff = 2.2 nF + R_ff = 330 Ω|Bypasses R_LED during rapid ΔV_out edges to drive current into U1's LED sooner. Its zero is at 54 kHz, so it adds only about 4° at crossover; a larger C_ff adds more.">
               <line x1="224" y1="80" x2="248" y2="80" stroke="#facc15" stroke-width="2.2" />
               <line x1="224" y1="88" x2="248" y2="88" stroke="#facc15" stroke-width="2.2" />
               <rect x="226" y="96" width="20" height="30" rx="2" fill="#0f172a" stroke="#facc15" stroke-width="1.7" />
@@ -136,7 +136,7 @@
             </g>
 
             <!-- R_bias Shunt across Opto LED (Path A) -->
-            <g class="comp-click" id="grpBias" data-tip="Path A: R_bias = 1.00 kΩ (Minimum Cathode Bias)|Shunts I_bias = V_F / R_bias = 1.20 mA directly into TL431 Cathode K, guaranteeing I_K ≥ 1.0 mA even when I_LED drops to 0.05 mA!">
+            <g class="comp-click" id="grpBias" data-tip="Path A: R_bias = 1.00 kΩ (Minimum Cathode Bias)|Shunts I_bias = V_F / R_bias = 1.20 mA directly into TL431 Cathode K, guaranteeing I_K ≥ 1.0 mA even if I_LED falls to zero.">
               <rect x="254" y="154" width="24" height="34" rx="2" fill="#0f172a" stroke="#34d399" stroke-width="1.9" />
               <text x="247" y="168" text-anchor="end" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7.0" font-weight="700">R_bias</text>
               <text x="247" y="179" text-anchor="end" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="6.8" id="lblRbias">1.00kΩ</text>
@@ -194,7 +194,7 @@
               <rect x="0" y="0" width="712" height="42" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
               <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="8.8" font-weight="700">BIAS &amp; FAST-LANE:</text>
               <text x="130" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="8.6">I_bias = V_F / R_bias  |  G_fast = (CTR·R_pullup) / R_LED  |  f_z,ff = 1 / (2π·(R_LED+R_ff)·C_ff)</text>
-              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.6" id="insetSummary">I_bias = 1.20 mA (≥1.0 mA min ✓) · G_fast = 5.0 V/V (+14.0 dB) · Direct Fast-Lane PM = +64° vs Aux-Fed +38°</text>
+              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.6" id="insetSummary">I_bias = 1.20 mA (≥1.0 mA min ✓) · G_fast = 5.0 V/V (14.0 dB) · PM = 75° @ 5.0k vs 48° @ 2.3k aux-fed</text>
             </g>
 
             <!-- Fault Banner -->
@@ -252,7 +252,7 @@
       <div class="panel">
         <div class="panel-hdr">
           <span class="panel-title">O/P — CATHODE FLOOR, GAIN &amp; TRANSIENT CHECKS</span>
-          <span class="chk-badge" id="chkFloor">I_K(min) ≥ 1.0 mA PASS</span>
+          <span class="chk-badge" id="chkFloor">I_K(min) = 1.56 mA PASS</span>
         </div>
         <div class="op-body">
           <div class="seq-strip">
@@ -262,14 +262,14 @@
           </div>
           <div class="kpi-grid">
             <div class="kpi-box"><div class="kpi-lbl">Min Bias I_bias</div><div class="kpi-val" id="kpiIbias">1.20 mA</div><div class="kpi-sub">V_F / R_bias</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Min I_K @ Step</div><div class="kpi-val" id="kpiIkMin">1.25 mA</div><div class="kpi-sub">TL431 ≥ 1.0 mA</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Fast-Lane Gain</div><div class="kpi-val" id="kpiGfast">+14.0 dB</div><div class="kpi-sub" id="kpiGsub">5.0 V/V mid-band</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Phase Margin</div><div class="kpi-val" id="kpiPm">+64°</div><div class="kpi-sub">vs +38° slow aux</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Min I_K @ Step</div><div class="kpi-val" id="kpiIkMin">1.56 mA</div><div class="kpi-sub">TL431 ≥ 1.0 mA</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Fast-Lane Gain</div><div class="kpi-val" id="kpiGfast">+14.0 dB</div><div class="kpi-sub" id="kpiGsub">5.00 V/V mid-band</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Phase Margin</div><div class="kpi-val" id="kpiPm">+75°</div><div class="kpi-sub" id="kpiPmSub">vs 48° aux-fed</div></div>
           </div>
           <div class="bar-row"><span class="bar-lbl">TL431 Minimum Cathode Margin (Target ≥ 1.00 mA)</span><div class="bar-track"><div class="bar-fill" id="barIk" style="width:72%"></div></div><span class="bar-lbl" id="barIkLbl">1.25 mA</span></div>
           <div class="check-strip">
-            <span class="chk-badge" id="chkFast">Fast-Lane: +26° PM ✓</span>
-            <span class="chk-badge" id="chkDroop">−65 mV / 150 µs</span>
+            <span class="chk-badge" id="chkFast">Fast-Lane: f_c 2.2× aux ✓</span>
+            <span class="chk-badge" id="chkDroop">−142 mV / 670 µs</span>
             <span class="chk-badge" id="chkIso">f_z,ff = 54.4 kHz</span>
           </div>
         </div>
@@ -309,7 +309,10 @@
 <script>
 (() => {
   const T_TOTAL = 2.0, T_STEP = 1.0, F_MIN = 10, F_MAX = 100000;
-  const V_F = 1.20, R_PU_K = 5.0, R_FF = 330, C_COMP_NF = 1.0, F_C = 5200;
+  const V_F = 1.20, R_PU_K = 5.0, R_FF = 330, C_COMP_NF = 1.0;
+  // Current-mode flyback: 2.31 A per volt of COMP into 560 µF, load step 1 → 4 A (COMP 1.80 → 3.10 V). ESR and right-half-plane zero neglected.
+  const GM = 3 / 1.30, C_OUT = 560e-6, D_I = 3, V_C0 = 1.80, V_PU = 5, R_LOAD = 3, F_LOAD = 1 / (2 * Math.PI * R_LOAD * C_OUT);
+  const G_EA = 22 / 38.1, F_Z = 1 / (2 * Math.PI * 22e3 * 4.7e-9), F_P = 1 / (2 * Math.PI * 22e3 * 330e-12); // TL431 network R_z, C_z, C_p
   const SIGNALS = {
     mag:   { name: 'Bode_|T(f)| & PM (Fast vs Aux)', short: '|T(f)|', fmt: v => v.toFixed(1) + ' dB' },
     iK:    { name: 'I_K_TL431 vs I_LED (mA)',        short: 'I_K',    fmt: v => v.toFixed(2) + ' mA' },
@@ -324,40 +327,73 @@
     chVis: [true, true, true, true], probes: ['mag', 'iK', 'vComp', 'vAc']
   };
 
+  // Discrete blocks for the closed-loop simulation (z, p in rad/s)
+  const lagBlk = (p, dt) => { let x = 0; const a = 1 - Math.exp(-p * dt); return u => (x += (u - x) * a); };
+  const leadBlk = (z, p, dt) => { let x = 0; const a = 1 - Math.exp(-p * dt), k = p / z; return u => { const y = k * u + (1 - k) * x; x += (u - x) * a; return y; }; };
+  // Highest unity-gain crossover of T(f) = { mag, ph } and the phase margin there
+  function crossover(T, f0, f1) {
+    let fc = 0, pm = 0, fp = f0, p = T(f0);
+    for (let i = 1; i <= 800; i++) {
+      const f = f0 * Math.pow(f1 / f0, i / 800), r = T(f);
+      if (p.mag > 1 && r.mag <= 1) { const x = Math.log(p.mag) / Math.log(p.mag / r.mag); fc = fp * Math.pow(f / fp, x); pm = 180 + p.ph + (r.ph - p.ph) * x; }
+      p = r; fp = f;
+    }
+    return { fc, pm };
+  }
+  // Largest dip after the load step, and the time until the error stays within 10 % of that dip
+  function stepStats(v, kStep, dt) {
+    let lo = 0, last = kStep;
+    for (let k = kStep; k < v.length; k++) if (v[k] < lo) lo = v[k];
+    for (let k = kStep; k < v.length; k++) if (Math.abs(v[k]) > 0.1 * Math.abs(lo)) last = k;
+    return { droopMv: lo * 1000, recUs: last < kStep + 0.9 * (v.length - kStep) ? Math.round((last - kStep) * dt * 1e6 / 5) * 5 : null };
+  }
+  const recTxt = us => us === null ? 'no settling' : us + ' µs';
+  // direct = R_LED fed from V_out (the LED also sees V_out itself); otherwise from a filtered auxiliary rail, so only the TL431 path is left
+  function loopT(f, m, direct) {
+    const a = f / F_P, zr = m.gEa, zi = -m.gEa * F_Z / f, d = 1 + a * a;                    // gEa·(1 + ωz/s)/(1 + s/ωp)
+    const re = (zr + zi * a) / d + (direct ? 1 : 0), im = (zi - zr * a) / d;
+    const ff = direct && m.hasFast, wA = 2 * Math.PI * f * (state.rLedK * 1000 + R_FF) * state.cFfNf * 1e-9, wB = 2 * Math.PI * f * R_FF * state.cFfNf * 1e-9;
+    const mag = m.gFastVV * Math.hypot(re, im) * (ff ? Math.hypot(1, wA) / Math.hypot(1, wB) : 1) / Math.hypot(1, f / m.fOpto) * GM * R_LOAD / Math.hypot(1, f / F_LOAD);
+    const ph = Math.atan2(im, re) + (ff ? Math.atan(wA) - Math.atan(wB) : 0) - Math.atan(f / m.fOpto) - Math.atan(f / F_LOAD);
+    return { mag, ph: ph * 180 / Math.PI };
+  }
+  function simulate(m, direct) {
+    const N = 8000, dt = T_TOTAL * 1e-3 / N, v = new Float32Array(N + 1), vc = new Float32Array(N + 1), il = new Float32Array(N + 1), w = 2 * Math.PI;
+    const opto = lagBlk(w * m.fOpto, dt), pole = lagBlk(w * F_P, dt), ff = direct && m.hasFast ? leadBlk(1 / ((state.rLedK * 1000 + R_FF) * state.cFfNf * 1e-9), 1 / (R_FF * state.cFfNf * 1e-9), dt) : u => u;
+    let vo = 0, xi = 0;
+    for (let k = 0; k <= N; k++) {
+      const raw = V_C0 + m.gFastVV * ff(pole(-m.gEa * vo + xi) - (direct ? vo : 0)), tgt = Math.max(0.2, Math.min(V_PU, raw)); // LED current cannot go negative
+      if (tgt === raw) xi -= m.gEa * w * F_Z * vo * dt;
+      const comp = V_C0 + opto(tgt - V_C0);
+      v[k] = vo; vc[k] = comp; il[k] = (V_PU - tgt) / (R_PU_K * state.ctr / 100);
+      vo += (GM * (comp - V_C0) - vo / R_LOAD - (k * dt * 1e3 >= T_STEP ? D_I : 0)) / C_OUT * dt;
+    }
+    return { v, vc, il, N, dt };
+  }
+  let cacheKey = '', cache = null;
   function calc() {
+    const key = [state.rBiasK, state.rLedK, state.cFfNf, state.ctr, state.fault].join();
+    if (key === cacheKey) return cache;
     const iBias = state.fault === 'nobias' ? 0 : (V_F / Math.max(0.1, state.rBiasK));
-    const iLedMin = 0.05;
-    const iKMin = iBias + iLedMin;
     const gFastVV = ((state.ctr / 100) * R_PU_K) / Math.max(0.1, state.rLedK);
     const gFastDb = 20 * Math.log10(Math.max(1e-3, gFastVV));
-    const hasFast = state.fault !== 'nofast' && state.cFfNf > 0.05;
+    const direct = state.fault !== 'nofast', hasFast = direct && state.cFfNf > 0.05;
     const fZff = hasFast ? 1 / (2 * Math.PI * (state.rLedK * 1000 + R_FF) * (state.cFfNf * 1e-9)) : 0;
     const fOpto = 1 / (2 * Math.PI * R_PU_K * 1000 * (C_COMP_NF * 1e-9));
-    const boostDeg = hasFast ? Math.min(28, 12 + state.cFfNf * 6.3) : 0;
-    const pm = Math.max(15, Math.min(82, 38 + boostDeg - (state.ctr > 120 ? (state.ctr - 120) * 0.14 : 0) - (state.fault === 'nobias' ? 14 : 0)));
-    const droopMv = hasFast ? Math.round(65 * (100 / Math.max(40, state.ctr)) * (state.rLedK / 1.0)) : 165;
-    const recUs = hasFast ? 150 : 420;
-    return { iBias, iLedMin, iKMin, gFastVV, gFastDb, hasFast, fZff, fOpto, pm, droopMv, recUs };
+    const iLed1 = (V_PU - V_C0) / (R_PU_K * state.ctr / 100), iLed2 = (V_PU - V_C0 - 1.30) / (R_PU_K * state.ctr / 100);
+    const m = { iBias, gFastVV, gFastDb, direct, hasFast, fZff, fOpto, iLed1, iLed2, gEa: G_EA * Math.min(1, iBias + iLed2) }; // below 1 mA the TL431 gain is scaled down (approximation)
+    const x = crossover(f => loopT(f, m, direct), F_MIN, 1e6), y = crossover(f => loopT(f, m, false), F_MIN, 1e6), k0 = 4000;
+    m.fc = x.fc; m.pm = x.pm; m.fcAux = y.fc; m.pmAux = y.pm; m.simAux = simulate(m, false); m.sim = direct ? simulate(m, true) : m.simAux;
+    const a = stepStats(m.sim.v, k0, m.sim.dt), b = stepStats(m.simAux.v, k0, m.sim.dt);
+    m.droopMv = Math.round(-a.droopMv); m.recUs = a.recUs; m.droopAux = Math.round(-b.droopMv); m.recAux = b.recUs;
+    m.iLedMin = m.sim.il.reduce((p, q) => Math.min(p, q), 9); m.iKMin = iBias + m.iLedMin; m.vMax = Math.max(0.03, m.droopAux / 1000, m.droopMv / 1000);
+    cacheKey = key;
+    return cache = m;
   }
 
   function sampleAt(ph) {
-    const m = calc(), t = ph * T_TOTAL, f = F_MIN * Math.pow(F_MAX / F_MIN, ph);
-    const auxFactor = m.hasFast ? 1.0 : 0.42;
-    const magFast = 20 * Math.log10(Math.max(1e-3, (m.gFastVV / 5.0) * (F_C / Math.max(90, f)) / Math.sqrt(1 + Math.pow(f / m.fOpto, 2))));
-    const magSlow = 20 * Math.log10(Math.max(1e-3, (m.gFastVV / 5.0) * (F_C / Math.max(90, f)) / Math.sqrt(1 + Math.pow(f / 6500, 2))));
-    const mag = m.hasFast ? magFast : magSlow;
-    let iLed = 1.60, vComp = 1.80, vCompSlow = 1.80, vAc = 0, vAcSlow = 0;
-    if (t >= T_STEP) {
-      const dt = t - T_STEP;
-      iLed = 1.60 - 1.55 * (1 - Math.exp(-dt / (m.hasFast ? 0.06 : 0.24)));
-      vCompSlow = 1.80 + 1.30 * (1 - Math.exp(-dt / 0.38));
-      vComp = m.hasFast ? (1.80 + 1.30 * (1 - Math.exp(-dt / 0.045))) : vCompSlow;
-      vAcSlow = -165 * Math.exp(-dt / 0.22) * Math.sin(Math.min(Math.PI, dt * 8.5));
-      vAc = m.hasFast ? (-m.droopMv * Math.exp(-dt / 0.075) * Math.sin(Math.min(Math.PI, dt * 22))) : vAcSlow;
-      if (state.fault === 'nobias' && dt > 0.35) vAc += 85 * Math.exp(-(dt - 0.35) / 0.14);
-    }
-    const iK = iLed + m.iBias;
-    return { mag, magSlow, iLed, iK, vComp, vCompSlow, vAc, vAcSlow, stage: t < T_STEP ? 1 : (t < T_STEP + 0.22 ? 2 : 3), t, f, auxFactor };
+    const m = calc(), t = ph * T_TOTAL, f = F_MIN * Math.pow(F_MAX / F_MIN, ph), k = Math.max(0, Math.min(m.sim.N, Math.round(ph * m.sim.N))), db = d => 20 * Math.log10(Math.max(1e-3, loopT(f, m, d).mag));
+    return { mag: db(m.direct), magSlow: db(false), iLed: m.sim.il[k], iK: m.sim.il[k] + m.iBias, vComp: m.sim.vc[k], vCompSlow: m.simAux.vc[k], vAc: m.sim.v[k] * 1000, vAcSlow: m.simAux.v[k] * 1000, stage: t < T_STEP ? 1 : (t < T_STEP + 0.1 ? 2 : 3), t, f };
   }
 
   function reportTelemetry() {
@@ -375,7 +411,8 @@
         '🔴 |T(f)| [CH1] (V_out→COMP)': c.mag.toFixed(1) + ' dB',
         '🟡 V_COMP [CH3] (R_pu→PWM)': c.vComp.toFixed(2) + ' V',
         '🟢 ΔV_out [CH4] (V_out→SGND)': c.vAc.toFixed(0) + ' mV',
-        'Phase Margin @ f_c': '+' + m.pm.toFixed(0) + '°',
+        'Phase Margin @ f_c': `${m.pm.toFixed(0)}° @ ${(m.fc / 1000).toFixed(1)} kHz`,
+        'Aux-fed for comparison': `${m.pmAux.toFixed(0)}° @ ${(m.fcAux / 1000).toFixed(1)} kHz, −${m.droopAux} mV`,
         '@ Cursor t': c.t.toFixed(2) + ' ms'
       },
       equations: [
@@ -384,14 +421,17 @@
         'G_{fast} = \\frac{CTR \\cdot R_{pullup}}{R_{LED}}',
         'G_{fast} = ' + m.gFastVV.toFixed(2) + '\\,\\text{V/V} = ' + m.gFastDb.toFixed(1) + '\\,\\text{dB}',
         'f_{z,ff} = \\frac{1}{2\\pi (R_{LED}+R_{ff}) C_{ff}}',
-        'f_{z,ff} = ' + (m.hasFast ? (m.fZff / 1000).toFixed(1) + '\\,\\text{kHz}' : '\\text{Disabled}')
+        'f_{z,ff} = ' + (m.hasFast ? (m.fZff / 1000).toFixed(1) + '\\,\\text{kHz}' : '\\text{Disabled}'),
+        'G(s) = G_{fast}\\left(1 + \\frac{R_z}{R_{top}}\\left(1 + \\frac{\\omega_z}{s}\\right)\\right)',
+        '\\Rightarrow f_c = ' + (m.fc / 1000).toFixed(1) + '\\,\\text{kHz},\\; PM = ' + m.pm.toFixed(0) + '^\\circ'
       ],
       steps: [
         `• Step 1 (Minimum Bias): I_K(min) = ${m.iKMin.toFixed(2)} mA (${m.iKMin >= 1.0 ? '≥1.0 mA safe' : 'STARVED < 1.0 mA!'}).`,
-        `• Step 2 (Fast-Lane Bypass): C_ff/R_ff across R_LED boosts COMP step to +3.10 V (${m.pm.toFixed(0)}° PM vs +38° aux-fed).`,
-        `• Step 3 (Load Step): Droop −${m.droopMv} mV, settling in ${m.recUs} µs.`,
-        '• Interview (Why R_bias?): Without R_bias across the LED, light-load or step transients cut I_LED to zero and starve TL431 below 1 mA, causing severe overshoot.',
-        '• Interview (Direct vs Aux Rail): Connecting R_LED directly to V_out bypasses secondary aux-winding impedance and adds ~22°–26° phase margin.',
+        `• Step 2 (Fast Lane): with R_LED on V_out the LED also follows V_out directly, so the loop crosses at ${(m.fc / 1000).toFixed(1)} kHz with ${m.pm.toFixed(0)}° PM; fed from an auxiliary rail it reaches only ${(m.fcAux / 1000).toFixed(1)} kHz and ${m.pmAux.toFixed(0)}°. ${m.hasFast ? `C_ff/R_ff adds ${((Math.atan(m.fc / m.fZff) - Math.atan(m.fc * 2 * Math.PI * R_FF * state.cFfNf * 1e-9)) * 180 / Math.PI).toFixed(0)}° at crossover.` : ''}`,
+        `• Step 3 (Load Step 1 → 4 A): dip −${m.droopMv} mV, back within 10 % of the dip after ${recTxt(m.recUs)} (aux-fed: −${m.droopAux} mV, ${recTxt(m.recAux)}).`,
+        '• Model: 2.31 A per volt of COMP into 560 µF, ESR and right-half-plane zero neglected. Below 1 mA cathode current the TL431 gain is scaled down in proportion, which is only an approximation.',
+        '• Interview (Why R_bias?): Without R_bias the cathode current is only I_LED, here 0.6 mA at light load and 0.4 mA at full load with 100 % CTR. That is below the 1 mA the TL431 needs, so its gain and accuracy are lost.',
+        '• Interview (Direct vs Aux Rail): Connecting R_LED directly to V_out adds the "1 +" term to the loop gain, which raises crossover and phase margin. C_ff alone gives only a few degrees unless its zero is close to crossover.',
         '• Interview (Component Trap): Never confuse C_comp = 1.0 nF (31.8 kHz opto pole) with 1.0 µF (31.8 Hz loop killer).',
         '• Related: 80. TL431 + Optocoupler Feedback · 78. Type II Error Amp · 82. PSR Aux Sensing.'
       ]
@@ -402,7 +442,7 @@
     const m = calc();
     document.getElementById('hdrIbias').textContent = m.iBias.toFixed(2) + ' mA';
     document.getElementById('hdrGfast').textContent = (m.gFastDb >= 0 ? '+' : '') + m.gFastDb.toFixed(1) + ' dB';
-    document.getElementById('hdrPm').textContent = '+' + m.pm.toFixed(0) + '°';
+    document.getElementById('hdrPm').textContent = (m.pm >= 0 ? '+' : '') + m.pm.toFixed(0) + '°';
     document.getElementById('lblRled').textContent = `R_LED ${state.rLedK.toFixed(2)}k`;
     document.getElementById('lblRbias').textContent = state.fault === 'nobias' ? 'OPEN!' : `${state.rBiasK.toFixed(2)}kΩ`;
     document.getElementById('lblCff').textContent = `C_ff ${state.cFfNf.toFixed(1)}nF`;
@@ -414,27 +454,29 @@
     document.getElementById('kpiIkMin').textContent = m.iKMin.toFixed(2) + ' mA';
     document.getElementById('kpiGfast').textContent = (m.gFastDb >= 0 ? '+' : '') + m.gFastDb.toFixed(1) + ' dB';
     document.getElementById('kpiGsub').textContent = m.gFastVV.toFixed(2) + ' V/V mid-band';
-    document.getElementById('kpiPm').textContent = '+' + m.pm.toFixed(0) + '°';
+    document.getElementById('kpiPm').textContent = (m.pm >= 0 ? '+' : '') + m.pm.toFixed(0) + '°';
     document.getElementById('barIk').style.width = Math.min(100, (m.iKMin / 1.8) * 100).toFixed(0) + '%';
     document.getElementById('barIkLbl').textContent = m.iKMin.toFixed(2) + ' mA';
-    document.getElementById('insetSummary').textContent = `I_bias = ${m.iBias.toFixed(2)} mA (${m.iKMin >= 1 ? '≥1.0 mA min ✓' : 'STARVED!'}) · G_fast = ${m.gFastVV.toFixed(1)} V/V (${m.gFastDb.toFixed(1)} dB) · PM = +${m.pm.toFixed(0)}° vs +38° aux-fed`;
+    document.getElementById('insetSummary').textContent = `I_bias = ${m.iBias.toFixed(2)} mA (${m.iKMin >= 1 ? '≥1.0 mA min ✓' : 'STARVED!'}) · G_fast = ${m.gFastVV.toFixed(1)} V/V (${m.gFastDb.toFixed(1)} dB) · PM = ${m.pm.toFixed(0)}° @ ${(m.fc / 1000).toFixed(1)}k vs ${m.pmAux.toFixed(0)}° @ ${(m.fcAux / 1000).toFixed(1)}k aux-fed`;
+    document.getElementById('kpiPmSub').textContent = `vs ${m.pmAux.toFixed(0)}° aux-fed`;
+    document.getElementById('seq1').textContent = `1. STEADY (I_K = ${(m.iBias + m.iLed1).toFixed(1)}mA)`; document.getElementById('seq3').textContent = `3. RECOVERY (${recTxt(m.recUs)})`;
 
     const chkFloor = document.getElementById('chkFloor'), chkFast = document.getElementById('chkFast');
     const chkDroop = document.getElementById('chkDroop'), chkIso = document.getElementById('chkIso');
     chkFloor.className = m.iKMin >= 1.0 ? 'chk-badge' : 'chk-badge fail';
     chkFloor.textContent = m.iKMin >= 1.0 ? `I_K(min) = ${m.iKMin.toFixed(2)} mA PASS` : `I_K(min) = ${m.iKMin.toFixed(2)} mA FAIL`;
-    chkFast.className = m.hasFast ? 'chk-badge' : 'chk-badge warn';
-    chkFast.textContent = m.hasFast ? `Fast-Lane: +${(m.pm - 38).toFixed(0)}° PM ✓` : 'Slow-Lane (No C_ff)';
-    chkDroop.textContent = `−${m.droopMv} mV / ${m.recUs} µs`;
+    chkFast.className = m.direct ? 'chk-badge' : 'chk-badge warn';
+    chkFast.textContent = m.direct ? `Fast-Lane: f_c ${(m.fc / m.fcAux).toFixed(1)}× aux ✓` : 'Slow-Lane (aux-fed)';
+    chkDroop.textContent = `−${m.droopMv} mV / ${recTxt(m.recUs)}`;
     chkIso.textContent = m.hasFast ? `f_z,ff = ${(m.fZff / 1000).toFixed(1)} kHz` : 'f_z,ff = OFF';
 
     const fb = document.getElementById('faultBanner'), fbt = document.getElementById('faultBannerText'), hs = document.getElementById('hdrStatus');
     if (state.fault === 'nobias' || m.iKMin < 1.0) {
       fb.style.display = 'inline'; fbt.textContent = `LOW BIAS: I_K = ${m.iKMin.toFixed(2)} mA (<1.0 mA) — TL431 STARVED!`;
       hs.className = 'status-pill status-err'; hs.textContent = 'TL431 STARVED!';
-    } else if (state.fault === 'nofast' || !m.hasFast) {
-      fb.style.display = 'inline'; fbt.textContent = 'SLOW-LANE MODE: AUX-RAIL PHASE LAG (+38° PM)';
-      hs.className = 'status-pill status-warn'; hs.textContent = 'LOW PHASE MARGIN';
+    } else if (state.fault === 'nofast') {
+      fb.style.display = 'inline'; fbt.textContent = `AUX-FED R_LED: f_c ONLY ${(m.fc / 1000).toFixed(1)} kHz, ${m.pm.toFixed(0)}° PM`;
+      hs.className = 'status-pill status-warn'; hs.textContent = m.pm < 45 ? 'LOW PHASE MARGIN' : 'SLOW LOOP';
     } else {
       fb.style.display = 'none'; hs.className = 'status-pill status-ok'; hs.textContent = `FAST-LANE +${m.pm.toFixed(0)}° PM`;
     }
@@ -486,7 +528,7 @@
       ctx.fillStyle = colors[ch]; ctx.font = '600 9.4px ui-monospace, monospace';
       let curPy = yTop + trackH * 0.5;
       if (k === 'mag') {
-        ctx.fillText(`CH${ch + 1}: |T(f)| Bode — Direct Fast-Lane (+${m.pm.toFixed(0)}° PM) vs Dashed Aux-Fed (+38°)`, 22, yTop + 13);
+        ctx.fillText(`CH${ch + 1}: |T(f)| Bode — ${m.direct ? 'Direct Fast-Lane' : 'Aux-Fed'} (${m.pm.toFixed(0)}° @ ${(m.fc / 1000).toFixed(1)} kHz) vs Dashed Aux-Fed (${m.pmAux.toFixed(0)}° @ ${(m.fcAux / 1000).toFixed(1)} kHz)`, 22, yTop + 13);
         ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(248,113,113,0.45)'; ctx.lineWidth = 1.4; ctx.beginPath();
         for (let i = 0; i <= N; i++) { const db = sampleAt(Math.min(0.999, tStart + (i / N) * tWin)).magSlow; const py = yTop + 18 + ((48 - Math.max(-35, Math.min(48, db))) / 83) * (trackH - 24); i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
         ctx.stroke(); ctx.setLineDash([]);
@@ -504,7 +546,7 @@
         for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).iK; const py = yB - (v / 3.6) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
         ctx.stroke(); curPy = yB - (cur.iK / 3.6) * trackH * 0.66;
       } else if (k === 'vComp') {
-        ctx.fillText(`CH${ch + 1}: V_COMP_primary — Fast-Lane (+1.80→+3.10 V) vs Dashed Slow-Lane`, 22, yTop + 13);
+        ctx.fillText(`CH${ch + 1}: V_COMP_primary — ${m.direct ? 'Fast-Lane' : 'Aux-Fed'} (+1.80→+3.10 V) vs Dashed Aux-Fed`, 22, yTop + 13);
         const yB = yTop + trackH * 0.88;
         ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(250,204,21,0.45)'; ctx.lineWidth = 1.4; ctx.beginPath();
         for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vCompSlow; const py = yB - (v / 4.2) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
@@ -513,14 +555,14 @@
         for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vComp; const py = yB - (v / 4.2) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
         ctx.stroke(); curPy = yB - (cur.vComp / 4.2) * trackH * 0.66;
       } else {
-        ctx.fillText(`CH${ch + 1}: V_out_AC (−${m.droopMv} mV Fast-Lane vs −165 mV Dashed No-Fast-Lane)`, 22, yTop + 13);
+        ctx.fillText(`CH${ch + 1}: V_out_AC (−${m.droopMv} mV vs −${m.droopAux} mV Dashed Aux-Fed)`, 22, yTop + 13);
         const yM = yTop + trackH * 0.42;
         ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(52,211,153,0.4)'; ctx.lineWidth = 1.4; ctx.beginPath();
-        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vAcSlow; const py = yM - (Math.max(-200, Math.min(120, v)) / 210) * trackH * 0.46; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vAcSlow; const py = yM - (v / (m.vMax * 1000)) * trackH * 0.46; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
         ctx.stroke(); ctx.setLineDash([]);
         ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
-        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vAc; const py = yM - (Math.max(-200, Math.min(120, v)) / 210) * trackH * 0.46; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
-        ctx.stroke(); curPy = yM - (Math.max(-200, Math.min(120, cur.vAc)) / 210) * trackH * 0.46;
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vAc; const py = yM - (v / (m.vMax * 1000)) * trackH * 0.46; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yM - (cur.vAc / (m.vMax * 1000)) * trackH * 0.46;
       }
       if (cx >= 0) {
         ctx.beginPath(); ctx.arc(cx, curPy, 7, 0, Math.PI * 2); ctx.fillStyle = colors[ch] + '38'; ctx.fill();

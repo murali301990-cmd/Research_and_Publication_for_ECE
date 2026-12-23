@@ -211,7 +211,7 @@
     <div class="header-right">
       <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>dv/dt <span id="hdrDvdt">190 V/µs</span></span>
       <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>di/dt <span id="hdrDidt">14.0 A/µs</span></span>
-      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>V_Cs <span id="hdrVcs">420 V</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>V_Cs <span id="hdrVcs">488 V</span></span>
       <span class="cursor-pill" id="hdrCursor">t = 0.00 µs</span>
       <span class="status-pill status-ok" id="hdrStatus">UNIFIED SOFT-SW</span>
     </div>
@@ -247,27 +247,25 @@
             </pattern>
             <rect width="760" height="390" fill="url(#dotGrid)" opacity="0.6" />
 
-            <circle id="haloRs" cx="505" cy="128" r="38" fill="url(#glowRs)" opacity="0.28" />
+            <circle id="haloRs" cx="450" cy="78" r="34" fill="url(#glowRs)" opacity="0.28" />
 
             <!-- +DC Bus & GND Rails -->
             <circle cx="52" cy="40" r="5" fill="#0b0f17" stroke="#38bdf8" stroke-width="2.2" />
-            <line x1="57" y1="40" x2="505" y2="40" stroke="#38bdf8" stroke-width="2.4" />
+            <line x1="57" y1="40" x2="510" y2="40" stroke="#38bdf8" stroke-width="2.4" />
             <text x="48" y="26" fill="#38bdf8" font-family="monospace" font-size="11" font-weight="700">+DC Bus V_bus (<tspan id="svgVbus">400 V</tspan>)</text>
-            <circle cx="160" cy="40" r="4" fill="#38bdf8" />
-            <circle cx="380" cy="40" r="4" fill="#34d399" />
+            <circle cx="300" cy="40" r="4" fill="#34d399" />
+            <circle cx="450" cy="40" r="4" fill="#facc15" />
 
             <circle cx="52" cy="356" r="5" fill="#0b0f17" stroke="#64748b" stroke-width="2.2" />
-            <line x1="57" y1="356" x2="625" y2="356" stroke="#64748b" stroke-width="2.4" />
+            <line x1="57" y1="356" x2="300" y2="356" stroke="#64748b" stroke-width="2.4" />
             <text x="48" y="376" fill="#94a3b8" font-family="monospace" font-size="11" font-weight="700">-DC Bus / GND</text>
             <circle cx="160" cy="356" r="4" fill="#64748b" />
-            <circle cx="380" cy="356" r="4" fill="#64748b" />
-            <circle cx="505" cy="356" r="4" fill="#64748b" />
             <line x1="160" y1="356" x2="160" y2="368" stroke="#64748b" stroke-width="2" />
             <line x1="148" y1="368" x2="172" y2="368" stroke="#64748b" stroke-width="2" />
             <line x1="152" y1="373" x2="168" y2="373" stroke="#64748b" stroke-width="2" />
 
             <!-- Half-Bridge Leg: Q1 (HS) + Q2 (LS) -->
-            <line x1="160" y1="40" x2="160" y2="85" stroke="#38bdf8" stroke-width="2.2" />
+            <line x1="160" y1="72" x2="160" y2="90" stroke="#38bdf8" stroke-width="2.2" />
             <g class="comp-click" data-comp="Q1">
               <line x1="114" y1="110" x2="140" y2="110" stroke="#38bdf8" stroke-width="2" />
               <line x1="140" y1="86" x2="140" y2="132" stroke="#e2e8f0" stroke-width="2.2" />
@@ -307,75 +305,79 @@
               <text x="184" y="290" fill="#94a3b8" font-family="monospace" font-size="8.6">D2</text>
             </g>
 
-            <!-- UNIFIED UNDELAND SNUBBER NETWORK -->
-            <!-- L_s (Unified Turn-On Inductor) -->
-            <line x1="380" y1="40" x2="380" y2="112" stroke="#34d399" stroke-width="2.4" />
+            <!-- UNIFIED UNDELAND SNUBBER NETWORK: L_s in the leg feed, D_s + D_ov steering, C_ov bled by R_s -->
+            <!-- L_s (Unified Turn-On Inductor) between +DC and leg top P -->
+            <line x1="300" y1="40" x2="300" y2="72" stroke="#34d399" stroke-width="2.4" />
             <g class="comp-click" data-comp="L_s">
-              <path d="M 380 112 C 398 112, 398 128, 380 128 C 398 128, 398 144, 380 144 C 398 144, 398 160, 380 160" fill="none" stroke="#34d399" stroke-width="2.6" />
-              <text x="330" y="132" fill="#34d399" font-family="monospace" font-size="10.5" font-weight="700">L_s</text>
-              <text x="314" y="146" fill="#e2e8f0" font-family="monospace" font-size="9.2" id="svgLs">28.5 µH</text>
+              <path d="M 300 72 C 300 56, 284 56, 284 72 C 284 56, 268 56, 268 72 C 268 56, 252 56, 252 72 C 252 56, 236 56, 236 72" fill="none" stroke="#34d399" stroke-width="2.6" />
+              <text x="230" y="90" fill="#34d399" font-family="monospace" font-size="10.5" font-weight="700">L_s</text>
+              <text x="254" y="90" fill="#e2e8f0" font-family="monospace" font-size="9.2" id="svgLs">28.5 µH</text>
             </g>
-            <line x1="380" y1="160" x2="380" y2="212" stroke="#34d399" stroke-width="2.4" />
-            <line x1="160" y1="212" x2="380" y2="212" stroke="#38bdf8" stroke-width="2.4" />
-            <circle cx="380" cy="212" r="4" fill="#34d399" />
+            <line x1="236" y1="72" x2="160" y2="72" stroke="#34d399" stroke-width="2.4" />
+            <circle cx="200" cy="72" r="4" fill="#34d399" />
+            <text x="192" y="62" fill="#f8fafc" font-family="monospace" font-size="9" font-weight="700">P</text>
 
-            <!-- D_s (Steering Diode down to GND) -->
-            <line x1="380" y1="212" x2="380" y2="278" stroke="#94a3b8" stroke-width="2.2" />
-            <polygon points="368,278 392,278 380,302" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
-            <line x1="368" y1="302" x2="392" y2="302" stroke="#94a3b8" stroke-width="2.4" />
-            <line x1="380" y1="302" x2="380" y2="356" stroke="#94a3b8" stroke-width="2.2" />
-            <text x="314" y="294" fill="#94a3b8" font-family="monospace" font-size="9.2" font-weight="700">D_s1, D_s2</text>
+            <!-- D_s: P -> node B, D_ov: node B -> node C -->
+            <polyline points="200,72 200,120 252,120" fill="none" stroke="#94a3b8" stroke-width="2.2" />
+            <polygon points="252,109 252,131 274,120" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
+            <line x1="274" y1="109" x2="274" y2="131" stroke="#94a3b8" stroke-width="2.4" />
+            <text x="256" y="144" fill="#94a3b8" font-family="monospace" font-size="9.2" font-weight="700">D_s</text>
+            <line x1="274" y1="120" x2="380" y2="120" stroke="#94a3b8" stroke-width="2.2" />
+            <circle cx="330" cy="120" r="4" fill="#facc15" />
+            <polygon points="380,109 380,131 402,120" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
+            <line x1="402" y1="109" x2="402" y2="131" stroke="#94a3b8" stroke-width="2.4" />
+            <text x="380" y="144" fill="#94a3b8" font-family="monospace" font-size="9.2" font-weight="700">D_ov</text>
+            <polyline points="402,120 510,120" fill="none" stroke="#facc15" stroke-width="2.2" />
+            <circle cx="450" cy="120" r="4" fill="#facc15" />
 
-            <!-- C_s (Unified Turn-Off Capacitor) -->
+            <!-- C_s (Unified Turn-Off Capacitor) from node B to the output node -->
             <g class="comp-click" data-comp="C_s">
-              <line x1="380" y1="212" x2="432" y2="212" stroke="#facc15" stroke-width="2.4" />
-              <line x1="432" y1="194" x2="432" y2="230" stroke="#facc15" stroke-width="2.8" />
-              <line x1="444" y1="194" x2="444" y2="230" stroke="#facc15" stroke-width="2.8" />
-              <line x1="444" y1="212" x2="505" y2="212" stroke="#facc15" stroke-width="2.4" />
-              <text x="424" y="246" fill="#facc15" font-family="monospace" font-size="10.2" font-weight="700">C_s</text>
-              <text x="412" y="259" fill="#e2e8f0" font-family="monospace" font-size="9" id="svgCs">129 nF</text>
+              <line x1="330" y1="120" x2="330" y2="166" stroke="#facc15" stroke-width="2.4" />
+              <line x1="312" y1="166" x2="348" y2="166" stroke="#facc15" stroke-width="2.8" />
+              <line x1="312" y1="177" x2="348" y2="177" stroke="#facc15" stroke-width="2.8" />
+              <line x1="330" y1="177" x2="330" y2="212" stroke="#facc15" stroke-width="2.4" />
+              <text x="354" y="172" fill="#facc15" font-family="monospace" font-size="10.2" font-weight="700">C_s</text>
+              <text x="354" y="185" fill="#e2e8f0" font-family="monospace" font-size="9" id="svgCs">129 nF</text>
             </g>
-            <circle cx="505" cy="212" r="4" fill="#facc15" />
 
-            <!-- Shared Reset Resistor R_s (top to V_out node) -->
+            <!-- Shared Reset Resistor R_s: C_ov excess back to +DC -->
             <g class="comp-click" data-comp="R_s">
-              <line x1="505" y1="40" x2="505" y2="104" stroke="#facc15" stroke-width="2.2" />
-              <polyline points="505,104 496,110 514,118 496,126 514,134 496,142 505,148 505,212" fill="none" stroke="#facc15" stroke-width="2.4" stroke-linejoin="round" />
-              <text x="524" y="124" fill="#facc15" font-family="monospace" font-size="10.5" font-weight="700">R_s</text>
-              <text x="524" y="138" fill="#e2e8f0" font-family="monospace" font-size="9.5" id="svgRs">15.0 Ω</text>
-              <text x="524" y="150" fill="#94a3b8" font-family="monospace" font-size="8">Shared Reset</text>
+              <line x1="450" y1="40" x2="450" y2="58" stroke="#facc15" stroke-width="2.2" />
+              <polyline points="450,58 441,63 459,70 441,77 459,84 441,91 450,96 450,120" fill="none" stroke="#facc15" stroke-width="2.4" stroke-linejoin="round" />
+              <text x="414" y="72" fill="#facc15" font-family="monospace" font-size="10.5" font-weight="700">R_s</text>
+              <text x="400" y="86" fill="#e2e8f0" font-family="monospace" font-size="9.5" id="svgRs">15.0 Ω</text>
             </g>
 
-            <!-- Clamp Diode D_c (GND up to V_out) -->
-            <line x1="505" y1="356" x2="505" y2="302" stroke="#94a3b8" stroke-width="2.2" />
-            <line x1="493" y1="278" x2="517" y2="278" stroke="#94a3b8" stroke-width="2.4" />
-            <polygon points="505,278 493,302 517,302" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
-            <line x1="505" y1="278" x2="505" y2="212" stroke="#94a3b8" stroke-width="2.2" />
-            <text x="470" y="294" fill="#94a3b8" font-family="monospace" font-size="9.2" font-weight="700">D_c</text>
+            <!-- Overvoltage clamp C_ov -->
+            <g class="comp-click" data-comp="C_ov">
+              <line x1="510" y1="40" x2="510" y2="73" stroke="#facc15" stroke-width="2.2" />
+              <line x1="494" y1="73" x2="526" y2="73" stroke="#facc15" stroke-width="2.8" />
+              <line x1="494" y1="84" x2="526" y2="84" stroke="#facc15" stroke-width="2.8" />
+              <line x1="510" y1="84" x2="510" y2="120" stroke="#facc15" stroke-width="2.2" />
+              <text x="531" y="77" fill="#facc15" font-family="monospace" font-size="10" font-weight="700">C_ov</text>
+              <text x="531" y="89" fill="#e2e8f0" font-family="monospace" font-size="9">10 µF</text>
+            </g>
 
-            <!-- Inductive Output Load L_load -->
-            <line x1="505" y1="212" x2="625" y2="212" stroke="#a78bfa" stroke-width="2.2" />
+            <!-- Inductive Output Load L_load (sinks its current into the switch node while Q2 works) -->
+            <line x1="160" y1="212" x2="625" y2="212" stroke="#a78bfa" stroke-width="2.2" />
+            <circle cx="330" cy="212" r="4" fill="#facc15" />
             <text x="536" y="202" fill="#f8fafc" font-family="monospace" font-size="9.5" font-weight="700">V_out</text>
-            <line x1="625" y1="212" x2="625" y2="255" stroke="#a78bfa" stroke-width="2.2" />
-            <path d="M 625 255 C 643 255, 643 271, 625 271 C 643 271, 643 287, 625 287 C 643 287, 643 303, 625 303" fill="none" stroke="#a78bfa" stroke-width="2.4" />
-            <line x1="625" y1="303" x2="625" y2="356" stroke="#a78bfa" stroke-width="2.2" />
-            <text x="644" y="284" fill="#a78bfa" font-family="monospace" font-size="10.2" font-weight="700">L_load</text>
-
-            <!-- Guide Arrows -->
-            <path d="M 215 62 L 335 62 L 335 190 L 215 190" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arrCyan)" opacity="0.82" />
-            <text x="275" y="76" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="8.2">L_s Limit &amp; C_s Charge</text>
-            <path d="M 480 62 L 480 185 L 405 185" fill="none" stroke="#facc15" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrAmber)" opacity="0.82" />
-            <text x="444" y="76" text-anchor="middle" fill="#facc15" font-family="monospace" font-size="8.2">Shared R_s Reset</text>
+            <line x1="625" y1="212" x2="625" y2="240" stroke="#a78bfa" stroke-width="2.2" />
+            <path d="M 625 240 C 643 240, 643 256, 625 256 C 643 256, 643 272, 625 272 C 643 272, 643 288, 625 288" fill="none" stroke="#a78bfa" stroke-width="2.4" />
+            <line x1="625" y1="288" x2="625" y2="311" stroke="#a78bfa" stroke-width="2.2" />
+            <circle cx="625" cy="316" r="5" fill="#0b0f17" stroke="#a78bfa" stroke-width="2.2" />
+            <text x="646" y="268" fill="#a78bfa" font-family="monospace" font-size="10.2" font-weight="700">L_load</text>
+            <text x="560" y="336" fill="#94a3b8" font-family="monospace" font-size="8.6">to V_bus/2 (other phase)</text>
 
             <g id="particleLayer"></g>
 
             <!-- Net Badges -->
             <g id="netBadgesLayer">
               <rect x="572" y="64" width="136" height="20" rx="4" fill="#0f172a" stroke="#facc15" stroke-width="1.2" />
-              <text x="640" y="78" text-anchor="middle" fill="#fde047" font-family="monospace" font-size="9.5" font-weight="700" id="badgeVcs">V_Cs: 420 V</text>
+              <text x="640" y="78" text-anchor="middle" fill="#fde047" font-family="monospace" font-size="9.5" font-weight="700" id="badgeVcs">V_Cs: 488 V</text>
 
               <rect x="572" y="90" width="136" height="20" rx="4" fill="#0f172a" stroke="#34d399" stroke-width="1.2" />
-              <text x="640" y="104" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="9.5" font-weight="700" id="badgeEff">Leg η: 97.4%</text>
+              <text x="640" y="104" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="9.5" font-weight="700" id="badgeEff">Leg η: 92.0%</text>
 
               <rect id="compInspector" x="572" y="122" width="144" height="46" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2" visibility="hidden" />
               <text id="ciTitle" x="582" y="137" fill="#38bdf8" font-family="monospace" font-size="9.5" font-weight="700" visibility="hidden">L_s</text>
@@ -390,22 +392,22 @@
               <text x="80" y="244" fill="#f87171" font-family="monospace" font-size="9" font-weight="700" id="lblProbe1">CH1 V_CE_Q2</text>
             </g>
             <g class="probe-node" id="probeCH2" data-ch="2">
-              <circle cx="222" cy="212" r="8" fill="#0b0f17" stroke="#38bdf8" stroke-width="2.4" />
-              <text x="222" y="215.5" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="8.5" font-weight="700">2</text>
-              <text x="196" y="236" fill="#38bdf8" font-family="monospace" font-size="9" font-weight="700" id="lblProbe2">CH2 I_C_Q2</text>
+              <circle cx="160" cy="330" r="8" fill="#0b0f17" stroke="#38bdf8" stroke-width="2.4" />
+              <text x="160" y="333.5" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="8.5" font-weight="700">2</text>
+              <text x="174" y="334" fill="#38bdf8" font-family="monospace" font-size="9" font-weight="700" id="lblProbe2">CH2 I_C_Q2</text>
             </g>
             <g class="probe-node" id="probeCH3" data-ch="3">
-              <circle cx="438" cy="180" r="8" fill="#0b0f17" stroke="#facc15" stroke-width="2.4" />
-              <text x="438" y="183.5" text-anchor="middle" fill="#facc15" font-family="monospace" font-size="8.5" font-weight="700">3</text>
-              <text x="415" y="166" fill="#facc15" font-family="monospace" font-size="9" font-weight="700" id="lblProbe3">CH3 V_Cs</text>
+              <circle cx="330" cy="142" r="8" fill="#0b0f17" stroke="#facc15" stroke-width="2.4" />
+              <text x="330" y="145.5" text-anchor="middle" fill="#facc15" font-family="monospace" font-size="8.5" font-weight="700">3</text>
+              <text x="286" y="160" text-anchor="middle" fill="#facc15" font-family="monospace" font-size="9" font-weight="700" id="lblProbe3">CH3 V_Cs</text>
             </g>
             <g class="probe-node" id="probeCH4" data-ch="4">
-              <circle cx="380" cy="84" r="8" fill="#0b0f17" stroke="#34d399" stroke-width="2.4" />
-              <text x="380" y="87.5" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="8.5" font-weight="700">4</text>
-              <text x="394" y="88" fill="#34d399" font-family="monospace" font-size="9" font-weight="700" id="lblProbe4">CH4 I_Ls</text>
+              <circle cx="300" cy="56" r="8" fill="#0b0f17" stroke="#34d399" stroke-width="2.4" />
+              <text x="300" y="59.5" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="8.5" font-weight="700">4</text>
+              <text x="314" y="60" fill="#34d399" font-family="monospace" font-size="9" font-weight="700" id="lblProbe4">CH4 I_Ls</text>
             </g>
           </svg>
-          <div class="probe-hint">Click probes (1–4) to reassign · Click Q1 / Q2 / L_s / C_s / R_s to inspect</div>
+          <div class="probe-hint">Click probes (1–4) to reassign · Click Q1 / Q2 / L_s / C_s / C_ov / R_s to inspect</div>
           <div class="probe-menu" id="probeMenu"></div>
         </div>
       </div>
@@ -480,28 +482,28 @@
             <div class="kpi-box">
               <span class="kpi-lbl">Turn-Off dv/dt</span>
               <span class="kpi-val" id="kpiDvdt">190 V/µs</span>
-              <span class="kpi-sub" id="kpiVcs">V_Cs: 420 V</span>
+              <span class="kpi-sub" id="kpiVcs">V_Cs: 488 V</span>
             </div>
             <div class="kpi-box">
               <span class="kpi-lbl">Turn-On di/dt</span>
               <span class="kpi-val" id="kpiDidt">14.0 A/µs</span>
-              <span class="kpi-sub" id="kpiIls">I_Ls: 24.5 A</span>
+              <span class="kpi-sub" id="kpiIls">I_Ls,pk: 51.4 A</span>
             </div>
             <div class="kpi-box">
               <span class="kpi-lbl">Shared R_s Loss</span>
               <span class="kpi-val" id="kpiPrs">377 W</span>
-              <span class="kpi-sub" id="kpiTau">τ_RC: 1.94 µs</span>
+              <span class="kpi-sub" id="kpiTau">τ = R_s·C_ov: 150 µs</span>
             </div>
             <div class="kpi-box">
               <span class="kpi-lbl">Leg Efficiency</span>
-              <span class="kpi-val" id="kpiEff">97.4%</span>
+              <span class="kpi-val" id="kpiEff">92.0%</span>
               <span class="kpi-sub" id="kpiCheck">UNIFIED SOFT-SW</span>
             </div>
           </div>
           <div class="check-strip">
             <span class="chk-badge" id="chkSoft">✓ Dual Turn-On/Off Soft-SW</span>
             <span class="chk-badge" id="chkReset">✓ Shared R_s Reset OK</span>
-            <span class="chk-badge" id="chkOv">✓ Low Overshoot</span>
+            <span class="chk-badge" id="chkOv">✓ Overshoot 22% ≤ 25%</span>
           </div>
         </div>
       </div>
@@ -570,64 +572,80 @@
 
   let metrics = {};
 
+  // Assumed: 10 µF overvoltage clamp C_ov, 1200 V switches, 1.7 V on-state, 1.2 V diodes, 100 ns fall time, D = 0.5
+  const C_OV = 10e-6, BV_Q = 1200, V_ON = 1.7, V_FD = 1.2, T_F = 100e-9;
+
   function computePhysics() {
     const Vbus = state.vbus, Iload = state.iload;
-    const Ls = state.ls * 1e-6, Cs = state.cs * 1e-9, Rs = state.rs, fsw = state.fsw * 1e3;
-    const dvdt = state.fault === 'ds_open' ? 3500e6 : Iload / Cs;
-    const didt = state.fault === 'ds_open' ? 300e6 : Vbus / Ls;
-    const Vcs_max = state.fault === 'rs_open' ? Vbus * 1.45 : Vbus + Math.round(Iload * 0.82);
-    const tauRC = Rs * Cs, tauLR = Ls / Rs;
-    const E_total = 0.5 * Cs * Vbus * Vbus + 0.5 * Ls * Iload * Iload;
-    const P_rs = state.fault === 'rs_open' ? 0 : E_total * fsw;
-    const eff = state.fault === 'normal' ? 97.4 : 91.5;
+    const Ls = state.ls * 1e-6, Cs = state.cs * 1e-9, Rs = state.rs, fsw = state.fsw * 1e3, T = 1 / fsw;
+    const linked = state.fault !== 'ds_open';
+    const dvdt = linked ? Iload / Math.max(Cs, Iload * T_F / Vbus) : Vbus / T_F;
+    const didt = Vbus / Ls;
+    const tauRC = Rs * C_OV, tauLR = Ls / Rs;
+    const E_Cs = 0.5 * Cs * Vbus * Vbus, E_Ls = 0.5 * Ls * Iload * Iload;
+    const E_total = E_Cs + E_Ls;
+    // C_ov takes E_total each period and R_s bleeds it back to the bus: periodic steady state
+    const Vov_ss = Math.sqrt(2 * E_total / (C_OV * (1 - Math.exp(-2 * T / tauRC))));
+    const Vov = state.fault === 'normal' ? Math.min(Vov_ss, BV_Q - Vbus) : BV_Q - Vbus;
+    const Vcs_max = Vbus + Vov;
+    const P_rs = state.fault === 'normal' ? E_total * fsw : 0;
+
+    // Event times inside one period
+    const tCom = Ls * Iload / Vbus, tQ = Math.PI / 2 * Math.sqrt(Ls * Cs), Ipk2 = Vbus * Math.sqrt(Cs / Ls);
+    const tRst1 = Ls * Ipk2 / Vov, tRamp = Vbus / dvdt, tRst2 = Ls * Iload / Vov;
+
+    const aval = BV_Q / (BV_Q - Vbus);                        // the bus adds energy while a switch avalanches
+    const P_sw = state.fault === 'normal' ? (Iload * Iload * T_F * T_F / (24 * Cs) + Vbus * Vbus * T_F * T_F / (24 * Ls) + 2 * V_FD * E_total / Vov) * fsw
+      : state.fault === 'rs_open' ? E_total * aval * fsw
+      : (E_Ls * aval + 0.5 * Vbus * Iload * T_F) * fsw;
+    const P_cond = 0.5 * Iload * (V_ON + V_FD), P_out = 0.5 * Vbus * Iload;
+    const eff = 100 * P_out / (P_out + P_rs + P_sw + P_cond);
 
     let statusText = 'UNIFIED SOFT-SW', statusClass = 'status-ok';
     if (state.fault === 'rs_open') { statusText = 'R_S OPEN (NO RESET)'; statusClass = 'status-err'; }
     else if (state.fault === 'ds_open') { statusText = 'D_S OPEN (HARD SW)'; statusClass = 'status-err'; }
+    else if (Vov > 0.25 * Vbus) { statusText = 'HIGH OVERSHOOT'; statusClass = 'status-warn'; }
     else if (dvdt > 1000e6) { statusText = 'HIGH dv/dt'; statusClass = 'status-warn'; }
 
-    metrics = { Vbus, Iload, Ls, Cs, Rs, fsw, dvdt, didt, Vcs_max, tauRC, tauLR, E_total, P_rs, eff, statusText, statusClass };
+    metrics = { Vbus, Iload, Ls, Cs, Rs, fsw, T, Tw: T * 1e6, dvdt, didt, Vov, Vcs_max, tauRC, tauLR, E_total, P_rs, P_sw, P_cond, tCom, tQ, Ipk2, tRst1, tRamp, tRst2, eff, statusText, statusClass };
+  }
+
+  // One full switching period, D = 0.5. Q2 on at 4 % of the period, off at 54 %.
+  function legWave(u) {
+    const { Vbus, Iload, Ls, Cs, Vov, T, tCom, tQ, Ipk2, tRst1, tRamp, tRst2, didt } = metrics;
+    const linked = state.fault !== 'ds_open';                 // D_s connects C_s to the leg
+    const t = u * T, tOn = 0.04 * T, tOff = 0.54 * T, Vtop = Vbus + Vov;
+    // Tail of the previous turn-off that is still running when the window opens
+    const tPrev = t + T - tOff - tRamp;
+    let vce = tPrev < tRst2 ? Vtop : Vbus, ic = 0, vcs = 0, ils = tPrev < tRst2 ? Iload * (1 - tPrev / tRst2) : 0;
+    if (t >= tOn && t < tOff) {
+      const dt = t - tOn;
+      vce = V_ON;                                             // L_s takes the bus voltage, so V_CE collapses at once
+      if (dt < tCom) { ils = didt * dt; }
+      else if (linked && dt < tCom + tQ) {                    // C_s charges through L_s, D_s and Q2
+        const w = Math.PI / 2 * (dt - tCom) / tQ;
+        ils = Iload + Ipk2 * Math.sin(w); vcs = Vtop * (1 - Math.cos(w));
+      } else if (linked) {                                    // D_ov conducts: the extra L_s current empties into C_ov
+        ils = Iload + Ipk2 * Math.max(0, 1 - (dt - tCom - tQ) / tRst1); vcs = Vtop;
+        ic = Iload;
+      } else ils = Iload;
+      if (!ic) ic = ils;
+    } else if (t >= tOff) {
+      const dt = t - tOff;
+      ic = Iload * Math.max(0, 1 - dt / T_F);
+      if (dt < tRamp) { vce = Math.max(V_ON, Vtop * dt / tRamp); vcs = linked ? Vtop - vce : 0; ils = Iload; }
+      else {
+        const r = (dt - tRamp) / tRst2;                       // L_s resets against V_ov
+        ils = Iload * Math.max(0, 1 - r); vce = r < 1 ? Vtop : Vbus;
+        if (!linked) ic = ils;                                // no other path: Q2 avalanches with the L_s current
+      }
+    }
+    return { vce, ic, vcs, ils };
   }
 
   function sampleAt(u) {
-    const { Vbus, Iload, Vcs_max } = metrics;
-    const t = u * 10.0; // 10 us display
-    const tOn = 1.5, tOff = 4.6, tOn2 = 7.4;
-
-    let vce = Vbus, ic = 0, vcs = 0, ils = 0;
-    const evalPulse = (dt) => {
-      if (dt < 2.2) {
-        // Turn-on soft transition
-        const r = Math.min(1, dt / 0.35);
-        vce = Vbus * Math.max(0, 1 - r * 1.4);
-        ic = Iload * Math.min(1, dt / 1.8);
-        ils = ic;
-        vcs = state.fault === 'rs_open' ? Vcs_max : Vbus * Math.min(1, dt / 0.9);
-      } else {
-        // Turn-off soft dv/dt transition + shared R_s reset
-        const d2 = dt - 2.2;
-        if (state.fault === 'ds_open') {
-          vce = Vbus + 140 * Math.exp(-d2 / 0.3) * Math.sin(d2 * 18);
-          ic = Iload * Math.exp(-d2 / 0.12);
-          ils = ic; vcs = 0;
-        } else {
-          const r = Math.min(1, d2 / 0.9);
-          vce = Vbus * r + (Vcs_max - Vbus) * Math.sin(r * Math.PI);
-          ic = Iload * Math.exp(-d2 / 0.18);
-          ils = Iload * Math.exp(-d2 / 0.7);
-          vcs = state.fault === 'rs_open' ? Vcs_max : Vcs_max * (0.5 + 0.5 * Math.exp(-d2 / 0.7));
-        }
-      }
-    };
-
-    if (t < tOn) {
-      vce = Vbus; ic = 0; vcs = state.fault === 'rs_open' ? Vcs_max : 0; ils = 0;
-    } else if (t < tOn2) {
-      evalPulse(t - tOn);
-    } else {
-      evalPulse(t - tOn2);
-    }
-    return { V_CE_Q2: vce, I_C_Q2: ic, V_Cs: vcs, I_Ls: ils };
+    const w = legWave(u);
+    return { V_CE_Q2: w.vce, I_C_Q2: w.ic, V_Cs: w.vcs, I_Ls: w.ils };
   }
 
   const mainGrid = document.getElementById('mainGrid');
@@ -637,8 +655,9 @@
   const probeMenu = document.getElementById('probeMenu');
 
   const PATHS = {
-    main:  [[52,40],[380,40],[380,212],[160,212],[160,356],[52,356]],
-    reset: [[380,212],[505,212],[505,40],[380,40],[380,212]]
+    main:  [[625,316],[625,212],[160,212],[160,356],[52,356]],
+    chg:   [[52,40],[300,40],[300,72],[200,72],[200,120],[330,120],[330,212],[160,212],[160,356],[52,356]],
+    reset: [[510,84],[510,120],[450,120],[450,40],[510,40],[510,73]]
   };
 
   function pointAt(pts, frac) {
@@ -723,9 +742,11 @@
 
   function renderParticles(u) {
     const s = sampleAt(u), dir = state.flowMode === 'conv' ? 1 : -1;
-    let html = __fpDrawGuidesOnly(PATHS.main, '#38bdf8', dir) + __fpDrawGuidesOnly(PATHS.reset, '#facc15', dir);
-    if (s.I_Ls > 0.5) html += __fpDrawBranch(PATHS.main, '#38bdf8', dir, 4, state.phase * 2.8 * dir, `I_Ls = ${s.I_Ls.toFixed(1)} A`);
-    if (state.fault !== 'rs_open' && s.V_Cs > 20) html += __fpDrawBranch(PATHS.reset, '#facc15', dir, 4, state.phase * 3.8 * dir, `V_Cs = ${s.V_Cs.toFixed(0)} V`);
+    let html = __fpDrawGuidesOnly(PATHS.main, '#a78bfa', dir) + __fpDrawGuidesOnly(PATHS.chg, '#38bdf8', dir) + __fpDrawGuidesOnly(PATHS.reset, '#facc15', dir);
+    if (s.I_C_Q2 > 0.5) html += __fpDrawBranch(PATHS.main, '#a78bfa', dir, 3, state.phase * 5.6 * dir, `I_Q2 = ${s.I_C_Q2.toFixed(1)} A`);
+    const charging = s.V_CE_Q2 < 10 && s.I_Ls > 0.5 && s.V_Cs < metrics.Vcs_max - 1;
+    if (charging) html += __fpDrawBranch(PATHS.chg, '#38bdf8', dir, 4, state.phase * 5.6 * dir, `I_Ls = ${s.I_Ls.toFixed(1)} A`);
+    if (state.fault === 'normal' && !charging) html += __fpDrawBranch(PATHS.reset, '#facc15', dir, 3, state.phase * 5.0 * dir, `V_ov → R_s`);
     particleLayer.innerHTML = html;
   }
 
@@ -743,7 +764,7 @@
         '🔵 I_C_Q2 [CH2] (LS Current)': `${m.Iload.toFixed(1)} A`,
         '🟡 V_Cs [CH3] (Unified Cap)': `${cur.V_Cs.toFixed(0)} V`,
         '🟢 I_Ls [CH4] (Unified L_s)': `${cur.I_Ls.toFixed(1)} A`,
-        '@ Cursor t': `${(state.phase * 10.0).toFixed(2)} µs`,
+        '@ Cursor t': `${(state.phase * metrics.Tw).toFixed(2)} µs`,
         'dv/dt_off (I/C_s)': `${(m.dvdt/1e6).toFixed(0)} V/µs`,
         'di/dt_on (V/L_s)': `${(m.didt/1e6).toFixed(1)} A/µs`,
         'P_Rs (Shared Loss)': `${m.P_rs.toFixed(0)} W`,
@@ -755,13 +776,15 @@
         '\\frac{dV_{CE}}{dt}_{off} = \\frac{I_{load}}{C_s}',
         `\\Rightarrow \\frac{dV_{CE}}{dt}_{off} = \\frac{${m.Iload.toFixed(1)}\\,\\text{A}}{${state.cs}\\,\\text{nF}} = ${(m.dvdt/1e6).toFixed(0)}\\,\\text{V}/\\mu\\text{s}`,
         'P_{Rs} = \\left(\\frac{1}{2} C_s V_{bus}^2 + \\frac{1}{2} L_s I_{load}^2\\right) f_{sw}',
-        state.fault === 'rs_open' ? '\\Rightarrow R_s\\text{ open: } P_{Rs} = 0\\;\\text{(energy is not reset)}' : `\\Rightarrow P_{Rs} = ${(m.E_total*1e3).toFixed(2)}\\,\\text{mJ} \\cdot ${state.fsw}\\,\\text{kHz} = ${m.P_rs.toFixed(0)}\\,\\text{W}`
+        state.fault === 'rs_open' ? '\\Rightarrow R_s\\text{ open: } P_{Rs} = 0\\;\\text{(energy is not reset)}' : state.fault === 'ds_open' ? '\\Rightarrow D_s\\text{ open: } P_{Rs} = 0\\;\\text{(}L_s\\text{ energy ends in Q2)}' : `\\Rightarrow P_{Rs} = ${(m.E_total*1e3).toFixed(2)}\\,\\text{mJ} \\cdot ${state.fsw}\\,\\text{kHz} = ${m.P_rs.toFixed(0)}\\,\\text{W}`,
+        'V_{ov} = \\sqrt{\\frac{2 E_{total}}{C_{ov}\\,(1 - e^{-2T/(R_s C_{ov})})}}',
+        state.fault === 'normal' ? `\\Rightarrow V_{ov} = ${m.Vov.toFixed(0)}\\,\\text{V},\\quad V_{CE,pk} = ${m.Vbus} + ${m.Vov.toFixed(0)} = ${m.Vcs_max.toFixed(0)}\\,\\text{V}` : `\\Rightarrow V_{CE,pk} = ${m.Vcs_max.toFixed(0)}\\,\\text{V}\\;(\\text{switch avalanches})`
       ],
       steps: [
-        `• Interview (Core Purpose): Consolidates turn-on di/dt limiting (L_s), turn-off dv/dt limiting (C_s), and reset for BOTH switches of a half-bridge inverter leg using a single shared resistor R_s.`,
-        `• Interview (Part-Count Benefit): Replaces four separate polarized RCD/RLD snubbers with one L_s, one C_s, one R_s, and three steering diodes — saving cost, board space, and parasitic inductance.`,
-        `• Interview (Waveform Diagnostics): Healthy CH1 ramps smoothly at dv/dt = I/C_s with zero overshoot while CH2/CH4 rise linearly at V/L_s; open R_s traps C_s at high voltage.`,
-        `• Interview (Overcharge Note): Trapped energy in L_s slightly overcharges C_s above V_bus (${m.Vcs_max.toFixed(0)} V vs. ${m.Vbus} V) until R_s dissipates the excess.`,
+        `• Interview (Core Purpose): Consolidates turn-on di/dt limiting (L_s), turn-off dv/dt limiting (C_s), and reset for BOTH switches of a half-bridge inverter leg using a single shared resistor R_s that bleeds one overvoltage capacitor C_ov (10 µF here).`,
+        `• Interview (Part-Count Benefit): Replaces four separate polarized RCD/RLD snubbers with one L_s, one C_s, one C_ov, one R_s, and two diodes (D_s, D_ov) — saving cost, board space, and parasitic inductance.`,
+        `• Interview (Waveform Diagnostics): Healthy CH1 ramps at dv/dt = I/C_s and stops at V_bus + V_ov until L_s is reset. CH4 rises at V/L_s, then adds a V_bus/√(L_s/C_s) = ${m.Ipk2.toFixed(1)} A hump while C_s charges. Open R_s lets C_ov climb until a switch avalanches.`,
+        `• Interview (Loss Note): R_s burns (½C_s·V² + ½L_s·I²)·f = ${m.P_rs.toFixed(0)} W, so leg efficiency is ${m.eff.toFixed(1)}% at D = 0.5. Large L_s and C_s give soft edges but cost efficiency; that is why this snubber is used at low f_sw or with small parts.`,
         `• Related Topologies: Turn-Off Polarized RCD Snubber, Turn-On RLD Snubber, McMurray / Marquardt Snubbers.`,
         `• Related Concepts: Half-Bridge Commutation, Shared Snubber Reset, Dual ZCT/ZVT Soft Switching.`
       ]
@@ -774,7 +797,7 @@
     document.getElementById('hdrDvdt').textContent = `${(m.dvdt/1e6).toFixed(0)} V/µs`;
     document.getElementById('hdrDidt').textContent = `${(m.didt/1e6).toFixed(1)} A/µs`;
     document.getElementById('hdrVcs').textContent = `${m.Vcs_max.toFixed(0)} V`;
-    document.getElementById('hdrCursor').textContent = `t = ${(state.phase * 10.0).toFixed(2)} µs`;
+    document.getElementById('hdrCursor').textContent = `t = ${(state.phase * metrics.Tw).toFixed(2)} µs`;
 
     const stEl = document.getElementById('hdrStatus');
     stEl.textContent = m.statusText; stEl.className = 'status-pill ' + m.statusClass;
@@ -791,9 +814,9 @@
     document.getElementById('kpiDvdt').textContent = `${(m.dvdt/1e6).toFixed(0)} V/µs`;
     document.getElementById('kpiVcs').textContent = `V_Cs: ${m.Vcs_max.toFixed(0)} V`;
     document.getElementById('kpiDidt').textContent = `${(m.didt/1e6).toFixed(1)} A/µs`;
-    document.getElementById('kpiIls').textContent = `I_Ls: ${m.Iload.toFixed(1)} A`;
+    document.getElementById('kpiIls').textContent = `I_Ls,pk: ${(m.Iload + (state.fault === 'ds_open' ? 0 : m.Ipk2)).toFixed(1)} A`;
     document.getElementById('kpiPrs').textContent = `${m.P_rs.toFixed(0)} W`;
-    document.getElementById('kpiTau').textContent = `τ_RC: ${(m.tauRC*1e6).toFixed(2)} µs`;
+    document.getElementById('kpiTau').textContent = `τ = R_s·C_ov: ${(m.tauRC*1e6).toFixed(0)} µs`;
     document.getElementById('kpiEff').textContent = `${m.eff.toFixed(1)}%`;
     document.getElementById('kpiCheck').textContent = m.statusText;
 
@@ -804,8 +827,8 @@
     cS.className = 'chk-badge' + (state.fault === 'normal' ? '' : ' fail');
     cR.textContent = state.fault !== 'rs_open' ? '✓ Shared R_s Reset OK' : '✕ R_s Open';
     cR.className = 'chk-badge' + (state.fault !== 'rs_open' ? '' : ' fail');
-    cO.textContent = m.Vcs_max <= m.Vbus * 1.15 ? '✓ Low Overshoot' : '⚠ Overcharge';
-    cO.className = 'chk-badge' + (m.Vcs_max <= m.Vbus * 1.15 ? '' : ' warn');
+    cO.textContent = m.Vov <= m.Vbus * 0.25 ? `✓ Overshoot ${(100 * m.Vov / m.Vbus).toFixed(0)}% ≤ 25%` : `⚠ Overshoot ${(100 * m.Vov / m.Vbus).toFixed(0)}%`;
+    cO.className = 'chk-badge' + (m.Vov <= m.Vbus * 0.25 ? '' : ' warn');
 
     if (state.selectedComp) showCompInspector(state.selectedComp);
     for (let i = 0; i < 4; i++) {
@@ -823,6 +846,7 @@
     document.getElementById('ciTitle').textContent = comp;
     if (comp === 'L_s') { document.getElementById('ciLine1').textContent = `${state.ls.toFixed(1)} µH`; document.getElementById('ciLine2').textContent = `${(m.didt/1e6).toFixed(1)} A/µs`; }
     else if (comp === 'C_s') { document.getElementById('ciLine1').textContent = `${state.cs} nF | ${m.Vcs_max.toFixed(0)}V`; document.getElementById('ciLine2').textContent = `${(m.dvdt/1e6).toFixed(0)} V/µs`; }
+    else if (comp === 'C_ov') { document.getElementById('ciLine1').textContent = '10 µF to +DC'; document.getElementById('ciLine2').textContent = `V_ov: ${m.Vov.toFixed(0)} V`; }
     else { document.getElementById('ciLine1').textContent = `R_s: ${m.Rs.toFixed(1)} Ω`; document.getElementById('ciLine2').textContent = `P_Rs: ${m.P_rs.toFixed(0)} W`; }
   }
 
@@ -849,7 +873,7 @@
       ctx.fillText(`CH${ch+1}: ${SIGNALS[sigKey].name}`, 8, yTop + 14);
       if (!state.chVis[ch]) continue;
 
-      const maxScale = (sigKey === 'V_CE_Q2' || sigKey === 'V_Cs') ? Math.max(100, metrics.Vcs_max * 1.2) : Math.max(5, metrics.Iload * 1.3);
+      const maxScale = (sigKey === 'V_CE_Q2' || sigKey === 'V_Cs') ? Math.max(100, metrics.Vcs_max * 1.2) : Math.max(5, (metrics.Iload + metrics.Ipk2) * 1.15);
       ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
       for (let i = 0; i <= samples; i++) {
         const u = ((tStart + (i/samples)*tWin) % 1 + 1) % 1;
@@ -1007,7 +1031,7 @@
       const next = state.phase + dt * 0.16 * state.speed;
       if (state.singleArm && next >= 1) { state.phase = 0.999; state.singleArm = false; setPaused(true); }
       else state.phase = next % 1;
-      document.getElementById('hdrCursor').textContent = `t = ${(state.phase * 10.0).toFixed(2)} µs`;
+      document.getElementById('hdrCursor').textContent = `t = ${(state.phase * metrics.Tw).toFixed(2)} µs`;
       const cur = sampleAt(state.phase);
       for (let i = 0; i < 4; i++) document.getElementById(`footVal${i+1}`).textContent = SIGNALS[state.probes[i]].fmt(cur[state.probes[i]]);
       if (ts - lastRep >= 80) { lastRep = ts; reportTelemetry(); }

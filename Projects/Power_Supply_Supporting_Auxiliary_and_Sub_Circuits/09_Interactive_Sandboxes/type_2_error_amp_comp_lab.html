@@ -40,7 +40,7 @@
       <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>Boost <span id="hdrBoost">+62°</span></span>
       <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>f_p <span id="hdrFp">29.1 kHz</span></span>
       <span class="cursor-pill" id="hdrCursor">t = 0.00 ms</span>
-      <span class="status-pill status-ok" id="hdrStatus">3× FASTER (+64° PM)</span>
+      <span class="status-pill status-ok" id="hdrStatus">STABLE (+67° PM)</span>
     </div>
   </header>
 
@@ -90,7 +90,7 @@
             <!-- C_p -->
             <g class="comp-click" data-tip="C_p = 150 pF (C0G/NP0 HF Pole)|f_p = 1/(2π·R_z·(C_z∥C_p)) = 29.1 kHz rolls off high-frequency 250 kHz switching ripple (−40 dB/dec)!">
               <line x1="388" y1="58" x2="388" y2="90" stroke="#34d399" stroke-width="2.6" /><line x1="402" y1="58" x2="402" y2="90" stroke="#34d399" stroke-width="2.6" />
-              <text x="395" y="50" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7.4" font-weight="700" id="lblCp">C_p = 150 pF (Pole f_p)</text>
+              <text x="395" y="50" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7.4" font-weight="700" id="lblCp">C_p = 150 pF</text>
               <g id="cpFaultX" style="display:none"><line x1="382" y1="58" x2="408" y2="90" stroke="#ef4444" stroke-width="2.5"/><line x1="408" y1="58" x2="382" y2="90" stroke="#ef4444" stroke-width="2.5"/></g>
             </g>
             <!-- U1 Op-Amp -->
@@ -106,7 +106,7 @@
             <g transform="translate(24,330)"><rect x="0" y="0" width="712" height="42" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
               <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.2" font-weight="700">TYPE II MATH:</text>
               <text x="116" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="8.9">f_z = 1/(2π·R_z·C_z)   |   f_p = 1/(2π·R_z·(C_z∥C_p))   |   G_mid = R_z/R_top   |   Boost = arcsin((f_p−f_z)/(f_p+f_z))</text>
-              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.8" id="insetSummary">f_z = 1.85 kHz · f_p = 29.1 kHz · G_mid = 1.70 (+4.6 dB) · Boost = +62° → 3× faster settling (48 µs)!</text>
+              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.8" id="insetSummary">f_z = 1.85 kHz · f_p = 29.1 kHz · G_mid = 1.70 (+4.6 dB) · Boost = +62° → PM 67° @ 7.0 kHz</text>
             </g>
             <g id="netBadgesLayer">
               <rect x="590" y="242" width="102" height="18" rx="3" fill="#0f172a" stroke="#facc15" stroke-width="1" /><text x="641" y="254" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="8.0" font-weight="700" id="nbVcomp">V_comp: 1.45 V</text>
@@ -141,17 +141,17 @@
       </div>
 
       <div class="panel">
-        <div class="panel-hdr"><span class="panel-title">O/P — PHASE BOOST &amp; FAST TRANSIENT RECOVERY</span><span class="chk-badge" id="chkPm">BOOST +62° OK</span></div>
+        <div class="panel-hdr"><span class="panel-title">O/P — PHASE BOOST &amp; FAST TRANSIENT RECOVERY</span><span class="chk-badge" id="chkPm">PM 67° @ 7.0 kHz OK</span></div>
         <div class="op-body">
           <div class="seq-strip"><div class="seq-step on" id="seq1">1. INTEGRATOR (&lt;f_z)</div><div class="seq-step" id="seq2">2. LEAD BOOST (f_z–f_p)</div><div class="seq-step" id="seq3">3. HF ROLL-OFF (&gt;f_p)</div></div>
           <div class="kpi-grid">
             <div class="kpi-box"><div class="kpi-lbl">Zero f_z</div><div class="kpi-val" id="kpiFz">1.85 kHz</div><div class="kpi-sub">1/(2π·R_z·C_z)</div></div>
             <div class="kpi-box"><div class="kpi-lbl">HF Pole f_p</div><div class="kpi-val" id="kpiFp">29.1 kHz</div><div class="kpi-sub">C_z∥C_p exact</div></div>
             <div class="kpi-box"><div class="kpi-lbl">Mid Gain</div><div class="kpi-val" id="kpiGmid">+4.6 dB</div><div class="kpi-sub" id="kpiGvv">1.70 V/V</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Max Boost</div><div class="kpi-val" id="kpiBoost">+62°</div><div class="kpi-sub">48 µs settle!</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Max Boost</div><div class="kpi-val" id="kpiBoost">+62°</div><div class="kpi-sub" id="kpiRec">f_c 7.0 kHz · PM 67°</div></div>
           </div>
           <div class="bar-row"><span class="bar-lbl">Phase Boost Utilization (of +90° Max)</span><div class="bar-track"><div class="bar-fill" id="barBoost" style="width:69%"></div></div><span class="bar-lbl" id="barBoostLbl">69%</span></div>
-          <div class="check-strip"><span class="chk-badge">3× Faster vs Type I ✓</span><span class="chk-badge">−28 mV Droop</span><span class="chk-badge" id="chkRip">PWM Ripple Filtered</span></div>
+          <div class="check-strip"><span class="chk-badge" id="chkFast">f_c 11× Type I</span><span class="chk-badge" id="chkDroop">-158 mV Dip · 215 µs</span><span class="chk-badge" id="chkRip">V_comp Ripple: 6 mVpp</span></div>
         </div>
       </div>
     </section>
@@ -187,7 +187,44 @@
   };
   const state = { rzK: 39, czNf: 2.2, cpPf: 150, rTopK: 23, fault: 'normal', flowMode: 'conv', speed: 1, showBadges: true, viewMode: 'default', paused: false, phase: 0, hZoom: 1, panT: 0, singleArm: false, scrubbing: false, chVis: [true, true, true, true], probes: ['mag', 'phase', 'vComp', 'vAc'] };
 
+  // Discrete blocks for the closed-loop simulation (z, p in rad/s)
+  const lagBlk = (p, dt) => { let x = 0; const a = 1 - Math.exp(-p * dt); return u => (x += (u - x) * a); };
+  const leadBlk = (z, p, dt) => { let x = 0; const a = 1 - Math.exp(-p * dt), k = p / z; return u => { const y = k * u + (1 - k) * x; x += (u - x) * a; return y; }; };
+  // Highest unity-gain crossover of T(f) = { mag, ph } and the phase margin there
+  function crossover(T, f0, f1) {
+    let fc = 0, pm = 0, fp = f0, p = T(f0);
+    for (let i = 1; i <= 800; i++) {
+      const f = f0 * Math.pow(f1 / f0, i / 800), r = T(f);
+      if (p.mag > 1 && r.mag <= 1) { const x = Math.log(p.mag) / Math.log(p.mag / r.mag); fc = fp * Math.pow(f / fp, x); pm = 180 + p.ph + (r.ph - p.ph) * x; }
+      p = r; fp = f;
+    }
+    return { fc, pm };
+  }
+  // Largest dip after the load step, and the time until the error stays within 10 % of that dip
+  function stepStats(v, kStep, dt) {
+    let lo = 0, last = kStep;
+    for (let k = kStep; k < v.length; k++) if (v[k] < lo) lo = v[k];
+    for (let k = kStep; k < v.length; k++) if (Math.abs(v[k]) > 0.1 * Math.abs(lo)) last = k;
+    return { droopMv: lo * 1000, recUs: last < kStep + 0.9 * (v.length - kStep) ? Math.round((last - kStep) * dt * 1e6 / 5) * 5 : null };
+  }
+  const recTxt = us => us === null ? 'no settling' : us + ' µs';
+  // Peak-current-mode buck: 5.7 A per volt of V_comp into 220 µF (ESR neglected). Load step 1 → 3 A, load pole at 3 A. C_p open leaves the op-amp limit, 500 kHz.
+  const GM = 5.7, C_OUT = 220e-6, R_LOAD = 3.3 / 3, D_I = 2, V_C0 = 1.45, V_RIP = 0.030, F_SW = 250e3;
+  function simulate(m) {
+    const N = 10000, dt = T_TOTAL * 1e-3 / N, v = new Float32Array(N + 1), vc = new Float32Array(N + 1), wz = 2 * Math.PI * m.fz, lag = lagBlk(2 * Math.PI * m.fp, dt);
+    let vo = 0, xi = 0;
+    for (let k = 0; k <= N; k++) {
+      const u = Math.max(-1.45, Math.min(1.55, lag(-m.gMid * vo + xi)));
+      xi -= m.gMid * wz * vo * dt;
+      v[k] = vo; vc[k] = V_C0 + u;
+      vo += (GM * u - vo / R_LOAD - (k * dt * 1e3 >= T_STEP ? D_I : 0)) / C_OUT * dt;
+    }
+    return { v, vc, N, dt };
+  }
+  let cacheKey = '', cache = null;
   function calc() {
+    const key = [state.rzK, state.czNf, state.cpPf, state.rTopK, state.fault].join();
+    if (key === cacheKey) return cache;
     const rz = state.rzK * 1e3, cz = state.czNf * 1e-9, cp = state.cpPf * 1e-12;
     const cEq = (cz * cp) / (cz + cp);
     const fz = 1 / (2 * Math.PI * rz * cz);
@@ -195,26 +232,26 @@
     const gMid = state.rzK / state.rTopK;
     const gDb = 20 * Math.log10(Math.max(0.05, gMid));
     const boost = Math.asin(Math.max(0, Math.min(0.999, (fp - fz) / (fp + fz)))) * 180 / Math.PI;
-    return { fz, fp, gMid, gDb, boost };
+    const fLoad = 1 / (2 * Math.PI * R_LOAD * C_OUT);
+    const m = { fz, fp, gMid, gDb, boost, fLoad };
+    cacheKey = key; cache = m;                                           // eaResp() below reads these values
+    const x = crossover(f => { const r = eaResp(f); return { mag: r.tMag, ph: r.pm - 180 }; }, 50, 2e6);
+    m.sim = simulate(m);
+    const st = stepStats(m.sim.v, Math.round(T_STEP / T_TOTAL * m.sim.N), m.sim.dt);
+    m.fc = x.fc; m.pm = x.pm; m.droopMv = st.droopMv; m.recUs = st.recUs; m.ripMv = V_RIP * 1000 * Math.pow(10, eaResp(F_SW).magDb / 20);
+    return m;
   }
   function eaResp(f) {
     const m = calc();
-    const sZ = f / m.fz, sP = f / m.fp;
+    const sZ = f / m.fz, sP = f / m.fp, sL = f / m.fLoad;
     const mag = m.gMid * Math.sqrt(1 + sZ * sZ) / (sZ * Math.sqrt(1 + sP * sP));
-    const ph = -90 + Math.atan(sZ) * 180 / Math.PI - Math.atan(sP) * 180 / Math.PI;
-    return { magDb: 20 * Math.log10(Math.max(1e-3, mag)), phDeg: ph, pm: 180 + ph };
+    const ph = -90 + Math.atan(sZ) * 180 / Math.PI - Math.atan(sP) * 180 / Math.PI, phL = -Math.atan(sL) * 180 / Math.PI;
+    return { magDb: 20 * Math.log10(Math.max(1e-3, mag)), phDeg: ph, tMag: mag * GM * R_LOAD / Math.hypot(1, sL), pm: 180 + ph + phL, pmType1: 90 + phL };
   }
   function sampleAt(ph) {
-    const t = ph * T_TOTAL, f = F_MIN * Math.pow(F_MAX / F_MIN, ph), r = eaResp(f);
-    let vComp = 1.45, vAc = 0;
-    if (t >= T_STEP) {
-      const dt = t - T_STEP;
-      const noise = state.fault === 'cpopen' ? Math.sin(dt * 120) * 0.08 : 0;
-      vComp = 1.45 + 0.32 * Math.exp(-dt * 12) + 0.70 * (1 - Math.exp(-dt / 0.16)) + noise;
-      vAc = -28 * Math.exp(-dt / 0.048) * Math.sin(Math.min(Math.PI, dt * 32));
-    }
-    const m = calc();
-    return { mag: r.magDb, phase: r.pm, vComp, vAc, pmNoComp: 18 + 8 * Math.sin(ph * Math.PI), stage: f < m.fz ? 1 : (f < m.fp ? 2 : 3), t, f };
+    const m = calc(), t = ph * T_TOTAL, f = F_MIN * Math.pow(F_MAX / F_MIN, ph), r = eaResp(f), k = Math.max(0, Math.min(m.sim.N, Math.round(ph * m.sim.N)));
+    const ripple = m.ripMv / 2000 * Math.sin(2 * Math.PI * 24 * t); // 250 kHz ripple through the amplifier, drawn at 24 kHz so it can be seen
+    return { mag: r.magDb, phase: r.pm, vComp: m.sim.vc[k] + ripple, vAc: m.sim.v[k] * 1000, pmNoComp: r.pmType1, stage: f < m.fz ? 1 : (f < m.fp ? 2 : 3), t, f };
   }
   function reportTelemetry() {
     const m = calc(), c = sampleAt(state.phase);
@@ -224,19 +261,22 @@
         'R_z (Mid-Band)': state.rzK.toFixed(1) + ' kΩ', 'C_z (Zero)': state.czNf.toFixed(1) + ' nF', 'C_p (HF Pole)': state.cpPf + ' pF',
         'Zero f_z / Pole f_p': `${(m.fz/1000).toFixed(2)}k / ${(m.fp/1000).toFixed(1)}k`,
         'Mid Gain (R_z/R_top)': `${m.gMid.toFixed(2)} V/V (+${m.gDb.toFixed(1)} dB)`,
-        '🔴 |G_EA(f)| [CH1]': c.mag.toFixed(1) + ' dB', '🔵 Boost / PM [CH2]': `+${m.boost.toFixed(1)}°`,
+        '🔴 |G_EA(f)| [CH1]': c.mag.toFixed(1) + ' dB', '🔵 Loop PM [CH2]': c.phase.toFixed(0) + '°', 'Crossover / PM': `${(m.fc/1000).toFixed(1)} kHz / ${m.pm.toFixed(0)}°`, 'Max Boost': `+${m.boost.toFixed(1)}°`,
         '🟡 V_comp(t) [CH3]': c.vComp.toFixed(2) + ' V', '🟢 V_out_AC(t) [CH4]': c.vAc.toFixed(0) + ' mV',
         '@ Cursor t': c.t.toFixed(2) + ' ms'
       },
       equations: [
         'f_z = \\frac{1}{2\\pi R_z C_z} = ' + (m.fz/1000).toFixed(2) + '\\,\\text{kHz}',
         'f_p = \\frac{1}{2\\pi R_z \\frac{C_z C_p}{C_z + C_p}} = ' + (m.fp/1000).toFixed(1) + '\\,\\text{kHz}',
-        '\\theta_{boost} = \\arcsin\\!\\left(\\frac{f_p - f_z}{f_p + f_z}\\right) = ' + m.boost.toFixed(1) + '^\\circ'
+        '\\theta_{boost} = \\arcsin\\!\\left(\\frac{f_p - f_z}{f_p + f_z}\\right) = ' + m.boost.toFixed(1) + '^\\circ',
+        'f_c \\approx \\frac{G_{mid}\\,g_m}{2\\pi C_{out}} = \\frac{' + m.gMid.toFixed(2) + ' \\cdot 5.7}{2\\pi \\cdot 220\\,\\mu\\text{F}} = ' + (m.gMid * GM / (2 * Math.PI * C_OUT) / 1000).toFixed(1) + '\\,\\text{kHz}',
+        '\\Delta V_{out} \\lesssim \\frac{\\Delta I}{g_m G_{mid}} = \\frac{2}{5.7 \\cdot ' + m.gMid.toFixed(2) + '} = ' + (D_I / GM / m.gMid * 1000).toFixed(0) + '\\,\\text{mV (upper bound)}'
       ],
       steps: [
         `• Step 1 (Lead-Lag Placement): Zero f_z = ${(m.fz/1000).toFixed(2)} kHz lifts phase; pole f_p = ${(m.fp/1000).toFixed(1)} kHz kills 250 kHz ripple.`,
-        `• Step 2 (Phase Boost): Peak boost = +${m.boost.toFixed(1)}° with mid-band gain ${m.gMid.toFixed(2)} V/V (+${m.gDb.toFixed(1)} dB).`,
-        '• Step 3 (Fast PI Step): R_z creates an instant proportional jump in V_comp @ 1.0 ms → −28 mV droop, 48 µs recovery (3× faster than Type I!).',
+        `• Step 2 (Phase Boost): Peak boost = +${m.boost.toFixed(1)}° with mid-band gain ${m.gMid.toFixed(2)} V/V (${m.gDb >= 0 ? '+' : ''}${m.gDb.toFixed(1)} dB). Loop: f_c = ${(m.fc/1000).toFixed(1)} kHz, PM = ${m.pm.toFixed(0)}°.`,
+        `• Step 3 (Load step 1 → 3 A @ 1.0 ms): R_z moves V_comp in proportion to the error, so the output dips ${m.droopMv.toFixed(0)} mV and is back within 10 % of the dip after ${recTxt(m.recUs)}. A Type I loop reaches 45° only at the ${(m.fLoad/1000).toFixed(2)} kHz load pole, so this loop crosses over ${(m.fc/m.fLoad).toFixed(0)}× higher.`,
+        '• Model: current-mode stage with 5.7 A/V into 220 µF, ESR neglected, 30 mVpp output ripple at 250 kHz. A larger R_z gives a smaller dip until the phase margin runs out.',
         '• Interview (When Type II vs Type III?): Type II gives up to +90° boost (ideal for Current-Mode); Type III gives up to +180° (for 2-pole LC Voltage-Mode).',
         '• Related: 77. Type I Error Amp · 79. Type III Error Amp · 80. TL431 + Optocoupler.'
       ]
@@ -249,14 +289,15 @@
     document.getElementById('lblRz').textContent = `R_z ${state.rzK.toFixed(1)}k`; document.getElementById('lblCz').textContent = `C_z ${state.czNf.toFixed(1)}nF`; document.getElementById('lblCp').textContent = `C_p = ${state.cpPf} pF`;
     document.getElementById('kpiFz').textContent = (m.fz/1000).toFixed(2) + ' kHz'; document.getElementById('kpiFp').textContent = (m.fp/1000).toFixed(1) + ' kHz';
     document.getElementById('kpiGmid').textContent = `${m.gDb>=0?'+':''}${m.gDb.toFixed(1)} dB`; document.getElementById('kpiGvv').textContent = `${m.gMid.toFixed(2)} V/V`;
-    document.getElementById('kpiBoost').textContent = `+${m.boost.toFixed(0)}°`;
+    document.getElementById('kpiBoost').textContent = `+${m.boost.toFixed(0)}°`; document.getElementById('kpiRec').textContent = `f_c ${(m.fc/1000).toFixed(1)} kHz · PM ${m.pm.toFixed(0)}°`;
+    document.getElementById('chkFast').textContent = `f_c ${(m.fc/m.fLoad).toFixed(0)}× Type I`; document.getElementById('chkDroop').textContent = `${m.droopMv.toFixed(0)} mV Dip · ${recTxt(m.recUs)}`;
     document.getElementById('lblRtop').textContent = `R_top ${state.rTopK}k`;
-    { const e = document.getElementById('chkPm'), ok = m.boost >= 45; e.textContent = ok ? `BOOST +${m.boost.toFixed(0)}° OK` : `BOOST +${m.boost.toFixed(0)}° LOW`; e.className = 'chk-badge' + (ok ? '' : ' fail'); }
-    { const e = document.getElementById('hdrStatus'), ok = m.boost >= 45 && state.fault === 'normal'; e.textContent = state.fault !== 'normal' ? 'C_P OPEN: HF NOISE' : ok ? `TYPE II BOOST +${m.boost.toFixed(0)}°` : 'LOW PHASE BOOST'; e.className = 'status-pill ' + (ok ? 'status-ok' : 'status-warn'); }
+    { const e = document.getElementById('chkPm'), ok = m.pm >= 45; e.textContent = `PM ${m.pm.toFixed(0)}° @ ${(m.fc/1000).toFixed(1)} kHz ${ok ? 'OK' : 'LOW'}`; e.className = 'chk-badge' + (ok ? '' : ' fail'); }
+    { const e = document.getElementById('hdrStatus'), ok = m.pm >= 45 && state.fault === 'normal'; e.textContent = state.fault !== 'normal' ? 'C_P OPEN: HF NOISE' : ok ? `STABLE (+${m.pm.toFixed(0)}° PM)` : 'LOW PHASE MARGIN'; e.className = 'status-pill ' + (ok ? 'status-ok' : 'status-warn'); }
     document.getElementById('barBoost').style.width = Math.min(100, (m.boost / 90) * 100).toFixed(0) + '%'; document.getElementById('barBoostLbl').textContent = `${(m.boost/90*100).toFixed(0)}%`;
-    document.getElementById('insetSummary').textContent = `f_z = ${(m.fz/1000).toFixed(2)} kHz · f_p = ${(m.fp/1000).toFixed(1)} kHz · G_mid = ${m.gMid.toFixed(2)} (+${m.gDb.toFixed(1)} dB) · Boost = +${m.boost.toFixed(0)}° → 48 µs settle!`;
+    document.getElementById('insetSummary').textContent = `f_z = ${(m.fz/1000).toFixed(2)} kHz · f_p = ${(m.fp/1000).toFixed(1)} kHz · G_mid = ${m.gMid.toFixed(2)} (${m.gDb>=0?'+':''}${m.gDb.toFixed(1)} dB) · Boost = +${m.boost.toFixed(0)}° → PM ${m.pm.toFixed(0)}° @ ${(m.fc/1000).toFixed(1)} kHz`;
     document.getElementById('cpFaultX').style.display = state.fault === 'cpopen' ? 'inline' : 'none';
-    document.getElementById('chkRip').textContent = state.fault === 'cpopen' ? 'HF RIPPLE LEAKS!' : 'PWM Ripple Filtered';
+    document.getElementById('chkRip').textContent = `${state.fault === 'cpopen' ? 'RIPPLE LEAKS' : 'V_comp Ripple'}: ${m.ripMv.toFixed(0)} mVpp`;
     for (let i = 0; i < 4; i++) document.getElementById(`footTag${i+1}`).textContent = `CH${i+1} ${SIGNALS[state.probes[i]].short}`;
     reportTelemetry();
   }
@@ -288,9 +329,9 @@
       const yTop=ch*trackH,k=state.probes[ch];ctx.strokeStyle='rgba(71,85,105,0.55)';ctx.beginPath();ctx.moveTo(0,yTop);ctx.lineTo(w,yTop);ctx.stroke();ctx.fillStyle=colors[ch];ctx.fillRect(2,yTop+trackH*0.42,14,15);ctx.fillStyle='#0b0f17';ctx.font='700 9.5px ui-monospace, monospace';ctx.fillText(String(ch+1),6,yTop+trackH*0.42+11);
       if(!state.chVis[ch])continue;ctx.fillStyle=colors[ch];ctx.font='600 9.6px ui-monospace, monospace';
       if(k==='mag'){ctx.fillText(`CH${ch+1}: |G_EA(f)| (f_z=${(m.fz/1000).toFixed(2)}k · f_p=${(m.fp/1000).toFixed(1)}k · −20 dB/dec above f_p)`,22,yTop+13);ctx.strokeStyle=colors[ch];ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=N;i++){const db=eaResp(F_MIN*Math.pow(F_MAX/F_MIN,tStart+(i/N)*tWin)).magDb;const py=yTop+18+((38-Math.max(-28,Math.min(38,db)))/66)*(trackH-24);i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();}
-      else if(k==='phase'){ctx.fillText(`CH${ch+1}: 180° + Compensator Phase (Boost +${m.boost.toFixed(0)}° over an Integrator)`,22,yTop+13);ctx.strokeStyle=colors[ch];ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=N;i++){const pm=eaResp(F_MIN*Math.pow(F_MAX/F_MIN,tStart+(i/N)*tWin)).pm;const py=yTop+18+((180-Math.max(40,Math.min(180,pm)))/140)*(trackH-24);i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();}
-      else if(k==='vComp'){ctx.fillText(`CH${ch+1}: V_comp (Proportional Jump via R_z + Integral Ramp @ 1.0 ms)`,22,yTop+13);const yB=yTop+trackH*0.86;ctx.strokeStyle=colors[ch];ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=N;i++){const v=sampleAt(((tStart+(i/N)*tWin)%1+1)%1).vComp;const py=yB-((v-1.2)/1.4)*trackH*0.62;i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();}
-      else{ctx.fillText(`CH${ch+1}: V_out_AC (−28 mV Droop · 48 µs Fast Settling · 3× Faster!)`,22,yTop+13);const yM=yTop+trackH*0.36;ctx.strokeStyle=colors[ch];ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=N;i++){const v=sampleAt(((tStart+(i/N)*tWin)%1+1)%1).vAc;const py=yM-(v/60)*trackH*0.5;i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();}
+      else if(k==='phase'){ctx.fillText(`CH${ch+1}: Loop Phase Margin (${m.pm.toFixed(0)}° @ ${(m.fc/1000).toFixed(1)} kHz) vs Dashed Type I on the same plant`,22,yTop+13);ctx.strokeStyle='rgba(248,113,113,0.5)';ctx.setLineDash([4,3]);ctx.beginPath();for(let i=0;i<=N;i++){const pm=eaResp(F_MIN*Math.pow(F_MAX/F_MIN,tStart+(i/N)*tWin)).pmType1;const py=yTop+18+((100-Math.max(-10,Math.min(100,pm)))/110)*(trackH-24);i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle=colors[ch];ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=N;i++){const pm=eaResp(F_MIN*Math.pow(F_MAX/F_MIN,tStart+(i/N)*tWin)).pm;const py=yTop+18+((100-Math.max(-10,Math.min(100,pm)))/110)*(trackH-24);i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();}
+      else if(k==='vComp'){ctx.fillText(`CH${ch+1}: V_comp (Proportional Jump via R_z + Integral Ramp @ 1.0 ms)`,22,yTop+13);const yB=yTop+trackH*0.86;ctx.strokeStyle=colors[ch];ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=N;i++){const v=sampleAt(((tStart+(i/N)*tWin)%1+1)%1).vComp;const py=yB-((v-1.35)/0.7)*trackH*0.62;i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();}
+      else{ctx.fillText(`CH${ch+1}: V_out_AC (${m.droopMv.toFixed(0)} mV Dip on 1 → 3 A · ${recTxt(m.recUs)} to settle)`,22,yTop+13);const yM=yTop+trackH*0.36;ctx.strokeStyle=colors[ch];ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=N;i++){const v=sampleAt(((tStart+(i/N)*tWin)%1+1)%1).vAc;const py=yM-(v/Math.max(40,-m.droopMv*1.1))*trackH*0.5;i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();}
     }
     const rel=((state.phase-tStart)%1+1)%1;if(rel<=tWin){const cx=(rel/tWin)*w,g=ctx.createLinearGradient(cx-10,0,cx+10,0);g.addColorStop(0,'rgba(56,189,248,0)');g.addColorStop(0.5,'rgba(56,189,248,0.22)');g.addColorStop(1,'rgba(56,189,248,0)');ctx.fillStyle=g;ctx.fillRect(cx-10,0,20,h);ctx.strokeStyle='rgba(248,250,252,0.86)';ctx.lineWidth=1.3;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,h);ctx.stroke();ctx.setLineDash([]);}
   }
@@ -308,7 +349,7 @@
   document.getElementById('btnExpandScope').addEventListener('click',()=>{if(state.viewMode==='scope')exitAll();else{state.viewMode='scope';mainGrid.className='main-grid mode-scope-only';document.getElementById('btnExpandScope').textContent='✕ Exit Scope';drawScope();}});
   window.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.viewMode!=='default')exitAll();});
   function setPaused(p){state.paused=!!p;const b=document.getElementById('btnScopeRun');b.textContent=state.paused?'PAUSED':'RUN';b.classList.toggle('active',!state.paused);}
-  function resetSim(){state.rzK=39;state.czNf=2.2;state.cpPf=150;state.rTopK=23;state.fault='normal';state.phase=0;state.hZoom=1;state.panT=0;setPaused(false);updateUI();}
+  function resetSim(){state.rzK=39;state.czNf=2.2;state.cpPf=150;state.rTopK=23;state.fault='normal';state.phase=0;state.hZoom=1;state.panT=0;[['slRz','valRz',39,'39.0 kΩ'],['slCz','valCz',2.2,'2.2 nF'],['slCp','valCp',150,'150 pF'],['slRtop','valRtop',23,'23.0 kΩ']].forEach(([s,l,x,t])=>{document.getElementById(s).value=x;document.getElementById(l).textContent=t;});setPaused(false);updateUI();}
   window.setPaused=setPaused;window.resetSim=resetSim;
   document.getElementById('btnScopeRun').addEventListener('click',()=>{state.singleArm=false;setPaused(!state.paused);});
   document.getElementById('btnScopeSingle').addEventListener('click',()=>{state.phase=0;state.singleArm=true;setPaused(false);});

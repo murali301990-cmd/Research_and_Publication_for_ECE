@@ -210,9 +210,9 @@
       <div class="title-sub">Leakage Inductance Energy Recycling and Zero-Voltage Switching (ZVS) Turn-On</div>
     </div>
     <div class="header-right">
-      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>I_chrg <span id="hdrIchrg">2.8 A</span></span>
-      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>I_ret <span id="hdrIret">−2.8 A</span></span>
-      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>η <span id="hdrEff">97.2%</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>I_chrg <span id="hdrIchrg">+4.0 A</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>I_ret <span id="hdrIret">−3.4 A</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>η <span id="hdrEff">96.6%</span></span>
       <span class="cursor-pill" id="hdrCursor">t = 0.00 µs</span>
       <span class="status-pill status-ok" id="hdrStatus">FULL ZVS</span>
     </div>
@@ -393,7 +393,7 @@
             <!-- Floating Net Badges -->
             <g id="netBadgesLayer">
               <rect x="440" y="256" width="110" height="20" rx="4" fill="#0f172a" stroke="#f87171" stroke-width="1.2" />
-              <text x="495" y="270" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="9.5" font-weight="700" id="badgeVds">Vds_pk: 418 V</text>
+              <text x="495" y="270" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="9.5" font-weight="700" id="badgeVds">Vds_pk: 444 V</text>
 
               <rect x="64" y="176" width="94" height="20" rx="4" fill="#0f172a" stroke="#34d399" stroke-width="1.2" />
               <text x="111" y="190" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="9.5" font-weight="700" id="badgeVclamp">Vc: 188 V</text>
@@ -458,7 +458,7 @@
             </div>
             <div class="slider-row">
               <div class="slider-top"><span class="slider-lbl">Clamp Cap C_clamp</span><span class="slider-val" id="valCclamp">68 nF</span></div>
-              <input type="range" id="slCclamp" min="22" max="220" step="2" value="68" />
+              <input type="range" id="slCclamp" min="22" max="1000" step="2" value="68" />
             </div>
             <div class="slider-row">
               <div class="slider-top"><span class="slider-lbl">Dead Time (t_dead)</span><span class="slider-val" id="valTdead">120 ns</span></div>
@@ -495,24 +495,24 @@
       <div class="panel">
         <div class="panel-hdr">
           <span class="panel-title">O/P — LIVE OUTPUTS &amp; TARGET CHECKS</span>
-          <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted)" id="opResLabel">f_res = 288 kHz | T_off/2 = 2.75 µs</span>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted)" id="opResLabel">f_res = 288 kHz | T_off = 5.50 µs</span>
         </div>
         <div class="op-body">
           <div class="kpi-grid">
             <div class="kpi-box">
               <span class="kpi-lbl">V_DS Main Peak</span>
-              <span class="kpi-val" id="kpiVds">418 V</span>
+              <span class="kpi-val" id="kpiVds">444 V</span>
               <span class="kpi-sub" id="kpiVc">V_clamp: 188 V</span>
             </div>
             <div class="kpi-box">
               <span class="kpi-lbl">I_clamp Peak</span>
-              <span class="kpi-val" id="kpiIclamp">±2.8 A</span>
-              <span class="kpi-sub" id="kpiEzvs">E_lk: 17.6 µJ</span>
+              <span class="kpi-val" id="kpiIclamp">+4.0 / −3.4 A</span>
+              <span class="kpi-sub" id="kpiEzvs">E_lk 26.6 vs E_oss 21.9 µJ</span>
             </div>
             <div class="kpi-box">
               <span class="kpi-lbl">Efficiency η</span>
-              <span class="kpi-val" id="kpiEff">97.2%</span>
-              <span class="kpi-sub" id="kpiPloss">Loss: 0.42 W</span>
+              <span class="kpi-val" id="kpiEff">96.6%</span>
+              <span class="kpi-sub" id="kpiPloss">FET + clamp: 1.32 W</span>
             </div>
             <div class="kpi-box">
               <span class="kpi-lbl">Resonant f_res</span>
@@ -521,7 +521,7 @@
             </div>
           </div>
           <div class="check-strip">
-            <span class="chk-badge" id="chkZvs">✓ ZVS Achieved</span>
+            <span class="chk-badge" id="chkZvs">✓ Full ZVS</span>
             <span class="chk-badge" id="chkSoa">✓ Voltage SOA (650V)</span>
             <span class="chk-badge" id="chkDead">✓ Dead-Time Margin</span>
           </div>
@@ -592,6 +592,10 @@
 
   let metrics = {};
 
+  // Assumed stage: 250 W (100 W below 100 V input), L_m sized for 110 % ripple, C_oss 250 pF, 650 V FETs,
+  // R_DS(on) 150 mΩ and 0.2 Ω in the clamp loop (20 mΩ and 0.05 Ω below 100 V), 3 % of P_out lost in transformer and rectifier.
+  const BV_FET = 650, R_CLAMP = 0.2, OTHER_LOSS = 0.03, NC = 240;
+
   function computePhysics() {
     const Vin = state.vin;
     const D = state.duty / 100;
@@ -602,99 +606,102 @@
     const Tsw = 1 / fsw;
     const Toff = (1 - D) * Tsw;
     const Coss = 250e-12;
+    const lowV = Vin < 100, Pout = lowV ? 100 : 250, Rds = lowV ? 0.02 : 0.15, Rcl = lowV ? 0.05 : R_CLAMP;
 
     const Vclamp = Vin * (D / (1 - D));
     const Vplateau = Vin + Vclamp;
     const f_res = 1 / (2 * Math.PI * Math.sqrt(Llk * Cclamp));
+    const Zoss = Math.sqrt(Llk / Coss), wOss = 1 / Math.sqrt(Llk * Coss);
     const t_dead_opt = (Math.PI / 2) * Math.sqrt(Llk * Coss);
-    // Representative active-clamp resonant current peak
-    const I_clamp_pk = state.fault === 'c_open' ? 0.2 : Math.max(1.2, Math.min(8.5, (Vclamp / 188) * 2.8 * Math.sqrt(68 / state.cclamp * (state.llk / 4.5) || 1) * 0.5 + 1.4 * (Vclamp / 188)));
-    const E_lk = 0.5 * Llk * I_clamp_pk * I_clamp_pk;
+
+    // Primary current: average during the on-time from the power balance, ±55 % ripple from L_m
+    const Iavg = Pout / 0.95 / (Vin * D), I_pk = 1.55 * Iavg, I_val = 0.45 * Iavg;
+
+    // Clamp loop during T_off: L_lk–C_clamp ring that starts at I_pk and must carry zero net charge
+    const noClamp = state.fault === 'c_open' || state.fault === 'qaux_open';
+    const w = 2 * Math.PI * f_res, al = Rcl / (2 * Llk), dtc = Toff / NC;
+    let Ic = 0, Is = 0;
+    for (let i = 0; i < NC; i++) { const t = (i + 0.5) * dtc, e = Math.exp(-al * t); Ic += e * Math.cos(w * t); Is += e * Math.sin(w * t); }
+    const B = Math.max(-2, Math.min(2, -Ic / (Math.abs(Is) < 1e-6 ? 1e-6 : Is))) * I_pk;
+    const iC = [], vC = []; let q = 0, qSum = 0, i2 = 0;
+    for (let i = 0; i <= NC; i++) {
+      const t = i * dtc, cur = noClamp ? 0 : Math.exp(-al * t) * (I_pk * Math.cos(w * t) + B * Math.sin(w * t));
+      if (i) q += (cur + iC[i - 1]) / 2 * dtc;
+      iC.push(cur); vC.push(q / Cclamp); qSum += q / Cclamp; i2 += cur * cur;
+    }
+    const vMean = qSum / (NC + 1);
+    for (let i = 0; i <= NC; i++) vC[i] -= vMean;
+    const I_neg = noClamp ? 0 : -iC[NC];                       // current that can discharge C_oss
+    const I_clamp_pk = noClamp ? 0 : Math.max(...iC);
+    const ripple = noClamp ? 0 : Math.max(...vC);
+    const E_lk = I_neg > 0 ? 0.5 * Llk * I_neg * I_neg : 0;
     const E_coss = 0.5 * Coss * Vplateau * Vplateau;
 
-    let zvsState = 'FULL ZVS';
-    let statusText = 'FULL ZVS';
-    let statusClass = 'status-ok';
-    let Vds_pk = Vplateau;
-    let eff = 97.2;
-    let P_loss = 0.42;
+    // Resonant fall after Q_aux opens: V_DS at the instant Q_main turns on
+    const swing = Math.max(0, I_neg) * Zoss * Math.sin(Math.min(Math.PI / 2, wOss * tDead));
+    const Vvalley = Math.max(0, Vplateau - swing);
 
-    if (state.fault === 'shoot') {
-      zvsState = 'SHOOT-THROUGH'; statusText = 'SHOOT-THROUGH RISK'; statusClass = 'status-err';
-      Vds_pk = Vplateau * 1.15; eff = 78.0; P_loss = 18.5;
-    } else if (state.fault === 'c_open') {
-      zvsState = 'NO CLAMP'; statusText = 'C_CLAMP OPEN SPIKE'; statusClass = 'status-err';
-      Vds_pk = Vplateau * 1.48; eff = 88.5; P_loss = 6.2;
-    } else if (state.fault === 'qaux_open') {
-      zvsState = 'HARD SWITCH'; statusText = 'Q_AUX OPEN (HARD SW)'; statusClass = 'status-err';
-      Vds_pk = Vplateau * 1.28; eff = 91.2; P_loss = 4.1;
-    } else if (tDead < 0.65 * t_dead_opt) {
-      zvsState = 'PARTIAL ZVS'; statusText = 'SHORT DEAD-TIME'; statusClass = 'status-warn';
-      Vds_pk = Vplateau * 1.08; eff = 94.8; P_loss = 1.65;
-    } else if (E_lk < E_coss) {
-      zvsState = 'PARTIAL ZVS'; statusText = 'PARTIAL ZVS'; statusClass = 'status-warn';
-      Vds_pk = Vplateau * 1.05; eff = 95.3; P_loss = 1.35;
-    } else if (Vds_pk > 580) {
-      statusText = 'HIGH V_DS STRESS'; statusClass = 'status-warn';
-    }
+    const E_pk = 0.5 * Llk * I_pk * I_pk;
+    const vNoClamp = Vplateau + I_pk * Zoss;                    // L_lk rings with C_oss only
+    const avalanche = noClamp && vNoClamp >= BV_FET;
+    const Vds_pk = noClamp ? Math.min(BV_FET, vNoClamp) : Vplateau + ripple;
 
-    metrics = { Vin, D, Llk, Cclamp, tDead, fsw, Tsw, Toff, Coss, Vclamp, Vplateau, Vds_pk, f_res, t_dead_opt, I_clamp_pk, E_lk, E_coss, zvsState, statusText, statusClass, eff, P_loss };
+    // Losses
+    const P_on = 0.5 * Coss * Vvalley * Vvalley * fsw;
+    const P_cond = Rds * D * (Iavg * Iavg + Math.pow(I_pk - I_val, 2) / 12);
+    const P_clamp = Rcl * (i2 / (NC + 1)) * (1 - D);
+    const P_aval = avalanche ? E_pk * BV_FET / (BV_FET - Vplateau) * fsw : noClamp ? E_pk * fsw : 0;
+    const P_shoot = state.fault === 'shoot' ? 0.5 * Cclamp * Vclamp * Vclamp * fsw : 0; // C_clamp dumped through both FETs
+    const P_loss = P_on + P_cond + P_clamp + P_aval + P_shoot;
+    const eff = 100 * Pout / (Pout * (1 + OTHER_LOSS) + P_loss);
+
+    let zvsState = Vvalley <= 0.05 * Vplateau ? 'FULL ZVS' : 'PARTIAL ZVS';
+    let statusText = zvsState, statusClass = zvsState === 'FULL ZVS' ? 'status-ok' : 'status-warn';
+    if (state.fault === 'shoot') { zvsState = 'SHOOT-THROUGH'; statusText = 'SHOOT-THROUGH'; statusClass = 'status-err'; }
+    else if (state.fault === 'c_open') { zvsState = 'NO CLAMP'; statusText = 'C_CLAMP OPEN SPIKE'; statusClass = 'status-err'; }
+    else if (state.fault === 'qaux_open') { zvsState = 'HARD SWITCH'; statusText = 'Q_AUX OPEN (HARD SW)'; statusClass = 'status-err'; }
+    else if (zvsState !== 'FULL ZVS' && tDead < 0.7 * t_dead_opt) statusText = 'SHORT DEAD-TIME';
+    else if (zvsState === 'FULL ZVS' && Vds_pk > 580) { statusText = 'HIGH V_DS STRESS'; statusClass = 'status-warn'; }
+
+    metrics = { Vin, D, Llk, Cclamp, tDead, fsw, Tsw, Toff, Coss, Pout, Rcl, Vclamp, Vplateau, Vds_pk, Vvalley, Zoss, wOss, ripple, f_res, t_dead_opt, I_pk, I_val, I_neg, I_clamp_pk, iC, vC, E_lk, E_coss, zvsState, statusText, statusClass, eff, P_loss };
   }
 
   // Two switching cycles across u in [0, 1) so scope mirrors reference diagram
   function sampleAt(u) {
-    const { D, Tsw, Vplateau, Vds_pk, I_clamp_pk, tDead, t_dead_opt } = metrics;
+    const { D, Tsw, Vplateau, Vds_pk, Vvalley, I_pk, I_val, iC, vC, tDead, t_dead_opt } = metrics;
     const cyc = (u * 2.0) % 1.0; // 0..1 inside one switching period
     const tdFrac = Math.min(0.08, Math.max(0.015, tDead / Tsw));
     const onEnd = D;
     const offStart = D + tdFrac;
     const offEnd = 1.0 - tdFrac;
 
-    let vds = 0, vgsm = 0, vgsa = 0, iclamp = 0;
-    const hardSw = state.fault === 'qaux_open' || state.fault === 'c_open';
-    const partial = tDead < 0.65 * t_dead_opt;
+    let vds = 0, vgsm = 0, vgsa = 0, iclamp = 0, imain = 0;
+    const noClamp = state.fault === 'qaux_open' || state.fault === 'c_open', shoot = state.fault === 'shoot';
 
     if (cyc < onEnd) {
       // Q_main ON, Q_aux OFF (or overlapping on shoot-through)
-      vgsm = 10.0;
-      vgsa = state.fault === 'shoot' ? 10.0 : 0.0;
-      vds = 1.2;
-      iclamp = 0.0;
+      vgsm = 10.0; vgsa = shoot ? 10.0 : 0.0;
+      vds = 1.2; imain = I_val + (I_pk - I_val) * cyc / onEnd;
     } else if (cyc < offStart) {
-      // Dead-time 1: Q_main turns off -> V_DS resonates smoothly up to V_plateau
+      // Dead-time 1: I_pk charges C_oss up to the clamp level
       const k = (cyc - onEnd) / tdFrac;
-      vgsm = 0.0;
-      vgsa = state.fault === 'shoot' ? 10.0 : 0.0;
-      vds = Vplateau * (0.5 - 0.5 * Math.cos(Math.PI * k));
-      if (hardSw) {
-        vds += (Vds_pk - Vplateau) * Math.sin(k * Math.PI * 5) * Math.exp(-k * 1.6);
-      }
-      iclamp = I_clamp_pk * Math.sin(0.5 * Math.PI * k);
+      vgsa = shoot ? 10.0 : 0.0;
+      vds = noClamp ? Vds_pk * Math.sin(0.5 * Math.PI * k) : (Vplateau + vC[0]) * Math.sin(0.5 * Math.PI * k);
+      iclamp = noClamp ? 0 : I_pk * k;
     } else if (cyc < offEnd) {
-      // Q_aux ON: flat clamped plateau, linear bipolar resonant I_clamp ramp (+pk -> -pk)
-      const k = (cyc - offStart) / Math.max(0.01, offEnd - offStart);
-      vgsm = 0.0;
+      // Q_aux ON: L_lk and C_clamp resonate, zero net charge over T_off
+      const k = (cyc - offStart) / Math.max(0.01, offEnd - offStart), x = k * (iC.length - 1), i = Math.min(iC.length - 2, Math.floor(x));
       vgsa = state.fault === 'qaux_open' ? 0.0 : 10.0;
-      vds = hardSw
-        ? Vplateau + (Vds_pk - Vplateau) * Math.exp(-k * 6.5) * Math.cos(k * Math.PI * 10)
-        : Vplateau + (Vplateau * 0.02) * Math.sin(k * Math.PI);
-      // Smooth resonant peak decaying linearly to negative valley
-      iclamp = state.fault === 'c_open' ? 0.0 : I_clamp_pk * Math.cos(k * Math.PI * 0.96);
+      if (noClamp) vds = Vplateau + (Vds_pk - Vplateau) * Math.exp(-k * 6.5) * Math.cos(k * Math.PI * 10);
+      else { vds = Vplateau + vC[i] + (vC[i + 1] - vC[i]) * (x - i); iclamp = iC[i] + (iC[i + 1] - iC[i]) * (x - i); }
     } else {
-      // Dead-time 2: Q_aux turns off -> ZVS resonant fall to 0 V before CH2 rises
-      const k = (cyc - offEnd) / tdFrac;
-      vgsm = 0.0;
-      vgsa = state.fault === 'shoot' ? 10.0 : 0.0;
-      if (hardSw || partial) {
-        vds = Vplateau * Math.max(0.35, 1 - 0.65 * k);
-      } else {
-        // Complete resonant fall to 0 V valley with subtle clamp dip
-        vds = Vplateau * Math.max(0, Math.cos(0.55 * Math.PI * k));
-      }
-      iclamp = -I_clamp_pk * (1 - k);
+      // Dead-time 2: Q_aux is off, the L_lk current discharges C_oss. V_DS stops at the valley.
+      const k = (cyc - offEnd) / tdFrac, a = Math.min(1, k * Math.max(1, tDead / t_dead_opt));
+      vgsa = shoot ? 10.0 : 0.0;
+      vds = Vplateau - (Vplateau - Vvalley) * Math.sin(0.5 * Math.PI * a);
     }
 
-    return { V_DS: vds, V_GS_m: vgsm, V_GS_a: vgsa, I_clamp: iclamp };
+    return { V_DS: vds, V_GS_m: vgsm, V_GS_a: vgsa, I_clamp: iclamp, I_main: imain };
   }
 
   const mainGrid = document.getElementById('mainGrid');
@@ -792,7 +799,7 @@
   function renderParticles(u) {
     const s = sampleAt(u), dir = state.flowMode === 'conv' ? 1 : -1;
     let html = __fpDrawGuidesOnly(PATHS.main, '#38bdf8', dir);
-    if (s.V_GS_m > 5) html += __fpDrawBranch(PATHS.main, '#38bdf8', dir, 4, state.phase * 3.0 * dir, `I_pri = ${(s.I_main ?? s.I_pri ?? state.ipk ?? 2.4).toFixed(2)} A`);
+    if (s.V_GS_m > 5) html += __fpDrawBranch(PATHS.main, '#38bdf8', dir, 4, state.phase * 3.0 * dir, `I_pri = ${s.I_main.toFixed(2)} A`);
     if (Math.abs(s.I_clamp) > 0.15) {
       const isCh = s.I_clamp >= 0;
       html += __fpDrawBranch(isCh ? PATHS.chrg : PATHS.ret, isCh ? '#34d399' : '#facc15', dir, 4, state.phase * 4.5 * dir, `I_clamp = ${s.I_clamp.toFixed(2)} A`);
@@ -814,28 +821,31 @@
         '🔴 V_DS [CH1] (Drain→GND)': `${m.Vds_pk.toFixed(0)} V`,
         '🔵 V_GS_m [CH2] (Gate→GND)': `${cur.V_GS_m.toFixed(1)} V`,
         '🟡 V_GS_a [CH3] (AuxGate→S)': `${cur.V_GS_a.toFixed(1)} V`,
-        '🟢 I_clamp [CH4] (Drain→C→+DC)': `±${m.I_clamp_pk.toFixed(2)} A`,
+        '🟢 I_clamp [CH4] (Drain→C→+DC)': `+${m.I_clamp_pk.toFixed(2)} / −${Math.max(0, m.I_neg).toFixed(2)} A`,
         '@ Cursor t': `${(state.phase * totalWinUs).toFixed(2)} µs`,
         'CH1 V_DS(t)': `${cur.V_DS.toFixed(0)} V`,
         'CH4 I_clamp(t)': `${cur.I_clamp >= 0 ? '+' : ''}${cur.I_clamp.toFixed(2)} A`,
         'V_clamp (+DC → Clamp)': `${m.Vclamp.toFixed(0)} V`,
         'f_res (L_lk·C_clamp)': `${(m.f_res/1e3).toFixed(0)} kHz`,
-        'E_lk (0.5·L_lk·I²)': `${(m.E_lk*1e6).toFixed(1)} µJ`,
+        'E_lk (0.5·L_lk·I_neg²)': `${(m.E_lk*1e6).toFixed(1)} µJ`,
         'Efficiency η': `${m.eff.toFixed(1)}%`
       },
       equations: [
         'V_{clamp} = V_{in} \\cdot \\frac{D}{1 - D}',
         `\\Rightarrow V_{clamp} = ${m.Vin}\\,\\text{V} \\cdot \\frac{${m.D.toFixed(2)}}{${(1-m.D).toFixed(2)}} = ${m.Vclamp.toFixed(0)}\\,\\text{V}`,
         'V_{DS,max} = V_{in} + V_{clamp}',
-        `\\Rightarrow V_{DS,max} = ${m.Vin}\\,\\text{V} + ${m.Vclamp.toFixed(0)}\\,\\text{V} = ${m.Vplateau.toFixed(0)}\\,\\text{V}${m.Vds_pk > m.Vplateau * 1.001 ? `\\;(\\text{plateau; peak with ringing } ${m.Vds_pk.toFixed(0)}\\,\\text{V})` : ''}`,
+        `\\Rightarrow V_{DS,max} = ${m.Vin}\\,\\text{V} + ${m.Vclamp.toFixed(0)}\\,\\text{V} = ${m.Vplateau.toFixed(0)}\\,\\text{V}${m.Vds_pk > m.Vplateau * 1.001 ? `\\;(\\text{plateau; peak } ${m.Vds_pk.toFixed(0)}\\,\\text{V})` : ''}`,
         'f_{res} = \\frac{1}{2\\pi \\sqrt{L_{lk} C_{clamp}}}',
         `\\Rightarrow f_{res} = ${(m.f_res/1e3).toFixed(0)}\\,\\text{kHz}`,
-        `E_{ZVS} = \\frac{1}{2} L_{lk} I_{neg}^2 = ${(m.E_lk*1e6).toFixed(1)}\\,\\mu\\text{J} \\geq E_{Coss}`
+        `E_{ZVS} = \\frac{1}{2} L_{lk} I_{neg}^2 = ${(m.E_lk*1e6).toFixed(1)}\\,\\mu\\text{J} ${m.E_lk >= m.E_coss ? '\\geq' : '<'} \\frac{1}{2} C_{oss} V_{DS}^2 = ${(m.E_coss*1e6).toFixed(1)}\\,\\mu\\text{J}`,
+        'V_{valley} = V_{DS} - I_{neg}\\sqrt{\\frac{L_{lk}}{C_{oss}}}\\sin(\\omega\\,t_{dead})',
+        `\\Rightarrow V_{valley} = ${m.Vvalley.toFixed(0)}\\,\\text{V at Q}_{main}\\text{ turn-on}`
       ],
       steps: [
         `• Interview (Core Purpose): Replaces the dissipative RCD bleed resistor with Q_aux + C_clamp to recycle transformer leakage energy back into the input and discharge C_oss for ZVS turn-on.`,
-        `• Interview (Sizing Trade-Off): Size C_clamp so half the resonant period π√(L_lk·C_clamp) > T_off, keeping V_clamp flat while keeping dead-time t_dead ≥ (π/2)√(L_lk·C_oss) for full ZVS.`,
-        `• Interview (Waveform Diagnostics): Clean ZVS shows CH1 reaching 0 V before CH2 rises and a smooth bipolar CH4 ramp; open Q_aux or short t_dead causes hard-switching spikes on CH1.`,
+        `• Interview (Sizing Trade-Off): For a flat V_clamp, half the resonant period π√(L_lk·C_clamp) should exceed T_off. Here it is ${(1e6 / (2 * m.f_res)).toFixed(2)} µs against T_off = ${(m.Toff*1e6).toFixed(2)} µs, so V_DS carries +${m.ripple.toFixed(0)} V of ripple; C_clamp ≥ ${(m.Toff*m.Toff/(Math.PI*Math.PI*m.Llk)*1e9).toFixed(0)} nF would remove the ringing. Keep t_dead ≥ (π/2)√(L_lk·C_oss) = ${(m.t_dead_opt*1e9).toFixed(0)} ns for full ZVS.`,
+        `• Operating point used: ${m.Pout} W output, I_pk = ${m.I_pk.toFixed(2)} A at turn-off, C_oss = 250 pF, ${m.Rcl} Ω clamp loop, 3% of P_out lost in transformer and rectifier.`,
+        `• Interview (Waveform Diagnostics): Clean ZVS shows CH1 reaching 0 V before CH2 rises and a smooth bipolar CH4 ramp; an open Q_aux or C_clamp lets L_lk drive V_DS into avalanche, and a short t_dead turns Q_main on before V_DS reaches the valley.`,
         `• Interview (Component & PCB Rules): Q_aux requires a high-side isolated or bootstrap gate drive with complementary dead-time; use low-ESR polypropylene/C0G for C_clamp and minimize the Q_aux–C_clamp–L_lk loop.`,
         `• Related Topologies: RCD Clamp Snubber, Non-Dissipative LC Snubber, Energy-Recovery LCD Snubber, Phase-Shift Full-Bridge ZVS.`,
         `• Related Concepts: Zero-Voltage Switching (ZVS), Volt-Second Balance, Complementary Gate Drive & Dead-Time, Transformer Leakage Inductance (L_lk).`
@@ -849,7 +859,7 @@
     const totalWinUs = 2 * m.Tsw * 1e6;
 
     document.getElementById('hdrIchrg').textContent = `+${m.I_clamp_pk.toFixed(1)} A`;
-    document.getElementById('hdrIret').textContent = `−${m.I_clamp_pk.toFixed(1)} A`;
+    document.getElementById('hdrIret').textContent = `−${Math.max(0, m.I_neg).toFixed(1)} A`;
     document.getElementById('hdrEff').textContent = `${m.eff.toFixed(1)}%`;
     document.getElementById('hdrCursor').textContent = `t = ${(state.phase * totalWinUs).toFixed(2)} µs`;
 
@@ -868,10 +878,10 @@
     document.getElementById('opResLabel').textContent = `f_res = ${(m.f_res/1e3).toFixed(0)} kHz | T_off = ${(m.Toff*1e6).toFixed(2)} µs`;
     document.getElementById('kpiVds').textContent = `${m.Vds_pk.toFixed(0)} V`;
     document.getElementById('kpiVc').textContent = `V_clamp: ${m.Vclamp.toFixed(0)} V`;
-    document.getElementById('kpiIclamp').textContent = `±${m.I_clamp_pk.toFixed(1)} A`;
-    document.getElementById('kpiEzvs').textContent = `E_lk: ${(m.E_lk*1e6).toFixed(1)} µJ`;
+    document.getElementById('kpiIclamp').textContent = `+${m.I_clamp_pk.toFixed(1)} / −${Math.max(0, m.I_neg).toFixed(1)} A`;
+    document.getElementById('kpiEzvs').textContent = `E_lk ${(m.E_lk*1e6).toFixed(1)} vs E_oss ${(m.E_coss*1e6).toFixed(1)} µJ`;
     document.getElementById('kpiEff').textContent = `${m.eff.toFixed(1)}%`;
-    document.getElementById('kpiPloss').textContent = `Loss: ${m.P_loss.toFixed(2)} W`;
+    document.getElementById('kpiPloss').textContent = `FET + clamp: ${m.P_loss.toFixed(2)} W`;
     document.getElementById('kpiFres').textContent = `${(m.f_res/1e3).toFixed(0)} kHz`;
     document.getElementById('kpiTopt').textContent = `t_d,opt: ${(m.t_dead_opt*1e9).toFixed(0)} ns`;
 
@@ -902,7 +912,7 @@
     document.getElementById('ciTitle').textContent = comp;
     if (comp === 'C_clamp') {
       document.getElementById('ciLine1').textContent = `V_c: ${m.Vclamp.toFixed(0)} V | ${state.cclamp} nF`;
-      document.getElementById('ciLine2').textContent = `I_pk: ±${m.I_clamp_pk.toFixed(1)} A`;
+      document.getElementById('ciLine2').textContent = `I: +${m.I_clamp_pk.toFixed(1)} / −${Math.max(0, m.I_neg).toFixed(1)} A`;
     } else if (comp === 'Q_aux') {
       document.getElementById('ciLine1').textContent = `V_DS: ${m.Vds_pk.toFixed(0)} V | 650V FET`;
       document.getElementById('ciLine2').textContent = `D_aux: ${((1-m.D)*100).toFixed(0)}%`;
@@ -1047,7 +1057,7 @@
 
   const PRESETS = {
     nominal:   { vin: 230, duty: 45, llk: 4.5, cclamp: 68, tdead: 120, fsw: 100, fault: 'normal' },
-    telecom:   { vin: 48,  duty: 38, llk: 1.5, cclamp: 47, tdead: 85,  fsw: 150, fault: 'normal' },
+    telecom:   { vin: 48,  duty: 38, llk: 1.5, cclamp: 470, tdead: 85,  fsw: 150, fault: 'normal' },
     shortdead: { vin: 230, duty: 45, llk: 4.5, cclamp: 68, tdead: 20,  fsw: 100, fault: 'normal' }
   };
   document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {

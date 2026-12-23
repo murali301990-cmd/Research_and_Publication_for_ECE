@@ -94,12 +94,12 @@
   <header class="top-header">
     <div class="title-block">
       <div class="title-main">067. ACTIVE MINIMUM LOAD SWITCH</div>
-      <div class="title-sub">Load-Sensing Switched Bleed Circuit Providing Cross-Regulation Stability at No-Load &amp; Zero Wasted Dissipation Under Normal Load</div>
+      <div class="title-sub">Load-Sensing Switched Bleed Circuit Providing Cross-Regulation Stability at No-Load &amp; Only the Shunt Loss Under Normal Load</div>
     </div>
     <div class="header-right">
       <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>I_th <span id="hdrIth">100 mA</span></span>
-      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>V_out2 <span id="hdrV2">+12.15 V</span></span>
-      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>P_norm <span id="hdrPnorm">0.00 W</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>V_out2 <span id="hdrV2">+12.00 V</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>P_norm <span id="hdrPnorm">0.36 W</span></span>
       <span class="cursor-pill" id="hdrCursor">t = 0.0 ms</span>
       <span class="status-pill status-ok" id="hdrStatus">GREEN BLEED OK</span>
     </div>
@@ -189,7 +189,7 @@
             <text x="566" y="154" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8.4" font-weight="700" id="lblVout2">V_out2 = +12.0 V</text>
 
             <!-- R_sense -->
-            <g class="comp-click" data-tip="R_sense (0.25 Ω Low-Side Shunt)|Develops V_sense = I_load2 · R_sense. At 100 mA, V_sense = 25 mV trips U1 comparator!">
+            <g class="comp-click" data-tip="R_sense (0.25 Ω Low-Side Shunt)|Develops V_sense = I_load2 · R_sense. At 100 mA, V_sense = 25 mV trips U1. The full load current also flows here: 0.25 Ω loses 0.36 W at 1.2 A, so a smaller shunt with an amplifier is better!">
               <rect x="278" y="291" width="32" height="18" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8" />
               <text x="294" y="320" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="7.4" font-weight="700" id="lblRsense">R_sense 0.25Ω</text>
             </g>
@@ -211,7 +211,7 @@
             </g>
 
             <!-- Q_bleed MOSFET -->
-            <g class="comp-click" data-tip="Q_bleed (60 V N-Ch MOSFET)|Logic-level switch disconnecting R_bleed during normal load for 0.00 W bleed loss, snapping ON in &lt;20 µs at no-load!">
+            <g class="comp-click" data-tip="Q_bleed (60 V N-Ch MOSFET)|Logic-level switch disconnecting R_bleed during normal load, so the bleed itself loses nothing, snapping ON in &lt;20 µs at no-load!">
               <rect x="428" y="244" width="36" height="32" rx="4" fill="#0f172a" stroke="#34d399" stroke-width="2" id="boxQ" />
               <text x="446" y="263" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7.4" font-weight="700">Q_bld</text>
               <text x="446" y="286" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="6.8" id="lblQstate">OFF (0 V)</text>
@@ -222,7 +222,7 @@
             </g>
 
             <!-- Ext Load 2 Switch -->
-            <g class="comp-click" data-tip="Ext Load 2 (1.2 A → 0 A @ 12 ms → 1.2 A @ 35 ms)|Dynamic load disconnect tests both turn-ON clamping and turn-OFF green-mode recovery!">
+            <g class="comp-click" data-tip="Ext Load 2 (1.2 A → 0 A @ 120 ms → 1.2 A @ 350 ms)|Dynamic load disconnect tests both turn-ON clamping and turn-OFF green-mode recovery!">
               <circle cx="560" cy="220" r="3" fill="#f87171" />
               <line x1="560" y1="220" x2="560" y2="256" stroke="#34d399" stroke-width="2.6" id="load2Blade" />
               <circle cx="560" cy="256" r="3" fill="#94a3b8" />
@@ -235,10 +235,10 @@
               <rect x="0" y="0" width="218" height="84" rx="6" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
               <text x="10" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="7.8" font-weight="700">● Phase 1: Normal Load (≥100 mA)</text>
               <text x="10" y="28" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="6.9">V_sense &gt; 25 mV → Q_bleed OFF (0 V)</text>
-              <text x="10" y="39" fill="#34d399" font-family="ui-monospace, monospace" font-size="6.9">0.00 W wasted bleed power!</text>
+              <text x="10" y="39" fill="#34d399" font-family="ui-monospace, monospace" font-size="6.9">Bleed resistor loses 0 W</text>
               <text x="10" y="56" fill="#facc15" font-family="ui-monospace, monospace" font-size="7.8" font-weight="700">● Phase 2: Light/No Load (&lt;85 mA)</text>
               <text x="10" y="68" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="6.9" id="lblLegP2">Q_bleed ON (+12 V) in &lt;20 µs!</text>
-              <text x="10" y="78" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.9" id="lblLegP3">Clamps V_out2 at +12.15 V</text>
+              <text x="10" y="78" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.9" id="lblLegP3">Clamps V_out2 at +12.00 V</text>
             </g>
 
             <!-- Ground -->
@@ -252,8 +252,8 @@
             <g transform="translate(24,330)">
               <rect x="0" y="0" width="712" height="42" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
               <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.2" font-weight="700">ACTIVE BLEED PHYSICS:</text>
-              <text x="166" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.1">I_th = V_ref / R_sense (15% hys)   |   P_saved = V_out2² / R_bleed (during normal load!)</text>
-              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.8" id="insetSummary">I_th = 25 mV / 0.25 Ω = 100 mA (ON &lt;85 mA) · Saves 0.44 W continuous vs. always-on resistor!</text>
+              <text x="166" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.1">I_th = V_ref / R_sense (15% hys)   |   P_saved = V_out2² / R_bleed − I_load² · R_sense</text>
+              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.8" id="insetSummary">I_th = 25 mV / 0.25 Ω = 100 mA (ON &lt;85 mA) · bleed 0.44 W avoided, R_sense costs 0.36 W: net 0.08 W</text>
             </g>
 
             <!-- Fault Banner -->
@@ -354,18 +354,18 @@
       <div class="panel">
         <div class="panel-hdr">
           <span class="panel-title">O/P — ACTIVE SWITCHED BLEED &amp; EFFICIENCY SAVINGS</span>
-          <span class="chk-badge" id="chkSave">0.44 W SAVED</span>
+          <span class="chk-badge" id="chkSave">NET 0.08 W SAVED</span>
         </div>
         <div class="op-body">
           <div class="seq-strip">
-            <div class="seq-step on" id="seq1">1. NORMAL LOAD (0–12 ms)</div>
-            <div class="seq-step" id="seq2">2. NO-LOAD BLEED (12–35 ms)</div>
-            <div class="seq-step" id="seq3">3. RECONNECT (&gt;35 ms)</div>
+            <div class="seq-step on" id="seq1">1. NORMAL LOAD (0–120 ms)</div>
+            <div class="seq-step" id="seq2">2. NO-LOAD BLEED (120–350 ms)</div>
+            <div class="seq-step" id="seq3">3. RECONNECT (&gt;350 ms)</div>
           </div>
           <div class="kpi-grid">
             <div class="kpi-box"><div class="kpi-lbl">Trip Threshold</div><div class="kpi-val" id="kpiIth">100 mA</div><div class="kpi-sub" id="kpiHys">ON &lt; 85 mA</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">V_out2 Clamped</div><div class="kpi-val" id="kpiV2">+12.15 V</div><div class="kpi-sub" id="kpiVrun">vs +18.4 V open</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Normal Loss</div><div class="kpi-val" id="kpiPnorm">0.00 W</div><div class="kpi-sub">Q_bleed OFF</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">V_out2 Clamped</div><div class="kpi-val" id="kpiV2">+12.00 V</div><div class="kpi-sub" id="kpiVrun">vs +18.9 V open</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Normal Loss</div><div class="kpi-val" id="kpiPnorm">0.36 W</div><div class="kpi-sub">R_sense, Q_bleed OFF</div></div>
             <div class="kpi-box"><div class="kpi-lbl">Active Bleed P</div><div class="kpi-val" id="kpiPon">0.44 W</div><div class="kpi-sub" id="kpiIbleed">36.4 mA sink</div></div>
           </div>
           <div class="bar-row">
@@ -385,7 +385,7 @@
     <section class="right-col">
       <div class="panel" style="flex:1">
         <div class="panel-hdr">
-          <span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; GREEN-MODE ANALYZER (0–50 ms)</span>
+          <span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; GREEN-MODE ANALYZER (0–500 ms)</span>
           <div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div>
         </div>
         <div class="osc-toolbar">
@@ -419,7 +419,8 @@
 
 <script>
 (() => {
-  const T_TOTAL = 50.0, T_DISC = 12.0, T_RECON = 35.0, V_REF = 0.025; // 25 mV
+  const T_TOTAL = 500.0, T_DISC = 120.0, T_RECON = 350.0, V_REF = 0.025, I_MAIN = 2.0; // 25 mV reference, 2 A on the main +5 V rail
+  const DT = 0.2, N_PT = Math.round(T_TOTAL / DT);
   const SIGNALS = {
     I_load2: { name: 'I_ext_load2',   short: 'I_load2', fmt: v => v.toFixed(2) + ' A' },
     V_gate:  { name: 'V_gate_Qbleed', short: 'V_gate',  fmt: v => v.toFixed(1) + ' V' },
@@ -435,40 +436,56 @@
     probes: ['I_load2', 'V_gate', 'V_out2', 'P_bleed']
   };
 
+  // Leakage model, 100 kHz DCM flyback: L_p 400 µH, 2.8 % leakage (11 µH), 85 % efficiency, V_R 100 V, 2 nF snubber/node capacitance.
+  // Every cycle the primary leakage spike lifts the lightly loaded winding. The rail can climb to V_nom·(1 + V_spike/V_R); on the way
+  // the power it receives falls as P_lk·(1 - x²), where x is the fraction of that climb already made. V_nom is the lower clamp.
+  const L_P = 400e-6, K_LK = 0.028, F_SW = 100e3, ETA = 0.85, V_REFL = 100, C_SPK = 2e-9, C_OUT2 = 470e-6;
+  function leak(i1, vNom) {
+    const pIn = 5 * i1 / ETA, iPk = Math.sqrt(2 * pIn / (L_P * F_SW)), pLk = K_LK * pIn, vSpk = iPk * Math.sqrt(K_LK * L_P / C_SPK);
+    return { iPk, pLk, vSpk, vRun: vNom * (1 + vSpk / V_REFL) };
+  }
+  // Rail voltage where received power equals the bleed V²/R
+  function settle(k, vNom, r) {
+    let lo = vNom, hi = k.vRun;
+    for (let n = 0; n < 50; n++) { const v = (lo + hi) / 2, x = (v - vNom) / (k.vRun - vNom); if (k.pLk * (1 - x * x) > v * v / r) lo = v; else hi = v; }
+    return lo;
+  }
+  function slope(k, vNom, v, r, iLoad) { // dV/dt of C_out2, V/s
+    const x = (v - vNom) / (k.vRun - vNom);
+    return (k.pLk * (1 - x * x) / v - v / r - iLoad) / C_OUT2;
+  }
+  function trace(k, r, forced) { // r = bleed resistor, forced: 0 never on, 1 always on, 2 comparator decides
+    const out = new Float32Array(N_PT + 1), on = new Uint8Array(N_PT + 1), hi = V_REF / state.rSense; let v = state.vOut2, q = state.iLoad2 < hi * 0.85;
+    for (let n = 0; n <= N_PT; n++) {
+      const t = n * DT, i = t >= T_DISC && t < T_RECON ? 0 : state.iLoad2;
+      if (i < hi * 0.85) q = true; else if (i > hi) q = false;
+      const act = forced === 2 ? q : forced === 1; out[n] = v; on[n] = act ? 1 : 0;
+      v = Math.max(state.vOut2, v + slope(k, state.vOut2, v, act ? r : 1e6, i) * DT * 1e-3);
+    }
+    return { out, on };
+  }
+  let cacheKey = '', cache = null;
   function calc() {
+    const key = [state.rBleed, state.rSense, state.vOut2, state.iLoad2, state.fault].join();
+    if (key === cacheKey) return cache;
     const iThHigh = V_REF / state.rSense; // 0.100 A
     const iThLow = iThHigh * 0.85;        // 0.085 A
     const hysMa = (iThHigh - iThLow) * 1000;
     const iBleed = state.vOut2 / state.rBleed;
-    const pOn = (state.vOut2 * state.vOut2) / state.rBleed; // 0.436 W @ 12V / 330Ω
-    const pNorm = state.fault === 'qshort' ? pOn : 0;
-    const vRunMax = state.vOut2 * 1.533; // +18.4 V @ 12 V
-    const vClamped = state.fault === 'qopen'
-      ? vRunMax
-      : state.vOut2 + (vRunMax - state.vOut2) * (state.rBleed / (state.rBleed + 13700)); // +12.15 V @ 330 Ω
-    return { iThHigh, iThLow, hysMa, iBleed, pOn, pNorm, vRunMax, vClamped };
+    const pOn = (state.vOut2 * state.vOut2) / state.rBleed;
+    const pShunt = state.iLoad2 * state.iLoad2 * state.rSense;           // the sense resistor carries the whole load current
+    const k = leak(I_MAIN, state.vOut2), vRunMax = settle(k, state.vOut2, 1e6);
+    const vClamped = state.fault === 'qopen' ? vRunMax : settle(k, state.vOut2, state.rBleed);
+    const a = trace(k, state.rBleed, state.fault === 'qshort' ? 1 : state.fault === 'qopen' ? 0 : 2), b = trace(k, state.rBleed, 0);
+    const pNorm = pShunt + (a.on[0] ? pOn : 0), pSave = pOn - pNorm;
+    cacheKey = key;
+    return cache = { iThHigh, iThLow, hysMa, iBleed, pOn, pShunt, pNorm, pSave, vRunMax, vClamped, pLk: k.pLk, iPk: k.iPk, rNeed: state.vOut2 * state.vOut2 / k.pLk, a, b };
   }
 
   function sampleAt(ph) {
-    const m = calc(), t = ph * T_TOTAL;
-    const noLoad = t >= T_DISC && t < T_RECON;
-    const iLoad2 = noLoad ? 0 : state.iLoad2;
-    const qOn = state.fault === 'qshort' ? true : (state.fault === 'qopen' ? false : noLoad);
-    const vGate = qOn ? 12.0 : 0.0;
-    let vOut2, vRun, pBleed;
-    if (noLoad) {
-      const dt = t - T_DISC;
-      const kRun = 1 - Math.exp(-dt / 6.5);
-      vRun = state.vOut2 + (m.vRunMax - state.vOut2) * kRun;
-      vOut2 = state.fault === 'qopen' ? vRun : state.vOut2 + (m.vClamped - state.vOut2) * (1 - Math.exp(-dt / 0.8));
-      pBleed = qOn ? m.pOn : 0;
-    } else {
-      vRun = state.vOut2;
-      vOut2 = state.vOut2;
-      pBleed = state.fault === 'qshort' ? m.pOn : 0;
-    }
-    const stage = t < T_DISC ? 1 : (t < T_RECON ? 2 : 3);
-    return { I_load2: iLoad2, V_gate: vGate, V_out2: vOut2, V_run: vRun, P_bleed: pBleed, P_pas: m.pOn, qOn, stage, t };
+    const m = calc(), t = ph * T_TOTAL, n = Math.max(0, Math.min(N_PT, Math.round(t / DT))), noLoad = t >= T_DISC && t < T_RECON;
+    const qOn = m.a.on[n] === 1, v = m.a.out[n], stage = t < T_DISC ? 1 : (t < T_RECON ? 2 : 3);
+    return { I_load2: noLoad ? 0 : state.iLoad2, V_gate: qOn || (state.fault === 'qopen' && noLoad) ? 12.0 : 0.0, V_out2: v, V_run: m.b.out[n], P_bleed: qOn ? v * v / state.rBleed : 0, P_pas: m.pOn, qOn, stage, t };
   }
 
   function reportTelemetry() {
@@ -490,18 +507,20 @@
       equations: [
         'I_{th} = \\frac{V_{ref}}{R_{sense}}',
         `\\Rightarrow I_{th} = \\frac{25\\,\\text{mV}}{${state.rSense.toFixed(2)}\\,\\Omega} = ${(m.iThHigh*1000).toFixed(0)}\\,\\text{mA}`,
-        'P_{saved} = \\frac{V_{out2}^2}{R_{bleed}}',
-        `\\Rightarrow P_{saved} = \\frac{${state.vOut2.toFixed(1)}^2}{${state.rBleed}} = ${m.pOn.toFixed(2)}\\,\\text{W}`,
+        'P_{saved} = \\frac{V_{out2}^2}{R_{bleed}} - I_{load}^2 R_{sense}',
+        state.fault === 'qshort' ? `\\Rightarrow \\text{bleed always on: loss } = ${m.pNorm.toFixed(2)}\\,\\text{W}` : `\\Rightarrow P_{saved} = \\frac{${state.vOut2.toFixed(1)}^2}{${state.rBleed}} - (${state.iLoad2.toFixed(1)})^2(${state.rSense.toFixed(2)}) = ${m.pSave.toFixed(2)}\\,\\text{W}`,
         'I_{bleed} = \\frac{V_{out2}}{R_{bleed}}'
       ],
       steps: [
-        `• Step 1 (Normal Load 0–12 ms): I_load2 = ${state.iLoad2.toFixed(1)} A → V_sense > 25 mV → Q_bleed OFF (0 V) → ${m.pNorm.toFixed(2)} W bleed loss.`,
-        `• Step 2 (Load Disconnect @ 12 ms): I_load2 drops below ${(m.iThLow*1000).toFixed(0)} mA; U1 snaps Q_bleed Gate to +12 V in <20 µs.`,
-        `• Step 3 (Clamping 12–35 ms): ${state.fault==='qopen'?'Q_bleed OPEN — V_out2 peak-charges to +' + m.vRunMax.toFixed(1) + ' V!':'R_bleed sinks ' + (m.iBleed*1000).toFixed(1) + ' mA (' + m.pOn.toFixed(2) + ' W), clamping V_out2 at +' + m.vClamped.toFixed(2) + ' V!'}`,
-        `• Step 4 (Reconnect @ 35 ms): Load returns past ${(m.iThHigh*1000).toFixed(0)} mA; hysteresis (${m.hysMa.toFixed(0)} mA) turns Q_bleed cleanly OFF.`,
-        '• Interview (Why Active vs. #68 Passive?): Eliminates 100% of dummy-load loss under normal/heavy load while keeping tight no-load cross-regulation!',
+        `• Step 1 (Normal Load 0–120 ms): I_load2 = ${state.iLoad2.toFixed(1)} A → V_sense > 25 mV → Q_bleed OFF (0 V). R_sense still carries the load and loses ${m.pShunt.toFixed(2)} W.`,
+        `• Step 2 (Load Disconnect @ 120 ms): I_load2 drops below ${(m.iThLow*1000).toFixed(0)} mA; U1 snaps Q_bleed Gate to +12 V in <20 µs.`,
+        `• Step 3 (Clamping 120–350 ms): ${state.fault==='qopen'?'Q_bleed OPEN — V_out2 peak-charges to +' + m.vRunMax.toFixed(1) + ' V!':'R_bleed sinks ' + (m.iBleed*1000).toFixed(1) + ' mA (' + m.pOn.toFixed(2) + ' W), clamping V_out2 at +' + m.vClamped.toFixed(2) + ' V!'}`,
+        `• Step 4 (Reconnect @ 350 ms): Load returns past ${(m.iThHigh*1000).toFixed(0)} mA; hysteresis (${m.hysMa.toFixed(0)} mA) turns Q_bleed cleanly OFF.`,
+        `• Model: same flyback as #066 with 2 A on the main rail. ${m.pLk.toFixed(2)} W of leakage power reaches the unloaded rail, so R_bleed must be ≤ ${m.rNeed.toFixed(0)} Ω to hold it at nominal.`,
+        `• Net saving: ${m.pOn.toFixed(2)} W (bleed) − ${m.pNorm.toFixed(2)} W (normal-load loss) = ${m.pSave.toFixed(2)} W. A 25 mΩ shunt with a ×10 amplifier would cut the sense loss to a tenth.`,
+        '• Interview (Why Active vs. #68 Passive?): Removes the dummy-load loss under normal load while keeping tight no-load cross-regulation. Count the sense-resistor loss as well: it grows with I²!',
         '• Interview (Why Hysteresis?): Without the 15 mA deadband, switching noise near I_th causes Q_bleed chattering and audio-band ripple.',
-        '• Interview (Dual-Mode Trigger): Can combine low-side current sensing with an overvoltage comparator (V_out2 > 12.6 V) for redundant runaway protection.',
+        '• Interview (Dual-Mode Trigger): Can combine low-side current sensing with an overvoltage comparator (V_out2 > 5 % high) for redundant runaway protection.',
         '• Related: 68. Output Dummy Load / Pre-Load Resistor · 64. UVLO Hysteresis Divider · 71. Soft-Stop Discharge.'
       ]
     });
@@ -518,7 +537,7 @@
     document.getElementById('lblIbleed').textContent = `${(m.iBleed*1000).toFixed(1)} mA · ${m.pOn.toFixed(2)}W`;
     document.getElementById('lblLoad2').textContent = `${state.iLoad2.toFixed(1)} A → 0 → ${state.iLoad2.toFixed(1)}`;
     document.getElementById('lblLegP3').textContent = state.fault === 'qopen' ? `FAULT: Runaway to +${m.vRunMax.toFixed(1)} V!` : `Clamps V_out2 at +${m.vClamped.toFixed(2)} V`;
-    document.getElementById('insetSummary').textContent = `I_th = 25 mV / ${state.rSense.toFixed(2)} Ω = ${(m.iThHigh*1000).toFixed(0)} mA (ON <${(m.iThLow*1000).toFixed(0)} mA) · Saves ${m.pOn.toFixed(2)} W continuous vs. always-on resistor!`;
+    document.getElementById('insetSummary').textContent = `I_th = 25 mV / ${state.rSense.toFixed(2)} Ω = ${(m.iThHigh*1000).toFixed(0)} mA (ON <${(m.iThLow*1000).toFixed(0)} mA) · bleed ${m.pOn.toFixed(2)} W avoided, R_sense costs ${m.pShunt.toFixed(2)} W: net ${m.pSave.toFixed(2)} W`;
 
     document.getElementById('kpiIth').textContent = (m.iThHigh * 1000).toFixed(0) + ' mA';
     document.getElementById('kpiHys').textContent = `ON < ${(m.iThLow*1000).toFixed(0)} mA`;
@@ -529,7 +548,7 @@
     document.getElementById('kpiIbleed').textContent = `${(m.iBleed*1000).toFixed(1)} mA sink`;
     document.getElementById('chkHysB').textContent = `Hys: ${m.hysMa.toFixed(0)} mA (No Chatter)`;
 
-    const savePct = state.fault === 'qshort' ? 0 : 100;
+    const savePct = Math.max(0, Math.min(100, Math.round(m.pSave / m.pOn * 100)));
     document.getElementById('barSave').style.width = savePct + '%';
     document.getElementById('barSaveLbl').textContent = savePct + '%';
     document.getElementById('qFaultX').style.display = state.fault === 'normal' ? 'none' : 'inline';
@@ -544,8 +563,9 @@
       chkSave.className = 'chk-badge warn'; chkSave.textContent = `WASTING ${m.pOn.toFixed(2)} W`;
       fb.style.display = 'inline'; document.getElementById('faultBannerText').textContent = `FAULT: Q_bleed SHORT — ${m.pOn.toFixed(2)} W CONTINUOUS LOSS!`;
     } else {
-      hdrSt.className = 'status-pill status-ok'; hdrSt.textContent = 'GREEN BLEED OK';
-      chkSave.className = 'chk-badge'; chkSave.textContent = `${m.pOn.toFixed(2)} W SAVED`;
+      const drift = m.vClamped > state.vOut2 * 1.05, costly = m.pSave <= 0;
+      hdrSt.className = 'status-pill ' + (drift || costly ? 'status-warn' : 'status-ok'); hdrSt.textContent = drift ? 'BLEED TOO WEAK' : costly ? 'SHUNT LOSS TOO HIGH' : 'GREEN BLEED OK';
+      chkSave.className = 'chk-badge' + (costly ? ' warn' : ''); chkSave.textContent = costly ? `NET LOSS ${(-m.pSave).toFixed(2)} W` : `NET ${m.pSave.toFixed(2)} W SAVED`;
       fb.style.display = 'none';
     }
     for (let i = 0; i < 4; i++) document.getElementById(`footTag${i+1}`).textContent = `CH${i+1} ${SIGNALS[state.probes[i]].short}`;
@@ -612,7 +632,7 @@
     const N = 260;
     if (sigKey === 'I_load2') {
       ctx.fillStyle = color; ctx.font = '600 9.6px ui-monospace, monospace';
-      ctx.fillText(`CH${ch+1}: I_ext_load2 (${state.iLoad2.toFixed(1)} A → 0 @ 12 ms → ${state.iLoad2.toFixed(1)} A @ 35 ms)`, 22, yTop + 13);
+      ctx.fillText(`CH${ch+1}: I_ext_load2 (${state.iLoad2.toFixed(1)} A → 0 @ 120 ms → ${state.iLoad2.toFixed(1)} A @ 350 ms)`, 22, yTop + 13);
       const yBase = yTop + trackH * 0.85, maxI = Math.max(1.6, state.iLoad2 * 1.25);
       ctx.strokeStyle = color; ctx.lineWidth = 2.0; ctx.beginPath();
       for (let i = 0; i <= N; i++) {
@@ -623,7 +643,7 @@
       ctx.stroke();
     } else if (sigKey === 'V_gate') {
       ctx.fillStyle = color; ctx.font = '600 9.6px ui-monospace, monospace';
-      ctx.fillText(`CH${ch+1}: V_gate_Qbleed (0 V OFF → +12.0 V ON @ 12 ms in <20 µs)`, 22, yTop + 13);
+      ctx.fillText(`CH${ch+1}: V_gate_Qbleed (0 V OFF → +12.0 V ON @ 120 ms in <20 µs)`, 22, yTop + 13);
       const yBase = yTop + trackH * 0.85;
       ctx.strokeStyle = color; ctx.lineWidth = 2.1; ctx.beginPath();
       for (let i = 0; i <= N; i++) {
@@ -676,7 +696,7 @@
       if (state.chVis[ch]) drawSignalTrack(ch, state.probes[ch], yTop, trackH, w, tStart, tWin, m, colors[ch]);
     }
     ctx.fillStyle = '#94a3b8'; ctx.font = '9px ui-monospace, monospace';
-    ['0 ms', '10 ms', '20 ms', '30 ms', '40 ms', '50 ms'].forEach((lbl, idx) => ctx.fillText(lbl, Math.min(w - 34, idx * (w / 5.1) + 4), h - 3));
+    ['0 ms', '100 ms', '200 ms', '300 ms', '400 ms', '500 ms'].forEach((lbl, idx) => ctx.fillText(lbl, Math.min(w - 34, idx * (w / 5.1) + 4), h - 3));
     const rel = ((state.phase - tStart) % 1 + 1) % 1;
     if (rel <= tWin) {
       const cx = (rel / tWin) * w;

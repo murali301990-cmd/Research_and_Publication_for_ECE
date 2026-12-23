@@ -75,7 +75,7 @@
     <div class="header-right">
       <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>f_CM <span id="hdrFcm">35.0 kHz</span></span>
       <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>I_leak <span id="hdrLeak">0.32 mA</span></span>
-      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>CISPR <span id="hdrCispr">+38 dB</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>CISPR <span id="hdrCispr">+7 dB</span></span>
       <span class="cursor-pill" id="hdrCursor">t = 0.0 µs</span>
       <span class="status-pill status-ok" id="hdrStatus">CISPR 32 PASS</span>
     </div>
@@ -157,13 +157,13 @@
             <line x1="628" y1="262" x2="652" y2="262" stroke="#f87171" stroke-width="2.3" />
             <line x1="640" y1="262" x2="640" y2="308" stroke="#f87171" stroke-width="1.8" stroke-dasharray="3,2" />
             <text x="660" y="258" fill="#fca5a5" font-family="monospace" font-size="7.1" font-weight="700">C_par</text>
-            <text x="660" y="269" fill="#94a3b8" font-family="monospace" font-size="6.6">150 pF</text>
+            <text x="660" y="269" fill="#94a3b8" font-family="monospace" font-size="6.6">5 pF net</text>
             <!-- Net Badges -->
             <g id="netBadgesLayer">
               <rect x="444" y="28" width="248" height="22" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2" />
               <text x="568" y="42" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="8.1" font-weight="700" id="badgeFcm">f_CM: 35.0 kHz | f_DM: 34.6 kHz</text>
               <rect x="444" y="56" width="248" height="22" rx="4" fill="#0f172a" stroke="#34d399" stroke-width="1.2" />
-              <text x="568" y="70" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="8.1" font-weight="700" id="badgeLeak">PE Leakage: 0.32 mA (&lt; 0.5 mA Limit)</text>
+              <text x="568" y="70" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="8.1" font-weight="700" id="badgeLeak">PE Leakage: 0.32 mA (limit 0.5 mA)</text>
             </g>
             <g id="particleLayer"></g>
             <!-- 4 Direct-Tapped Probes -->
@@ -198,7 +198,7 @@
             <div class="kpi-box"><span class="kpi-lbl">CM Cutoff f_CM</span><span class="kpi-val" id="kpiFcm">35.0 kHz</span><span class="kpi-sub">−40 dB/dec</span></div>
             <div class="kpi-box"><span class="kpi-lbl">DM Cutoff f_DM</span><span class="kpi-val" id="kpiFdm">34.6 kHz</span><span class="kpi-sub">Uses L_lk</span></div>
             <div class="kpi-box"><span class="kpi-lbl">PE Touch Leak</span><span class="kpi-val" id="kpiLeak">0.32 mA</span><span class="kpi-sub">Limit: 0.5 mA</span></div>
-            <div class="kpi-box"><span class="kpi-lbl">CISPR Margin</span><span class="kpi-val" id="kpiCispr">+38 dB</span><span class="kpi-sub">Class B</span></div>
+            <div class="kpi-box"><span class="kpi-lbl">CISPR Margin</span><span class="kpi-val" id="kpiCispr">+7 dB</span><span class="kpi-sub">Class B</span></div>
           </div>
           <div class="bar-row"><span class="bar-lbl">PE TOUCH LEAKAGE:</span><div class="bar-track"><div class="bar-fill" id="leakFill" style="width:64%"></div></div><span class="bar-lbl" id="leakLbl">0.32 / 0.50 mA</span></div>
         </div>
@@ -215,10 +215,10 @@
         </div>
         <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
         <div class="scope-footer">
-          <div class="ch-readout"><span class="ch-tag" style="color:var(--ch1)" id="footLbl1">CH1 I_CM_raw</span><span class="ch-num" id="footVal1">0.0 A</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:var(--ch1)" id="footLbl1">CH1 I_CM_raw</span><span class="ch-num" id="footVal1">0.00 mA</span></div>
           <div class="ch-readout"><span class="ch-tag" style="color:var(--ch2)" id="footLbl2">CH2 I_CM_grid</span><span class="ch-num" id="footVal2">0.00 mA</span></div>
           <div class="ch-readout"><span class="ch-tag" style="color:var(--ch3)" id="footLbl3">CH3 V_DM_grid</span><span class="ch-num" id="footVal3">0 V</span></div>
-          <div class="ch-readout"><span class="ch-tag" style="color:var(--ch4)" id="footLbl4">CH4 CM/DM EMI</span><span class="ch-num" id="footVal4">+38 dB</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:var(--ch4)" id="footLbl4">CH4 CM/DM EMI</span><span class="ch-num" id="footVal4">+7 dB</span></div>
         </div>
       </div>
     </section>
@@ -227,49 +227,68 @@
 <script>
 (() => {
   'use strict';
-  const TITLE = '043. Common-Mode Choke + X/Y Capacitor EMI Filter', T_TOTAL = 100.0;
+  const TITLE = '043. Common-Mode Choke + X/Y Capacitor EMI Filter', T_TOTAL = 10.0; // one 100 kHz switching period, µs
+  // Noise source: 100 kHz, 50 % duty, 100 ns edges, swing √2·V_AC, through a net 5 pF (after transformer shield) to PE
+  const F_SW = 100e3, T_EDGE = 100e-9, C_PAR = 5e-12, L_LK = 45e-6, R_LISN = 25, NPT = 400;
   const SIGNALS = {
-    I_cm_raw:  { name:'I_CM_raw',  unit:'A',  fmt:v=>v.toFixed(2)+' A' },
-    I_cm_grid: { name:'I_CM_grid', unit:'mA', fmt:v=>v.toFixed(2)+' mA' },
+    I_cm_raw:  { name:'I_CM_raw',  unit:'mA', fmt:v=>v.toFixed(2)+' mA' },
+    I_cm_grid: { name:'I_CM_grid', unit:'mA', fmt:v=>v.toFixed(3)+' mA' },
     V_dm:      { name:'V_DM_grid', unit:'V',  fmt:v=>v.toFixed(0)+' V' },
     EMI:       { name:'CM/DM EMI', unit:'dB', fmt:v=>(v>=0?'+':'')+v.toFixed(0)+' dB' }
   };
   const state = { lcm:4.7, cy:2.2, cx:0.47, vac:230, flowMode:'conv', speed:1.0, fault:'normal', paused:false, singleArm:false, trigEdge:'rise', phase:0, scrubbing:false, hZoom:1, vZoom:1, panT:0, draggingPan:false, panStartX:0, panStartT:0, showBadges:true, viewMode:'default', chVis:[true,true,true,true], probes:['I_cm_raw','I_cm_grid','V_dm','EMI'] };
   let metrics = {};
+  // CISPR 32 class B average limit (dBµV): switching harmonics are steady tones, so the average limit is the binding one
+  function limitAv(f){ return f<5e5 ? 56-10*Math.log10(f/1.5e5)/Math.log10(5e5/1.5e5) : f<5e6 ? 46 : 50; }
   function computePhysics(){
     const lEff = state.fault==='nocmc' ? 0.05 : state.lcm;
     const cyEff = state.fault==='nocy' ? 0.05 : state.cy;
     const fCm = 1/(2*Math.PI*Math.sqrt(lEff*1e-3 * 2*cyEff*1e-9))/1000;
-    const fDm = 1/(2*Math.PI*Math.sqrt(45e-6 * state.cx*1e-6))/1000;
-    const iLeak_mA = 2*Math.PI*60 * (2*cyEff*1e-9) * state.vac * 1000;
-    const attenDb = Math.max(0, 40*Math.log10(Math.max(1.2, 500/fCm)));
-    const cispr = Math.round(Math.max(-18, Math.min(44, attenDb - 8)));
+    const fDm = 1/(2*Math.PI*Math.sqrt(L_LK * state.cx*1e-6))/1000;
+    const fLine = state.vac>=200 && state.vac<=250 ? 50 : 60;
+    const iLeak_mA = 2*Math.PI*fLine * (2*cyEff*1e-9) * state.vac * 1000; // neutral open: both C_Y sit at line potential
+    const vSw = Math.SQRT2*state.vac, iPk = C_PAR*vSw/T_EDGE*1000;
+    // C_par current splits between 2·C_Y (shunt) and the choke in series with the 25 Ω common-mode LISN
+    const spec=[], raw=new Float64Array(NPT), grid=new Float64Array(NPT);
+    let margin=99, fWorst=150e3, attDb=0;
+    for (let n=1; n*F_SW<30e6; n+=2) {
+      const f=n*F_SW, w=2*Math.PI*f, x=Math.PI*f*T_EDGE, a=4*C_PAR*vSw*F_SW*Math.sin(x)/x; // A peak
+      const yr=1/(3200*lEff), yi=w*20e-12-1/(w*lEff*1e-3), yd=yr*yr+yi*yi;              // choke: L ‖ 3.2 kΩ/mH core loss ‖ 20 pF
+      const zr=yr/yd+R_LISN, zi=-yi/yd, zy=-1/(w*2*cyEff*1e-9), dr=zr, di=zi+zy, dd=dr*dr+di*di;
+      const hr=zy*di/dd, hi=zy*dr/dd;                                                    // H = Z_Y/(Z_Y+Z_L)
+      for (let k=0;k<NPT;k++){ const th=w*(k/NPT/F_SW-T_EDGE/2); grid[k]+=1000*a*(hr*Math.cos(th)-hi*Math.sin(th)); }
+      if (f>=150e3) {
+        const db=20*Math.log10(Math.abs(a)*Math.hypot(hr,hi)/Math.SQRT2*R_LISN*1e6+1e-9), mg=limitAv(f)-db;
+        spec.push([f,db]); if (mg<margin) { margin=mg; fWorst=f; attDb=-20*Math.log10(Math.hypot(hr,hi)); }
+      }
+    }
+    for (let k=0;k<NPT;k++){ const t=k/NPT/F_SW, h=0.5/F_SW; raw[k]= t<T_EDGE ? iPk : t>=h && t<h+T_EDGE ? -iPk : 0; }
+    const iGridPk=Math.max(...grid.map(Math.abs)), vDmRip=0.5/(2*Math.PI*F_SW*state.cx*1e-6); // 0.5 A pk converter ripple into C_X
+    const cispr = Math.round(margin);
     let statusText='CISPR 32 PASS', statusClass='status-ok';
-    if (state.fault!=='normal' || cispr<0) { statusText='EMI LIMIT FAIL!'; statusClass='status-err'; }
+    if (cispr<0) { statusText='EMI LIMIT FAIL!'; statusClass='status-err'; }
     else if (iLeak_mA > 0.5) { statusText='LEAKAGE EXCEEDED!'; statusClass='status-err'; }
-    else if (cispr<8) { statusText='LOW MARGIN'; statusClass='status-warn'; }
-    metrics = { fCm, fDm, iLeak_mA, cispr, statusText, statusClass };
+    else if (cispr<6) { statusText='LOW MARGIN'; statusClass='status-warn'; }
+    metrics = { fCm, fDm, fLine, iLeak_mA, cispr, iPk, iGridPk, attDb, fWorst, vSw, vDmRip, spec, raw, grid, statusText, statusClass };
   }
   function sampleAt(u){
-    const t = u*T_TOTAL, tc = t%50;
-    const spike = Math.exp(-tc/3.5)*Math.sin(tc*2.4)*1.8;
-    const cmGrid = state.fault==='normal' ? spike*0.18 : spike*140;
-    const vdm = state.vac*Math.sin(2*Math.PI*u*2) + (state.fault==='nocmc'?18:4)*Math.sin(2*Math.PI*u*40);
-    return { I_cm_raw:spike, I_cm_grid:cmGrid, V_dm:vdm, EMI:metrics.cispr };
+    const k = Math.min(NPT-1, Math.floor((((u%1)+1)%1)*NPT));
+    const vdm = Math.SQRT2*state.vac*Math.sin(2*Math.PI*u*2) + metrics.vDmRip*Math.sin(2*Math.PI*u*40);
+    return { I_cm_raw:metrics.raw[k], I_cm_grid:metrics.grid[k], V_dm:vdm, EMI:metrics.cispr };
   }
   const mainGrid=document.getElementById('mainGrid'), scopeCanvas=document.getElementById('scopeCanvas'), ctx=scopeCanvas.getContext('2d'), particleLayer=document.getElementById('particleLayer'), probeMenu=document.getElementById('probeMenu'), compTip=document.getElementById('compTip');
   const PATHS = { dm:[[52,112],[584,112]], cm:[[640,308],[388,308],[388,204],[206,204]] };
   function __fpPA(pts,frac,d){let tot=0;for(let i=1;i<pts.length;i++)tot+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);let tg=((frac%1)+1)%1*tot;for(let i=1;i<pts.length;i++){const dx=pts[i][0]-pts[i-1][0],dy=pts[i][1]-pts[i-1][1],sg=Math.hypot(dx,dy);if(tg<=sg||i===pts.length-1){const t=sg?tg/sg:0,ux=sg?dx/sg:1,uy=sg?dy/sg:0;let deg=Math.atan2(uy,ux)*180/Math.PI;if(d<0)deg+=180;return{x:pts[i-1][0]+dx*t,y:pts[i-1][1]+dy*t,deg,nx:-uy,ny:ux};}tg-=sg;}return{x:pts[0][0],y:pts[0][1],deg:0,nx:0,ny:-1};}
   function __fpBr(pts,col,d,n,off,lbl){let o='';for(let i=0;i<4;i++){const g=__fpPA(pts,(i+0.5)/4,d);o+=`<g transform="translate(${g.x.toFixed(1)},${g.y.toFixed(1)}) rotate(${g.deg.toFixed(1)})" opacity="0.35"><path d="M -4,-4.5 L 4,0 L -4,4.5" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round"/></g>`;}for(let i=0;i<n;i++){const p=__fpPA(pts,i/n+off,d);o+=`<g class="flow-pointer" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})"><circle r="11" fill="${col}" opacity="0.28"/><g transform="rotate(${p.deg.toFixed(1)})"><circle r="5.5" fill="${col}" stroke="#0b0f17" stroke-width="1.5"/><path d="M -3,-4 L 5,0 L -3,4" fill="none" stroke="#0b0f17" stroke-width="2.4" stroke-linecap="round"/><path d="M -3,-4 L 5,0 L -3,4" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/><circle r="2" fill="#fff"/></g>${i===0&&lbl?`<g transform="translate(${(p.nx*16).toFixed(1)},${(p.ny*16).toFixed(1)})"><rect x="${-(lbl.length*3.4+6)}" y="-9" width="${lbl.length*6.8+12}" height="18" rx="4" fill="#0f172a" stroke="${col}" stroke-width="1.5"/><text y="3.5" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="10" font-weight="700">${lbl}</text></g>`:''}</g>`;}return o;}
   function renderParticles(){const d=state.flowMode==='conv'?1:-1;particleLayer.innerHTML=__fpBr(PATHS.dm,'#38bdf8',d,3,state.phase*4.0*d,'I_DM')+__fpBr(PATHS.cm,'#facc15',d,3,state.phase*4.6*d,'I_CM ret');}
-  function reportTelemetry(){const m=metrics,cur=sampleAt(state.phase);window.wb?.report?.({title:TITLE,params:{'L_CM / C_Y':`${state.lcm.toFixed(1)} mH / ${state.cy.toFixed(1)} nF`,'C_X / V_AC':`${state.cx.toFixed(2)} µF / ${state.vac} V`,'🔴 I_CM_raw [CH1]':`${cur.I_cm_raw.toFixed(2)} A`,'🔵 I_CM_grid [CH2]':`${cur.I_cm_grid.toFixed(2)} mA`,'🟡 V_DM_grid [CH3]':`${cur.V_dm.toFixed(0)} V`,'🟢 CISPR Margin [CH4]':`${m.cispr>=0?'+':''}${m.cispr} dB`,'PE Touch Leak':`${m.iLeak_mA.toFixed(2)} mA`},equations:['f_{CM} = \\frac{1}{2\\pi \\sqrt{L_{CM} \\cdot 2 C_Y}}',`\\Rightarrow f_{CM} = ${m.fCm.toFixed(1)}\\,\\text{kHz}`,'I_{leak} = 2\\pi f_{line} (2 C_Y) V_{AC}'],steps:[`• Interview (Flux Cancellation): Differential-mode load currents travel opposite ways in CMC so fluxes cancel — avoiding core saturation even at high AC current.`,`• Interview (Y-Cap Safety Limit): Cy1/Cy2 return HF common-mode spikes to PE chassis, capped strictly by 50/60 Hz touch-leakage (< 0.5 mA standard, < 0.1 mA medical).`,`• Related Topologies: Differential-Mode LC Input Filter (#44), Multi-Stage Pi Filter (#46), Active EMI Filter (#50), Y-Cap Return Path (#52).`]});}
+  function reportTelemetry(){const m=metrics,cur=sampleAt(state.phase);window.wb?.report?.({title:TITLE,params:{'L_CM / C_Y':`${state.lcm.toFixed(1)} mH / ${state.cy.toFixed(1)} nF`,'C_X / V_AC':`${state.cx.toFixed(2)} µF / ${state.vac} V`,'🔴 I_CM_raw [CH1]':`${cur.I_cm_raw.toFixed(2)} mA`,'🔵 I_CM_grid [CH2]':`${cur.I_cm_grid.toFixed(3)} mA`,'🟡 V_DM_grid [CH3]':`${cur.V_dm.toFixed(0)} V`,'🟢 CISPR Margin [CH4]':`${m.cispr>=0?'+':''}${m.cispr} dB`,'PE Touch Leak':`${m.iLeak_mA.toFixed(2)} mA`},equations:['f_{CM} = \\frac{1}{2\\pi \\sqrt{L_{CM} \\cdot 2 C_Y}}',`\\Rightarrow f_{CM} = ${m.fCm.toFixed(1)}\\,\\text{kHz}`,'I_{leak} = 2\\pi f_{line} (2 C_Y) V_{AC}',`\\Rightarrow I_{leak} = 2\\pi(${m.fLine})(2 \\times ${(state.fault==='nocy'?0.05:state.cy).toFixed(2)}\\,\\text{nF})(${state.vac}) = ${m.iLeak_mA.toFixed(2)}\\,\\text{mA}\\;(\\text{neutral open})`,'I_{CM,raw} = C_{par}\\frac{dv}{dt}',`\\Rightarrow I_{CM,raw} = 5\\,\\text{pF} \\times \\frac{${m.vSw.toFixed(0)}\\,\\text{V}}{100\\,\\text{ns}} = ${m.iPk.toFixed(1)}\\,\\text{mA}`,`\\left|\\frac{I_{grid}}{I_{raw}}\\right|_{${(m.fWorst/1e3).toFixed(0)}\\,kHz} = -${m.attDb.toFixed(1)}\\,\\text{dB}\\;\\Rightarrow\\;\\text{margin} = ${m.cispr}\\,\\text{dB}`],steps:[`• Model: ${m.vSw.toFixed(0)} V, 100 kHz, 100 ns edges drive a net C_par of 5 pF (transformer shield fitted). 2·C_Y shunts the current; the choke (with core loss and 20 pF winding capacitance) blocks the rest from the 25 Ω LISN.`,`• CISPR check: worst harmonic is ${(m.fWorst/1e3).toFixed(0)} kHz, compared with the class B average limit (the quasi-peak limit is 10 dB higher). Layout coupling is not modelled.`,`• Interview (Flux Cancellation): Differential-mode load currents travel opposite ways in CMC so fluxes cancel — avoiding core saturation even at high AC current.`,`• Interview (Y-Cap Safety Limit): Cy1/Cy2 return HF common-mode spikes to PE chassis, capped strictly by 50/60 Hz touch-leakage (< 0.5 mA standard, < 0.1 mA medical).`,`• Related Topologies: Differential-Mode LC Input Filter (#44), Multi-Stage Pi Filter (#46), Active EMI Filter (#50), Y-Cap Return Path (#52).`]});}
   function updateUIAndTelemetry(){
     computePhysics();const m=metrics,cur=sampleAt(state.phase);
     document.getElementById('hdrFcm').textContent=`${m.fCm.toFixed(1)} kHz`;document.getElementById('hdrLeak').textContent=`${m.iLeak_mA.toFixed(2)} mA`;document.getElementById('hdrCispr').textContent=`${m.cispr>=0?'+':''}${m.cispr} dB`;document.getElementById('hdrCursor').textContent=`t = ${(state.phase*T_TOTAL).toFixed(1)} µs`;
     const st=document.getElementById('hdrStatus');st.textContent=m.statusText;st.className='status-pill '+m.statusClass;
     document.getElementById('svgLcm').textContent=`${state.lcm.toFixed(1)} mH`;document.getElementById('svgCy').textContent=`${state.cy.toFixed(1)}nF`;document.getElementById('svgCx').textContent=`${state.cx.toFixed(2)}µF`;
     document.getElementById('cmcLayer').setAttribute('opacity',state.fault==='nocmc'?'0.25':'1');document.getElementById('cyLayer').setAttribute('opacity',state.fault==='nocy'?'0.25':'1');
-    document.getElementById('badgeFcm').textContent=`f_CM: ${m.fCm.toFixed(1)} kHz | f_DM: ${m.fDm.toFixed(1)} kHz`;document.getElementById('badgeLeak').textContent=`PE Leakage: ${m.iLeak_mA.toFixed(2)} mA (< 0.5 mA Limit)`;document.getElementById('netBadgesLayer').style.display=state.showBadges?'inline':'none';
+    document.getElementById('badgeFcm').textContent=`f_CM: ${m.fCm.toFixed(1)} kHz | f_DM: ${m.fDm.toFixed(1)} kHz`;document.getElementById('badgeLeak').textContent=`PE Leakage: ${m.iLeak_mA.toFixed(2)} mA (limit 0.5 mA)`;document.getElementById('netBadgesLayer').style.display=state.showBadges?'inline':'none';
     document.getElementById('kpiFcm').textContent=`${m.fCm.toFixed(1)} kHz`;document.getElementById('kpiFdm').textContent=`${m.fDm.toFixed(1)} kHz`;document.getElementById('kpiLeak').textContent=`${m.iLeak_mA.toFixed(2)} mA`;document.getElementById('kpiCispr').textContent=`${m.cispr>=0?'+':''}${m.cispr} dB`;
     document.getElementById('leakFill').style.width=`${Math.min(100,m.iLeak_mA/0.5*100).toFixed(0)}%`;document.getElementById('leakLbl').textContent=`${m.iLeak_mA.toFixed(2)} / 0.50 mA`;
     for(let i=0;i<4;i++){const k=state.probes[i];document.getElementById(`lblProbe${i+1}`).textContent=`CH${i+1} ${SIGNALS[k].name}`;document.getElementById(`footLbl${i+1}`).textContent=`CH${i+1} ${SIGNALS[k].name}`;document.getElementById(`footVal${i+1}`).textContent=SIGNALS[k].fmt(cur[k]);}
@@ -283,17 +302,17 @@
     const tH=h/4,cols=['#f87171','#38bdf8','#facc15','#34d399'],tWin=1/state.hZoom,tStart=state.panT;
     for(let ch=0;ch<3;ch++){
       const yT=ch*tH,sk=state.probes[ch];if(ch>0){ctx.strokeStyle='rgba(51,65,85,0.8)';ctx.beginPath();ctx.moveTo(0,yT);ctx.lineTo(w,yT);ctx.stroke();}
-      ctx.fillStyle=cols[ch];ctx.font='700 10px ui-monospace,monospace';ctx.fillText(`CH${ch+1}: ${SIGNALS[sk].name}`,8,yT+14);if(!state.chVis[ch])continue;
+      ctx.fillStyle=cols[ch];ctx.font='700 10px ui-monospace,monospace';ctx.fillText(`CH${ch+1}: ${SIGNALS[sk].name}`+(sk==='I_cm_raw'?` (C_par·dv/dt = ${metrics.iPk.toFixed(1)} mA)`:sk==='I_cm_grid'?` (${metrics.iGridPk.toFixed(2)} mA pk, own scale)`:sk==='V_dm'?' (2 mains cycles across the screen)':''),8,yT+14);if(!state.chVis[ch])continue;
       ctx.strokeStyle=cols[ch];ctx.lineWidth=2;ctx.beginPath();
-      for(let i=0;i<=420;i++){const u=((tStart+i/420*tWin)%1+1)%1,v=sampleAt(u)[sk],lim=sk==='I_cm_raw'?2.2:sk==='I_cm_grid'?(state.fault==='normal'?0.6:280):340;const py=Math.max(yT+6,Math.min(yT+tH-4,yT+tH*0.5-(v/lim)*tH*0.38*state.vZoom));if(i===0)ctx.moveTo(i/420*w,py);else ctx.lineTo(i/420*w,py);}ctx.stroke();
+      for(let i=0;i<=420;i++){const u=((tStart+i/420*tWin)%1+1)%1,v=sampleAt(u)[sk],lim=sk==='I_cm_raw'?metrics.iPk*1.15:sk==='I_cm_grid'?metrics.iGridPk*1.15:400;const py=Math.max(yT+6,Math.min(yT+tH-4,yT+tH*0.5-(v/lim)*tH*0.38*state.vZoom));if(i===0)ctx.moveTo(i/420*w,py);else ctx.lineTo(i/420*w,py);}ctx.stroke();
     }
     const y4=3*tH;ctx.strokeStyle='rgba(51,65,85,0.8)';ctx.beginPath();ctx.moveTo(0,y4);ctx.lineTo(w,y4);ctx.stroke();
     ctx.fillStyle='#34d399';ctx.font='700 10px ui-monospace,monospace';ctx.fillText('CH4: Conducted EMI Spectrum (CISPR 32, 150 kHz – 30 MHz)',8,y4+14);
     if(state.chVis[3]){
-      const limY=y4+tH*0.38;ctx.strokeStyle='rgba(248,113,113,0.85)';ctx.lineWidth=1.4;ctx.setLineDash([5,3]);ctx.beginPath();ctx.moveTo(0,limY);ctx.lineTo(w,limY);ctx.stroke();ctx.setLineDash([]);
-      ctx.fillStyle='#fca5a5';ctx.font='700 8.5px ui-monospace,monospace';ctx.fillText('CISPR 32 QP Limit',w-102,limY-4);
-      const drop=metrics.cispr/48;ctx.strokeStyle='#34d399';ctx.lineWidth=1.8;ctx.beginPath();
-      for(let i=0;i<=180;i++){const f=i/180,py=Math.max(y4+10,Math.min(y4+tH-4,y4+tH*(0.42+drop*0.35+f*0.3+0.06*Math.sin(i*0.6))));if(i===0)ctx.moveTo(f*w,py);else ctx.lineTo(f*w,py);}ctx.stroke();
+      const X=f=>Math.log(f/1.5e5)/Math.log(200)*w, Y=db=>Math.max(y4+20,Math.min(y4+tH-14,y4+tH-14-(db/90)*(tH-36)));
+      ctx.strokeStyle='rgba(248,113,113,0.85)';ctx.lineWidth=1.4;ctx.setLineDash([5,3]);ctx.beginPath();for(let i=0;i<=120;i++){const f=1.5e5*Math.pow(200,i/120);if(i===0)ctx.moveTo(X(f),Y(limitAv(f)));else ctx.lineTo(X(f),Y(limitAv(f)));}ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle='#fca5a5';ctx.font='700 8.5px ui-monospace,monospace';ctx.fillText('Class B average limit',w-122,Y(50)-4);
+      ctx.strokeStyle='#34d399';ctx.lineWidth=1.4;ctx.beginPath();for(const [f,db] of metrics.spec){if(db<=0)continue;ctx.moveTo(X(f),y4+tH-14);ctx.lineTo(X(f),Y(db));}ctx.stroke();
       ctx.fillStyle='#94a3b8';ctx.font='9px ui-monospace,monospace';ctx.fillText('150 kHz',6,y4+tH-4);ctx.fillText('30 MHz',w-40,y4+tH-4);
     }
     const rel=((state.phase-tStart)%1+1)%1;if(rel<=tWin){const cx=rel/tWin*w;const gb=ctx.createLinearGradient(cx-10,0,cx+10,0);gb.addColorStop(0,'rgba(56,189,248,0)');gb.addColorStop(0.5,'rgba(56,189,248,0.22)');gb.addColorStop(1,'rgba(56,189,248,0)');ctx.fillStyle=gb;ctx.fillRect(cx-10,0,20,tH*3);ctx.strokeStyle='rgba(248,250,252,0.88)';ctx.lineWidth=1.4;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,tH*3);ctx.stroke();ctx.setLineDash([]);}
@@ -302,7 +321,7 @@
   document.querySelectorAll('[data-tip]').forEach(el=>{el.addEventListener('pointerenter',e=>{const[h,b]=el.dataset.tip.split('|');compTip.innerHTML=`<b>${h}</b>${b}`;const wr=wrapEl.getBoundingClientRect();compTip.style.left=Math.min(wr.width-225,Math.max(8,e.clientX-wr.left+12))+'px';compTip.style.top=Math.min(wr.height-90,Math.max(8,e.clientY-wr.top+12))+'px';compTip.style.display='block';});el.addEventListener('pointerleave',()=>{compTip.style.display='none';});});
   function bindS(id,p,vid,f){document.getElementById(id).addEventListener('input',e=>{state[p]=parseFloat(e.target.value);document.getElementById(vid).textContent=f(state[p]);updateUIAndTelemetry();});}
   bindS('slLcm','lcm','valLcm',v=>v.toFixed(1)+' mH');bindS('slCy','cy','valCy',v=>v.toFixed(1)+' nF');bindS('slCx','cx','valCx',v=>v.toFixed(2)+' µF');bindS('slVac','vac','valVac',v=>v.toFixed(0)+' V');
-  const PR={nominal:{lcm:4.7,cy:2.2,cx:0.47,vac:230,fault:'normal'},med:{lcm:10,cy:0.47,cx:0.47,vac:230,fault:'normal'},ind:{lcm:3.3,cy:4.7,cx:1.0,vac:277,fault:'normal'}};
+  const PR={nominal:{lcm:4.7,cy:2.2,cx:0.47,vac:230,fault:'normal'},med:{lcm:15,cy:0.6,cx:0.47,vac:230,fault:'normal'},ind:{lcm:3.3,cy:4.7,cx:1.0,vac:277,fault:'normal'}};
   document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-preset]').forEach(x=>x.classList.remove('active'));b.classList.add('active');Object.assign(state,PR[b.dataset.preset]);document.getElementById('slLcm').value=state.lcm;document.getElementById('valLcm').textContent=state.lcm.toFixed(1)+' mH';document.getElementById('slCy').value=state.cy;document.getElementById('valCy').textContent=state.cy.toFixed(1)+' nF';document.getElementById('slCx').value=state.cx;document.getElementById('valCx').textContent=state.cx.toFixed(2)+' µF';document.getElementById('slVac').value=state.vac;document.getElementById('valVac').textContent=state.vac+' V';document.querySelectorAll('[data-fault]').forEach(x=>{x.classList.toggle('active',x.dataset.fault==='normal');x.classList.remove('fault-active');});updateUIAndTelemetry();}));
   document.querySelectorAll('[data-fault]').forEach(b=>b.addEventListener('click',()=>{state.fault=b.dataset.fault;document.querySelectorAll('[data-fault]').forEach(x=>x.classList.remove('active','fault-active'));b.classList.add(state.fault==='normal'?'active':'fault-active');updateUIAndTelemetry();}));
   document.getElementById('btnConv').addEventListener('click',()=>{state.flowMode='conv';document.getElementById('btnConv').classList.add('active');document.getElementById('btnElec').classList.remove('active');});

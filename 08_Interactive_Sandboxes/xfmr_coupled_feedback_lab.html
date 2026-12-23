@@ -100,13 +100,13 @@
             </g>
 
             <!-- Error Amp U1 -->
-            <g class="comp-click" data-tip="U1: Secondary Error Amp (V_ref = 1.250 V)|Outputs V_EA_sec: +2.10 V steady → +3.15 V on 2→10 A load step. C_z = 3.3 nF, C_p = 150 pF Type II loop.">
+            <g class="comp-click" data-tip="U1: Secondary Error Amp (V_ref = 1.250 V)|Outputs V_EA_sec: +2.10 V steady → +3.15 V on 2→10 A load step. Type II loop with R_z = 100 kΩ, C_z = 3.3 nF, C_p = 47 pF.">
               <polygon points="146,166 146,226 196,196" fill="#0f172a" stroke="#f87171" stroke-width="1.9" />
               <text x="155" y="191" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="9">−</text>
               <text x="155" y="211" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="9">+</text>
               <text x="170" y="158" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="7.2" font-weight="700">U1 EA</text>
               <rect x="160" y="245" width="34" height="14" rx="2" fill="#0f172a" stroke="#f87171" stroke-width="1.4" />
-              <text x="177" y="271" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="6.1">Type II 3.3nF/150pF</text>
+              <text x="177" y="271" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="6.1">100k/3.3nF/47pF</text>
             </g>
 
             <!-- Balanced Chopper / Modulator M1/M2 -->
@@ -138,7 +138,7 @@
             </g>
 
             <!-- Demodulator D1/D2 + C_hold + R_bleed -->
-            <g class="comp-click" data-tip="Primary Demodulator: D1/D2 · C_hold = 470 pF · R_bleed = 10 kΩ|Recovers V_COMP_pri in &lt;2 µs. Demodulator pole f_demod = 1/(2π·R_bleed·C_hold) = 33.9 kHz &gt;&gt; f_c (5.5 kHz)!">
+            <g class="comp-click" data-tip="Primary Demodulator: D1/D2 · C_hold = 470 pF · R_bleed = 10 kΩ|Recovers V_COMP_pri with a lag of R_bleed·C_hold = 4.7 µs. Demodulator pole f_demod = 1/(2π·R_bleed·C_hold) = 33.9 kHz, about six times the crossover frequency.">
               <polygon points="468,174 468,194 492,184" fill="#facc15" />
               <line x1="492" y1="174" x2="492" y2="194" stroke="#facc15" stroke-width="2" />
               <text x="480" y="166" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.4">D1/D2 Sync</text>
@@ -146,7 +146,7 @@
               <line x1="514" y1="236" x2="538" y2="236" stroke="#34d399" stroke-width="2.1" />
               <text x="526" y="251" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="6.2" id="lblChold">C_hold 470pF</text>
               <rect x="564" y="218" width="24" height="34" rx="2" fill="#0f172a" stroke="#facc15" stroke-width="1.7" />
-              <text x="576" y="264" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.2" id="lblRbleed">R_b 10k</text>
+              <text x="576" y="264" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.2" id="lblRbleed">R_b 10.0k</text>
             </g>
 
             <!-- Primary PWM Controller -->
@@ -160,7 +160,7 @@
               <rect x="0" y="0" width="712" height="42" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
               <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="8.6" font-weight="700">MOD / DEMOD MATH:</text>
               <text x="128" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="8.4">G_Tfb = (N_p/N_s)·η = 0.98 V/V  |  f_demod = 1/(2π·R_bleed·C_hold)  |  f_mod &gt;&gt; f_sw (Zero-Flux C_blk)</text>
-              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.6" id="insetSummary">f_mod = 1.00 MHz (4× f_sw) · f_demod = 33.9 kHz · Track lag &lt; 2 µs · 0% CTR aging (−55°C to +125°C!)</text>
+              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.6" id="insetSummary">f_mod = 1.00 MHz (4.0× f_sw) · f_demod = 33.9 kHz · G_Tfb = 0.98 V/V · 0% CTR aging!</text>
             </g>
 
             <!-- Fault Banner -->
@@ -227,15 +227,15 @@
           </div>
           <div class="kpi-grid">
             <div class="kpi-box"><div class="kpi-lbl">Transfer Gain</div><div class="kpi-val" id="kpiGain">0.98 V/V</div><div class="kpi-sub">η_demod = 98%</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Demod Pole</div><div class="kpi-val" id="kpiFdem">33.9 kHz</div><div class="kpi-sub">&gt;&gt; f_c (5.5 kHz)</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Demod Pole</div><div class="kpi-val" id="kpiFdem">33.9 kHz</div><div class="kpi-sub" id="kpiFcSub">vs f_c 5.8 kHz</div></div>
             <div class="kpi-box"><div class="kpi-lbl">Carrier Ratio</div><div class="kpi-val" id="kpiRatio">4.0× f_sw</div><div class="kpi-sub">f_sw = 250 kHz</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Droop / Rec</div><div class="kpi-val">−55 mV</div><div class="kpi-sub">120 µs (+65° PM)</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Droop / Rec</div><div class="kpi-val" id="kpiDroop">-277 mV</div><div class="kpi-sub" id="kpiRec">820 µs (70° PM)</div></div>
           </div>
-          <div class="bar-row"><span class="bar-lbl">Demod Bandwidth Margin (f_demod vs. f_c = 5.5 kHz)</span><div class="bar-track"><div class="bar-fill" id="barBw" style="width:78%"></div></div><span class="bar-lbl" id="barBwLbl">6.2× f_c</span></div>
+          <div class="bar-row"><span class="bar-lbl">Demod Bandwidth Margin (f_demod vs. f_c)</span><div class="bar-track"><div class="bar-fill" id="barBw" style="width:78%"></div></div><span class="bar-lbl" id="barBwLbl">6.2× f_c</span></div>
           <div class="check-strip">
             <span class="chk-badge">Zero-Flux C_blk ✓</span>
             <span class="chk-badge">0% CTR Aging (−55°→125°C)</span>
-            <span class="chk-badge">Track Lag &lt;2 µs</span>
+            <span class="chk-badge" id="chkLag">Demod Lag 4.7 µs</span>
           </div>
         </div>
       </div>
@@ -273,7 +273,10 @@
 
 <script>
 (() => {
-  const T_TOTAL = 2.0, T_STEP = 1.0, F_SW_MHZ = 0.25, ETA = 0.98, F_C_KHZ = 5.5;
+  const T_TOTAL = 2.0, T_STEP = 1.0, F_SW_MHZ = 0.25, ETA = 0.98;
+  // Power stage: 7.8 A per volt of COMP into 680 µF, 5 V output, load step 2 → 10 A (COMP 2.06 → 3.09 V), ESR neglected.
+  // Error amplifier: R_top 30k, R_z 100k, C_z 3.3 nF, C_p 47 pF, output limited to 4.8 V.
+  const GM = 8 / (1.05 * 0.98), C_OUT = 680e-6, V_OUT = 5, COMP0 = 2.10 * 0.98, G_MID = 100 / 30, F_Z = 1 / (2 * Math.PI * 100e3 * 3.3e-9), F_P = 1 / (2 * Math.PI * 100e3 * 47e-12), F_LOAD = 1 / (2 * Math.PI * 0.5 * C_OUT), V_EA_MAX = 4.8;
   const SIGNALS = {
     vEa:     { name: 'V_EA_sec (Error Amp, V)',       short: 'V_EA',    fmt: v => v.toFixed(2) + ' V' },
     carrier: { name: 'V_Tfb_carrier (AM Square, V)',  short: 'Carrier', fmt: v => (v >= 0 ? '+' : '') + v.toFixed(2) + ' V' },
@@ -288,29 +291,66 @@
     chVis: [true, true, true, true], probes: ['vEa', 'carrier', 'vComp', 'vAc']
   };
 
+  // Discrete blocks for the closed-loop simulation (z, p in rad/s)
+  const lagBlk = (p, dt) => { let x = 0; const a = 1 - Math.exp(-p * dt); return u => (x += (u - x) * a); };
+  const leadBlk = (z, p, dt) => { let x = 0; const a = 1 - Math.exp(-p * dt), k = p / z; return u => { const y = k * u + (1 - k) * x; x += (u - x) * a; return y; }; };
+  // Highest unity-gain crossover of T(f) = { mag, ph } and the phase margin there
+  function crossover(T, f0, f1) {
+    let fc = 0, pm = 0, fp = f0, p = T(f0);
+    for (let i = 1; i <= 800; i++) {
+      const f = f0 * Math.pow(f1 / f0, i / 800), r = T(f);
+      if (p.mag > 1 && r.mag <= 1) { const x = Math.log(p.mag) / Math.log(p.mag / r.mag); fc = fp * Math.pow(f / fp, x); pm = 180 + p.ph + (r.ph - p.ph) * x; }
+      p = r; fp = f;
+    }
+    return { fc, pm };
+  }
+  // Largest dip after the load step, and the time until the error stays within 10 % of that dip
+  function stepStats(v, kStep, dt) {
+    let lo = 0, last = kStep;
+    for (let k = kStep; k < v.length; k++) if (v[k] < lo) lo = v[k];
+    for (let k = kStep; k < v.length; k++) if (Math.abs(v[k]) > 0.1 * Math.abs(lo)) last = k;
+    return { droopMv: lo * 1000, recUs: last < kStep + 0.9 * (v.length - kStep) ? Math.round((last - kStep) * dt * 1e6 / 5) * 5 : null };
+  }
+  const recTxt = us => us === null ? 'no settling' : us + ' µs';
+  // gLink and fPole describe the isolation link: this transformer channel, or an optocoupler aged to half its CTR with a 10 kHz pole
+  function loopT(f, gLink, fPole) {
+    const z = F_Z / f;
+    return { mag: G_MID * Math.hypot(1, z) / Math.hypot(1, f / F_P) * gLink / Math.hypot(1, f / fPole) * GM * 0.5 / Math.hypot(1, f / F_LOAD),
+      ph: -(Math.atan(z) + Math.atan(f / F_P) + Math.atan(f / fPole) + Math.atan(f / F_LOAD)) * 180 / Math.PI };
+  }
+  function simulate(gLink, fPole, fault, eaMax) {
+    const N = 8000, dt = T_TOTAL * 1e-3 / N, v = new Float32Array(N + 1), vc = new Float32Array(N + 1), ea = new Float32Array(N + 1), en = new Float32Array(N + 1), w = 2 * Math.PI;
+    const pole = lagBlk(w * F_P, dt), dem = lagBlk(w * fPole, dt), vEa0 = COMP0 / gLink;
+    let vo = 0, xi = 0;
+    for (let k = 0; k <= N; k++) {
+      const t = k * dt * 1e3, raw = vEa0 + pole(-G_MID * vo + xi), vEa = Math.max(0.1, Math.min(eaMax, raw));
+      if (vEa === raw || vo * (raw - vEa) > 0) xi -= G_MID * w * F_Z * vo * dt;
+      const link = fault === 'tfbopen' ? 0 : fault === 'cblkshort' ? Math.exp(-Math.max(0, t - 0.3) / 0.15) : 1;   // core saturates from 0.3 ms on
+      const comp = COMP0 + dem(vEa * link * gLink - COMP0);
+      v[k] = vo; vc[k] = comp; ea[k] = vEa; en[k] = vEa * link;
+      const iStage = Math.max(0, 2 + GM * (comp - COMP0)), iLoad = (t >= T_STEP ? 10 : 2) * (1 + vo / V_OUT);          // resistive load
+      vo = Math.max(-V_OUT, vo + (iStage - iLoad) / C_OUT * dt);
+    }
+    return { v, vc, ea, en, N, dt };
+  }
+  let cacheKey = '', cache = null;
   function calc() {
+    const key = [state.fModMhz, state.cHoldPf, state.rBleedK, state.ratio, state.fault].join();
+    if (key === cacheKey) return cache;
     const fDemod = 1 / (2 * Math.PI * (state.rBleedK * 1000) * (state.cHoldPf * 1e-12));
     const gain = state.ratio * ETA;
     const modRatio = state.fModMhz / F_SW_MHZ;
-    return { fDemod, fDemodKhz: fDemod / 1000, gain, modRatio };
+    const x = crossover(f => loopT(f, gain, fDemod), 20, 1e6), sim = simulate(gain, fDemod, state.fault, V_EA_MAX), opto = simulate(ETA / 2, 10e3, 'normal', 20);
+    const st = stepStats(sim.v, sim.N / 2, sim.dt);
+    cacheKey = key;
+    return cache = { fDemod, fDemodKhz: fDemod / 1000, gain, modRatio, tauUs: state.rBleedK * state.cHoldPf / 1000, fc: x.fc, pm: x.pm, droopMv: st.droopMv, recUs: x.pm < 5 ? null : st.recUs,
+      vEa1: COMP0 / gain, vEa2: Math.min(V_EA_MAX, (COMP0 + 8 / GM) / gain), clips: (COMP0 + 8 / GM) / gain > V_EA_MAX, vMax: sim.v.reduce((a, b) => Math.max(a, Math.abs(b)), 0.02), sim, opto };
   }
 
   function sampleAt(ph) {
-    const m = calc(), t = ph * T_TOTAL;
-    let vEa = 2.10, vCompOpto = 2.10, vAc = 0;
-    if (t >= T_STEP) {
-      const dt = t - T_STEP;
-      vEa = 2.10 + 1.05 * (1 - Math.exp(-dt / 0.04));
-      vCompOpto = 2.10 + 1.05 * (1 - Math.exp(-dt / 0.04)) * Math.exp(-dt / 0.55);
-      vAc = -55 * Math.exp(-dt / 0.065) * Math.sin(Math.min(Math.PI, dt * 26));
-    }
-    const tauMs = (state.rBleedK * 1000) * (state.cHoldPf * 1e-12) * 1000;
-    let env = vEa, vComp = vEa * m.gain;
-    if (state.fault === 'cblkshort') { env = vEa * Math.exp(-Math.max(0, t - 0.3) / 0.15); vComp = env * m.gain; }
-    else if (state.fault === 'tfbopen') { env = 0; vComp = 2.10 * Math.exp(-t / Math.max(0.05, tauMs * 15)); }
-    const cyc = Math.sin(2 * Math.PI * ph * 38 * state.fModMhz);
-    const carrier = env * (cyc >= 0 ? 1 : -1) * state.ratio;
-    return { vEa, carrier, env, vComp, vCompOpto, vAc, t, stage: t < T_STEP ? 1 : (t < T_STEP + 0.15 ? 2 : 3) };
+    const m = calc(), t = ph * T_TOTAL, k = Math.max(0, Math.min(m.sim.N, Math.round(ph * m.sim.N)));
+    const cyc = Math.sin(2 * Math.PI * ph * 38 * state.fModMhz), env = m.sim.en[k];
+    return { vEa: m.sim.ea[k], carrier: env * (cyc >= 0 ? 1 : -1) * state.ratio, env, vComp: m.sim.vc[k], vCompOpto: m.opto.vc[k], vAc: m.sim.v[k] * 1000, t, stage: t < T_STEP ? 1 : (t < T_STEP + 0.15 ? 2 : 3) };
   }
 
   function reportTelemetry() {
@@ -327,21 +367,25 @@
         '🟡 V_COMP_pri [CH3] (D1/D2→PWM)': c.vComp.toFixed(2) + ' V',
         '🟢 ΔV_out [CH4] (Sec+→SGND)': c.vAc.toFixed(0) + ' mV',
         'Demod Pole f_demod': m.fDemodKhz.toFixed(1) + ' kHz',
+        'Crossover / PM': `${(m.fc / 1000).toFixed(1)} kHz / ${m.pm.toFixed(0)}°`,
         '@ Cursor t': c.t.toFixed(2) + ' ms'
       },
       equations: [
         'G_{Tfb} = \\left(\\frac{N_p}{N_s}\\right) \\cdot \\eta_{demod}',
         'G_{Tfb} = ' + state.ratio.toFixed(2) + ' \\cdot 0.98 = ' + m.gain.toFixed(2) + '\\,\\text{V/V}',
         'f_{demod} = \\frac{1}{2\\pi R_{bleed} C_{hold}}',
-        'f_{demod} = ' + m.fDemodKhz.toFixed(1) + '\\,\\text{kHz}'
+        'f_{demod} = ' + m.fDemodKhz.toFixed(1) + '\\,\\text{kHz}',
+        'f_c \\approx \\frac{G_{mid}\\,G_{Tfb}\\,g_m}{2\\pi C_{out}} = \\frac{3.33 \\cdot ' + m.gain.toFixed(2) + ' \\cdot 7.77}{2\\pi \\cdot 680\\,\\mu\\text{F}} = ' + (G_MID * m.gain * GM / (2 * Math.PI * C_OUT) / 1000).toFixed(1) + '\\,\\text{kHz}'
       ],
       steps: [
         `• Step 1 (Modulation): U1 outputs V_EA = ${c.vEa.toFixed(2)} V; M1/M2 chops at ${state.fModMhz.toFixed(2)} MHz (${m.modRatio.toFixed(1)}× f_sw).`,
         `• Step 2 (Zero-Flux Coupling): C_blk = 100 nF blocks DC offset so T_fb never saturates across the 4 kV barrier.`,
-        `• Step 3 (Demodulation): D1/D2 + C_hold/R_bleed recovers V_COMP = ${c.vComp.toFixed(2)} V (f_demod = ${m.fDemodKhz.toFixed(1)} kHz).`,
+        `• Step 3 (Demodulation): D1/D2 + C_hold/R_bleed recovers V_COMP = ${c.vComp.toFixed(2)} V (f_demod = ${m.fDemodKhz.toFixed(1)} kHz, τ = ${m.tauUs.toFixed(1)} µs).`,
+        `• Step 4 (Load step 2 → 10 A): f_c = ${(m.fc / 1000).toFixed(1)} kHz with ${m.pm.toFixed(0)}° PM gives a ${m.droopMv.toFixed(0)} mV dip (${(-m.droopMv / 50).toFixed(1)} % of 5 V), back within 10 % of the dip after ${recTxt(m.recUs)}.`,
+        '• Model: 7.8 A per volt of COMP into 680 µF (ESR neglected), error amplifier 30k / 100k / 3.3 nF / 47 pF. Dashed: the same loop through an optocoupler aged to half its CTR, with a 10 kHz pole.',
         '• Interview (Why Replace Optocoupler?): Signal transformers exhibit 0% CTR aging and constant gain from −55 °C to +125 °C with radiation immunity.',
         '• Interview (Why C_blk = 100 nF?): Any DC imbalance across a small toroidal signal transformer drives core saturation; C_blk enforces zero volt-second balance.',
-        '• Interview (Carrier Selection): Keep f_mod ≥ 4× f_sw so the demodulator pole stays well above crossover f_c with <2 µs lag.',
+        '• Interview (Carrier Selection): Keep f_mod ≥ 4× f_sw so the demodulator pole can stay well above crossover f_c. The demodulator lag is R_bleed·C_hold.',
         '• Related: 80. TL431 + Optocoupler Feedback · 82. PSR Aux Sensing · 84. Digital Isolator Link.'
       ]
     });
@@ -357,7 +401,10 @@
     document.getElementById('kpiGain').textContent = m.gain.toFixed(2) + ' V/V';
     document.getElementById('kpiFdem').textContent = m.fDemodKhz.toFixed(1) + ' kHz';
     document.getElementById('kpiRatio').textContent = m.modRatio.toFixed(1) + '× f_sw';
-    const bwX = m.fDemodKhz / F_C_KHZ;
+    document.getElementById('kpiDroop').textContent = m.droopMv.toFixed(0) + ' mV'; document.getElementById('kpiRec').textContent = `${recTxt(m.recUs)} (${m.pm.toFixed(0)}° PM)`;
+    document.getElementById('kpiFcSub').textContent = `vs f_c ${(m.fc / 1000).toFixed(1)} kHz`; document.getElementById('chkLag').textContent = `Demod Lag ${m.tauUs.toFixed(1)} µs`;
+    document.getElementById('seq1').textContent = `1. STEADY (±${m.vEa1.toFixed(2)} V)`; document.getElementById('seq3').textContent = `3. LOCKED (+${m.vEa2.toFixed(2)} V)`;
+    const bwX = m.fDemod / m.fc;
     document.getElementById('barBw').style.width = Math.min(100, (bwX / 8) * 100).toFixed(0) + '%';
     document.getElementById('barBwLbl').textContent = bwX.toFixed(1) + '× f_c';
     document.getElementById('insetSummary').textContent = `f_mod = ${state.fModMhz.toFixed(2)} MHz (${m.modRatio.toFixed(1)}× f_sw) · f_demod = ${m.fDemodKhz.toFixed(1)} kHz · G_Tfb = ${m.gain.toFixed(2)} V/V · 0% CTR aging!`;
@@ -371,6 +418,10 @@
     } else if (state.fault === 'tfbopen') {
       fb.style.display = 'inline'; fbt.textContent = 'T_FB OPEN: CARRIER LOST — V_COMP COLLAPSES!';
       hs.className = 'status-pill status-err'; hs.textContent = 'ISOLATION OPEN!';
+    } else if (m.clips) {
+      fb.style.display = 'none'; hs.className = 'status-pill status-warn'; hs.textContent = 'V_EA CLIPS AT 4.8 V';
+    } else if (m.pm < 45) {
+      fb.style.display = 'none'; hs.className = 'status-pill status-warn'; hs.textContent = `LOW MARGIN (${m.pm.toFixed(0)}° PM)`;
     } else if (m.fDemodKhz < 15) {
       fb.style.display = 'none'; hs.className = 'status-pill status-warn'; hs.textContent = 'SLOW DEMOD POLE';
     } else {
@@ -423,11 +474,11 @@
       ctx.fillStyle = colors[ch]; ctx.font = '600 9.4px ui-monospace, monospace';
       let curPy = yTop + trackH * 0.5;
       if (k === 'vEa') {
-        ctx.fillText(`CH${ch + 1}: V_EA_sec (+2.10 V → +3.15 V Load Step @ 1.0 ms)`, 22, yTop + 13);
+        ctx.fillText(`CH${ch + 1}: V_EA_sec (+${m.vEa1.toFixed(2)} V → +${m.vEa2.toFixed(2)} V Load Step @ 1.0 ms)`, 22, yTop + 13);
         const yB = yTop + trackH * 0.88;
         ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
-        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vEa; const py = yB - (v / 4.2) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
-        ctx.stroke(); curPy = yB - (cur.vEa / 4.2) * trackH * 0.66;
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vEa; const py = yB - (v / 5.2) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (cur.vEa / 5.2) * trackH * 0.66;
       } else if (k === 'carrier') {
         ctx.fillText(`CH${ch + 1}: V_Tfb_carrier (${state.fModMhz.toFixed(1)} MHz Bipolar AM, Zero DC Offset)`, 22, yTop + 13);
         const yM = yTop + trackH * 0.56;
@@ -435,20 +486,20 @@
         for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).carrier; const py = yM - (Math.max(-6.5, Math.min(6.5, v)) / 7.2) * trackH * 0.38; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
         ctx.stroke(); curPy = yM - (Math.max(-6.5, Math.min(6.5, cur.carrier)) / 7.2) * trackH * 0.38;
       } else if (k === 'vComp') {
-        ctx.fillText(`CH${ch + 1}: V_COMP_pri (Solid 0% Drift vs Dashed Aged Optocoupler)`, 22, yTop + 13);
+        ctx.fillText(`CH${ch + 1}: V_COMP_pri (Solid vs Dashed: optocoupler aged to 50 % CTR, 10 kHz pole)`, 22, yTop + 13);
         const yB = yTop + trackH * 0.88;
         ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(248,113,113,0.5)'; ctx.lineWidth = 1.4; ctx.beginPath();
-        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vCompOpto; const py = yB - (Math.min(6.5, v) / 6.5) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vCompOpto; const py = yB - (Math.min(4.2, v) / 4.2) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
         ctx.stroke(); ctx.setLineDash([]);
         ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
-        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vComp; const py = yB - (Math.max(0, Math.min(6.5, v)) / 6.5) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
-        ctx.stroke(); curPy = yB - (Math.max(0, Math.min(6.5, cur.vComp)) / 6.5) * trackH * 0.66;
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vComp; const py = yB - (Math.max(0, Math.min(4.2, v)) / 4.2) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (Math.max(0, Math.min(4.2, cur.vComp)) / 4.2) * trackH * 0.66;
       } else {
-        ctx.fillText(`CH${ch + 1}: V_out_AC (−55 mV Droop · 120 µs Recovery · +65° PM)`, 22, yTop + 13);
+        ctx.fillText(`CH${ch + 1}: V_out_AC (${state.fault === 'normal' ? `${m.droopMv.toFixed(0)} mV Dip · ${recTxt(m.recUs)} · ${m.pm.toFixed(0)}° PM` : 'link lost: the converter stops and V_out falls'})`, 22, yTop + 13);
         const yM = yTop + trackH * 0.36;
         ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
-        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vAc; const py = yM - (Math.max(-90, Math.min(50, v)) / 100) * trackH * 0.5; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
-        ctx.stroke(); curPy = yM - (Math.max(-90, Math.min(50, cur.vAc)) / 100) * trackH * 0.5;
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vAc; const py = yM - (v / (m.vMax * 1000)) * trackH * 0.5; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yM - (cur.vAc / (m.vMax * 1000)) * trackH * 0.5;
       }
       if (cx >= 0) {
         ctx.beginPath(); ctx.arc(cx, curPy, 7, 0, Math.PI * 2); ctx.fillStyle = colors[ch] + '38'; ctx.fill();
