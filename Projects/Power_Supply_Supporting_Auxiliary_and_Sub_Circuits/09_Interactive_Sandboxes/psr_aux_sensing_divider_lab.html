@@ -36,9 +36,9 @@
       <div class="title-sub">Knee-Point Sample-and-Hold Feedback Network Sensing Reflected Output Voltage Without Optocoupler or Secondary TL431 (DCM Flyback, 65 kHz)</div>
     </div>
     <div class="header-right">
-      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>V_DS <span id="hdrVds">365 V</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>V_DS <span id="hdrVds">367 V</span></span>
       <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>V_VS <span id="hdrVs">2.470 V</span></span>
-      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>V_out <span id="hdrVout">+5.00 V</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>V_out <span id="hdrVout">+5.15 V</span></span>
       <span class="cursor-pill" id="hdrCursor">t = 0.00 µs</span>
       <span class="status-pill status-ok" id="hdrStatus">KNEE S/H LOCKED</span>
     </div>
@@ -119,10 +119,10 @@
 
             <!-- Labels Input / Output -->
             <text x="48" y="61" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="7.8" font-weight="700" id="lblVin">+300 V Bulk DC</text>
-            <text x="656" y="62" text-anchor="end" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="8.0" font-weight="700" id="lblVout">V_out = +5.00 V DC</text>
+            <text x="656" y="62" text-anchor="end" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="8.0" font-weight="700" id="lblVout">V_out = +5.15 V DC</text>
 
             <!-- Q1 MOSFET -->
-            <g class="comp-click" data-tip="Q1: Primary Flyback MOSFET|ON: 0–4.2 µs (I_pri ramps 0→1.15 A). OFF: 4.2 µs (V_DS jumps to 365 V reflected plateau + 420 V leakage spike).">
+            <g class="comp-click" data-tip="Q1: Primary Flyback MOSFET|ON: I_pri ramps 0→1.17 A in 1.2 µs at 300 V. OFF: V_DS jumps to the 367 V reflected plateau, with a leakage spike the RCD clamp holds near 410 V.">
               <rect x="138" y="188" width="28" height="40" rx="3" fill="#0f172a" stroke="#f87171" stroke-width="1.8" />
               <line x1="134" y1="196" x2="134" y2="220" stroke="#f87171" stroke-width="2.2" />
               <text x="118" y="198" text-anchor="end" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="7.2" font-weight="700">Q1</text>
@@ -150,7 +150,7 @@
             <text x="596" y="121" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="6.8">C_out 680µF</text>
 
             <!-- U1 PSR Controller -->
-            <g class="comp-click" data-tip="U1: PSR Controller (UCC28700-style)|Eliminates optocoupler &amp; TL431! Enforces 1.5 µs blanking window, then strobes VS pin at knee (t_knee = 9.5 µs) when I_sec = 0 A.">
+            <g class="comp-click" data-tip="U1: PSR Controller (UCC28700-style)|Eliminates optocoupler &amp; TL431! Enforces 1.5 µs blanking window, then strobes VS pin at knee (t_knee = 6.4 µs at 300 V, full load) when I_sec = 0 A.">
               <rect x="306" y="198" width="118" height="72" rx="6" fill="#0d1524" stroke="#38bdf8" stroke-width="2" />
               <text x="365" y="220" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8.0" font-weight="700">U1 PSR IC</text>
               <text x="365" y="233" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="6.5">UCC28700-Class</text>
@@ -162,7 +162,7 @@
             </g>
 
             <!-- Auxiliary Sensing Divider R_top / R_bot / C_filt -->
-            <g class="comp-click" data-tip="R_top = 56.2 kΩ (1%) · R_bot = 10.0 kΩ (1%) · C_filt = 15 pF|Scales V_aux,knee = +16.35 V down to V_VS,knee = +2.470 V! R_top also sets Cable-Drop Compensation ΔV = I_CDC·R_top·(N_s/N_a).">
+            <g class="comp-click" data-tip="R_top = 56.2 kΩ (1%) · R_bot = 10.0 kΩ (1%) · C_filt = 15 pF|Scales V_aux,knee = +16.80 V, less the 0.45 V that I_CDC drops in R_top, down to V_VS,knee = +2.470 V. R_top also sets Cable-Drop Compensation ΔV = I_CDC·R_top·(N_s/N_a).">
               <rect x="558" y="198" width="24" height="34" rx="2" fill="#0f172a" stroke="#facc15" stroke-width="1.9" />
               <text x="551" y="218" text-anchor="end" fill="#fde047" font-family="ui-monospace, monospace" font-size="7.0" id="lblRtop">R_top 56.2k</text>
               <rect x="558" y="246" width="24" height="34" rx="2" fill="#0f172a" stroke="#94a3b8" stroke-width="1.8" />
@@ -178,7 +178,7 @@
               <rect x="0" y="0" width="712" height="42" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
               <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="8.6" font-weight="700">PSR KNEE MATH:</text>
               <text x="114" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="8.4">V_aux = (N_aux/N_sec)·(V_out + V_F)  |  V_VS = V_aux · R_bot/(R_top+R_bot)  |  ΔV_CDC = I_CDC·R_top·(N_s/N_a)</text>
-              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.6" id="insetSummary">V_aux,knee = +16.35 V · V_VS,knee = +2.470 V @ t_knee = 9.5 µs · I_sec,pk = 13.8 A (I_out,avg = 2.38 A DCM!)</text>
+              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.6" id="insetSummary">V_aux,knee = +16.80 V · V_VS,knee = +2.470 V @ t_knee = 6.4 µs · I_sec,pk = 14.1 A (2.4 A avg DCM!)</text>
             </g>
 
             <!-- Fault Banner -->
@@ -244,16 +244,16 @@
             <div class="seq-step" id="seq3">3. KNEE S/H &amp; DCM</div>
           </div>
           <div class="kpi-grid">
-            <div class="kpi-box"><div class="kpi-lbl">V_DS Plateau</div><div class="kpi-val" id="kpiVdsPlat">365 V</div><div class="kpi-sub">V_in + N·(V_o+V_F)</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">V_aux @ Knee</div><div class="kpi-val" id="kpiVaux">16.35 V</div><div class="kpi-sub">N_aux/N_sec = 3:1</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Sampled V_VS</div><div class="kpi-val" id="kpiVs">2.470 V</div><div class="kpi-sub">t_knee = 9.5 µs</div></div>
-            <div class="kpi-box"><div class="kpi-lbl">Regulated V_out</div><div class="kpi-val" id="kpiVout">+5.00 V</div><div class="kpi-sub" id="kpiCdc">+150 mV CDC</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">V_DS Plateau</div><div class="kpi-val" id="kpiVdsPlat">367 V</div><div class="kpi-sub">V_in + N·(V_o+V_F)</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">V_aux @ Knee</div><div class="kpi-val" id="kpiVaux">16.80 V</div><div class="kpi-sub">N_aux/N_sec = 3:1</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Sampled V_VS</div><div class="kpi-val" id="kpiVs">2.470 V</div><div class="kpi-sub" id="kpiKnee">t_knee = 6.4 µs</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Regulated V_out</div><div class="kpi-val" id="kpiVout">+5.15 V</div><div class="kpi-sub" id="kpiCdc">5.00 V + 150 mV CDC</div></div>
           </div>
           <div class="bar-row"><span class="bar-lbl">Secondary Demagnetization (DCM Margin vs. 15.4 µs Period)</span><div class="bar-track"><div class="bar-fill" id="barDcm" style="width:62%"></div></div><span class="bar-lbl" id="barDcmLbl">9.5 / 15.4 µs</span></div>
           <div class="check-strip">
             <span class="chk-badge" id="chkOpto">No Opto / TL431 ✓</span>
             <span class="chk-badge" id="chkBlank">Blank: 1.5 µs ✓</span>
-            <span class="chk-badge" id="chkIpk">I_sec,pk = 13.8 A (2.4A avg)</span>
+            <span class="chk-badge" id="chkIpk">I_sec,pk = 14.1 A (2.4A avg)</span>
           </div>
         </div>
       </div>
@@ -291,7 +291,9 @@
 
 <script>
 (() => {
-  const T_CYC = 16.0, T_ON = 4.2, T_BLANK = 1.5, N_P = 60, N_S = 5, N_A = 15, R_BOT_K = 10.0, T_SW = 15.38;
+  const T_SW = 1000 / 65, T_CYC = T_SW, T_BLANK = 1.5, N_P = 60, N_S = 5, N_A = 15, R_BOT_K = 10.0; // µs, 65 kHz
+  const L_P = 300, C_OUT = 680, C_FILT = 15, V_SPIKE = 55, TAU_RING = 0.35, W_RING = 14, V_F_NOM = 0.45; // µH, µF, pF, V, µs, rad/µs, V
+  const RING_PK = Math.exp(-Math.atan(W_RING * TAU_RING) / (W_RING * TAU_RING)) * Math.sin(Math.atan(W_RING * TAU_RING)); // first peak of the damped ring
   const SIGNALS = {
     vDs:  { name: 'V_DS_Q1 (Drain Voltage, V)',   short: 'V_DS',  fmt: v => v.toFixed(0) + ' V' },
     iSec: { name: 'I_sec (Secondary Diode, A)',   short: 'I_sec', fmt: v => v.toFixed(1) + ' A' },
@@ -306,44 +308,47 @@
     chVis: [true, true, true, true], probes: ['vDs', 'iSec', 'vVs', 'vOut']
   };
 
+  // Constant-frequency DCM flyback: 65 kHz, L_p = 300 µH (assumed), power balance ½·L_p·I_pk²·f = (V_out + V_F)·I_out, leakage energy neglected.
+  // Assumed: RCD clamp holds the leakage spike 55 V above the plateau, 2.2 MHz ring, I_CDC = 8 µA at 2.4 A, V_DD OVP stops the output at 8.40 V.
   function calc() {
-    const vRefTarget = 2.470;
-    const cdcMv = Math.round(150 * (state.iOut / 2.4) * (state.rTopK / 56.2));
-    let vOut = (N_S / N_A) * vRefTarget * (1 + state.rTopK / R_BOT_K) - state.vF;
-    if (state.fault === 'rtopopen') vOut = 8.40;
-    else if (state.fault === 'noblank') vOut = Math.max(2.1, vOut - 1.35);
+    const vRefTarget = 2.470, div = R_BOT_K / (state.rTopK + R_BOT_K), open = state.fault === 'rtopopen';
+    const iCdc = open ? 0 : 8.0 * state.iOut / 2.4;                                    // µA pulled out of the VS node
+    const cdcMv = Math.round(iCdc * state.rTopK * N_S / N_A);
+    const tauVs = state.rTopK * div * C_FILT * 1e-3;                                   // µs, (R_top ∥ R_bot)·C_filt
+    const ringVs = V_SPIKE * N_A / N_P * div / Math.hypot(1, W_RING * tauVs);          // leakage ring that reaches the VS pin
+    const vVsKnee = open ? 0 : vRefTarget - (state.fault === 'noblank' ? RING_PK * ringVs : 0); // the loop holds the SAMPLED value at 2.470 V
+    const vOut = open ? 8.40 : (N_S / N_A) * vVsKnee / div + cdcMv / 1000 - state.vF, vLoad = vOut - cdcMv / 1000;
     const vAuxKnee = (N_A / N_S) * (vOut + state.vF);
-    const vVsKnee = state.fault === 'rtopopen' ? 0 : vAuxKnee * (R_BOT_K / (state.rTopK + R_BOT_K));
-    const vDsPlat = state.vIn + (N_P / N_S) * (vOut + state.vF);
-    const vDsPk = vDsPlat + 55;
-    const tDemag = Math.max(1.8, Math.min(9.5, 5.3 * (state.iOut / 2.4)));
-    const tKnee = T_ON + tDemag;
-    const iSecPk = (2 * state.iOut * T_SW) / tDemag;
-    const iPriPk = iSecPk * (N_S / N_P);
-    return { vOut, vAuxKnee, vVsKnee, vDsPlat, vDsPk, tDemag, tKnee, iSecPk, iPriPk, cdcMv };
+    const vRefl = (N_P / N_S) * (vOut + state.vF), vDsPlat = state.vIn + vRefl, vDsPk = vDsPlat + V_SPIKE;
+    const iPriPk = Math.sqrt(2 * (vOut + state.vF) * state.iOut * T_SW / L_P);         // V·A·µs/µH
+    const tOn = L_P * iPriPk / state.vIn, tDemag = L_P * iPriPk / vRefl, tKnee = tOn + tDemag, iSecPk = iPriPk * N_P / N_S;
+    const qHump = Math.pow(Math.max(0, iSecPk - state.iOut), 2) * tDemag / (2 * iSecPk), ripMv = qHump / C_OUT * 1000;
+    const errPct = open ? 0 : (V_F_NOM - state.vF) / (vLoad + state.vF - V_F_NOM) * 100; // the divider was chosen for V_F = 0.45 V
+    return { vOut, vLoad, vAuxKnee, vVsKnee, ringVs, vRefl, vDsPlat, vDsPk, tOn, tDemag, tKnee, iSecPk, iPriPk, iCdc, cdcMv, qHump, ripMv, errPct };
   }
 
   function sampleAt(ph) {
-    const m = calc(), t = ph * T_CYC;
-    let vDs = 0, iSec = 0, vVs = -0.70, vOut = m.vOut, stage = 1;
-    if (t < T_ON) {
-      vDs = 0.8; iSec = 0; vVs = -0.70; stage = 1;
+    const m = calc(), t = ph * T_CYC, open = state.fault === 'rtopopen';
+    let vDs = 0, iSec = 0, vVs = -0.70, stage = 1, q = -state.iOut * t;                 // q: charge in C_out, µC
+    if (t < m.tOn) {
+      vDs = 0.8; if (open) vVs = 0;
     } else if (t < m.tKnee) {
-      const dt = t - T_ON;
-      const ring = dt < T_BLANK ? Math.exp(-dt / 0.35) * Math.sin(dt * 14) : 0;
-      vDs = m.vDsPlat + 55 * ring;
+      const dt = t - m.tOn;
+      const ring = Math.exp(-dt / TAU_RING) * Math.sin(dt * W_RING);
+      vDs = m.vDsPlat + V_SPIKE * ring;
       iSec = m.iSecPk * Math.max(0, 1 - dt / m.tDemag);
-      vVs = state.fault === 'rtopopen' ? 0 : (m.vVsKnee + 1.15 * ring);
+      q += m.iSecPk * (dt - dt * dt / (2 * m.tDemag));
+      vVs = open ? 0 : (m.vVsKnee + m.ringVs * ring);
       stage = 2;
     } else {
       const dt = t - m.tKnee;
       const dcmRing = Math.exp(-dt / 1.8) * Math.cos(dt * 4.5);
       vDs = state.vIn + (m.vDsPlat - state.vIn) * dcmRing;
-      iSec = 0;
-      vVs = state.fault === 'rtopopen' ? 0 : Math.max(-0.70, m.vVsKnee * dcmRing);
+      q += m.iSecPk * m.tDemag / 2;
+      vVs = open ? 0 : Math.max(-0.70, m.vVsKnee * dcmRing);
       stage = 3;
     }
-    if (state.fault === 'normal') vOut = m.vOut + (m.cdcMv / 1000) * (t >= m.tKnee - 0.5 && t <= m.tKnee + 2.5 ? 0.25 : 0);
+    const vOut = m.vOut + (q + state.iOut * m.tOn - m.qHump / 2) / C_OUT;               // capacitor ripple, ESR neglected
     return { vDs, iSec, vVs, vOut, t, stage };
   }
 
@@ -367,18 +372,22 @@
       equations: [
         'V_{aux,knee} = \\frac{N_a}{N_s}(V_{out} + V_{F,knee})',
         'V_{aux,knee} = 3 \\cdot (' + m.vOut.toFixed(2) + ' + ' + state.vF.toFixed(2) + ') = ' + m.vAuxKnee.toFixed(2) + '\\,\\text{V}',
-        'V_{VS,knee} = V_{aux,knee}\\frac{R_{bot}}{R_{top}+R_{bot}}',
+        'V_{VS,knee} = (V_{aux,knee} - I_{CDC}R_{top})\\frac{R_{bot}}{R_{top}+R_{bot}}',
         'V_{VS,knee} = ' + m.vVsKnee.toFixed(3) + '\\,\\text{V}',
-        'V_{out} = \\frac{N_s}{N_a} V_{VS}\\left(1 + \\frac{R_{top}}{R_{bot}}\\right) - V_F',
-        'V_{out} = ' + m.vOut.toFixed(2) + '\\,\\text{V}'
+        'V_{out} = \\frac{N_s}{N_a}\\left[V_{VS}\\left(1 + \\frac{R_{top}}{R_{bot}}\\right) + I_{CDC}R_{top}\\right] - V_F',
+        'V_{out} = ' + m.vOut.toFixed(2) + '\\,\\text{V}',
+        'I_{pri,pk} = \\sqrt{\\frac{2(V_{out}+V_F)I_{out}}{L_p f_{sw}}} = ' + m.iPriPk.toFixed(2) + '\\,\\text{A}',
+        't_{on} = \\frac{L_p I_{pri,pk}}{V_{in}} = ' + m.tOn.toFixed(2) + '\\,\\mu\\text{s},\\quad t_{demag} = \\frac{L_p I_{pri,pk}}{\\frac{N_p}{N_s}(V_{out}+V_F)} = ' + m.tDemag.toFixed(2) + '\\,\\mu\\text{s}'
       ],
       steps: [
-        `• Step 1 (Q1 ON 0–4.2 µs): I_pri ramps to ${m.iPriPk.toFixed(2)} A; V_aux is negative and VS clamps internally at −0.70 V.`,
-        `• Step 2 (Demag 4.2–${m.tKnee.toFixed(1)} µs): Reflected plateau V_DS = ${m.vDsPlat.toFixed(0)} V; 1.5 µs blanking ignores leakage spike.`,
+        `• Step 1 (Q1 ON 0–${m.tOn.toFixed(2)} µs): I_pri ramps to ${m.iPriPk.toFixed(2)} A = V_in·t_on/L_p; V_aux = ${(-state.vIn * N_A / N_P).toFixed(0)} V and VS clamps internally at −0.70 V.`,
+        `• Step 2 (Demag ${m.tOn.toFixed(1)}–${m.tKnee.toFixed(1)} µs): L_p resets against ${m.vRefl.toFixed(0)} V in ${m.tDemag.toFixed(2)} µs. Reflected plateau V_DS = ${m.vDsPlat.toFixed(0)} V; 1.5 µs blanking ignores leakage spike.`,
         `• Step 3 (Knee S/H @ ${m.tKnee.toFixed(1)} µs): Sampling at I_sec = 0 A eliminates winding IR error; V_VS = ${m.vVsKnee.toFixed(3)} V.`,
+        `• Step 4 (Cable-drop compensation): I_CDC = ${m.iCdc.toFixed(1)} µA through R_top raises V_out by ${m.cdcMv} mV to ${m.vOut.toFixed(2)} V at the board, so a ${(150 / 2.4).toFixed(1)} mΩ cable delivers ${m.vLoad.toFixed(2)} V.`,
+        '• Model: constant 65 kHz DCM with L_p = 300 µH, RCD clamp 55 V above the plateau, C_out ESR neglected. A real PSR controller also lowers its frequency at light load.',
         '• Interview (Why Sample at the Knee?): Right when D_sec current reaches 0 A, winding and PCB IR drops vanish, leaving only accurate reflected V_out + V_F.',
-        '• Interview (Amp-Turn Check): At 60:5 turns ratio and I_out = 2.4 A DCM, I_sec,pk ≈ 13.8 A (I_pri,pk = 1.15 A); never ignore DCM duty factor.',
-        '• Interview (Blanking Rule): Removing the 1.5 µs blanking window samples the leakage ringing peak, making the loop falsely under-regulate V_out.',
+        `• Interview (Amp-Turn Check): I_sec,pk = (60/5)·${m.iPriPk.toFixed(2)} A = ${m.iSecPk.toFixed(1)} A, and ½·I_sec,pk·t_demag/T_sw = ${(m.iSecPk * m.tDemag / 2 / T_SW).toFixed(2)} A, the load current.`,
+        '• Interview (Blanking Rule): Removing the 1.5 µs blanking window samples the leakage ringing peak. The loop then holds that peak at 2.470 V, so the true knee value and V_out end up too low.',
         '• Related: 80. TL431 + Optocoupler Feedback · 83. Transformer-Coupled Feedback · 62. Aux Bias Winding.'
       ]
     });
@@ -397,7 +406,9 @@
     document.getElementById('kpiVaux').textContent = m.vAuxKnee.toFixed(2) + ' V';
     document.getElementById('kpiVs').textContent = m.vVsKnee.toFixed(3) + ' V';
     document.getElementById('kpiVout').textContent = '+' + m.vOut.toFixed(2) + ' V';
-    document.getElementById('kpiCdc').textContent = `+${m.cdcMv} mV CDC`;
+    document.getElementById('kpiCdc').textContent = `${m.vLoad.toFixed(2)} V + ${m.cdcMv} mV CDC`; document.getElementById('kpiKnee').textContent = `t_knee = ${m.tKnee.toFixed(1)} µs`;
+    document.getElementById('seq1').textContent = `1. Q1 ON (0→${m.tOn.toFixed(1)} µs)`; document.getElementById('seq2').textContent = `2. DEMAG (${m.tOn.toFixed(1)}→${m.tKnee.toFixed(1)} µs)`;
+    { const e = document.getElementById('chkBlank'), bad = state.fault === 'noblank'; e.textContent = bad ? 'NO BLANKING' : 'Blank: 1.5 µs ✓'; e.className = 'chk-badge' + (bad ? ' fail' : ''); }
     document.getElementById('barDcm').style.width = Math.min(100, (m.tKnee / T_SW) * 100).toFixed(0) + '%';
     document.getElementById('barDcmLbl').textContent = `${m.tKnee.toFixed(1)} / ${T_SW.toFixed(1)} µs`;
     document.getElementById('chkIpk').textContent = `I_sec,pk = ${m.iSecPk.toFixed(1)} A (${state.iOut.toFixed(1)}A avg)`;
@@ -405,7 +416,7 @@
 
     const fb = document.getElementById('faultBanner'), fbt = document.getElementById('faultBannerText'), hs = document.getElementById('hdrStatus'), chk = document.getElementById('chkReg');
     if (state.fault === 'rtopopen') {
-      fb.style.display = 'inline'; fbt.textContent = 'R_TOP OPEN: VS = 0 V — CONTROLLER OVP LATCH!';
+      fb.style.display = 'inline'; fbt.textContent = 'R_TOP OPEN: VS = 0 V — V_OUT RISES UNTIL V_DD OVP!';
       hs.className = 'status-pill status-err'; hs.textContent = 'FEEDBACK OPEN!';
       chk.className = 'chk-badge fail'; chk.textContent = 'OVP FAULT!';
     } else if (state.fault === 'noblank') {
@@ -413,8 +424,9 @@
       hs.className = 'status-pill status-warn'; hs.textContent = 'RING MIS-SAMPLE';
       chk.className = 'chk-badge warn'; chk.textContent = `V_OUT LOW (${m.vOut.toFixed(2)}V)`;
     } else {
-      fb.style.display = 'none'; hs.className = 'status-pill status-ok'; hs.textContent = 'KNEE S/H LOCKED';
-      chk.className = 'chk-badge'; chk.textContent = '±1.5% PSR REG PASS';
+      const ok = Math.abs(m.errPct) <= 1.5;
+      fb.style.display = 'none'; hs.className = 'status-pill ' + (ok ? 'status-ok' : 'status-warn'); hs.textContent = ok ? 'KNEE S/H LOCKED' : `V_F ERROR ${m.errPct.toFixed(1)} %`;
+      chk.className = 'chk-badge' + (ok ? '' : ' warn'); chk.textContent = ok ? '±1.5% PSR REG PASS' : `V_F SHIFTS V_OUT ${m.errPct.toFixed(1)} %`;
     }
     for (let i = 0; i < 4; i++) document.getElementById(`footTag${i + 1}`).textContent = `CH${i + 1} ${SIGNALS[state.probes[i]].short}`;
     reportTelemetry();
@@ -462,7 +474,7 @@
       const yTop = ch * trackH, k = state.probes[ch];
       ctx.strokeStyle = 'rgba(71,85,105,0.55)'; ctx.beginPath(); ctx.moveTo(0, yTop); ctx.lineTo(w, yTop); ctx.stroke();
       if (k === 'vVs') {
-        const bx1 = Math.max(0, pxOfT(T_ON)), bx2 = Math.min(w, pxOfT(T_ON + T_BLANK));
+        const bx1 = Math.max(0, pxOfT(m.tOn)), bx2 = Math.min(w, pxOfT(m.tOn + T_BLANK));
         if (bx2 > bx1) { ctx.fillStyle = 'rgba(250,204,21,0.12)'; ctx.fillRect(bx1, yTop, bx2 - bx1, trackH); }
         const kx = pxOfT(m.tKnee);
         if (kx > 0 && kx < w) { ctx.strokeStyle = 'rgba(52,211,153,0.7)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(kx, yTop + 16); ctx.lineTo(kx, yTop + trackH); ctx.stroke(); ctx.setLineDash([]); }
@@ -482,8 +494,8 @@
         ctx.fillText(`CH${ch + 1}: I_sec (DCM Triangle ${m.iSecPk.toFixed(1)} A → 0.0 A @ ${m.tKnee.toFixed(1)} µs)`, 22, yTop + 13);
         const yB = yTop + trackH * 0.88;
         ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
-        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).iSec; const py = yB - (Math.max(0, Math.min(18, v)) / 18) * trackH * 0.68; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
-        ctx.stroke(); curPy = yB - (Math.max(0, Math.min(18, cur.iSec)) / 18) * trackH * 0.68;
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).iSec; const py = yB - (Math.max(0, Math.min(20, v)) / 20) * trackH * 0.68; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (Math.max(0, Math.min(20, cur.iSec)) / 20) * trackH * 0.68;
       } else if (k === 'vVs') {
         ctx.fillText(`CH${ch + 1}: V_VS (1.5 µs Blank | +${m.vVsKnee.toFixed(3)} V Knee S/H @ ${m.tKnee.toFixed(1)} µs)`, 22, yTop + 13);
         const yZ = yTop + trackH * 0.72;
@@ -491,7 +503,7 @@
         for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vVs; const py = yZ - (Math.max(-1.0, Math.min(4.0, v)) / 4.2) * trackH * 0.56; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
         ctx.stroke(); curPy = yZ - (Math.max(-1.0, Math.min(4.0, cur.vVs)) / 4.2) * trackH * 0.56;
       } else {
-        ctx.fillText(`CH${ch + 1}: V_out_DC (+${m.vOut.toFixed(2)} V · +${m.cdcMv} mV CDC Boost)`, 22, yTop + 13);
+        ctx.fillText(`CH${ch + 1}: V_out_DC (+${m.vOut.toFixed(2)} V at C_out, incl. +${m.cdcMv} mV CDC · ripple ${m.ripMv.toFixed(0)} mVpp)`, 22, yTop + 13);
         const yB = yTop + trackH * 0.88;
         ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
         for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vOut; const py = yB - (Math.max(0, Math.min(9.5, v)) / 9.5) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
