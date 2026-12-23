@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>046. Output LC Post-Filter (Ripple Reduction)</title>
+<style>
+  :root{--bg-canvas:#0b0f17;--bg-panel:#131a26;--bg-card:#0f1622;--border-hairline:#1e293b;--text-primary:#e2e8f0;--text-muted:#94a3b8;--text-dim:#64748b;--accent-cyan:#38bdf8;--ch1:#f87171;--ch2:#38bdf8;--ch3:#facc15;--ch4:#34d399;--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-sans);font-size:12px;user-select:none}
+  .app-shell{display:flex;flex-direction:column;width:100%;height:100%;background-image:linear-gradient(to right,rgba(30,41,59,0.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,0.25) 1px,transparent 1px);background-size:24px 24px}
+  .top-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(15,22,34,0.95);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:10px}
+  .title-block{display:flex;flex-direction:column;min-width:0}.title-main{font-size:13px;font-weight:700;letter-spacing:0.4px;color:#f8fafc}.title-sub{font-size:10px;color:var(--text-muted)}
+  .header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}
+  .branch-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:10px;color:var(--text-primary)}.branch-dot{width:7px;height:7px;border-radius:50%}
+  .status-pill{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border:1px solid transparent}
+  .status-ok{background:rgba(34,197,94,0.15);color:#4ade80;border-color:rgba(34,197,94,0.4)}.status-err{background:rgba(239,68,68,0.18);color:#f87171;border-color:rgba(239,68,68,0.45)}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}.main-grid.mode-scope-only{grid-template-columns:1fr}.main-grid.mode-scope-only .left-col{display:none}
+  .left-col{display:grid;grid-template-rows:minmax(0,50%) minmax(0,26%) minmax(0,24%);gap:8px;min-height:0}.right-col{display:flex;flex-direction:column;min-height:0}
+  .panel{background:var(--bg-panel);border:1px solid var(--border-hairline);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:rgba(15,22,34,0.9);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:6px}.panel-title{font-size:10px;font-weight:700;letter-spacing:0.7px;color:var(--accent-cyan);text-transform:uppercase}
+  .schematic-wrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#121c2c 0%,#0b1019 100%)}.schematic-wrap svg{width:100%;height:100%;display:block}
+  .probe-hint{position:absolute;bottom:4px;left:8px;font-size:9px;color:var(--text-dim);pointer-events:none}
+  .ip-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow-y:auto}
+  .sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.slider-row{display:flex;flex-direction:column;gap:2px}.slider-top{display:flex;justify-content:space-between;font-size:10px}.slider-lbl{color:var(--text-muted)}.slider-val{font-family:var(--font-mono);font-weight:600;color:#f8fafc}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#1e293b;border-radius:2px;outline:none}input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent-cyan);cursor:pointer;border:1.5px solid #0b0f17}
+  .controls-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:3px;border-top:1px solid rgba(30,41,59,0.7)}.ctrl-group{display:flex;align-items:center;gap:4px}.ctrl-tag{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase}
+  .seg-btn{background:#0f172a;color:var(--text-muted);border:1px solid var(--border-hairline);border-radius:3px;padding:2px 6px;font-size:9.5px;font-family:var(--font-mono);cursor:pointer}.seg-btn.active{background:rgba(56,189,248,0.18);color:var(--accent-cyan);border-color:var(--accent-cyan)}.seg-btn.fault-active{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:#ef4444}
+  .op-body{flex:1;min-height:0;padding:6px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:5px}.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.kpi-box{background:var(--bg-card);border:1px solid var(--border-hairline);border-radius:4px;padding:4px 7px}.kpi-lbl{font-size:9px;color:var(--text-dim);text-transform:uppercase}.kpi-val{font-family:var(--font-mono);font-size:11.5px;font-weight:700;color:#f8fafc;margin-top:1px}.kpi-sub{font-size:9px;color:var(--text-muted)}
+  .osc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#12161f;padding:6px 10px;border-radius:6px;border:1px solid #2a3241}.osc-btn{display:inline-flex;align-items:center;gap:6px;background:#1e2433;color:#cbd5e1;border:1px solid #334155;padding:6px 12px;border-radius:4px;font-family:monospace;font-size:12px;cursor:pointer}.osc-btn.active{background:#0f291e;color:#10b981;border-color:#10b981}.osc-btn-sm{padding:3px 8px;font-size:10.5px}
+  .scope-canvas-wrap{flex:1;min-height:0;position:relative;background:#080d15}#scopeCanvas{width:100%;height:100%;display:block}
+  .scope-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px 10px;background:#0d1420;border-top:1px solid var(--border-hairline);flex-shrink:0}.ch-readout{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:#111927;border:1px solid var(--border-hairline);border-radius:4px;font-family:var(--font-mono);font-size:10px}.ch-tag{font-weight:700}.ch-num{color:#f8fafc;font-weight:600}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block"><div class="title-main">046. OUTPUT LC POST-FILTER (RIPPLE REDUCTION)</div><div class="title-sub">Second-Stage Output LC Filtering and Feedback Sense-Point Compensation for Sub-Millivolt Low-Noise Power Supplies</div></div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>V_out1 <span id="hdrRip1">48 mV</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>V_out2 <span id="hdrRip2">&lt;0.6 mV</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>PM <span id="hdrPm">58°</span></span>
+      <span class="status-pill status-ok" id="hdrStatus">LOOP STABLE</span>
+    </div>
+  </header>
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">TWO-STAGE OUTPUT LC POST-FILTER TOPOLOGY</span><button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button></div>
+        <div class="schematic-wrap">
+          <svg viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <pattern id="dotGrid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="#1e293b" /></pattern>
+            <rect width="760" height="390" fill="url(#dotGrid)" opacity="0.6" />
+            <text x="72" y="138" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="8" font-weight="700">Buck Out</text><text x="72" y="150" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="6.9">+12 V, 400k</text>
+            <line x1="72" y1="160" x2="646" y2="160" stroke="#38bdf8" stroke-width="2.4" />
+            <line x1="72" y1="268" x2="646" y2="268" stroke="#64748b" stroke-width="2.2" />
+            <!-- C_out1 (47 µF) -->
+            <line x1="156" y1="160" x2="156" y2="208" stroke="#f87171" stroke-width="2" /><line x1="142" y1="208" x2="170" y2="208" stroke="#f87171" stroke-width="2.5" /><line x1="142" y1="216" x2="170" y2="216" stroke="#f87171" stroke-width="2.5" /><line x1="156" y1="216" x2="156" y2="268" stroke="#f87171" stroke-width="2" /><text x="156" y="284" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="7.1">C_out1 47µF</text>
+            <!-- L_post (2.2 µH) -->
+            <path d="M 272,160 A 10,8 0 0,1 292,160 A 10,8 0 0,1 312,160 A 10,8 0 0,1 332,160 A 10,8 0 0,1 352,160" fill="none" stroke="#38bdf8" stroke-width="2.6" />
+            <text x="312" y="138" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="8" font-weight="700">L_post = <tspan id="svgLp">2.2 µH</tspan></text><text x="312" y="182" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="6.8">DCR 6 mΩ · 10 A</text>
+            <!-- C_out2 (88 µF) -->
+            <line x1="428" y1="160" x2="428" y2="208" stroke="#facc15" stroke-width="2" /><line x1="414" y1="208" x2="442" y2="208" stroke="#facc15" stroke-width="2.5" /><line x1="414" y1="216" x2="442" y2="216" stroke="#facc15" stroke-width="2.5" /><line x1="428" y1="216" x2="428" y2="268" stroke="#facc15" stroke-width="2" /><text x="428" y="284" text-anchor="middle" fill="#fde047" font-family="monospace" font-size="7.1">C_out2 <tspan id="svgCp">88µF</tspan></text>
+            <!-- R_d / C_d damping -->
+            <line x1="516" y1="160" x2="516" y2="176" stroke="#34d399" stroke-width="1.8" /><polyline points="516,176 509,182 523,189 509,196 523,203 516,209" fill="none" stroke="#34d399" stroke-width="2" /><line x1="516" y1="209" x2="516" y2="226" stroke="#34d399" stroke-width="1.8" /><line x1="504" y1="226" x2="528" y2="226" stroke="#34d399" stroke-width="2.4" /><line x1="504" y1="234" x2="528" y2="234" stroke="#34d399" stroke-width="2.4" /><line x1="516" y1="234" x2="516" y2="268" stroke="#34d399" stroke-width="1.8" /><text x="534" y="200" fill="#6ee7b7" font-family="monospace" font-size="7">R_d 0.47Ω</text>
+            <!-- Load -->
+            <rect x="646" y="152" width="76" height="122" rx="5" fill="#0f172a" stroke="#34d399" stroke-width="1.8" /><text x="684" y="210" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="7.8" font-weight="700">Precision</text><text x="684" y="222" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="7">5.0 A Load</text>
+            <!-- PWM Controller & Primary Feedback BEFORE L_post -->
+            <rect x="86" y="308" width="110" height="44" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" /><text x="141" y="334" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="7.6" font-weight="700">PWM Controller</text>
+            <polyline id="fbLine" points="222,160 222,330 196,330" fill="none" stroke="#34d399" stroke-width="1.8" stroke-dasharray="4,3" />
+            <text x="318" y="334" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="7.2" id="svgFbNote">Sense BEFORE L_post → PM = 58° (STABLE)</text>
+            <g id="particleLayer"></g>
+            <g><circle cx="222" cy="160" r="8" fill="#0b0f17" stroke="#f87171" stroke-width="2.4" /><text x="222" y="163.5" text-anchor="middle" fill="#f87171" font-family="monospace" font-size="8.5" font-weight="700">1</text></g>
+            <g><circle cx="388" cy="160" r="8" fill="#0b0f17" stroke="#38bdf8" stroke-width="2.4" /><text x="388" y="163.5" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="8.5" font-weight="700">2</text></g>
+            <g><circle cx="596" cy="160" r="8" fill="#0b0f17" stroke="#facc15" stroke-width="2.4" /><text x="596" y="163.5" text-anchor="middle" fill="#facc15" font-family="monospace" font-size="8.5" font-weight="700">3</text></g>
+          </svg>
+          <div class="probe-hint">Rule: Sense main AC feedback BEFORE L_post to keep the LC double-pole outside the control loop!</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">I/P — INPUTS &amp; FLOW CONTROLS</span></div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Inductor L_post</span><span class="slider-val" id="valLp">2.2 µH</span></div><input type="range" id="slLp" min="0.5" max="10" step="0.1" value="2.2" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Output Cap C_out2</span><span class="slider-val" id="valCp">88 µF</span></div><input type="range" id="slCp" min="22" max="220" step="2" value="88" /></div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group"><span class="ctrl-tag">FLOW:</span><button class="seg-btn active" id="btnConv">Conv (+→-)</button><button class="seg-btn" id="btnElec">Elec (-→+)</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">SENSE:</span><button class="seg-btn active" data-fault="normal">Pre-L_post (Safe)</button><button class="seg-btn" data-fault="post">Post-L_post (Ring!)</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">O/P — RIPPLE &amp; STABILITY SUMMARY</span><span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted)">f_post = 1/(2π√(L_post·C_out2))</span></div>
+        <div class="op-body"><div class="kpi-grid"><div class="kpi-box"><span class="kpi-lbl">f_post Corner</span><span class="kpi-val" id="kpiFp">11.4 kHz</span><span class="kpi-sub">−40 dB/dec</span></div><div class="kpi-box"><span class="kpi-lbl">Residual Ripple</span><span class="kpi-val" id="kpiRip2">&lt;0.6 mV</span><span class="kpi-sub">vs 48 mVpp</span></div><div class="kpi-box"><span class="kpi-lbl">Phase Margin</span><span class="kpi-val" id="kpiPm">58°</span><span class="kpi-sub">Loop health</span></div><div class="kpi-box"><span class="kpi-lbl">DCR Drop</span><span class="kpi-val">30 mV</span><span class="kpi-sub">@ 5.0 A</span></div></div></div>
+      </div>
+    </section>
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr"><span class="panel-title">4-CHANNEL SCOPE &amp; LOOP BODE PLOT</span><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div>
+        <div class="osc-toolbar"><button class="osc-btn active" id="btnScopeRun">RUN</button><button class="osc-btn" id="btnScopeReset">RESET</button><button class="osc-btn active" id="btnCh1Tog" style="color:var(--ch1)">CH1</button><button class="osc-btn active" id="btnCh2Tog" style="color:var(--ch2)">CH2</button><button class="osc-btn active" id="btnCh3Tog" style="color:var(--ch3)">CH3</button><button class="osc-btn active" id="btnCh4Tog" style="color:var(--ch4)">CH4</button></div>
+        <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
+        <div class="scope-footer"><div class="ch-readout"><span class="ch-tag" style="color:var(--ch1)">CH1 V_out1</span><span class="ch-num">48 mVpp</span></div><div class="ch-readout"><span class="ch-tag" style="color:var(--ch2)">CH2 V_out2</span><span class="ch-num" id="footVal2">0.6 mVpp</span></div><div class="ch-readout"><span class="ch-tag" style="color:var(--ch3)">CH3 Step</span><span class="ch-num" id="footVal3">35 mV</span></div><div class="ch-readout"><span class="ch-tag" style="color:var(--ch4)">CH4 PM</span><span class="ch-num" id="footVal4">58°</span></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+(() => {
+  'use strict';
+  const TITLE='046. Output LC Post-Filter (Ripple Reduction)';
+  const state={lp:2.2,cp:88,flowMode:'conv',fault:'normal',paused:false,phase:0,chVis:[true,true,true,true]};
+  let m={};
+  function compute(){const fp=1/(2*Math.PI*Math.sqrt(state.lp*1e-6*state.cp*1e-6))/1000,att=(400/fp)*(400/fp),rip2=Math.max(0.15,48/Math.max(1,att)+0.12),pm=state.fault==='post'?14:58;m={fp,rip2,pm};}
+  const particleLayer=document.getElementById('particleLayer'),scopeCanvas=document.getElementById('scopeCanvas'),ctx=scopeCanvas.getContext('2d'),mainGrid=document.getElementById('mainGrid');
+  function __fpPA(pts,f,d){let tot=0;for(let i=1;i<pts.length;i++)tot+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);let tg=((f%1)+1)%1*tot;for(let i=1;i<pts.length;i++){const dx=pts[i][0]-pts[i-1][0],dy=pts[i][1]-pts[i-1][1],sg=Math.hypot(dx,dy);if(tg<=sg||i===pts.length-1){const t=sg?tg/sg:0,ux=sg?dx/sg:1,uy=sg?dy/sg:0;let deg=Math.atan2(uy,ux)*180/Math.PI;if(d<0)deg+=180;return{x:pts[i-1][0]+dx*t,y:pts[i-1][1]+dy*t,deg};}tg-=sg;}return{x:pts[0][0],y:pts[0][1],deg:0};}
+  function __fpBr(pts,col,d,n,off){let o='';for(let i=0;i<n;i++){const p=__fpPA(pts,i/n+off,d);o+=`<g class="flow-pointer" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})"><circle r="10" fill="${col}" opacity="0.28"/><g transform="rotate(${p.deg.toFixed(1)})"><circle r="5" fill="${col}" stroke="#0b0f17" stroke-width="1.4"/><path d="M -3,-3.5 L 4.5,0 L -3,3.5" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/><circle r="1.8" fill="#fff"/></g></g>`;}return o;}
+  function update(){compute();document.getElementById('hdrRip2').textContent=`${m.rip2.toFixed(2)} mV`;document.getElementById('hdrPm').textContent=`${m.pm}°`;document.getElementById('svgLp').textContent=`${state.lp.toFixed(1)} µH`;document.getElementById('svgCp').textContent=`${state.cp}µF`;document.getElementById('kpiFp').textContent=`${m.fp.toFixed(1)} kHz`;document.getElementById('kpiRip2').textContent=`${m.rip2.toFixed(2)} mV`;document.getElementById('kpiPm').textContent=`${m.pm}°`;document.getElementById('footVal2').textContent=`${m.rip2.toFixed(2)} mVpp`;document.getElementById('footVal4').textContent=`${m.pm}°`;document.getElementById('svgFbNote').textContent=state.fault==='post'?'Sense AFTER L_post → PM = 14° (OSCILLATING!)':'Sense BEFORE L_post → PM = 58° (STABLE)';document.getElementById('fbLine').setAttribute('points',state.fault==='post'?'596,160 596,330 196,330':'222,160 222,330 196,330');const st=document.getElementById('hdrStatus');st.textContent=state.fault==='post'?'LOOP UNSTABLE!':'LOOP STABLE';st.className='status-pill '+(state.fault==='post'?'status-err':'status-ok');window.wb?.report?.({title:TITLE,params:{'L_post / C_out2':`${state.lp.toFixed(1)} µH / ${state.cp} µF`,'f_post':`${m.fp.toFixed(1)} kHz`,'V_out2 Ripple':`${m.rip2.toFixed(2)} mVpp`,'Phase Margin':`${m.pm}°`},equations:['f_{post} = \\frac{1}{2\\pi \\sqrt{L_{post} C_{out2}}}',`\\Rightarrow f_{post} = ${m.fp.toFixed(1)}\\,\\text{kHz}`],steps:[`• Interview (Stability Rule): Always take primary AC feedback BEFORE L_post so its −180° double-pole stays outside the loop!`,`• Interview (DCR Compensation): Use a slow outer integral sense path after L_post to cancel DC voltage drop without hurting phase margin.`,`• Related Topologies: Multi-Stage Pi Filter (#46), Differential-Mode LC Input Filter (#44), Capacitance Multiplier (#49).`]});}
+  function drawScope(){
+    const dpr=window.devicePixelRatio||1,r=scopeCanvas.parentElement.getBoundingClientRect(),w=Math.max(100,Math.floor(r.width)),h=Math.max(100,Math.floor(r.height));if(scopeCanvas.width!==w*dpr||scopeCanvas.height!==h*dpr){scopeCanvas.width=w*dpr;scopeCanvas.height=h*dpr;}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.strokeStyle='rgba(30,41,59,0.7)';for(let c=1;c<10;c++){ctx.beginPath();ctx.moveTo(w/10*c,0);ctx.lineTo(w/10*c,h);ctx.stroke();}const tH=h/4;
+    if(state.chVis[0]){ctx.fillStyle='#f87171';ctx.font='700 10px ui-monospace,monospace';ctx.fillText('CH1: V_out1 (Pre-Filter 48 mVpp @ 400 kHz)',8,14);ctx.strokeStyle='#f87171';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=260;i++){const x=i/260,py=tH*0.5-Math.asin(Math.sin(x*16*Math.PI))*0.2*tH;if(i===0)ctx.moveTo(x*w,py);else ctx.lineTo(x*w,py);}ctx.stroke();}
+    if(state.chVis[1]){ctx.fillStyle='#38bdf8';ctx.font='700 10px ui-monospace,monospace';ctx.fillText(`CH2: V_out2_clean (${m.rip2.toFixed(2)} mVpp)`,8,tH+14);ctx.strokeStyle='#38bdf8';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=260;i++){const x=i/260,py=tH*1.5+Math.sin(x*16*Math.PI)*0.02*tH;if(i===0)ctx.moveTo(x*w,py);else ctx.lineTo(x*w,py);}ctx.stroke();}
+    if(state.chVis[2]){ctx.fillStyle='#facc15';ctx.font='700 10px ui-monospace,monospace';ctx.fillText('CH3: 2A→5A Load-Step (Dashed = Post-L_post sense!)',8,tH*2+14);const dp=state.fault==='post'?0.16:0.85;ctx.strokeStyle='#facc15';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=260;i++){const x=i/260,dt=Math.max(0,x-0.25),py=tH*2.55+(x>0.25?Math.exp(-dt*10*dp)*Math.sin(dt*32)*0.28:0)*tH;if(i===0)ctx.moveTo(x*w,py);else ctx.lineTo(x*w,py);}ctx.stroke();}
+    if(state.chVis[3]){ctx.fillStyle='#34d399';ctx.font='700 10px ui-monospace,monospace';ctx.fillText('CH4: Loop Gain Bode & Post-Filter Roll-Off (−40 dB/dec)',8,tH*3+14);ctx.strokeStyle='#34d399';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=160;i++){const x=i/160,py=tH*3.24+Math.max(0,x-0.35)*tH*0.85;if(i===0)ctx.moveTo(x*w,py);else ctx.lineTo(x*w,py);}ctx.stroke();}
+  }
+  document.getElementById('slLp').addEventListener('input',e=>{state.lp=parseFloat(e.target.value);document.getElementById('valLp').textContent=state.lp.toFixed(1)+' µH';update();});
+  document.getElementById('slCp').addEventListener('input',e=>{state.cp=parseFloat(e.target.value);document.getElementById('valCp').textContent=state.cp+' µF';update();});
+  document.querySelectorAll('[data-fault]').forEach(b=>b.addEventListener('click',()=>{state.fault=b.dataset.fault;document.querySelectorAll('[data-fault]').forEach(x=>x.classList.remove('active','fault-active'));b.classList.add(state.fault==='normal'?'active':'fault-active');update();}));
+  document.getElementById('btnConv').addEventListener('click',()=>{state.flowMode='conv';document.getElementById('btnConv').classList.add('active');document.getElementById('btnElec').classList.remove('active');});
+  document.getElementById('btnElec').addEventListener('click',()=>{state.flowMode='elec';document.getElementById('btnElec').classList.add('active');document.getElementById('btnConv').classList.remove('active');});
+  document.getElementById('btnExpandSplit').addEventListener('click',()=>{document.documentElement.requestFullscreen?.().catch(()=>{});drawScope();});
+  document.getElementById('btnExpandScope').addEventListener('click',()=>{mainGrid.classList.toggle('mode-scope-only');drawScope();});
+  function setPaused(p){state.paused=!!p;const b=document.getElementById('btnScopeRun');b.textContent=state.paused?'PAUSED':'RUN';b.classList.toggle('active',!state.paused);}
+  function resetSim(){state.lp=2.2;state.cp=88;state.fault='normal';state.flowMode='conv';state.phase=0;setPaused(false);document.getElementById('slLp').value=2.2;document.getElementById('valLp').textContent='2.2 µH';document.getElementById('slCp').value=88;document.getElementById('valCp').textContent='88 µF';update();}
+  window.setPaused=setPaused;window.resetSim=resetSim;
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'){mainGrid.classList.remove('mode-scope-only');if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});drawScope();}});
+  document.getElementById('btnScopeRun').addEventListener('click',()=>setPaused(!state.paused));
+  document.getElementById('btnScopeReset').addEventListener('click',resetSim);
+  [1,2,3,4].forEach((n,i)=>document.getElementById(`btnCh${n}Tog`).addEventListener('click',e=>{state.chVis[i]=!state.chVis[i];e.currentTarget.classList.toggle('active',state.chVis[i]);}));
+  new ResizeObserver(()=>drawScope()).observe(document.getElementById('scopeWrap'));
+  let last=performance.now();function tick(ts){const dt=Math.min(0.05,(ts-last)/1000);last=ts;if(!state.paused)state.phase=(state.phase+dt*0.2)%1;const d=state.flowMode==='conv'?1:-1;particleLayer.innerHTML=__fpBr([[72,160],[646,160]],'#38bdf8',d,4,state.phase*4*d)+__fpBr([[428,160],[428,268],[222,268],[222,160]],'#facc15',d,3,state.phase*5*d);drawScope();requestAnimationFrame(tick);}
+  update();requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

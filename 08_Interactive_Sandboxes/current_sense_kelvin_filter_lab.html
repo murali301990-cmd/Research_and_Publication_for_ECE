@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>083. Current-Sense Shunt Resistor + Kelvin Filter</title>
+<style>
+  :root{--bg-canvas:#0b0f17;--bg-panel:#131a26;--bg-card:#0f1622;--border-hairline:#1e293b;--text-primary:#e2e8f0;--text-muted:#94a3b8;--text-dim:#64748b;--accent-cyan:#38bdf8;--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-sans);font-size:12px;user-select:none}
+  .app-shell{display:flex;flex-direction:column;width:100%;height:100%;background-image:linear-gradient(to right,rgba(30,41,59,0.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,0.25) 1px,transparent 1px);background-size:24px 24px}
+  .top-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(15,22,34,0.95);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:10px}.title-block{display:flex;flex-direction:column;min-width:0}.title-main{font-size:13px;font-weight:700;letter-spacing:0.4px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.title-sub{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}.branch-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:10px}.branch-dot{width:7px;height:7px;border-radius:50%}.cursor-pill{padding:2px 8px;border-radius:4px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:var(--accent-cyan);font-family:var(--font-mono);font-size:10px;font-weight:600}
+  .status-pill{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border:1px solid transparent}.status-ok{background:rgba(34,197,94,0.15);color:#4ade80;border-color:rgba(34,197,94,0.4)}.status-warn{background:rgba(245,158,11,0.15);color:#fbbf24;border-color:rgba(245,158,11,0.4)}.status-err{background:rgba(239,68,68,0.18);color:#f87171;border-color:rgba(239,68,68,0.45)}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}.main-grid.mode-scope-only{grid-template-columns:1fr}.main-grid.mode-scope-only .left-col{display:none}.left-col{display:grid;grid-template-rows:minmax(0,52%) minmax(0,26%) minmax(0,22%);gap:8px;min-height:0}.right-col{display:flex;flex-direction:column;min-height:0}
+  .panel{background:var(--bg-panel);border:1px solid var(--border-hairline);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}.panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:rgba(15,22,34,0.9);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:6px}.panel-title{font-size:10px;font-weight:700;letter-spacing:0.7px;color:var(--accent-cyan);text-transform:uppercase}.hdr-actions{display:flex;align-items:center;gap:5px}
+  .schematic-wrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#121c2c 0%,#0b1019 100%)}.schematic-wrap svg{width:100%;height:100%;display:block}.probe-hint{position:absolute;bottom:4px;left:8px;font-size:9px;color:var(--text-dim);pointer-events:none}.probe-node,.comp-click{cursor:pointer}.probe-node:hover,.comp-click:hover{filter:brightness(1.25)}
+  .ip-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow-y:auto}.sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.slider-row{display:flex;flex-direction:column;gap:2px}.slider-top{display:flex;justify-content:space-between;align-items:center;font-size:10px}.slider-lbl{color:var(--text-muted)}.slider-val{font-family:var(--font-mono);font-weight:600;color:#f8fafc}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#1e293b;border-radius:2px;outline:none}input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent-cyan);cursor:pointer;border:1.5px solid #0b0f17}
+  .controls-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:3px;border-top:1px solid rgba(30,41,59,0.7)}.ctrl-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.ctrl-tag{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-right:2px}
+  .seg-btn{background:#0f172a;color:var(--text-muted);border:1px solid var(--border-hairline);border-radius:3px;padding:2px 6px;font-size:9.5px;font-family:var(--font-mono);cursor:pointer}.seg-btn.active{background:rgba(56,189,248,0.18);color:var(--accent-cyan);border-color:var(--accent-cyan)}.seg-btn.fault-active{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:#ef4444}
+  .op-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}.seq-strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}.seq-step{padding:2px 6px;border-radius:3px;border:1px solid #1e293b;background:#0b1220;font-family:var(--font-mono);font-size:8.6px;color:#64748b;text-align:center}.seq-step.on{border-color:#38bdf8;background:rgba(56,189,248,0.16);color:#7dd3fc;font-weight:700}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.kpi-box{background:var(--bg-card);border:1px solid var(--border-hairline);border-radius:4px;padding:3px 7px}.kpi-lbl{font-size:8.6px;color:var(--text-dim);text-transform:uppercase}.kpi-val{font-family:var(--font-mono);font-size:11px;font-weight:700;color:#f8fafc;margin-top:1px}.kpi-sub{font-size:8.5px;color:var(--text-muted)}
+  .bar-row{display:flex;align-items:center;gap:8px}.bar-lbl{font-family:var(--font-mono);font-size:8.6px;color:#94a3b8;white-space:nowrap}.bar-track{flex:1;height:7px;background:#0b1220;border:1px solid #263246;border-radius:4px;overflow:hidden}.bar-fill{height:100%;background:linear-gradient(90deg,#34d399 0%,#facc15 65%,#f87171 100%);transition:width 0.15s}
+  .check-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.chk-badge{font-family:var(--font-mono);font-size:9px;padding:2px 6px;border-radius:3px;border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.1);color:#4ade80}.chk-badge.warn{border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.12);color:#fbbf24}.chk-badge.fail{border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#f87171}
+  .comp-tip{position:absolute;z-index:60;background:#0f172a;border:1px solid #38bdf8;border-radius:5px;padding:6px 9px;box-shadow:0 8px 24px rgba(0,0,0,0.7);display:none;max-width:255px;font-size:9.5px;line-height:1.35;color:#e2e8f0;pointer-events:none}.comp-tip b{color:#7dd3fc;display:block;margin-bottom:2px;font-family:var(--font-mono)}
+  .osc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#12161f;padding:6px 10px;border-radius:6px;border:1px solid #2a3241}.osc-btn{display:inline-flex;align-items:center;gap:6px;background:#1e2433;color:#cbd5e1;border:1px solid #334155;padding:6px 12px;border-radius:4px;font-family:monospace;font-size:12px;cursor:pointer}.osc-btn.active{background:#0f291e;color:#10b981;border-color:#10b981}.osc-btn-sm{padding:3px 8px;font-size:10.5px}
+  .scope-canvas-wrap{flex:1;min-height:0;position:relative;background:#080d15;cursor:crosshair}#scopeCanvas{width:100%;height:100%;display:block}
+  .scope-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px 10px;background:#0d1420;border-top:1px solid var(--border-hairline);flex-shrink:0}.ch-readout{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:#111927;border:1px solid var(--border-hairline);border-radius:4px;font-family:var(--font-mono);font-size:10px}.ch-tag{font-weight:700}.ch-num{color:#f8fafc;font-weight:600}
+  .probe-menu{position:absolute;z-index:50;background:#0f172a;border:1px solid var(--accent-cyan);border-radius:5px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.65);display:none;flex-direction:column;gap:4px;min-width:190px}.probe-menu-hdr{font-size:9.5px;font-weight:700;color:var(--accent-cyan);border-bottom:1px solid var(--border-hairline);padding-bottom:3px}.probe-opt{background:#131c2b;color:var(--text-primary);border:1px solid var(--border-hairline);border-radius:3px;padding:3px 6px;font-size:10px;text-align:left;cursor:pointer}.probe-opt:hover{border-color:#38bdf8;background:#17243a}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block">
+      <div class="title-main">083. CURRENT-SENSE SHUNT RESISTOR + KELVIN FILTER</div>
+      <div class="title-sub">4-Terminal Kelvin Sensing &amp; Differential RC ESL-Cancellation Filter Rejecting Copper IR Error &amp; ±750 mV di/dt Spikes (INA240-Class CSA, G = 50 V/V)</div>
+    </div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>I_load <span id="hdrIload">20.0 A</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>f_diff <span id="hdrFdiff">1.69 MHz</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>V_amp <span id="hdrVamp">3.65 V</span></span>
+      <span class="cursor-pill" id="hdrCursor">t = 0.00 µs</span>
+      <span class="status-pill status-ok" id="hdrStatus">KELVIN 0% TRACE ERR</span>
+    </div>
+  </header>
+
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">4-TERMINAL KELVIN SHUNT &amp; DIFFERENTIAL RC FILTER</span>
+          <div class="hdr-actions">
+            <button class="osc-btn osc-btn-sm active" id="btnBadges">👁 Net Badges</button>
+            <button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button>
+          </div>
+        </div>
+        <div class="schematic-wrap" id="schematicWrap">
+          <svg id="circuitSvg" viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <g stroke="#64748b" stroke-width="2.4" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <!-- High-current power path through 4-terminal shunt -->
+              <path d="M 48 88 L 154 88" stroke="#f87171" stroke-width="4" />
+              <path d="M 274 88 L 368 88" stroke="#f87171" stroke-width="4" />
+              <!-- Inner Kelvin sense traces -->
+              <path d="M 180 104 L 180 176 L 260 176" stroke="#38bdf8" stroke-width="2" />
+              <path d="M 248 104 L 248 232 L 260 232" stroke="#38bdf8" stroke-width="2" />
+              <!-- Filter resistors to INA240 inputs -->
+              <path d="M 304 176 L 456 176" />
+              <path d="M 304 232 L 456 232" />
+              <!-- C_diff between IN+ / IN- -->
+              <path d="M 366 176 L 366 198" /><path d="M 366 208 L 366 232" />
+              <!-- C_cm1 / C_cm2 to AGND -->
+              <path d="M 412 176 L 412 152 L 430 152" />
+              <path d="M 412 232 L 412 262" /><path d="M 412 272 L 412 294" />
+              <!-- Amplifier output -->
+              <path d="M 556 204 L 680 204" />
+              <!-- V_ref connection -->
+              <path d="M 504 134 L 504 168" />
+            </g>
+
+            <!-- Grounds: AGND -->
+            <g stroke="#64748b" stroke-width="2">
+              <line x1="400" y1="294" x2="424" y2="294" /><line x1="405" y1="299" x2="419" y2="299" />
+              <line x1="492" y1="262" x2="516" y2="262" /><line x1="497" y1="267" x2="511" y2="267" />
+              <line x1="428" y1="152" x2="440" y2="152" />
+            </g>
+            <text x="412" y="313" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.8" font-weight="700">AGND</text>
+            <text x="504" y="280" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.8" font-weight="700">AGND</text>
+            <text x="444" y="155" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="5.8">AGND</text>
+
+            <text x="50" y="76" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8.0" font-weight="700">Main Current Path (I_load = 10–30 A)</text>
+            <text x="368" y="76" text-anchor="end" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="7.4">→ Load / Low-Side</text>
+
+            <!-- 4-Terminal Shunt Resistor -->
+            <g class="comp-click" data-tip="R_shunt = 2.00 mΩ (4-Terminal 2512, 3 W, L_ESL = 1.5 nH)|Outer power pads carry 10–30 A; inner Kelvin pads measure pure element voltage with 0% copper trace IR drop (vs 0.8 mΩ error on 2-pad!).">
+              <rect x="154" y="68" width="120" height="40" rx="5" fill="#0f172a" stroke="#f87171" stroke-width="2" />
+              <!-- Metal strip zig-zag -->
+              <polyline points="172,88 184,78 196,98 208,78 220,98 232,78 244,98 256,88" fill="none" stroke="#fca5a5" stroke-width="2" />
+              <!-- 4-terminal pad markers -->
+              <rect x="154" y="78" width="10" height="20" fill="#f87171" opacity="0.55" />
+              <rect x="264" y="78" width="10" height="20" fill="#f87171" opacity="0.55" />
+              <rect x="174" y="100" width="12" height="8" fill="#38bdf8" />
+              <rect x="242" y="100" width="12" height="8" fill="#38bdf8" />
+              <text x="214" y="57" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="7.6" font-weight="700" id="lblShunt">R_shunt 2.00 mΩ · L_ESL 1.5 nH</text>
+              <text x="214" y="122" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.4">Inner Kelvin SENSE+ / SENSE−</text>
+              <g id="nonKelvinTag" style="display:none"><rect x="160" y="128" width="108" height="14" rx="2" fill="#450a0a" stroke="#ef4444" stroke-width="1"/><text x="214" y="138" text-anchor="middle" fill="#fecaca" font-family="ui-monospace, monospace" font-size="6.2" font-weight="700">+0.8 mΩ TRACE ERROR!</text></g>
+            </g>
+
+            <!-- Kelvin PCB Pad Inset Diagram -->
+            <g transform="translate(566,42)">
+              <rect x="0" y="0" width="154" height="88" rx="5" fill="#0d1524" stroke="#334155" stroke-width="1.2" />
+              <text x="77" y="14" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.8" font-weight="700">4-Pad Kelvin Footprint</text>
+              <rect x="18" y="24" width="26" height="44" rx="2" fill="#b45309" stroke="#fbbf24" stroke-width="1" />
+              <rect x="110" y="24" width="26" height="44" rx="2" fill="#b45309" stroke="#fbbf24" stroke-width="1" />
+              <rect x="49" y="34" width="56" height="24" rx="2" fill="#1e293b" stroke="#94a3b8" stroke-width="1" />
+              <rect x="52" y="61" width="14" height="8" rx="1" fill="#38bdf8" />
+              <rect x="88" y="61" width="14" height="8" rx="1" fill="#38bdf8" />
+              <line x1="59" y1="69" x2="59" y2="80" stroke="#38bdf8" stroke-width="1.5" />
+              <line x1="95" y1="69" x2="95" y2="80" stroke="#38bdf8" stroke-width="1.5" />
+              <text x="77" y="81" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.6">Tight Diff Pair</text>
+            </g>
+
+            <!-- R_f1 / R_f2 & C_diff / C_cm -->
+            <g class="comp-click" data-tip="Differential Kelvin RC Filter: R_f1 = R_f2 = 10 Ω · C_diff = 4.7 nF (C0G)|f_diff = 1/(2π·(R_f1+R_f2)·C_diff) = 1.69 MHz. Rule: keep R_f ≤ 22 Ω to prevent bias error and C_diff ≥ 20·C_cm (100 pF)!">
+              <rect x="260" y="165" width="44" height="22" rx="2" fill="#0f172a" stroke="#facc15" stroke-width="1.8" />
+              <text x="282" y="159" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.6" id="lblRf">R_f1 10Ω</text>
+              <rect x="260" y="221" width="44" height="22" rx="2" fill="#0f172a" stroke="#facc15" stroke-width="1.8" />
+              <text x="282" y="254" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.6">R_f2 10Ω</text>
+              <!-- C_diff -->
+              <line x1="354" y1="198" x2="378" y2="198" stroke="#34d399" stroke-width="2.3" />
+              <line x1="354" y1="208" x2="378" y2="208" stroke="#34d399" stroke-width="2.3" />
+              <text x="348" y="206" text-anchor="end" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="6.7" id="lblCdiff">C_diff 4.7nF</text>
+              <!-- C_cm2 -->
+              <line x1="400" y1="262" x2="424" y2="262" stroke="#38bdf8" stroke-width="2" />
+              <line x1="400" y1="272" x2="424" y2="272" stroke="#38bdf8" stroke-width="2" />
+              <text x="430" y="270" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.0">C_cm 100pF</text>
+              <g id="cdiffOpenX" style="display:none"><line x1="352" y1="192" x2="380" y2="214" stroke="#ef4444" stroke-width="2.4"/><line x1="380" y1="192" x2="352" y2="214" stroke="#ef4444" stroke-width="2.4"/></g>
+            </g>
+
+            <!-- U1 INA240 Current-Sense Amplifier -->
+            <g class="comp-click" data-tip="U1: INA240 Precision Current-Sense Amp (G = 50 V/V, V_ref = +1.650 V)|V_amp_out = 1.650 + I_load·R_shunt·50. At 25 A &amp; 2 mΩ: +1.65 + 2.50 = +4.15 V (exact!).">
+              <polygon points="456,162 456,246 556,204" fill="#0f172a" stroke="#34d399" stroke-width="2" />
+              <text x="466" y="182" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="8.4">+</text>
+              <text x="466" y="236" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="9.0">−</text>
+              <text x="498" y="201" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="7.4" font-weight="700">U1 INA240</text>
+              <text x="498" y="213" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="6.2">G = 50 V/V</text>
+              <text x="504" y="128" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.8" font-weight="700">V_ref = +1.65 V</text>
+              <line x1="504" y1="226" x2="504" y2="262" stroke="#64748b" stroke-width="2" />
+            </g>
+            <text x="680" y="193" text-anchor="end" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7.8" font-weight="700">V_amp_out (to ADC/OCP)</text>
+
+            <!-- Math Inset -->
+            <g transform="translate(24,334)">
+              <rect x="0" y="0" width="712" height="42" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
+              <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="8.6" font-weight="700">KELVIN &amp; ESL MATH:</text>
+              <text x="136" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="8.4">V_ESL = L_ESL·(di/dt)  |  f_diff = 1/(2π·2R_f·C_diff)  |  f_ESL = R_shunt/(2π·L_ESL) = 212 kHz</text>
+              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.6" id="insetSummary">V_ESL = ±750 mV @ 500 A/µs · f_diff = 1.69 MHz · P_shunt = 0.80 W avg (3 W 2512) · V_amp = 2.65→4.65 V!</text>
+            </g>
+
+            <!-- Fault Banner -->
+            <g id="faultBanner" style="display:none">
+              <rect x="175" y="18" width="410" height="22" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.6" />
+              <text x="380" y="33" text-anchor="middle" fill="#fecaca" font-family="ui-monospace, monospace" font-size="9.1" font-weight="700" id="faultBannerText">C_DIFF OPEN: ±750 mV ESL SPIKE TRIPS FALSE OCP!</text>
+            </g>
+
+            <!-- Net Badges -->
+            <g id="netBadgesLayer">
+              <rect x="580" y="218" width="110" height="18" rx="3" fill="#0f172a" stroke="#34d399" stroke-width="1" />
+              <text x="635" y="230" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7.6" font-weight="700" id="nbVamp">V_amp: 3.65 V</text>
+              <rect x="292" y="130" width="96" height="17" rx="3" fill="#0f172a" stroke="#facc15" stroke-width="0.9" />
+              <text x="340" y="141.5" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="7.2" font-weight="700" id="nbVsns">V_sns: 40.0 mV</text>
+            </g>
+
+            <g id="particlesLayer"></g>
+
+            <!-- Interactive Reassignable Probes (1-4) -->
+            <g class="probe-node" data-ch="1" transform="translate(106,88)"><circle r="10" fill="rgba(248,113,113,0.22)" stroke="#f87171" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#f87171" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">1</text></g>
+            <g class="probe-node" data-ch="2" transform="translate(216,176)"><circle r="10" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">2</text></g>
+            <g class="probe-node" data-ch="3" transform="translate(390,176)"><circle r="10" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#facc15" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">3</text></g>
+            <g class="probe-node" data-ch="4" transform="translate(620,204)"><circle r="10" fill="rgba(52,211,153,0.22)" stroke="#34d399" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">4</text></g>
+          </svg>
+          <div class="probe-hint">Click numbered probe (1–4) to reassign channel · Hover R_shunt, R_f/C_diff, INA240 for Kelvin layout rules</div>
+          <div class="probe-menu" id="probeMenu"></div><div class="comp-tip" id="compTip"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">I/P — SHUNT, ESL &amp; KELVIN FILTER CONTROLS</span>
+          <div class="hdr-actions">
+            <span class="ctrl-tag">Flow:</span>
+            <button class="seg-btn active" id="btnConv">Conv (+→−)</button>
+            <button class="seg-btn" id="btnElec">Elec (−→+)</button>
+          </div>
+        </div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Shunt R_shunt</span><span class="slider-val" id="valRsh">2.00 mΩ</span></div><input type="range" id="slRsh" min="0.5" max="10" step="0.5" value="2.0" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Parasitic L_ESL</span><span class="slider-val" id="valLesl">1.5 nH</span></div><input type="range" id="slLesl" min="0.2" max="4.0" step="0.1" value="1.5" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Filter Res R_f1=R_f2</span><span class="slider-val" id="valRf">10.0 Ω</span></div><input type="range" id="slRf" min="5" max="100" step="1" value="10" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Diff Cap C_diff</span><span class="slider-val" id="valCdiff">4.7 nF</span></div><input type="range" id="slCdiff" min="0.5" max="47" step="0.5" value="4.7" /></div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group"><span class="ctrl-tag">Presets</span><button class="seg-btn active" data-preset="kelvin2m">2 mΩ 2512</button><button class="seg-btn" data-preset="eslmatch">ESL Match</button><button class="seg-btn" data-preset="r20m">20 mΩ TOC</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">Fault</span><button class="seg-btn active" data-fault="normal">Normal</button><button class="seg-btn" data-fault="nonkelvin">2-Pad Err</button><button class="seg-btn" data-fault="nofilter">C_diff Open</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">Spd</span><button class="seg-btn spd-btn" data-spd="0.25">0.25×</button><button class="seg-btn spd-btn" data-spd="0.5">0.5×</button><button class="seg-btn spd-btn active" data-spd="1">1×</button><button class="seg-btn spd-btn" data-spd="2">2×</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">O/P — ESL SPIKE, SHUNT POWER &amp; FILTER CHECKS</span>
+          <span class="chk-badge" id="chkOcp">NO FALSE OCP PASS</span>
+        </div>
+        <div class="op-body">
+          <div class="seq-strip">
+            <div class="seq-step on" id="seq1">1. RISING RAMP (10→30A)</div>
+            <div class="seq-step" id="seq2">2. PWM EDGE (500 A/µs)</div>
+            <div class="seq-step" id="seq3">3. FALLING RAMP (30→10A)</div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-lbl">ESL Spike V_ESL</div><div class="kpi-val" id="kpiVesl">±750 mV</div><div class="kpi-sub">L_ESL · 500 A/µs</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Diff Cutoff f_diff</div><div class="kpi-val" id="kpiFdiff">1.69 MHz</div><div class="kpi-sub">vs f_ESL = 212 kHz</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Shunt Power</div><div class="kpi-val" id="kpiPsh">0.87 W</div><div class="kpi-sub">I_rms² · R_shunt</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">C_diff / C_cm</div><div class="kpi-val" id="kpiRatio">47×</div><div class="kpi-sub">Target ≥ 20× ✓</div></div>
+          </div>
+          <div class="bar-row"><span class="bar-lbl">Shunt Thermal Load (vs. 3.0 W 2512 Package Rating)</span><div class="bar-track"><div class="bar-fill" id="barPwr" style="width:29%"></div></div><span class="bar-lbl" id="barPwrLbl">0.87 / 3.0 W</span></div>
+          <div class="check-strip">
+            <span class="chk-badge" id="chkKelvin">4-Term Kelvin ✓</span>
+            <span class="chk-badge" id="chkCmr">C_diff ≥ 20·C_cm ✓</span>
+            <span class="chk-badge" id="chkEsl">f_ESL = 212 kHz</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr">
+          <span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; KELVIN-SENSING ANALYZER</span>
+          <div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div>
+        </div>
+        <div class="osc-toolbar">
+          <button class="osc-btn active" id="btnScopeRun">RUN</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeSingle">SINGLE</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeReset">RESET</button>
+          <button class="osc-btn osc-btn-sm" id="btnHOut">H−</button>
+          <span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblHZoom">1.0×</span>
+          <button class="osc-btn osc-btn-sm" id="btnHIn">H+</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh1Tog" style="color:#f87171">CH1</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh2Tog" style="color:#38bdf8">CH2</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh3Tog" style="color:#facc15">CH3</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh4Tog" style="color:#34d399">CH4</button>
+        </div>
+        <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
+        <div class="scope-footer">
+          <div class="ch-readout"><span class="ch-tag" style="color:#f87171" id="footTag1">CH1 I_load</span><span class="ch-num" id="footVal1">10.0 A</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#38bdf8" id="footTag2">CH2 V_raw</span><span class="ch-num" id="footVal2">20 mV</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#facc15" id="footTag3">CH3 V_filt</span><span class="ch-num" id="footVal3">20 mV</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#34d399" id="footTag4">CH4 V_amp</span><span class="ch-num" id="footVal4">2.65 V</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const T_CYC = 20.0, T_SW = 10.0, DI_DT_A_US = 500, V_REF = 1.650, G_CSA = 50, C_CM_PF = 100, R_TRACE_MOHM = 0.8;
+  const SIGNALS = {
+    iLoad: { name: 'I_load_actual (10–30 A, A)',       short: 'I_load', fmt: v => v.toFixed(1) + ' A' },
+    vRaw:  { name: 'V_shunt_raw (+ESL Spikes, mV)',    short: 'V_raw',  fmt: v => v.toFixed(0) + ' mV' },
+    vFilt: { name: 'V_sense_filtered (IN+/−, mV)',     short: 'V_filt', fmt: v => v.toFixed(1) + ' mV' },
+    vAmp:  { name: 'V_amp_out (INA240 G=50, V)',       short: 'V_amp',  fmt: v => v.toFixed(2) + ' V' }
+  };
+  const state = {
+    rShMohm: 2.0, lEslNh: 1.5, rFOhm: 10.0, cDiffNf: 4.7,
+    fault: 'normal', flowMode: 'conv', speed: 1,
+    showBadges: true, viewMode: 'default', paused: false,
+    phase: 0, hZoom: 1, panT: 0, singleArm: false, scrubbing: false,
+    chVis: [true, true, true, true], probes: ['iLoad', 'vRaw', 'vFilt', 'vAmp']
+  };
+
+  function calc() {
+    const rEffMohm = state.rShMohm + (state.fault === 'nonkelvin' ? R_TRACE_MOHM : 0);
+    const vEslMv = state.lEslNh * DI_DT_A_US; // nH * A/us = mV!
+    const fDiff = 1 / (2 * Math.PI * (2 * state.rFOhm) * (state.cDiffNf * 1e-9));
+    const fEsl = (state.rShMohm * 1e-3) / (2 * Math.PI * (state.lEslNh * 1e-9));
+    const iRms = Math.sqrt(20 * 20 + (20 * 20) / 12); // 10..30 A triangle RMS = 20.82 A
+    const pShunt = iRms * iRms * (state.rShMohm * 1e-3);
+    const ratio = (state.cDiffNf * 1000) / C_CM_PF;
+    const atten = state.fault === 'nofilter' ? 1.0 : Math.min(1.0, (fDiff / 1e6) / 6.5);
+    return { rEffMohm, vEslMv, fDiffMhz: fDiff / 1e6, fEslKhz: fEsl / 1e3, iRms, pShunt, ratio, atten };
+  }
+
+  function sampleAt(ph) {
+    const m = calc(), t = ph * T_CYC, tm = t % T_SW;
+    const iLoad = tm < 5.0 ? (10.0 + (tm / 5.0) * 20.0) : (30.0 - ((tm - 5.0) / 5.0) * 20.0);
+    const vTrueMv = iLoad * m.rEffMohm;
+    const dtPos = Math.abs(tm - 0.0), dtNeg = Math.abs(tm - 5.0);
+    const spikePos = tm < 1.2 ? m.vEslMv * Math.exp(-tm / 0.25) * Math.cos(tm * 9) : 0;
+    const spikeNeg = tm >= 5.0 && tm < 6.2 ? -m.vEslMv * Math.exp(-(tm - 5.0) / 0.25) * Math.cos((tm - 5.0) * 9) : 0;
+    const vRaw = vTrueMv + spikePos + spikeNeg;
+    const vFilt = vTrueMv + (spikePos + spikeNeg) * (state.fault === 'nofilter' ? 1.0 : Math.max(0.03, m.atten * 0.22));
+    const vAmp = Math.max(0, Math.min(5.0, V_REF + (vFilt / 1000) * G_CSA));
+    const vAmpUnfilt = Math.max(0, Math.min(5.0, V_REF + (vRaw / 1000) * G_CSA));
+    const stage = dtPos < 0.35 || dtNeg < 0.35 ? 2 : (tm < 5.0 ? 1 : 3);
+    return { iLoad, vRaw, vFilt, vAmp, vAmpUnfilt, t, stage };
+  }
+
+  function reportTelemetry() {
+    const m = calc(), c = sampleAt(state.phase);
+    window.wb?.report({
+      title: '083. Current-Sense Shunt Resistor + Kelvin Filter',
+      params: {
+        'R_shunt (4-Term 2512)': state.rShMohm.toFixed(2) + ' mΩ',
+        'L_ESL (Parasitic Ind.)': state.lEslNh.toFixed(1) + ' nH',
+        'R_f1 = R_f2 (Diff Res.)': state.rFOhm.toFixed(1) + ' Ω',
+        'C_diff / C_cm (C0G)': `${state.cDiffNf.toFixed(1)} nF / 100 pF`,
+        '🔴 I_load [CH1] (Power Path)': c.iLoad.toFixed(1) + ' A',
+        '🔵 V_raw [CH2] (Kelvin Pads)': c.vRaw.toFixed(0) + ' mV',
+        '🟡 V_filt [CH3] (IN+ → IN−)': c.vFilt.toFixed(1) + ' mV',
+        '🟢 V_amp [CH4] (INA240→ADC)': c.vAmp.toFixed(2) + ' V',
+        'ESL Spike V_ESL': '±' + m.vEslMv.toFixed(0) + ' mV',
+        'Diff Cutoff f_diff': m.fDiffMhz.toFixed(2) + ' MHz',
+        '@ Cursor t': c.t.toFixed(2) + ' µs'
+      },
+      equations: [
+        'V_{ESL} = L_{ESL} \\cdot \\frac{di}{dt}',
+        'V_{ESL} = ' + state.lEslNh.toFixed(1) + '\\,\\text{nH} \\cdot 500\\,\\text{A/}\\mu\\text{s} = \\pm ' + m.vEslMv.toFixed(0) + '\\,\\text{mV}',
+        'f_{diff} = \\frac{1}{2\\pi (2 R_f) C_{diff}}',
+        'f_{diff} = ' + m.fDiffMhz.toFixed(2) + '\\,\\text{MHz}',
+        'f_{ESL} = \\frac{R_{shunt}}{2\\pi L_{ESL}} = ' + m.fEslKhz.toFixed(0) + '\\,\\text{kHz}'
+      ],
+      steps: [
+        `• Step 1 (4-Term Kelvin): Sensing inner pads rejects ${R_TRACE_MOHM} mΩ copper trace error (${state.fault === 'nonkelvin' ? 'FAULT: +40% error active!' : '0% trace error'}).`,
+        `• Step 2 (ESL Spike): L_ESL = ${state.lEslNh.toFixed(1)} nH at 500 A/µs injects ±${m.vEslMv.toFixed(0)} mV spikes burying the 20–60 mV ramp.`,
+        `• Step 3 (CSA Scaling): INA240 G = 50 V/V, V_ref = 1.65 V → 10–30 A maps to +2.65–4.65 V (note 25 A × 2 mΩ × 50 = +2.50 V → +4.15 V).`,
+        '• Interview (Why Keep R_f ≤ 22 Ω?): Large series filter resistors interact with amplifier input bias currents and degrade DC offset and CMRR.',
+        '• Interview (C_diff ≥ 20·C_cm Rule): Ensures resistor/capacitor mismatch converts far less common-mode PWM noise into differential error.',
+        '• Related: 86. Leading-Edge Blanking (LEB) · 87. Current-Sense Transformer · 88. Hall-Effect Sensor.'
+      ]
+    });
+  }
+
+  function updateUI() {
+    const m = calc();
+    document.getElementById('hdrFdiff').textContent = m.fDiffMhz.toFixed(2) + ' MHz';
+    document.getElementById('lblShunt').textContent = `R_shunt ${state.rShMohm.toFixed(2)} mΩ · L_ESL ${state.lEslNh.toFixed(1)} nH`;
+    document.getElementById('lblRf').textContent = `R_f1 ${state.rFOhm.toFixed(0)}Ω`;
+    document.getElementById('lblCdiff').textContent = state.fault === 'nofilter' ? 'OPEN!' : `C_diff ${state.cDiffNf.toFixed(1)}nF`;
+    document.getElementById('nonKelvinTag').style.display = state.fault === 'nonkelvin' ? 'inline' : 'none';
+    document.getElementById('cdiffOpenX').style.display = state.fault === 'nofilter' ? 'inline' : 'none';
+    document.getElementById('kpiVesl').textContent = '±' + m.vEslMv.toFixed(0) + ' mV';
+    document.getElementById('kpiFdiff').textContent = m.fDiffMhz.toFixed(2) + ' MHz';
+    document.getElementById('kpiPsh').textContent = m.pShunt.toFixed(2) + ' W';
+    document.getElementById('kpiRatio').textContent = m.ratio.toFixed(0) + '×';
+    document.getElementById('barPwr').style.width = Math.min(100, (m.pShunt / 3.0) * 100).toFixed(0) + '%';
+    document.getElementById('barPwrLbl').textContent = `${m.pShunt.toFixed(2)} / 3.0 W`;
+    document.getElementById('chkEsl').textContent = `f_ESL = ${m.fEslKhz.toFixed(0)} kHz`;
+    document.getElementById('chkCmr').className = m.ratio >= 20 ? 'chk-badge' : 'chk-badge warn';
+    document.getElementById('chkCmr').textContent = m.ratio >= 20 ? 'C_diff ≥ 20·C_cm ✓' : `C_diff/C_cm = ${m.ratio.toFixed(0)}× (<20)`;
+    document.getElementById('insetSummary').textContent = `V_ESL = ±${m.vEslMv.toFixed(0)} mV @ 500 A/µs · f_diff = ${m.fDiffMhz.toFixed(2)} MHz · P_shunt = ${m.pShunt.toFixed(2)} W RMS (3 W 2512) · V_amp = ${(1.65+10*m.rEffMohm*0.05).toFixed(2)}→${(1.65+30*m.rEffMohm*0.05).toFixed(2)} V`;
+
+    const fb = document.getElementById('faultBanner'), fbt = document.getElementById('faultBannerText'), hs = document.getElementById('hdrStatus'), chk = document.getElementById('chkOcp');
+    if (state.fault === 'nofilter') {
+      fb.style.display = 'inline'; fbt.textContent = 'C_DIFF OPEN: ±750 mV ESL SPIKE TRIPS FALSE OCP!';
+      hs.className = 'status-pill status-err'; hs.textContent = 'FALSE OCP TRIP!';
+      chk.className = 'chk-badge fail'; chk.textContent = 'OCP TRIP FAULT';
+    } else if (state.fault === 'nonkelvin') {
+      fb.style.display = 'inline'; fbt.textContent = 'NON-KELVIN 2-PAD: +0.8 mΩ COPPER TRACE IR ERROR!';
+      hs.className = 'status-pill status-warn'; hs.textContent = '+40% GAIN ERROR';
+      chk.className = 'chk-badge warn'; chk.textContent = 'TRACE IR ERROR';
+    } else {
+      fb.style.display = 'none'; hs.className = 'status-pill status-ok'; hs.textContent = 'KELVIN 0% TRACE ERR';
+      chk.className = 'chk-badge'; chk.textContent = 'NO FALSE OCP PASS';
+    }
+    for (let i = 0; i < 4; i++) document.getElementById(`footTag${i + 1}`).textContent = `CH${i + 1} ${SIGNALS[state.probes[i]].short}`;
+    reportTelemetry();
+  }
+
+  const pLayer = document.getElementById('particlesLayer');
+  function ptArrow(x, y, ang, c, lbl, ox = 0, oy = -17) {
+    return `<g class="flow-pointer" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="10.5" fill="${c}" opacity="0.26"/><circle r="4.8" fill="${c}" stroke="#0b0f17" stroke-width="1.3"/><circle r="1.7" fill="#fff"/><path d="M -2.5,-3.6 L 5.0,0 L -2.5,3.6" fill="none" stroke="#fff" stroke-width="1.4" transform="rotate(${ang})"/><rect x="${ox - 23}" y="${oy - 6}" width="46" height="12" rx="3" fill="rgba(11,15,23,0.93)" stroke="${c}" stroke-width="1.0"/><text x="${ox}" y="${oy + 2.6}" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="6.9" font-weight="700">${lbl}</text></g>`;
+  }
+  function renderParticles() {
+    const dir = state.flowMode === 'elec' ? -1 : 1, c = sampleAt(state.phase), u = ((state.phase * 3.0 * dir) % 1 + 1) % 1;
+    document.getElementById('hdrIload').textContent = c.iLoad.toFixed(1) + ' A';
+    document.getElementById('hdrVamp').textContent = c.vAmp.toFixed(2) + ' V';
+    document.getElementById('nbVsns').textContent = `V_sns: ${c.vFilt.toFixed(1)} mV`;
+    document.getElementById('nbVamp').textContent = `V_amp: ${c.vAmp.toFixed(2)} V`;
+    [1, 2, 3].forEach(s => document.getElementById(`seq${s}`).classList.toggle('on', c.stage === s));
+    let html = ptArrow(58 + u * 290, 88, dir < 0 ? 180 : 0, '#f87171', `${c.iLoad.toFixed(1)}A`, 0, -18);
+    html += ptArrow(308 + u * 140, 176, dir < 0 ? 180 : 0, '#facc15', `${c.vFilt.toFixed(0)}mV`, 0, -17);
+    html += ptArrow(562 + u * 105, 204, dir < 0 ? 180 : 0, '#34d399', `${c.vAmp.toFixed(2)}V`, 0, -17);
+    pLayer.innerHTML = html;
+  }
+
+  const scopeCanvas = document.getElementById('scopeCanvas'), ctx = scopeCanvas.getContext('2d');
+  const mainGrid = document.getElementById('mainGrid'), compTip = document.getElementById('compTip');
+  const probeMenu = document.getElementById('probeMenu'), wrapEl = document.getElementById('schematicWrap');
+
+  function drawScope() {
+    const r = document.getElementById('scopeWrap').getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const w = Math.max(200, Math.floor(r.width)), h = Math.max(180, Math.floor(r.height));
+    if (scopeCanvas.width !== w * dpr || scopeCanvas.height !== h * dpr) { scopeCanvas.width = w * dpr; scopeCanvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#080d15'; ctx.fillRect(0, 0, w, h);
+    const trackH = h / 4, colors = ['#f87171', '#38bdf8', '#facc15', '#34d399'];
+    const tWin = 1 / state.hZoom, tStart = state.panT, N = 340, m = calc(), cur = sampleAt(state.phase);
+    const rel = ((state.phase - tStart) % 1 + 1) % 1, cx = rel <= tWin ? (rel / tWin) * w : -100;
+
+    ctx.strokeStyle = 'rgba(51,65,85,0.32)'; ctx.lineWidth = 1;
+    for (let x = 0; x <= 10; x++) { const gx = (x / 10) * w; ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+
+    for (let ch = 0; ch < 4; ch++) {
+      const yTop = ch * trackH, k = state.probes[ch];
+      ctx.strokeStyle = 'rgba(71,85,105,0.55)'; ctx.beginPath(); ctx.moveTo(0, yTop); ctx.lineTo(w, yTop); ctx.stroke();
+      ctx.fillStyle = colors[ch]; ctx.fillRect(2, yTop + trackH * 0.42, 14, 15);
+      ctx.fillStyle = '#0b0f17'; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.fillText(String(ch + 1), 6, yTop + trackH * 0.42 + 11);
+      if (!state.chVis[ch]) continue;
+      ctx.fillStyle = colors[ch]; ctx.font = '600 9.4px ui-monospace, monospace';
+      let curPy = yTop + trackH * 0.5;
+      if (k === 'iLoad') {
+        ctx.fillText(`CH${ch + 1}: I_load_actual (10.0 A → 30.0 A Triangle @ 100 kHz)`, 22, yTop + 13);
+        const yB = yTop + trackH * 0.88;
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).iLoad; const py = yB - (v / 36) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (cur.iLoad / 36) * trackH * 0.66;
+      } else if (k === 'vRaw') {
+        ctx.fillText(`CH${ch + 1}: V_shunt_raw (True Ramp + ±${m.vEslMv.toFixed(0)} mV L_ESL·di/dt Spikes!)`, 22, yTop + 13);
+        const yM = yTop + trackH * 0.54;
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 1.6; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vRaw; const py = yM - (Math.max(-900, Math.min(900, v)) / 950) * trackH * 0.38; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yM - (Math.max(-900, Math.min(900, cur.vRaw)) / 950) * trackH * 0.38;
+      } else if (k === 'vFilt') {
+        ctx.fillText(`CH${ch + 1}: V_sense_filtered (Kelvin RC f_diff = ${m.fDiffMhz.toFixed(2)} MHz — Clean Ramp!)`, 22, yTop + 13);
+        const yB = yTop + trackH * 0.88;
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vFilt; const py = yB - (Math.max(0, Math.min(120, v)) / 120) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (Math.max(0, Math.min(120, cur.vFilt)) / 120) * trackH * 0.66;
+      } else {
+        ctx.fillText(`CH${ch + 1}: V_amp_out (Solid Filtered vs Dashed Unfiltered False OCP Trip!)`, 22, yTop + 13);
+        const yB = yTop + trackH * 0.88;
+        ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(248,113,113,0.48)'; ctx.lineWidth = 1.4; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vAmpUnfilt; const py = yB - (v / 5.4) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vAmp; const py = yB - (v / 5.4) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (cur.vAmp / 5.4) * trackH * 0.66;
+      }
+      if (cx >= 0) {
+        ctx.beginPath(); ctx.arc(cx, curPy, 7, 0, Math.PI * 2); ctx.fillStyle = colors[ch] + '38'; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, curPy, 4, 0, Math.PI * 2); ctx.fillStyle = colors[ch]; ctx.fill();
+        ctx.strokeStyle = '#0b0f17'; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+    }
+    if (cx >= 0) {
+      const g = ctx.createLinearGradient(cx - 10, 0, cx + 10, 0);
+      g.addColorStop(0, 'rgba(56,189,248,0)'); g.addColorStop(0.5, 'rgba(56,189,248,0.22)'); g.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = g; ctx.fillRect(cx - 10, 0, 20, h);
+      ctx.strokeStyle = 'rgba(248,250,252,0.85)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+
+  document.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('pointerenter', e => {
+      const [h, b] = el.dataset.tip.split('|'); compTip.innerHTML = `<b>${h}</b>${b}`;
+      const wr = wrapEl.getBoundingClientRect();
+      compTip.style.left = Math.min(wr.width - 255, Math.max(8, e.clientX - wr.left + 12)) + 'px';
+      compTip.style.top = Math.min(wr.height - 95, Math.max(8, e.clientY - wr.top + 12)) + 'px';
+      compTip.style.display = 'block';
+    });
+    el.addEventListener('pointerleave', () => { compTip.style.display = 'none'; });
+  });
+
+  const bind = (id, p, v, f) => document.getElementById(id).addEventListener('input', e => { state[p] = parseFloat(e.target.value); document.getElementById(v).textContent = f(state[p]); updateUI(); });
+  bind('slRsh', 'rShMohm', 'valRsh', v => v.toFixed(2) + ' mΩ');
+  bind('slLesl', 'lEslNh', 'valLesl', v => v.toFixed(1) + ' nH');
+  bind('slRf', 'rFOhm', 'valRf', v => v.toFixed(1) + ' Ω');
+  bind('slCdiff', 'cDiffNf', 'valCdiff', v => v.toFixed(1) + ' nF');
+
+  document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+    if (btn.dataset.preset === 'eslmatch') { state.rShMohm = 2.0; state.lEslNh = 1.5; state.rFOhm = 10.0; state.cDiffNf = 37.5; }
+    else if (btn.dataset.preset === 'r20m') { state.rShMohm = 5.0; state.lEslNh = 1.5; state.rFOhm = 100.0; state.cDiffNf = 0.5; }
+    else { state.rShMohm = 2.0; state.lEslNh = 1.5; state.rFOhm = 10.0; state.cDiffNf = 4.7; }
+    document.getElementById('slRsh').value = state.rShMohm; document.getElementById('valRsh').textContent = state.rShMohm.toFixed(2) + ' mΩ';
+    document.getElementById('slLesl').value = state.lEslNh; document.getElementById('valLesl').textContent = state.lEslNh.toFixed(1) + ' nH';
+    document.getElementById('slRf').value = state.rFOhm; document.getElementById('valRf').textContent = state.rFOhm.toFixed(1) + ' Ω';
+    document.getElementById('slCdiff').value = state.cDiffNf; document.getElementById('valCdiff').textContent = state.cDiffNf.toFixed(1) + ' nF';
+    updateUI();
+  }));
+  document.querySelectorAll('[data-fault]').forEach(btn => btn.addEventListener('click', () => {
+    state.fault = btn.dataset.fault;
+    document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b === btn && state.fault === 'normal'); b.classList.toggle('fault-active', b === btn && state.fault !== 'normal'); });
+    updateUI();
+  }));
+  document.getElementById('btnConv').addEventListener('click', () => { state.flowMode = 'conv'; document.getElementById('btnConv').classList.add('active'); document.getElementById('btnElec').classList.remove('active'); });
+  document.getElementById('btnElec').addEventListener('click', () => { state.flowMode = 'elec'; document.getElementById('btnElec').classList.add('active'); document.getElementById('btnConv').classList.remove('active'); });
+  document.querySelectorAll('.spd-btn').forEach(btn => btn.addEventListener('click', () => { state.speed = parseFloat(btn.dataset.spd); document.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }));
+  document.getElementById('btnBadges').addEventListener('click', e => { state.showBadges = !state.showBadges; document.getElementById('netBadgesLayer').style.display = state.showBadges ? 'inline' : 'none'; e.currentTarget.classList.toggle('active', state.showBadges); });
+
+  function exitAll() {
+    state.viewMode = 'default'; mainGrid.className = 'main-grid';
+    document.getElementById('btnExpandSplit').textContent = '⛶ Expand Circuit';
+    document.getElementById('btnExpandScope').textContent = '⛶ Expand Scope';
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    drawScope();
+  }
+  document.getElementById('btnExpandSplit').addEventListener('click', () => {
+    if (state.viewMode === 'split') exitAll();
+    else { state.viewMode = 'split'; document.getElementById('btnExpandSplit').textContent = '✕ Exit Fullscreen'; document.documentElement.requestFullscreen?.().catch(() => {}); drawScope(); }
+  });
+  document.getElementById('btnExpandScope').addEventListener('click', () => {
+    if (state.viewMode === 'scope') exitAll();
+    else { state.viewMode = 'scope'; mainGrid.className = 'main-grid mode-scope-only'; document.getElementById('btnExpandScope').textContent = '✕ Exit Scope'; drawScope(); }
+  });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && state.viewMode !== 'default') exitAll(); });
+
+  function setPaused(p) { state.paused = !!p; const b = document.getElementById('btnScopeRun'); b.textContent = state.paused ? 'PAUSED' : 'RUN'; b.classList.toggle('active', !state.paused); }
+  function resetSim() {
+    state.rShMohm = 2.0; state.lEslNh = 1.5; state.rFOhm = 10.0; state.cDiffNf = 4.7; state.fault = 'normal';
+    state.phase = 0; state.hZoom = 1; state.panT = 0; state.singleArm = false;
+    document.getElementById('slRsh').value = 2.0; document.getElementById('valRsh').textContent = '2.00 mΩ';
+    document.getElementById('slLesl').value = 1.5; document.getElementById('valLesl').textContent = '1.5 nH';
+    document.getElementById('slRf').value = 10; document.getElementById('valRf').textContent = '10.0 Ω';
+    document.getElementById('slCdiff').value = 4.7; document.getElementById('valCdiff').textContent = '4.7 nF';
+    document.getElementById('lblHZoom').textContent = '1.0×';
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === 'kelvin2m'));
+    document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b.dataset.fault === 'normal'); b.classList.remove('fault-active'); });
+    setPaused(false); updateUI();
+  }
+  window.setPaused = setPaused; window.resetSim = resetSim;
+
+  document.getElementById('btnScopeRun').addEventListener('click', () => { state.singleArm = false; setPaused(!state.paused); });
+  document.getElementById('btnScopeSingle').addEventListener('click', () => { state.phase = 0; state.singleArm = true; setPaused(false); });
+  document.getElementById('btnScopeReset').addEventListener('click', resetSim);
+  document.getElementById('btnHIn').addEventListener('click', () => { state.hZoom = Math.min(10, state.hZoom * 1.5); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; });
+  document.getElementById('btnHOut').addEventListener('click', () => { state.hZoom = Math.max(0.5, state.hZoom / 1.5); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; });
+  [1, 2, 3, 4].forEach((n, idx) => document.getElementById(`btnCh${n}Tog`).addEventListener('click', e => { state.chVis[idx] = !state.chVis[idx]; e.currentTarget.classList.toggle('active', state.chVis[idx]); }));
+
+  scopeCanvas.addEventListener('pointerdown', e => { const r = scopeCanvas.getBoundingClientRect(); state.scrubbing = true; state.phase = ((state.panT + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) / state.hZoom) % 1 + 1) % 1; updateUI(); });
+  window.addEventListener('pointermove', e => { if (state.scrubbing) { const r = scopeCanvas.getBoundingClientRect(); state.phase = ((state.panT + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) / state.hZoom) % 1 + 1) % 1; updateUI(); } });
+  window.addEventListener('pointerup', () => { state.scrubbing = false; });
+  scopeCanvas.addEventListener('wheel', e => { e.preventDefault(); state.hZoom = Math.max(0.5, Math.min(10, state.hZoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; }, { passive: false });
+
+  document.querySelectorAll('.probe-node').forEach(node => node.addEventListener('click', e => {
+    e.stopPropagation(); const ch = parseInt(node.dataset.ch, 10) - 1, wr = wrapEl.getBoundingClientRect();
+    probeMenu.innerHTML = `<div class="probe-menu-hdr">Assign CH${ch + 1} Probe</div>` + Object.keys(SIGNALS).map(k => `<button class="probe-opt" data-sig="${k}">${SIGNALS[k].name}</button>`).join('');
+    probeMenu.style.left = Math.min(wr.width - 195, Math.max(8, e.clientX - wr.left)) + 'px';
+    probeMenu.style.top = Math.min(wr.height - 150, Math.max(8, e.clientY - wr.top)) + 'px';
+    probeMenu.style.display = 'flex';
+    probeMenu.querySelectorAll('.probe-opt').forEach(opt => opt.addEventListener('click', () => { state.probes[ch] = opt.dataset.sig; probeMenu.style.display = 'none'; updateUI(); }));
+  }));
+  document.addEventListener('click', () => { probeMenu.style.display = 'none'; });
+  new ResizeObserver(() => drawScope()).observe(document.getElementById('scopeWrap'));
+
+  let lastTs = performance.now(), lastRep = 0;
+  function tick(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts;
+    if (!state.paused && !state.scrubbing) {
+      const next = state.phase + dt * 0.14 * state.speed;
+      if (state.singleArm && next >= 1) { state.phase = 0.999; state.singleArm = false; setPaused(true); }
+      else state.phase = next % 1;
+      if (ts - lastRep >= 85) { lastRep = ts; reportTelemetry(); }
+    }
+    const c = sampleAt(state.phase);
+    document.getElementById('hdrCursor').textContent = `t = ${c.t.toFixed(2)} µs`;
+    for (let i = 0; i < 4; i++) document.getElementById(`footVal${i + 1}`).textContent = SIGNALS[state.probes[i]].fmt(c[state.probes[i]]);
+    renderParticles(); drawScope(); requestAnimationFrame(tick);
+  }
+  updateUI(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

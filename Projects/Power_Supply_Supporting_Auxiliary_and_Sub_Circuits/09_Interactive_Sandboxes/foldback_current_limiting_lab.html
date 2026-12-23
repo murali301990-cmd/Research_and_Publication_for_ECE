@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>091. Foldback Current Limiting Circuit</title>
+<style>
+  :root{--bg-canvas:#0b0f17;--bg-panel:#131a26;--bg-card:#0f1622;--border-hairline:#1e293b;--text-primary:#e2e8f0;--text-muted:#94a3b8;--text-dim:#64748b;--accent-cyan:#38bdf8;--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-sans);font-size:12px;user-select:none}
+  .app-shell{display:flex;flex-direction:column;width:100%;height:100%;background-image:linear-gradient(to right,rgba(30,41,59,0.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,0.25) 1px,transparent 1px);background-size:24px 24px}
+  .top-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(15,22,34,0.95);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:10px}.title-block{display:flex;flex-direction:column;min-width:0}.title-main{font-size:13px;font-weight:700;letter-spacing:0.4px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.title-sub{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}.branch-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:10px}.branch-dot{width:7px;height:7px;border-radius:50%}.cursor-pill{padding:2px 8px;border-radius:4px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:var(--accent-cyan);font-family:var(--font-mono);font-size:10px;font-weight:600}
+  .status-pill{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border:1px solid transparent}.status-ok{background:rgba(34,197,94,0.15);color:#4ade80;border-color:rgba(34,197,94,0.4)}.status-warn{background:rgba(245,158,11,0.15);color:#fbbf24;border-color:rgba(245,158,11,0.4)}.status-err{background:rgba(239,68,68,0.18);color:#f87171;border-color:rgba(239,68,68,0.45)}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}.main-grid.mode-scope-only{grid-template-columns:1fr}.main-grid.mode-scope-only .left-col{display:none}.left-col{display:grid;grid-template-rows:minmax(0,52%) minmax(0,26%) minmax(0,22%);gap:8px;min-height:0}.right-col{display:flex;flex-direction:column;min-height:0}
+  .panel{background:var(--bg-panel);border:1px solid var(--border-hairline);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}.panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:rgba(15,22,34,0.9);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:6px}.panel-title{font-size:10px;font-weight:700;letter-spacing:0.7px;color:var(--accent-cyan);text-transform:uppercase}.hdr-actions{display:flex;align-items:center;gap:5px}
+  .schematic-wrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#121c2c 0%,#0b1019 100%)}.schematic-wrap svg{width:100%;height:100%;display:block}.probe-hint{position:absolute;bottom:4px;left:8px;font-size:9px;color:var(--text-dim);pointer-events:none}.probe-node,.comp-click{cursor:pointer}.probe-node:hover,.comp-click:hover{filter:brightness(1.25)}
+  .ip-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow-y:auto}.sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.slider-row{display:flex;flex-direction:column;gap:2px}.slider-top{display:flex;justify-content:space-between;align-items:center;font-size:10px}.slider-lbl{color:var(--text-muted)}.slider-val{font-family:var(--font-mono);font-weight:600;color:#f8fafc}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#1e293b;border-radius:2px;outline:none}input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent-cyan);cursor:pointer;border:1.5px solid #0b0f17}
+  .controls-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:3px;border-top:1px solid rgba(30,41,59,0.7)}.ctrl-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.ctrl-tag{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-right:2px}
+  .seg-btn{background:#0f172a;color:var(--text-muted);border:1px solid var(--border-hairline);border-radius:3px;padding:2px 6px;font-size:9.5px;font-family:var(--font-mono);cursor:pointer}.seg-btn.active{background:rgba(56,189,248,0.18);color:var(--accent-cyan);border-color:var(--accent-cyan)}.seg-btn.fault-active{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:#ef4444}
+  .op-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}.seq-strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}.seq-step{padding:2px 6px;border-radius:3px;border:1px solid #1e293b;background:#0b1220;font-family:var(--font-mono);font-size:8.6px;color:#64748b;text-align:center}.seq-step.on{border-color:#38bdf8;background:rgba(56,189,248,0.16);color:#7dd3fc;font-weight:700}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.kpi-box{background:var(--bg-card);border:1px solid var(--border-hairline);border-radius:4px;padding:3px 7px}.kpi-lbl{font-size:8.6px;color:var(--text-dim);text-transform:uppercase}.kpi-val{font-family:var(--font-mono);font-size:11px;font-weight:700;color:#f8fafc;margin-top:1px}.kpi-sub{font-size:8.5px;color:var(--text-muted)}
+  .bar-row{display:flex;align-items:center;gap:8px}.bar-lbl{font-family:var(--font-mono);font-size:8.6px;color:#94a3b8;white-space:nowrap}.bar-track{flex:1;height:7px;background:#0b1220;border:1px solid #263246;border-radius:4px;overflow:hidden}.bar-fill{height:100%;background:linear-gradient(90deg,#34d399 0%,#facc15 65%,#f87171 100%);transition:width 0.15s}
+  .check-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.chk-badge{font-family:var(--font-mono);font-size:9px;padding:2px 6px;border-radius:3px;border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.1);color:#4ade80}.chk-badge.warn{border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.12);color:#fbbf24}.chk-badge.fail{border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#f87171}
+  .comp-tip{position:absolute;z-index:60;background:#0f172a;border:1px solid #38bdf8;border-radius:5px;padding:6px 9px;box-shadow:0 8px 24px rgba(0,0,0,0.7);display:none;max-width:255px;font-size:9.5px;line-height:1.35;color:#e2e8f0;pointer-events:none}.comp-tip b{color:#7dd3fc;display:block;margin-bottom:2px;font-family:var(--font-mono)}
+  .osc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#12161f;padding:6px 10px;border-radius:6px;border:1px solid #2a3241}.osc-btn{display:inline-flex;align-items:center;gap:6px;background:#1e2433;color:#cbd5e1;border:1px solid #334155;padding:6px 12px;border-radius:4px;font-family:monospace;font-size:12px;cursor:pointer}.osc-btn.active{background:#0f291e;color:#10b981;border-color:#10b981}.osc-btn-sm{padding:3px 8px;font-size:10.5px}
+  .scope-canvas-wrap{flex:1;min-height:0;position:relative;background:#080d15;cursor:crosshair}#scopeCanvas{width:100%;height:100%;display:block}
+  .scope-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px 10px;background:#0d1420;border-top:1px solid var(--border-hairline);flex-shrink:0}.ch-readout{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:#111927;border:1px solid var(--border-hairline);border-radius:4px;font-family:var(--font-mono);font-size:10px}.ch-tag{font-weight:700}.ch-num{color:#f8fafc;font-weight:600}
+  .probe-menu{position:absolute;z-index:50;background:#0f172a;border:1px solid var(--accent-cyan);border-radius:5px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.65);display:none;flex-direction:column;gap:4px;min-width:190px}.probe-menu-hdr{font-size:9.5px;font-weight:700;color:var(--accent-cyan);border-bottom:1px solid var(--border-hairline);padding-bottom:3px}.probe-opt{background:#131c2b;color:var(--text-primary);border:1px solid var(--border-hairline);border-radius:3px;padding:3px 6px;font-size:10px;text-align:left;cursor:pointer}.probe-opt:hover{border-color:#38bdf8;background:#17243a}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block">
+      <div class="title-main">091. FOLDBACK CURRENT LIMITING CIRCUIT</div>
+      <div class="title-sub">Re-Entrant V–I Current Limiter Folding Short-Circuit Current Below Full Load to Slash Pass-Element Heat (24 V → 12 V, 2.63 A Knee → 1.37 A Short)</div>
+    </div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>I_knee <span id="hdrIknee">2.63 A</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>I_sc <span id="hdrIsc">1.37 A</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>P_sc <span id="hdrPsc">31.2 W</span></span>
+      <span class="cursor-pill" id="hdrCursor">t = 0 ms</span>
+      <span class="status-pill status-ok" id="hdrStatus">FOLDBACK 48% CUT</span>
+    </div>
+  </header>
+
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">SERIES PASS REGULATOR + RE-ENTRANT FOLDBACK DIVIDER</span>
+          <div class="hdr-actions">
+            <button class="osc-btn osc-btn-sm active" id="btnBadges">👁 Net Badges</button>
+            <button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button>
+          </div>
+        </div>
+        <div class="schematic-wrap" id="schematicWrap">
+          <svg id="circuitSvg" viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <g stroke="#64748b" stroke-width="2.4" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <!-- High-current rail: +24V -> Q_pass (C->E) -> R_sc -> V_out -->
+              <path d="M 52 98 L 244 98" stroke="#f87171" stroke-width="3.2" />
+              <path d="M 308 98 L 418 98" stroke="#f87171" stroke-width="3.2" />
+              <path d="M 476 98 L 664 98" stroke="#f87171" stroke-width="3.2" />
+              <!-- Q_pass base drive <- Error Amp U1 -->
+              <path d="M 276 124 L 276 232 L 222 232" stroke="#38bdf8" stroke-width="2" />
+              <!-- Q_lim (2N3904 NPN) Collector -> Q_pass base, Emitter -> V_out! -->
+              <path d="M 358 178 L 276 178" stroke="#facc15" stroke-width="2" />
+              <path d="M 402 198 L 548 198 L 548 98" stroke="#facc15" stroke-width="2" />
+              <!-- Divider R_fb2 (Q_pass Emitter -> Base) & R_fb1 (Base -> GND) -->
+              <path d="M 374 98 L 374 128" /><path d="M 374 156 L 374 178" />
+              <path d="M 374 178 L 478 178 L 478 234" /><path d="M 478 268 L 478 296" />
+              <!-- U1 Error Amp feedback from V_out -->
+              <path d="M 604 98 L 604 268 L 116 268 L 116 244 L 154 244" />
+            </g>
+
+            <!-- Grounds -->
+            <g stroke="#64748b" stroke-width="2">
+              <line x1="466" y1="296" x2="490" y2="296" /><line x1="471" y1="301" x2="485" y2="301" />
+            </g>
+            <text x="478" y="314" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.4" font-weight="700">GND</text>
+            <text x="52" y="85" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="7.8" font-weight="700">+24.0 V Unreg In</text>
+            <text x="664" y="85" text-anchor="end" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7.8" font-weight="700">V_out = +12.0 V DC</text>
+
+            <!-- Q_pass NPN (TIP41C / 2N3055) -->
+            <g class="comp-click" data-tip="Q_pass: TIP41C / 2N3055 Series Pass NPN|At 24 V dead short: Foldback cuts P_diss from 60.0 W (unfolded 2.5 A) down to 31.2 W (1.3 A)!">
+              <rect x="244" y="74" width="64" height="50" rx="5" fill="#0f172a" stroke="#f87171" stroke-width="2" />
+              <text x="276" y="96" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="7.4" font-weight="700">Q_pass</text>
+              <text x="276" y="109" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.8">2N3055 NPN</text>
+            </g>
+
+            <!-- R_sc Shunt (between Q_pass Emitter and V_out!) -->
+            <g class="comp-click" data-tip="R_sc = 0.50 Ω (1%)|Placed correctly between Q_pass Emitter and V_out! At 0 V short, I_sc = V_BE / (R_sc·(1−k)) = 0.65 V / (0.50 Ω × 0.95) = 1.37 A!">
+              <rect x="418" y="86" width="58" height="24" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.9" />
+              <text x="447" y="76" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="7.0" font-weight="700" id="lblRsc">R_sc 0.50Ω</text>
+            </g>
+
+            <!-- Q_lim NPN Foldback Transistor (Corrected High-Side Polarity!) -->
+            <g class="comp-click" data-tip="Q_lim: 2N3904 NPN Foldback Sensor (Corrected!)|Emitter connects to V_out, Base to R_fb2/R_fb1 divider, Collector pulls Q_pass Base down to throttle current smoothly from 2.63 A knee → 1.37 A short!">
+              <circle cx="380" cy="184" r="21" fill="#0f172a" stroke="#facc15" stroke-width="2" />
+              <text x="380" y="182" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.6" font-weight="700">Q_lim</text>
+              <text x="380" y="193" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.3">2N3904</text>
+            </g>
+
+            <!-- R_fb2 (top) & R_fb1 (to GND) -->
+            <g class="comp-click" data-tip="Foldback Divider: R_fb2 = 12.9 kΩ · R_fb1 = 680 Ω|Sets ratio R_fb1/(R_fb1+R_fb2) = 0.050 so I_knee = 2.63 A @ 12 V (1.92:1 foldback ratio!).">
+              <rect x="364" y="128" width="20" height="28" rx="2" fill="#0f172a" stroke="#facc15" stroke-width="1.6" />
+              <text x="357" y="145" text-anchor="end" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.4">R_fb2 12.9k</text>
+              <rect x="466" y="234" width="24" height="34" rx="2" fill="#0f172a" stroke="#facc15" stroke-width="1.7" />
+              <text x="498" y="254" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.4" id="lblRfb1">R_fb1 680Ω</text>
+              <g id="rfbOpenX" style="display:none"><line x1="462" y1="230" x2="494" y2="272" stroke="#ef4444" stroke-width="2.5"/><line x1="494" y1="230" x2="462" y2="272" stroke="#ef4444" stroke-width="2.5"/></g>
+            </g>
+
+            <!-- Error Amp U1 -->
+            <polygon points="154,208 154,258 222,232" fill="#0f172a" stroke="#38bdf8" stroke-width="1.9" />
+            <text x="163" y="227" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7.4">+</text>
+            <text x="163" y="247" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8.0">−</text>
+            <text x="186" y="200" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.8" font-weight="700">U1 EA</text>
+            <text x="148" y="225" text-anchor="end" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.0">+2.0 V</text>
+
+            <!-- Math Inset -->
+            <g transform="translate(24,334)">
+              <rect x="0" y="0" width="712" height="42" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
+              <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="8.6" font-weight="700">FOLDBACK MATH:</text>
+              <text x="122" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="8.4">I_sc = V_BE / [R_sc·(1−k)]  |  I_knee = [V_BE + k·V_out] / [R_sc·(1−k)]  |  k = R_fb1/(R_fb1+R_fb2)</text>
+              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.6" id="insetSummary">I_knee = 2.63 A @ 12 V → I_sc = 1.37 A @ 0 V (1.92:1) · P_sc = 32.8 W vs 63.2 W unfolded!</text>
+            </g>
+
+            <!-- Fault Banner -->
+            <g id="faultBanner" style="display:none">
+              <rect x="175" y="18" width="410" height="22" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.6" />
+              <text x="380" y="33" text-anchor="middle" fill="#fecaca" font-family="ui-monospace, monospace" font-size="9.1" font-weight="700" id="faultBannerText">R_FB1 OPEN: NO FOLDBACK — 60 W THERMAL RUNAWAY!</text>
+            </g>
+
+            <!-- Net Badges -->
+            <g id="netBadgesLayer">
+              <rect x="560" y="118" width="96" height="17" rx="3" fill="#0f172a" stroke="#34d399" stroke-width="0.9" />
+              <text x="608" y="129.5" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7.0" font-weight="700" id="nbPwr">P_diss: 18 W</text>
+            </g>
+
+            <g id="particlesLayer"></g>
+
+            <!-- Interactive Reassignable Probes (1-4) -->
+            <g class="probe-node" data-ch="1" transform="translate(514,98)"><circle r="10" fill="rgba(248,113,113,0.22)" stroke="#f87171" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#f87171" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">1</text></g>
+            <g class="probe-node" data-ch="2" transform="translate(578,98)"><circle r="10" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">2</text></g>
+            <g class="probe-node" data-ch="3" transform="translate(340,98)"><circle r="10" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#facc15" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">3</text></g>
+            <g class="probe-node" data-ch="4" transform="translate(276,74)"><circle r="10" fill="rgba(52,211,153,0.22)" stroke="#34d399" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">4</text></g>
+          </svg>
+          <div class="probe-hint">Click numbered probe (1–4) to reassign channel · Hover Q_lim, R_fb1/R_fb2, R_sc for lock-up rules</div>
+          <div class="probe-menu" id="probeMenu"></div><div class="comp-tip" id="compTip"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">I/P — SENSE, DIVIDER &amp; INPUT CONTROLS</span>
+          <div class="hdr-actions">
+            <span class="ctrl-tag">Flow:</span>
+            <button class="seg-btn active" id="btnConv">Conv (+→−)</button>
+            <button class="seg-btn" id="btnElec">Elec (−→+)</button>
+          </div>
+        </div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Sense Res R_sc</span><span class="slider-val" id="valRsc">0.50 Ω</span></div><input type="range" id="slRsc" min="0.25" max="1.0" step="0.05" value="0.50" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Divider R_fb1</span><span class="slider-val" id="valRfb1">680 Ω</span></div><input type="range" id="slRfb1" min="220" max="2200" step="20" value="680" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Input Voltage V_in</span><span class="slider-val" id="valVin">24.0 V</span></div><input type="range" id="slVin" min="16" max="36" step="1" value="24" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Q_lim V_BE (Temp)</span><span class="slider-val" id="valVbe">0.65 V</span></div><input type="range" id="slVbe" min="0.45" max="0.75" step="0.01" value="0.65" /></div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group"><span class="ctrl-tag">Presets</span><button class="seg-btn active" data-preset="fb192">1.92:1 Opt</button><button class="seg-btn" data-preset="deep">Deep 3:1</button><button class="seg-btn" data-preset="hot">Hot V_BE</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">Mode</span><button class="seg-btn active" data-fault="normal">Foldback ON</button><button class="seg-btn" data-fault="unfolded">No Foldback</button><button class="seg-btn" data-fault="lockup">Lock-Up</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">Spd</span><button class="seg-btn spd-btn" data-spd="0.25">0.25×</button><button class="seg-btn spd-btn" data-spd="0.5">0.5×</button><button class="seg-btn spd-btn active" data-spd="1">1×</button><button class="seg-btn spd-btn" data-spd="2">2×</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">O/P — KNEE, SHORT-CIRCUIT &amp; PASS-ELEMENT HEAT</span>
+          <span class="chk-badge" id="chkHeat">48% HEAT SAVED</span>
+        </div>
+        <div class="op-body">
+          <div class="seq-strip">
+            <div class="seq-step on" id="seq1">1. NORMAL (+12 V)</div>
+            <div class="seq-step" id="seq2">2. FOLDBACK SHORT</div>
+            <div class="seq-step" id="seq3">3. RECOVERY (1.5 A)</div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-lbl">Knee I_knee</div><div class="kpi-val" id="kpiKnee">2.63 A</div><div class="kpi-sub">@ V_out = 12.0 V</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Short I_sc</div><div class="kpi-val" id="kpiIsc">1.37 A</div><div class="kpi-sub">V_BE / [R_sc(1−k)]</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Foldback Ratio</div><div class="kpi-val" id="kpiRatio">1.92:1</div><div class="kpi-sub">I_knee / I_sc</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Short Power</div><div class="kpi-val" id="kpiPsc">31.2 W</div><div class="kpi-sub" id="kpiPunf">vs 60.0 W CC</div></div>
+          </div>
+          <div class="bar-row"><span class="bar-lbl">Short-Circuit Pass-Element Power vs. Unfolded CC Limit</span><div class="bar-track"><div class="bar-fill" id="barPwr" style="width:52%"></div></div><span class="bar-lbl" id="barPwrLbl">31.2 / 60 W</span></div>
+          <div class="check-strip">
+            <span class="chk-badge">Re-Entrant V–I ✓</span>
+            <span class="chk-badge">Avoid Lock-Up Trap</span>
+            <span class="chk-badge">V_BE: −2 mV/°C</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr">
+          <span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; V–I FOLDBACK ANALYZER</span>
+          <div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div>
+        </div>
+        <div class="osc-toolbar">
+          <button class="osc-btn active" id="btnScopeRun">RUN</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeSingle">SINGLE</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeReset">RESET</button>
+          <button class="osc-btn osc-btn-sm" id="btnHOut">H−</button>
+          <span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblHZoom">1.0×</span>
+          <button class="osc-btn osc-btn-sm" id="btnHIn">H+</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh1Tog" style="color:#f87171">CH1</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh2Tog" style="color:#38bdf8">CH2</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh3Tog" style="color:#facc15">CH3</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh4Tog" style="color:#34d399">CH4</button>
+        </div>
+        <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
+        <div class="scope-footer">
+          <div class="ch-readout"><span class="ch-tag" style="color:#f87171" id="footTag1">CH1 V-I</span><span class="ch-num" id="footVal1">12.0 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#38bdf8" id="footTag2">CH2 V_out</span><span class="ch-num" id="footVal2">12.0 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#facc15" id="footTag3">CH3 I_out</span><span class="ch-num" id="footVal3">1.00 A</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#34d399" id="footTag4">CH4 P_diss</span><span class="ch-num" id="footVal4">12.0 W</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const T_CYC = 100.0, V_OUT_NOM = 12.0, R_FB2 = 12900;
+  const SIGNALS = {
+    vi:   { name: 'V_out vs I_load (Re-Entrant V-I)', short: 'V-I',    fmt: v => v.toFixed(1) + ' V' },
+    vOut: { name: 'V_out(t) (Collapse & Recovery)',   short: 'V_out',  fmt: v => v.toFixed(1) + ' V' },
+    iOut: { name: 'I_out(t) (Knee → Foldback, A)',    short: 'I_out',  fmt: v => v.toFixed(2) + ' A' },
+    pDis: { name: 'P_diss_Qpass (Heat, W)',           short: 'P_diss', fmt: v => v.toFixed(1) + ' W' }
+  };
+  const state = {
+    rSc: 0.50, rFb1: 680, vIn: 24, vBe: 0.65,
+    fault: 'normal', flowMode: 'conv', speed: 1,
+    showBadges: true, viewMode: 'default', paused: false,
+    phase: 0, hZoom: 1, panT: 0, singleArm: false, scrubbing: false,
+    chVis: [true, true, true, true], probes: ['vi', 'vOut', 'iOut', 'pDis']
+  };
+
+  function calc() {
+    const k = state.rFb1 / (state.rFb1 + R_FB2);
+    // Q_lim: V_BE = (V_out + I·R_sc)(1 − k) − V_out  =>  I = (V_BE + k·V_out) / (R_sc(1 − k))
+    const iSc = state.vBe / (state.rSc * (1 - k));
+    const iKnee = (state.vBe + V_OUT_NOM * k) / (state.rSc * (1 - k));
+    const effIsc = state.fault === 'unfolded' ? iKnee : iSc;
+    const ratio = iKnee / Math.max(0.1, effIsc);
+    const pSc = state.vIn * effIsc;
+    const pUnf = state.vIn * iKnee;
+    const cutPct = (1 - pSc / pUnf) * 100;
+    return { k, iSc, iKnee, effIsc, ratio, pSc, pUnf, cutPct };
+  }
+
+  function sampleAt(ph) {
+    const m = calc(), t = ph * T_CYC;
+    let vOut = 12.0, iOut = 1.0, stage = 1;
+    if (t < 20) {
+      vOut = 12.0; iOut = 0.8 + (t / 20) * (m.iKnee - 0.8); stage = 1;
+    } else if (t < 24) {
+      const f = (t - 20) / 4.0;
+      vOut = 12.0 * (1 - f);
+      iOut = m.iKnee + f * (m.effIsc - m.iKnee); stage = 2;
+    } else if (t < 70) {
+      vOut = 0.0; iOut = m.effIsc; stage = 2;
+    } else {
+      if (state.fault === 'lockup') { vOut = 1.2; iOut = m.effIsc; stage = 2; }
+      else {
+        const f = Math.min(1, (t - 70) / 6.0);
+        vOut = 12.0 * f; iOut = m.effIsc + f * (1.5 - m.effIsc); stage = 3;
+      }
+    }
+    const pDis = (state.vIn - vOut) * iOut;
+    const pUnf = state.fault === 'normal' && t >= 24 && t < 70 ? state.vIn * m.iKnee : pDis;
+    return { vi: vOut, vOut, iOut, pDis, pUnf, t, stage };
+  }
+
+  function reportTelemetry() {
+    const m = calc(), c = sampleAt(state.phase);
+    window.wb?.report({
+      title: '091. Foldback Current Limiting Circuit',
+      params: {
+        'R_sc (Q_pass E → V_out)': state.rSc.toFixed(2) + ' Ω',
+        'R_fb1 / R_fb2 (Divider)': state.fault === 'unfolded' ? 'OPEN' : `${state.rFb1} Ω / 12.9 kΩ`,
+        'V_BE (Q_lim 2N3904)': state.vBe.toFixed(2) + ' V',
+        'Foldback Ratio': m.ratio.toFixed(2) + ':1',
+        '🔴 V_out(I) [CH1]': c.vOut.toFixed(1) + ' V',
+        '🔵 V_out(t) [CH2]': c.vOut.toFixed(1) + ' V',
+        '🟡 I_out [CH3] (Knee→SC)': c.iOut.toFixed(2) + ' A',
+        '🟢 P_diss [CH4] (Q_pass)': c.pDis.toFixed(1) + ' W',
+        'I_knee / I_sc': `${m.iKnee.toFixed(2)} / ${m.effIsc.toFixed(2)} A`,
+        '@ Cursor t': c.t.toFixed(0) + ' ms'
+      },
+      equations: [
+        'k = \\frac{R_{fb1}}{R_{fb1}+R_{fb2}} = ' + m.k.toFixed(4),
+        'I_{sc} = \\frac{V_{BE}}{R_{sc}(1-k)} = ' + m.iSc.toFixed(2) + '\\,\\text{A}',
+        'I_{knee} = \\frac{V_{BE} + k V_{out}}{R_{sc}(1-k)} = ' + m.iKnee.toFixed(2) + '\\,\\text{A}',
+        'P_{sc} = V_{in} \\cdot ' + (state.fault === 'unfolded' ? 'I_{knee}' : 'I_{sc}') + ' = ' + m.pSc.toFixed(1) + '\\,\\text{W}'
+      ],
+      steps: [
+        `• Step 1 (Corrected High-Side NPN): Q_lim (2N3904) Emitter ties to V_out, Base to divider, Collector pulls Q_pass base down cleanly.`,
+        `• Step 2 (Re-Entrant Foldback): As V_out collapses 12 → 0 V, current limit folds from ${m.iKnee.toFixed(2)} A down to ${m.effIsc.toFixed(2)} A.`,
+        `• Step 3 (Thermal Savings): Short-circuit heat drops from ${m.pUnf.toFixed(1)} W (CC) → ${m.pSc.toFixed(1)} W (${m.cutPct.toFixed(1)}% cut!).`,
+        '• Interview (Lock-Up Trap): Never set I_sc below the minimum startup current of nonlinear/CC loads, or the regulator can latch at low voltage.',
+        '• Related: 91. Cycle-by-Cycle Peak Limit · 92. Hiccup-Mode OCP Timer · 94. CC/CV Dual Loop.'
+      ]
+    });
+  }
+
+  function updateUI() {
+    const m = calc();
+    document.getElementById('hdrIknee').textContent = m.iKnee.toFixed(2) + ' A';
+    document.getElementById('hdrIsc').textContent = m.effIsc.toFixed(2) + ' A';
+    document.getElementById('hdrPsc').textContent = m.pSc.toFixed(1) + ' W';
+    document.getElementById('lblRsc').textContent = `R_sc ${state.rSc.toFixed(2)}Ω`;
+    document.getElementById('lblRfb1').textContent = state.fault === 'unfolded' ? 'OPEN!' : `R_fb1 ${state.rFb1}Ω`;
+    document.getElementById('rfbOpenX').style.display = state.fault === 'unfolded' ? 'inline' : 'none';
+    document.getElementById('kpiKnee').textContent = m.iKnee.toFixed(2) + ' A';
+    document.getElementById('kpiIsc').textContent = m.effIsc.toFixed(2) + ' A';
+    document.getElementById('kpiRatio').textContent = m.ratio.toFixed(2) + ':1';
+    document.getElementById('kpiPsc').textContent = m.pSc.toFixed(1) + ' W';
+    document.getElementById('kpiPunf').textContent = `vs ${m.pUnf.toFixed(1)} W CC`;
+    document.getElementById('barPwr').style.width = Math.min(100, (m.pSc / m.pUnf) * 100).toFixed(0) + '%';
+    document.getElementById('barPwrLbl').textContent = `${m.pSc.toFixed(1)} / ${m.pUnf.toFixed(0)} W`;
+    document.getElementById('insetSummary').textContent = `I_knee = ${m.iKnee.toFixed(2)} A @ 12 V → I_sc = ${m.effIsc.toFixed(2)} A @ 0 V (${m.ratio.toFixed(2)}:1) · P_sc = ${m.pSc.toFixed(1)} W vs ${m.pUnf.toFixed(1)} W unfolded!`;
+
+    const fb = document.getElementById('faultBanner'), fbt = document.getElementById('faultBannerText'), hs = document.getElementById('hdrStatus'), chk = document.getElementById('chkHeat');
+    if (state.fault === 'unfolded') {
+      fb.style.display = 'inline'; fbt.textContent = `NO FOLDBACK: ${m.pSc.toFixed(1)} W SHORT-CIRCUIT OVERHEAT!`;
+      hs.className = 'status-pill status-err'; hs.textContent = `UNFOLDED ${m.pSc.toFixed(0)}W!`;
+      chk.className = 'chk-badge fail'; chk.textContent = '0% HEAT CUT';
+    } else if (state.fault === 'lockup') {
+      fb.style.display = 'inline'; fbt.textContent = 'LOCK-UP TRAP: REGULATOR STUCK AT 1.2 V AFTER OVERLOAD!';
+      hs.className = 'status-pill status-warn'; hs.textContent = 'LOCK-UP TRAP';
+      chk.className = 'chk-badge warn'; chk.textContent = 'FAILED RESTART';
+    } else {
+      fb.style.display = 'none'; hs.className = 'status-pill status-ok'; hs.textContent = `FOLDBACK ${m.cutPct.toFixed(0)}% CUT`;
+      chk.className = 'chk-badge'; chk.textContent = `${m.cutPct.toFixed(0)}% HEAT SAVED`;
+    }
+    for (let i = 0; i < 4; i++) document.getElementById(`footTag${i + 1}`).textContent = `CH${i + 1} ${SIGNALS[state.probes[i]].short}`;
+    reportTelemetry();
+  }
+
+  const pLayer = document.getElementById('particlesLayer');
+  function ptArrow(x, y, ang, c, lbl, ox = 0, oy = -17) {
+    return `<g class="flow-pointer" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="10.5" fill="${c}" opacity="0.26"/><circle r="4.8" fill="${c}" stroke="#0b0f17" stroke-width="1.3"/><circle r="1.7" fill="#fff"/><path d="M -2.5,-3.6 L 5.0,0 L -2.5,3.6" fill="none" stroke="#fff" stroke-width="1.4" transform="rotate(${ang})"/><rect x="${ox - 23}" y="${oy - 6}" width="46" height="12" rx="3" fill="rgba(11,15,23,0.93)" stroke="${c}" stroke-width="1.0"/><text x="${ox}" y="${oy + 2.6}" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="6.9" font-weight="700">${lbl}</text></g>`;
+  }
+  function renderParticles() {
+    const dir = state.flowMode === 'elec' ? -1 : 1, c = sampleAt(state.phase), u = ((state.phase * 3.0 * dir) % 1 + 1) % 1;
+    document.getElementById('nbPwr').textContent = `P_diss: ${c.pDis.toFixed(1)} W`;
+    [1, 2, 3].forEach(s => document.getElementById(`seq${s}`).classList.toggle('on', c.stage === s));
+    pLayer.innerHTML = ptArrow(62 + u * 540, 98, dir < 0 ? 180 : 0, '#f87171', `${c.iOut.toFixed(2)}A`, 0, -18);
+  }
+
+  const scopeCanvas = document.getElementById('scopeCanvas'), ctx = scopeCanvas.getContext('2d');
+  const mainGrid = document.getElementById('mainGrid'), compTip = document.getElementById('compTip');
+  const probeMenu = document.getElementById('probeMenu'), wrapEl = document.getElementById('schematicWrap');
+
+  function drawScope() {
+    const r = document.getElementById('scopeWrap').getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const w = Math.max(200, Math.floor(r.width)), h = Math.max(180, Math.floor(r.height));
+    if (scopeCanvas.width !== w * dpr || scopeCanvas.height !== h * dpr) { scopeCanvas.width = w * dpr; scopeCanvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#080d15'; ctx.fillRect(0, 0, w, h);
+    const trackH = h / 4, colors = ['#f87171', '#38bdf8', '#facc15', '#34d399'];
+    const tWin = 1 / state.hZoom, tStart = state.panT, N = 320, m = calc(), cur = sampleAt(state.phase);
+    const rel = ((state.phase - tStart) % 1 + 1) % 1, cx = rel <= tWin ? (rel / tWin) * w : -100;
+
+    ctx.strokeStyle = 'rgba(51,65,85,0.32)'; ctx.lineWidth = 1;
+    for (let x = 0; x <= 10; x++) { const gx = (x / 10) * w; ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+
+    for (let ch = 0; ch < 4; ch++) {
+      const yTop = ch * trackH, k = state.probes[ch];
+      ctx.strokeStyle = 'rgba(71,85,105,0.55)'; ctx.beginPath(); ctx.moveTo(0, yTop); ctx.lineTo(w, yTop); ctx.stroke();
+      ctx.fillStyle = colors[ch]; ctx.fillRect(2, yTop + trackH * 0.42, 14, 15);
+      ctx.fillStyle = '#0b0f17'; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.fillText(String(ch + 1), 6, yTop + trackH * 0.42 + 11);
+      if (!state.chVis[ch]) continue;
+      ctx.fillStyle = colors[ch]; ctx.font = '600 9.4px ui-monospace, monospace';
+      let curPy = yTop + trackH * 0.5;
+      if (k === 'vi') {
+        ctx.fillText(`CH${ch + 1}: Re-Entrant V–I Curve (12 V @ ${m.iKnee.toFixed(2)} A → 0 V @ ${m.effIsc.toFixed(2)} A vs Dashed CC)`, 22, yTop + 13);
+        const yB = yTop + trackH * 0.88, maxI = Math.max(3.6, m.iKnee * 1.35);
+        const xOf = i => 28 + (i / maxI) * (w - 42), yOf = v => yB - (v / 14.5) * trackH * 0.66;
+        ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(148,163,184,0.45)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(xOf(0), yOf(12)); ctx.lineTo(xOf(m.iKnee), yOf(12)); ctx.lineTo(xOf(m.iKnee), yOf(0)); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(xOf(0), yOf(12)); ctx.lineTo(xOf(m.iKnee), yOf(12)); ctx.lineTo(xOf(m.effIsc), yOf(0)); ctx.stroke();
+        curPy = yOf(cur.vOut);
+        if (cx >= 0) { ctx.beginPath(); ctx.arc(xOf(cur.iOut), curPy, 5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); }
+      } else if (k === 'vOut') {
+        ctx.fillText(`CH${ch + 1}: V_out(t) (+12 V → 0 V Short @ 20 ms → Recovery @ 70 ms)`, 22, yTop + 13);
+        const yB = yTop + trackH * 0.88;
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vOut; const py = yB - (v / 14.5) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (cur.vOut / 14.5) * trackH * 0.66;
+      } else if (k === 'iOut') {
+        ctx.fillText(`CH${ch + 1}: I_out(t) (${m.iKnee.toFixed(2)} A Knee → ${m.effIsc.toFixed(2)} A Folded Short)`, 22, yTop + 13);
+        const yB = yTop + trackH * 0.88, maxI = Math.max(3.2, m.iKnee * 1.25);
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).iOut; const py = yB - (v / maxI) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (cur.iOut / maxI) * trackH * 0.66;
+      } else {
+        ctx.fillText(`CH${ch + 1}: P_diss_Qpass (${m.pSc.toFixed(1)} W Clamped vs Dashed ${m.pUnf.toFixed(1)} W CC Heat!)`, 22, yTop + 13);
+        const yB = yTop + trackH * 0.88, maxP = Math.max(70, m.pUnf * 1.15);
+        ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(248,113,113,0.5)'; ctx.lineWidth = 1.4; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).pUnf; const py = yB - (v / maxP) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).pDis; const py = yB - (v / maxP) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (cur.pDis / maxP) * trackH * 0.66;
+      }
+      if (cx >= 0 && k !== 'vi') {
+        ctx.beginPath(); ctx.arc(cx, curPy, 7, 0, Math.PI * 2); ctx.fillStyle = colors[ch] + '38'; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, curPy, 4, 0, Math.PI * 2); ctx.fillStyle = colors[ch]; ctx.fill();
+        ctx.strokeStyle = '#0b0f17'; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+    }
+    if (cx >= 0) {
+      const g = ctx.createLinearGradient(cx - 10, 0, cx + 10, 0);
+      g.addColorStop(0, 'rgba(56,189,248,0)'); g.addColorStop(0.5, 'rgba(56,189,248,0.22)'); g.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = g; ctx.fillRect(cx - 10, 0, 20, h);
+      ctx.strokeStyle = 'rgba(248,250,252,0.85)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+
+  document.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('pointerenter', e => {
+      const [h, b] = el.dataset.tip.split('|'); compTip.innerHTML = `<b>${h}</b>${b}`;
+      const wr = wrapEl.getBoundingClientRect();
+      compTip.style.left = Math.min(wr.width - 255, Math.max(8, e.clientX - wr.left + 12)) + 'px';
+      compTip.style.top = Math.min(wr.height - 95, Math.max(8, e.clientY - wr.top + 12)) + 'px';
+      compTip.style.display = 'block';
+    });
+    el.addEventListener('pointerleave', () => { compTip.style.display = 'none'; });
+  });
+
+  const bind = (id, p, v, f) => document.getElementById(id).addEventListener('input', e => { state[p] = parseFloat(e.target.value); document.getElementById(v).textContent = f(state[p]); updateUI(); });
+  bind('slRsc', 'rSc', 'valRsc', v => v.toFixed(2) + ' Ω');
+  bind('slRfb1', 'rFb1', 'valRfb1', v => v.toFixed(0) + ' Ω');
+  bind('slVin', 'vIn', 'valVin', v => v.toFixed(1) + ' V');
+  bind('slVbe', 'vBe', 'valVbe', v => v.toFixed(2) + ' V');
+
+  document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+    if (btn.dataset.preset === 'deep') { state.rSc = 0.50; state.rFb1 = 1500; state.vBe = 0.65; }
+    else if (btn.dataset.preset === 'hot') { state.rSc = 0.50; state.rFb1 = 680; state.vBe = 0.49; }
+    else { state.rSc = 0.50; state.rFb1 = 680; state.vBe = 0.65; }
+    document.getElementById('slRsc').value = state.rSc; document.getElementById('valRsc').textContent = state.rSc.toFixed(2) + ' Ω';
+    document.getElementById('slRfb1').value = state.rFb1; document.getElementById('valRfb1').textContent = state.rFb1 + ' Ω';
+    document.getElementById('slVbe').value = state.vBe; document.getElementById('valVbe').textContent = state.vBe.toFixed(2) + ' V';
+    updateUI();
+  }));
+  document.querySelectorAll('[data-fault]').forEach(btn => btn.addEventListener('click', () => {
+    state.fault = btn.dataset.fault;
+    document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b === btn && state.fault === 'normal'); b.classList.toggle('fault-active', b === btn && state.fault !== 'normal'); });
+    updateUI();
+  }));
+  document.getElementById('btnConv').addEventListener('click', () => { state.flowMode = 'conv'; document.getElementById('btnConv').classList.add('active'); document.getElementById('btnElec').classList.remove('active'); });
+  document.getElementById('btnElec').addEventListener('click', () => { state.flowMode = 'elec'; document.getElementById('btnElec').classList.add('active'); document.getElementById('btnConv').classList.remove('active'); });
+  document.querySelectorAll('.spd-btn').forEach(btn => btn.addEventListener('click', () => { state.speed = parseFloat(btn.dataset.spd); document.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }));
+  document.getElementById('btnBadges').addEventListener('click', e => { state.showBadges = !state.showBadges; document.getElementById('netBadgesLayer').style.display = state.showBadges ? 'inline' : 'none'; e.currentTarget.classList.toggle('active', state.showBadges); });
+
+  function exitAll() {
+    state.viewMode = 'default'; mainGrid.className = 'main-grid';
+    document.getElementById('btnExpandSplit').textContent = '⛶ Expand Circuit';
+    document.getElementById('btnExpandScope').textContent = '⛶ Expand Scope';
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    drawScope();
+  }
+  document.getElementById('btnExpandSplit').addEventListener('click', () => {
+    if (state.viewMode === 'split') exitAll();
+    else { state.viewMode = 'split'; document.getElementById('btnExpandSplit').textContent = '✕ Exit Fullscreen'; document.documentElement.requestFullscreen?.().catch(() => {}); drawScope(); }
+  });
+  document.getElementById('btnExpandScope').addEventListener('click', () => {
+    if (state.viewMode === 'scope') exitAll();
+    else { state.viewMode = 'scope'; mainGrid.className = 'main-grid mode-scope-only'; document.getElementById('btnExpandScope').textContent = '✕ Exit Scope'; drawScope(); }
+  });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && state.viewMode !== 'default') exitAll(); });
+
+  function setPaused(p) { state.paused = !!p; const b = document.getElementById('btnScopeRun'); b.textContent = state.paused ? 'PAUSED' : 'RUN'; b.classList.toggle('active', !state.paused); }
+  function resetSim() {
+    state.rSc = 0.50; state.rFb1 = 680; state.vIn = 24; state.vBe = 0.65; state.fault = 'normal';
+    state.phase = 0; state.hZoom = 1; state.panT = 0; state.singleArm = false;
+    document.getElementById('slRsc').value = 0.50; document.getElementById('valRsc').textContent = '0.50 Ω';
+    document.getElementById('slRfb1').value = 680; document.getElementById('valRfb1').textContent = '680 Ω';
+    document.getElementById('slVin').value = 24; document.getElementById('valVin').textContent = '24.0 V';
+    document.getElementById('slVbe').value = 0.65; document.getElementById('valVbe').textContent = '0.65 V';
+    document.getElementById('lblHZoom').textContent = '1.0×';
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === 'fb192'));
+    document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b.dataset.fault === 'normal'); b.classList.remove('fault-active'); });
+    setPaused(false); updateUI();
+  }
+  window.setPaused = setPaused; window.resetSim = resetSim;
+
+  document.getElementById('btnScopeRun').addEventListener('click', () => { state.singleArm = false; setPaused(!state.paused); });
+  document.getElementById('btnScopeSingle').addEventListener('click', () => { state.phase = 0; state.singleArm = true; setPaused(false); });
+  document.getElementById('btnScopeReset').addEventListener('click', resetSim);
+  document.getElementById('btnHIn').addEventListener('click', () => { state.hZoom = Math.min(10, state.hZoom * 1.5); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; });
+  document.getElementById('btnHOut').addEventListener('click', () => { state.hZoom = Math.max(0.5, state.hZoom / 1.5); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; });
+  [1, 2, 3, 4].forEach((n, idx) => document.getElementById(`btnCh${n}Tog`).addEventListener('click', e => { state.chVis[idx] = !state.chVis[idx]; e.currentTarget.classList.toggle('active', state.chVis[idx]); }));
+
+  scopeCanvas.addEventListener('pointerdown', e => { const r = scopeCanvas.getBoundingClientRect(); state.scrubbing = true; state.phase = ((state.panT + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) / state.hZoom) % 1 + 1) % 1; updateUI(); });
+  window.addEventListener('pointermove', e => { if (state.scrubbing) { const r = scopeCanvas.getBoundingClientRect(); state.phase = ((state.panT + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) / state.hZoom) % 1 + 1) % 1; updateUI(); } });
+  window.addEventListener('pointerup', () => { state.scrubbing = false; });
+  scopeCanvas.addEventListener('wheel', e => { e.preventDefault(); state.hZoom = Math.max(0.5, Math.min(10, state.hZoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; }, { passive: false });
+
+  document.querySelectorAll('.probe-node').forEach(node => node.addEventListener('click', e => {
+    e.stopPropagation(); const ch = parseInt(node.dataset.ch, 10) - 1, wr = wrapEl.getBoundingClientRect();
+    probeMenu.innerHTML = `<div class="probe-menu-hdr">Assign CH${ch + 1} Probe</div>` + Object.keys(SIGNALS).map(k => `<button class="probe-opt" data-sig="${k}">${SIGNALS[k].name}</button>`).join('');
+    probeMenu.style.left = Math.min(wr.width - 195, Math.max(8, e.clientX - wr.left)) + 'px';
+    probeMenu.style.top = Math.min(wr.height - 150, Math.max(8, e.clientY - wr.top)) + 'px';
+    probeMenu.style.display = 'flex';
+    probeMenu.querySelectorAll('.probe-opt').forEach(opt => opt.addEventListener('click', () => { state.probes[ch] = opt.dataset.sig; probeMenu.style.display = 'none'; updateUI(); }));
+  }));
+  document.addEventListener('click', () => { probeMenu.style.display = 'none'; });
+  new ResizeObserver(() => drawScope()).observe(document.getElementById('scopeWrap'));
+
+  let lastTs = performance.now(), lastRep = 0;
+  function tick(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts;
+    if (!state.paused && !state.scrubbing) {
+      const next = state.phase + dt * 0.14 * state.speed;
+      if (state.singleArm && next >= 1) { state.phase = 0.999; state.singleArm = false; setPaused(true); }
+      else state.phase = next % 1;
+      if (ts - lastRep >= 85) { lastRep = ts; reportTelemetry(); }
+    }
+    const c = sampleAt(state.phase);
+    document.getElementById('hdrCursor').textContent = `t = ${c.t.toFixed(0)} ms`;
+    for (let i = 0; i < 4; i++) document.getElementById(`footVal${i + 1}`).textContent = SIGNALS[state.probes[i]].fmt(c[state.probes[i]]);
+    renderParticles(); drawScope(); requestAnimationFrame(tick);
+  }
+  updateUI(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

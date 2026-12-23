@@ -1,0 +1,40 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb}
+
+\begin{document}
+\title{Analytical Design and Parasitic Extraction of RC Snubbers for 48\,V Synchronous Buck Switching Nodes}
+\maketitle
+
+\section{Switch-Node Parasitic Model}
+During a switching transition with rise time $t_r$ across a DC bus $V_{\text{bus}}$, the power loop parasitic inductance $L_p$, loop resistance $R_{\text{par}}$, and MOSFET output capacitance $C_{\text{oss}}$ form a series $RLC$ resonant network with natural frequency and characteristic impedance:
+\begin{equation}
+f_0 = \frac{1}{2\pi \sqrt{L_p C_{\text{oss}}}}, \qquad Z_0 = \sqrt{\frac{L_p}{C_{\text{oss}}}}.
+\end{equation}
+For the baseline $48\,\text{V}$, $250\,\text{kHz}$ synchronous buck stage ($L_p = 18\,\text{nH}$, $C_{\text{oss}} = 220\,\text{pF}$, $R_{\text{par}} = 0.45\,\Omega$, $t_r = 8\,\text{ns}$), we obtain $f_0 = 79.98\,\text{MHz}$ and $Z_0 = 9.05\,\Omega$.
+
+\section{Frequency-Shift Parasitic Extraction}
+Adding a known low-inductance test capacitor $C_{\text{test}}$ across the switch node shifts the ringing frequency from $f_0$ to $f_1$:
+\begin{equation}
+C_{\text{oss}} = \frac{C_{\text{test}}}{\left(\frac{f_0}{f_1}\right)^2 - 1}, \qquad L_p = \frac{1}{(2\pi f_0)^2 C_{\text{oss}}}.
+\end{equation}
+
+\section{State-Space Equations with RC Snubber}
+Connecting $R_s$ and $C_s$ in series from $V_{\text{ds}}$ to ground yields the third-order linear time-invariant system driven by $V_{\text{in}}(t) = V_{\text{bus}}\min(t/t_r, 1)$:
+\begin{align}
+\frac{d i_L}{dt} &= \frac{V_{\text{in}}(t) - R_{\text{par}} i_L - v_{\text{ds}}}{L_p}, \\
+\frac{d v_{\text{ds}}}{dt} &= \frac{i_L - i_s}{C_{\text{oss}}}, \qquad i_s = \frac{v_{\text{ds}} - v_{C_s}}{R_s}, \\
+\frac{d v_{C_s}}{dt} &= \frac{i_s}{C_s}.
+\end{align}
+In the frequency domain, the switch-node transfer function is
+\begin{equation}
+H(j\omega) = \frac{V_{\text{ds}}(j\omega)}{V_{\text{in}}(j\omega)} = \frac{1}{1 + (R_{\text{par}} + j\omega L_p)\left(j\omega C_{\text{oss}} + \frac{j\omega C_s}{1 + j\omega R_s C_s}\right)}.
+\end{equation}
+
+\section{Component Sizing and Thermal Derating}
+Selecting $C_s \approx 3 C_{\text{oss}}$ ($680\,\text{pF}$, E12) and $R_s \approx Z_0$ ($9.1\,\Omega$, E24) yields well-damped operation ($\zeta \approx 0.40$). Each switching transition dissipates $E_p = \frac{1}{2} C_s V_{\text{bus}}^2 = 0.783\,\mu\text{J}$ in $R_s$, giving an average resistor power loss across both edges of
+\begin{equation}
+P_R = C_s V_{\text{bus}}^2 f_{\text{sw}} = 680\,\text{pF} \times (48\,\text{V})^2 \times 250\,\text{kHz} = 0.392\,\text{W}.
+\end{equation}
+Applying a $2\times$ thermal derating factor requires $P_{\text{rated}} \ge 0.783\,\text{W}$ using a non-inductive pulse-rated SMD resistor and a C0G/NP0 capacitor rated $\ge 1.5 V_{\text{bus}}$.
+
+\end{document}

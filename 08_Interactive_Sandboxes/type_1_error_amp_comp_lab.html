@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>075. Type I Error Amplifier Compensation Network</title>
+<style>
+  :root{--bg-canvas:#0b0f17;--bg-panel:#131a26;--bg-card:#0f1622;--border-hairline:#1e293b;--text-primary:#e2e8f0;--text-muted:#94a3b8;--text-dim:#64748b;--accent-cyan:#38bdf8;--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-sans);font-size:12px;user-select:none}
+  .app-shell{display:flex;flex-direction:column;width:100%;height:100%;background-image:linear-gradient(to right,rgba(30,41,59,0.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,0.25) 1px,transparent 1px);background-size:24px 24px}
+  .top-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(15,22,34,0.95);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:10px}.title-block{display:flex;flex-direction:column;min-width:0}.title-main{font-size:13px;font-weight:700;letter-spacing:0.4px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.title-sub{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}.branch-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:10px}.branch-dot{width:7px;height:7px;border-radius:50%}.cursor-pill{padding:2px 8px;border-radius:4px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:var(--accent-cyan);font-family:var(--font-mono);font-size:10px;font-weight:600}
+  .status-pill{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border:1px solid transparent}.status-ok{background:rgba(34,197,94,0.15);color:#4ade80;border-color:rgba(34,197,94,0.4)}.status-warn{background:rgba(245,158,11,0.15);color:#fbbf24;border-color:rgba(245,158,11,0.4)}.status-err{background:rgba(239,68,68,0.18);color:#f87171;border-color:rgba(239,68,68,0.45)}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}.main-grid.mode-scope-only{grid-template-columns:1fr}.main-grid.mode-scope-only .left-col{display:none}.left-col{display:grid;grid-template-rows:minmax(0,51%) minmax(0,25%) minmax(0,24%);gap:8px;min-height:0}.right-col{display:flex;flex-direction:column;min-height:0}
+  .panel{background:var(--bg-panel);border:1px solid var(--border-hairline);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}.panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:rgba(15,22,34,0.9);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:6px}.panel-title{font-size:10px;font-weight:700;letter-spacing:0.7px;color:var(--accent-cyan);text-transform:uppercase}.hdr-actions{display:flex;align-items:center;gap:5px}
+  .schematic-wrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#121c2c 0%,#0b1019 100%)}.schematic-wrap svg{width:100%;height:100%;display:block}.probe-hint{position:absolute;bottom:4px;left:8px;font-size:9px;color:var(--text-dim);pointer-events:none}.probe-node,.comp-click{cursor:pointer}.probe-node:hover,.comp-click:hover{filter:brightness(1.25)}
+  .ip-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow-y:auto}.sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.slider-row{display:flex;flex-direction:column;gap:2px}.slider-top{display:flex;justify-content:space-between;align-items:center;font-size:10px}.slider-lbl{color:var(--text-muted)}.slider-val{font-family:var(--font-mono);font-weight:600;color:#f8fafc}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#1e293b;border-radius:2px;outline:none}input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent-cyan);cursor:pointer;border:1.5px solid #0b0f17}
+  .controls-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:3px;border-top:1px solid rgba(30,41,59,0.7)}.ctrl-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.ctrl-tag{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-right:2px}
+  .seg-btn{background:#0f172a;color:var(--text-muted);border:1px solid var(--border-hairline);border-radius:3px;padding:2px 6px;font-size:9.5px;font-family:var(--font-mono);cursor:pointer}.seg-btn.active{background:rgba(56,189,248,0.18);color:var(--accent-cyan);border-color:var(--accent-cyan)}.seg-btn.fault-active{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:#ef4444}
+  .op-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}.seq-strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}.seq-step{padding:2px 6px;border-radius:3px;border:1px solid #1e293b;background:#0b1220;font-family:var(--font-mono);font-size:8.6px;color:#64748b;text-align:center}.seq-step.on{border-color:#38bdf8;background:rgba(56,189,248,0.16);color:#7dd3fc;font-weight:700}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.kpi-box{background:var(--bg-card);border:1px solid var(--border-hairline);border-radius:4px;padding:3px 7px}.kpi-lbl{font-size:8.8px;color:var(--text-dim);text-transform:uppercase}.kpi-val{font-family:var(--font-mono);font-size:11.2px;font-weight:700;color:#f8fafc;margin-top:1px}.kpi-sub{font-size:8.8px;color:var(--text-muted)}
+  .bar-row{display:flex;align-items:center;gap:8px}.bar-lbl{font-family:var(--font-mono);font-size:8.6px;color:#94a3b8;white-space:nowrap}.bar-track{flex:1;height:7px;background:#0b1220;border:1px solid #263246;border-radius:4px;overflow:hidden}.bar-fill{height:100%;background:linear-gradient(90deg,#f87171 0%,#facc15 45%,#34d399 100%);transition:width 0.15s}
+  .check-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.chk-badge{font-family:var(--font-mono);font-size:9px;padding:2px 6px;border-radius:3px;border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.1);color:#4ade80}.chk-badge.warn{border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.12);color:#fbbf24}.chk-badge.fail{border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#f87171}
+  .comp-tip{position:absolute;z-index:60;background:#0f172a;border:1px solid #38bdf8;border-radius:5px;padding:6px 9px;box-shadow:0 8px 24px rgba(0,0,0,0.7);display:none;max-width:240px;font-size:9.5px;line-height:1.35;color:#e2e8f0;pointer-events:none}.comp-tip b{color:#7dd3fc;display:block;margin-bottom:2px;font-family:var(--font-mono)}
+  .osc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#12161f;padding:6px 10px;border-radius:6px;border:1px solid #2a3241}.osc-btn{display:inline-flex;align-items:center;gap:6px;background:#1e2433;color:#cbd5e1;border:1px solid #334155;padding:6px 12px;border-radius:4px;font-family:monospace;font-size:12px;cursor:pointer}.osc-btn.active{background:#0f291e;color:#10b981;border-color:#10b981}.osc-btn-sm{padding:3px 8px;font-size:10.5px}
+  .scope-canvas-wrap{flex:1;min-height:0;position:relative;background:#080d15;cursor:crosshair}#scopeCanvas{width:100%;height:100%;display:block}
+  .scope-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px 10px;background:#0d1420;border-top:1px solid var(--border-hairline);flex-shrink:0}.ch-readout{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:#111927;border:1px solid var(--border-hairline);border-radius:4px;font-family:var(--font-mono);font-size:10px}.ch-tag{font-weight:700}.ch-num{color:#f8fafc;font-weight:600}
+  .probe-menu{position:absolute;z-index:50;background:#0f172a;border:1px solid var(--accent-cyan);border-radius:5px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.65);display:none;flex-direction:column;gap:4px;min-width:175px}.probe-menu-hdr{font-size:9.5px;font-weight:700;color:var(--accent-cyan);border-bottom:1px solid var(--border-hairline);padding-bottom:3px}.probe-opt{background:#131c2b;color:var(--text-primary);border:1px solid var(--border-hairline);border-radius:3px;padding:3px 6px;font-size:10px;text-align:left;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block">
+      <div class="title-main">075. TYPE I ERROR AMPLIFIER COMPENSATION NETWORK</div>
+      <div class="title-sub">Pure Integrator Op-Amp Feedback Loop Eliminating Steady-State DC Regulation Error in Single-Pole Current-Mode &amp; LDO Converters</div>
+    </div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>f_c <span id="hdrFc">18.5 kHz</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>PM <span id="hdrPm">+66°</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>f_0 <span id="hdrF0">692 Hz</span></span>
+      <span class="cursor-pill" id="hdrCursor">t = 0.00 ms</span>
+      <span class="status-pill status-ok" id="hdrStatus">STABLE (+66° PM)</span>
+    </div>
+  </header>
+
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">TYPE I PURE INTEGRATOR COMPENSATION ARCHITECTURE</span><div class="hdr-actions"><button class="osc-btn osc-btn-sm active" id="btnBadges">👁 Net Badges</button><button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button></div></div>
+        <div class="schematic-wrap" id="schematicWrap">
+          <svg id="circuitSvg" viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <defs><radialGradient id="glowU1" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.38"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/></radialGradient></defs>
+            <circle cx="400" cy="212" r="78" fill="url(#glowU1)" opacity="0.22" />
+            <!-- Structural Wires -->
+            <g stroke="#64748b" stroke-width="2.4" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <!-- V_out rail -->
+              <path d="M 104 82 L 244 82" />
+              <!-- C_out to GND -->
+              <path d="M 214 82 L 214 114" /><path d="M 214 128 L 214 152" />
+              <!-- R_top / R_bot divider -->
+              <path d="M 156 82 L 156 122" /><path d="M 156 158 L 156 226" /><path d="M 156 262 L 156 292" />
+              <!-- V_FB node to U1 (-) -->
+              <path d="M 156 192 L 336 192" />
+              <!-- V_ref to U1 (+) -->
+              <path d="M 288 232 L 336 232" /><path d="M 288 232 L 288 258" /><path d="M 288 274 L 288 292" />
+              <!-- Feedback integrator cap C_f -->
+              <path d="M 298 192 L 298 132 L 386 132" /><path d="M 402 132 L 496 132 L 496 212" />
+              <!-- U1 output -> PWM Modulator -->
+              <path d="M 456 212 L 584 212" stroke="#facc15" />
+            </g>
+            <!-- Ground Symbols -->
+            <g stroke="#64748b" stroke-width="2">
+              <line x1="202" y1="152" x2="226" y2="152"/><line x1="207" y1="157" x2="221" y2="157"/><line x1="211" y1="162" x2="217" y2="162"/>
+              <line x1="144" y1="292" x2="168" y2="292"/><line x1="149" y1="297" x2="163" y2="297"/><line x1="153" y1="302" x2="159" y2="302"/>
+              <line x1="276" y1="292" x2="300" y2="292"/><line x1="281" y1="297" x2="295" y2="297"/><line x1="285" y1="302" x2="291" y2="302"/>
+            </g>
+            <!-- Flow Guide -->
+            <path d="M 156 82 L 156 192 L 298 192 L 298 132 L 496 132 L 496 212 L 580 212" stroke="#38bdf8" stroke-width="2" fill="none" opacity="0.22" stroke-dasharray="6 5" />
+
+            <!-- Plant Label -->
+            <g class="comp-click" data-tip="Peak Current-Mode Buck Plant (+12 V → +3.30 V)|Single-pole control-to-output response allows Type I pure integrator to achieve +66° phase margin!">
+              <rect x="34" y="54" width="104" height="52" rx="6" fill="#0d1524" stroke="#f87171" stroke-width="1.9" />
+              <text x="86" y="76" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8.0" font-weight="700" id="lblPlant">1-Pole PCM Buck</text>
+              <text x="86" y="91" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="7.0">12 V → +3.30 V</text>
+            </g>
+            <text x="214" y="72" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8.0" font-weight="700">V_out = +3.30 V</text>
+            <!-- C_out -->
+            <line x1="198" y1="114" x2="230" y2="114" stroke="#38bdf8" stroke-width="2.5" />
+            <path d="M 198 128 Q 214 120 230 128" stroke="#38bdf8" stroke-width="2.3" fill="none" />
+            <text x="236" y="124" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="7.2">220 µF</text>
+            <!-- R_top / R_bot -->
+            <g class="comp-click" data-tip="R_top = 23.0 kΩ (1%) · R_bot = 10.0 kΩ (1%)|Sets V_out = V_ref · (1 + R_top/R_bot) = 1.000 · (1 + 2.30) = +3.30 V! Also sets integrator gain f_0 = 1/(2π·R_top·C_f).">
+              <rect x="144" y="122" width="24" height="36" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.9" />
+              <text x="138" y="138" text-anchor="end" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="7.4" font-weight="700" id="lblRtop">R_top 23.0k</text>
+              <text x="138" y="149" text-anchor="end" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="6.8">1% Tol</text>
+              <rect x="144" y="226" width="24" height="36" rx="2" fill="#0f172a" stroke="#94a3b8" stroke-width="1.8" />
+              <text x="138" y="246" text-anchor="end" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="7.4">R_bot 10.0k</text>
+            </g>
+            <!-- C_f pure integrator -->
+            <g class="comp-click" data-tip="C_f = 10.0 nF (C0G/NP0 Dielectric)|Pure integrator pole at f = 0 Hz gives infinite DC gain (zero static offset!) and constant −90° phase lag. Use C0G/NP0 to prevent bias drift!">
+              <line x1="386" y1="114" x2="386" y2="150" stroke="#38bdf8" stroke-width="2.7" id="cfL" />
+              <line x1="402" y1="114" x2="402" y2="150" stroke="#38bdf8" stroke-width="2.7" id="cfR" />
+              <text x="394" y="106" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="7.8" font-weight="700" id="lblCf">C_f = 10.0 nF (C0G)</text>
+              <text x="394" y="94" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="7.2" id="lblF0">Pure Integrator · f_0 = 692 Hz</text>
+              <g id="cfFaultX" style="display:none"><line x1="378" y1="114" x2="410" y2="150" stroke="#ef4444" stroke-width="2.6"/><line x1="410" y1="114" x2="378" y2="150" stroke="#ef4444" stroke-width="2.6"/></g>
+            </g>
+            <!-- U1 Op-Amp -->
+            <g class="comp-click" data-tip="U1 High-Gain Error Amplifier|Forces V_FB = V_ref = 1.000 V with &lt;0.05% steady-state DC error. Ramps V_comp smoothly without switching ripple chatter!">
+              <polygon points="336,162 336,262 456,212" fill="#0d1524" stroke="#38bdf8" stroke-width="2.2" />
+              <text x="348" y="196" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="11" font-weight="700">−</text>
+              <text x="348" y="236" fill="#34d399" font-family="ui-monospace, monospace" font-size="11" font-weight="700">+</text>
+              <text x="382" y="216" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">U1</text>
+              <text x="382" y="228" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="6.8">Error Amp</text>
+            </g>
+            <!-- V_ref source -->
+            <circle cx="288" cy="266" r="10" fill="#0f172a" stroke="#34d399" stroke-width="1.8" />
+            <text x="288" y="270" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7.5" font-weight="700">1V</text>
+            <text x="272" y="270" text-anchor="end" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7.2">V_ref</text>
+            <text x="590" y="209" fill="#fde047" font-family="ui-monospace, monospace" font-size="8.2" font-weight="700">V_comp Output</text>
+            <text x="590" y="222" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="7.0">To Current-Mode PWM</text>
+            <text x="218" y="185" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="7.2" font-weight="700">V_FB = 1.000 V</text>
+
+            <!-- Formula Bar -->
+            <g transform="translate(24,330)">
+              <rect x="0" y="0" width="712" height="42" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
+              <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.2" font-weight="700">TYPE I MATH:</text>
+              <text x="114" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.0">f_0 = 1 / (2π · R_top · C_f)   |   Constant −90° Lag · Infinite DC Gain   |   1-Pole Plants ONLY!</text>
+              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.8" id="insetSummary">f_0 = 692 Hz → f_c = 18.5 kHz, PM = +66° (STABLE) · Use ONLY on 1-pole PCM/LDO — NEVER on 2-pole LC!</text>
+            </g>
+
+            <g id="faultBanner" style="display:none"><rect x="195" y="12" width="370" height="24" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.6" /><text x="380" y="28" text-anchor="middle" fill="#fecaca" font-family="ui-monospace, monospace" font-size="9.6" font-weight="700" id="faultBannerText">UNSTABLE: LOW PHASE MARGIN!</text></g>
+            <g id="netBadgesLayer">
+              <rect x="590" y="242" width="102" height="18" rx="3" fill="#0f172a" stroke="#facc15" stroke-width="1" /><text x="641" y="254" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="8.0" font-weight="700" id="nbVcomp">V_comp: 1.45 V</text>
+              <rect x="590" y="266" width="102" height="18" rx="3" fill="#0f172a" stroke="#34d399" stroke-width="1" /><text x="641" y="278" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="8.0" font-weight="700" id="nbVdroop">ΔV_out: 0 mV</text>
+            </g>
+            <g id="particlesLayer"></g>
+            <!-- Probes (clickable 1-4) -->
+            <g class="probe-node" data-ch="1" transform="translate(244,82)"><circle r="10" fill="rgba(248,113,113,0.22)" stroke="#f87171" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#f87171" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">1</text></g>
+            <g class="probe-node" data-ch="2" transform="translate(496,132)"><circle r="10" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">2</text></g>
+            <g class="probe-node" data-ch="3" transform="translate(524,212)"><circle r="10" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#facc15" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">3</text></g>
+            <g class="probe-node" data-ch="4" transform="translate(558,212)"><circle r="10" fill="rgba(52,211,153,0.22)" stroke="#34d399" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">4</text></g>
+          </svg>
+          <div class="probe-hint">Click numbered probe (1–4) to reassign channel · Hover parts for Type I stability rules</div>
+          <div class="probe-menu" id="probeMenu"></div><div class="comp-tip" id="compTip"></div>
+        </div>
+      </div>
+
+      <!-- I/P Controls -->
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">I/P — INPUTS &amp; LOOP PARAMETERS</span><div class="hdr-actions"><span class="ctrl-tag">Flow:</span><button class="seg-btn active" id="btnConv">Conv (+→−)</button><button class="seg-btn" id="btnElec">Elec (−→+)</button></div></div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Top Resistor R_top</span><span class="slider-val" id="valRtop">23.0 kΩ</span></div><input type="range" id="slRtop" min="10" max="50" step="0.5" value="23.0" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Integrator Cap C_f</span><span class="slider-val" id="valCf">10.0 nF</span></div><input type="range" id="slCf" min="2.2" max="47" step="0.2" value="10.0" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Plant Pole f_p</span><span class="slider-val" id="valFp">42 kHz</span></div><input type="range" id="slFp" min="15" max="80" step="1" value="42" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Load Step ΔI (1→5A)</span><span class="slider-val" id="valStep">4.0 A</span></div><input type="range" id="slStep" min="1.0" max="6.0" step="0.5" value="4.0" /></div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group"><span class="ctrl-tag">Presets</span><button class="seg-btn active" data-preset="nominal">Nominal (18.5 kHz)</button><button class="seg-btn" data-preset="slow">Slow (C_f=33nF)</button><button class="seg-btn" data-preset="fast">Fast (C_f=3.3nF)</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">Plant</span><button class="seg-btn active" data-fault="normal">1-Pole PCM</button><button class="seg-btn" data-fault="vm2pole">2-Pole LC (Fail!)</button><button class="seg-btn" data-fault="cfopen">C_f Open</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">Spd</span><button class="seg-btn spd-btn" data-spd="0.5">0.5×</button><button class="seg-btn spd-btn active" data-spd="1">1×</button><button class="seg-btn spd-btn" data-spd="2">2×</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- O/P Readouts -->
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">O/P — BODE STABILITY &amp; TRANSIENT METRICS</span><span class="chk-badge" id="chkPm">PM = +66° STABLE</span></div>
+        <div class="op-body">
+          <div class="seq-strip"><div class="seq-step on" id="seq1">1. STEADY DC (0–1.0 ms)</div><div class="seq-step" id="seq2">2. LOAD STEP (1.0 ms)</div><div class="seq-step" id="seq3">3. RECOVERY (+140 µs)</div></div>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-lbl">Unity Gain f_0</div><div class="kpi-val" id="kpiF0">692 Hz</div><div class="kpi-sub">1/(2π·R_top·C_f)</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Crossover f_c</div><div class="kpi-val" id="kpiFc">18.5 kHz</div><div class="kpi-sub">Slope: −20 dB/dec</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Phase Margin</div><div class="kpi-val" id="kpiPm">+66°</div><div class="kpi-sub">Target ≥ 45°</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Load Droop</div><div class="kpi-val" id="kpiDroop">−45 mV</div><div class="kpi-sub" id="kpiRec">140 µs recovery</div></div>
+          </div>
+          <div class="bar-row"><span class="bar-lbl">Phase Margin Safety (vs. 45° Minimum)</span><div class="bar-track"><div class="bar-fill" id="barPm" style="width:74%"></div></div><span class="bar-lbl" id="barPmLbl">+66°</span></div>
+          <div class="check-strip"><span class="chk-badge" id="chkDc">DC Error &lt;0.05% ✓</span><span class="chk-badge" id="chkRipple">Zero Ripple Chatter</span><span class="chk-badge" id="chkCap">C0G/NP0 Cap OK</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr"><span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; BODE-LOOP STABILITY ANALYZER</span><div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div></div>
+        <div class="osc-toolbar">
+          <button class="osc-btn active" id="btnScopeRun">RUN</button><button class="osc-btn osc-btn-sm" id="btnScopeSingle">SINGLE</button><button class="osc-btn osc-btn-sm" id="btnScopeAuto">AUTO</button><button class="osc-btn osc-btn-sm" id="btnScopeReset">RESET</button>
+          <button class="osc-btn osc-btn-sm" id="btnHOut">H−</button><span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblHZoom">1.0×</span><button class="osc-btn osc-btn-sm" id="btnHIn">H+</button>
+          <button class="osc-btn osc-btn-sm" id="btnVOut">V−</button><span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblVZoom">1.0×</span><button class="osc-btn osc-btn-sm" id="btnVIn">V+</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh1Tog" style="color:#f87171">CH1</button><button class="osc-btn osc-btn-sm active" id="btnCh2Tog" style="color:#38bdf8">CH2</button><button class="osc-btn osc-btn-sm active" id="btnCh3Tog" style="color:#facc15">CH3</button><button class="osc-btn osc-btn-sm active" id="btnCh4Tog" style="color:#34d399">CH4</button>
+        </div>
+        <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
+        <div class="scope-footer">
+          <div class="ch-readout"><span class="ch-tag" style="color:#f87171" id="footTag1">CH1 |T(f)|</span><span class="ch-num" id="footVal1">0.0 dB</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#38bdf8" id="footTag2">CH2 PM</span><span class="ch-num" id="footVal2">+66°</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#facc15" id="footTag3">CH3 V_comp</span><span class="ch-num" id="footVal3">1.45 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#34d399" id="footTag4">CH4 V_outAC</span><span class="ch-num" id="footVal4">0 mV</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const T_TOTAL = 1.5, T_STEP = 1.0, F_MIN = 10, F_MAX = 100000;
+  const PLANT_DC_GAIN = 28.9; // scales nominal R_top=23k, C_f=10nF -> f_c = 18.5 kHz!
+  const SIGNALS = {
+    mag:   { name: 'Bode_Mag_|T(f)|', short: '|T(f)|', fmt: v => v.toFixed(1) + ' dB' },
+    phase: { name: 'Loop_Phase_PM',   short: 'PM',     fmt: v => (v >= 0 ? '+' : '') + v.toFixed(0) + '°' },
+    vComp: { name: 'V_comp_Output',   short: 'V_comp', fmt: v => v.toFixed(2) + ' V' },
+    vAc:   { name: 'V_out_AC_Trans',  short: 'V_outAC',fmt: v => v.toFixed(0) + ' mV' }
+  };
+  const state = { rTopK: 23.0, cfNf: 10.0, fpK: 42, stepA: 4.0, fault: 'normal', flowMode: 'conv', speed: 1, showBadges: true, viewMode: 'default', paused: false, phase: 0, hZoom: 1, vZoom: 1, panT: 0, singleArm: false, scrubbing: false, chVis: [true, true, true, true], probes: ['mag', 'phase', 'vComp', 'vAc'] };
+
+  function loopResp(f, is2Pole) {
+    const f0 = 1 / (2 * Math.PI * (state.rTopK * 1e3) * (state.cfNf * 1e-9));
+    // Type I integrator magnitude (clamped by op-amp open-loop DC gain at 80 dB)
+    const eaMag = state.fault === 'cfopen' ? 1e4 : Math.min(10000, f0 / Math.max(1, f));
+    const eaPh = state.fault === 'cfopen' ? 0 : -90;
+    const fp = state.fpK * 1000;
+    let pMag, pPh;
+    if (!is2Pole) {
+      const r = f / fp;
+      pMag = PLANT_DC_GAIN / Math.sqrt(1 + r * r);
+      pPh = -Math.atan(r) * 180 / Math.PI;
+    } else {
+      const fLc = 3400, Q = 3.2, r = f / fLc;
+      const re = 1 - r * r, im = r / Q;
+      pMag = PLANT_DC_GAIN / Math.sqrt(re * re + im * im);
+      pPh = -Math.atan2(im, re) * 180 / Math.PI;
+    }
+    const magDb = 20 * Math.log10(Math.max(1e-4, eaMag * pMag));
+    const phDeg = eaPh + pPh; // total loop phase (-180° = 0° PM)
+    return { magDb, phDeg, pm: 180 + phDeg, f0 };
+  }
+
+  function calc() {
+    const f0 = 1 / (2 * Math.PI * (state.rTopK * 1e3) * (state.cfNf * 1e-9));
+    const is2P = state.fault === 'vm2pole';
+    // Find unity-gain crossover f_c on log sweep
+    let fc = f0, pmAtFc = 90;
+    for (let i = 0; i <= 200; i++) {
+      const f = F_MIN * Math.pow(F_MAX / F_MIN, i / 200);
+      const r = loopResp(f, is2P);
+      if (r.magDb <= 0) { fc = f; pmAtFc = r.pm; break; }
+    }
+    const droopMv = state.fault === 'cfopen' ? -180 : -45 * (state.stepA / 4.0) * (18.5 / Math.max(4, fc / 1000));
+    const recUs = state.fault === 'cfopen' ? 999 : Math.round(140 * (18.5 / Math.max(4, fc / 1000)));
+    return { f0, fc, pmAtFc, droopMv: Math.max(-250, droopMv), recUs };
+  }
+
+  function sampleAt(ph) {
+    const m = calc(), t = ph * T_TOTAL;
+    const fSweep = F_MIN * Math.pow(F_MAX / F_MIN, ph);
+    const rMain = loopResp(fSweep, state.fault === 'vm2pole');
+    const r2P = loopResp(fSweep, true);
+    let vComp = 1.45, vAc = 0;
+    if (t >= T_STEP) {
+      const dtMs = t - T_STEP;
+      const tau = Math.max(0.04, m.recUs / 1000 / 2.2);
+      vComp = 1.45 + 0.70 * (state.stepA / 4.0) * (1 - Math.exp(-dtMs / tau));
+      if (state.fault === 'vm2pole') {
+        vAc = m.droopMv * Math.exp(-dtMs * 4.5) * Math.sin(dtMs * 42); // oscillating!
+      } else {
+        vAc = m.droopMv * (dtMs / tau) * Math.exp(1 - dtMs / tau) * Math.min(1, dtMs / 0.03);
+      }
+    }
+    return { mag: rMain.magDb, phase: rMain.pm, pm2P: r2P.pm, vComp, vAc, stage: t < T_STEP ? 1 : (t < T_STEP + 0.14 ? 2 : 3), t, fSweep };
+  }
+
+  function reportTelemetry() {
+    const m = calc(), c = sampleAt(state.phase);
+    window.wb?.report({
+      title: '075. Type I Error Amplifier Compensation Network',
+      params: {
+        'R_top (V_out → V_FB)': state.rTopK.toFixed(1) + ' kΩ',
+        'C_f (V_comp → V_FB)': state.cfNf.toFixed(1) + ' nF (C0G)',
+        'Integrator f_0': m.f0.toFixed(0) + ' Hz',
+        '🔴 Crossover f_c [CH1]': (m.fc / 1000).toFixed(1) + ' kHz',
+        '🔵 Phase Margin [CH2]': (m.pmAtFc >= 0 ? '+' : '') + m.pmAtFc.toFixed(0) + '°',
+        '🟡 V_comp(t) [CH3]': c.vComp.toFixed(2) + ' V',
+        '🟢 ΔV_out(t) [CH4]': c.vAc.toFixed(0) + ' mV',
+        'Load Droop / Rec': `${m.droopMv.toFixed(0)} mV / ${m.recUs} µs`,
+        '@ Cursor t': c.t.toFixed(2) + ' ms'
+      },
+      equations: [
+        'f_0 = \\frac{1}{2\\pi R_{top} C_f} = ' + m.f0.toFixed(0) + '\\,\\text{Hz}',
+        'G_{EA}(s) = -\\frac{1}{s R_{top} C_f}',
+        '\\angle T(f_c) \\Rightarrow PM = ' + m.pmAtFc.toFixed(0) + '^\\circ'
+      ],
+      steps: [
+        `• Step 1 (Origin Pole): C_f = ${state.cfNf.toFixed(1)} nF sets f_0 = ${m.f0.toFixed(0)} Hz with infinite DC gain (<0.05% error!).`,
+        `• Step 2 (Crossover & PM): f_c = ${(m.fc/1000).toFixed(1)} kHz, PM = ${m.pmAtFc.toFixed(0)}° (${m.pmAtFc >= 45 ? 'STABLE!' : 'UNSTABLE <45°!'}).`,
+        `• Step 3 (Load Step 1→${(1+state.stepA).toFixed(0)} A @ 1.0 ms): V_comp integrates smoothly +1.45 → ${(1.45+0.7*state.stepA/4).toFixed(2)} V; droop ${m.droopMv.toFixed(0)} mV.`,
+        '• Interview (Crucial Rule): Use Type I ONLY on 1-pole plants (Peak Current-Mode / LDO) — NEVER on 2-pole LC voltage-mode!',
+        '• Interview (Dielectric): Always specify C0G/NP0 for C_f so DC bias / temperature does not shift f_c.',
+        '• Related: 78. Type II Error Amp · 79. Type III Error Amp · 80. TL431 + Optocoupler.'
+      ]
+    });
+  }
+
+  function updateUI() {
+    const m = calc();
+    document.getElementById('hdrFc').textContent = (m.fc / 1000).toFixed(1) + ' kHz';
+    document.getElementById('hdrPm').textContent = (m.pmAtFc >= 0 ? '+' : '') + m.pmAtFc.toFixed(0) + '°';
+    document.getElementById('hdrF0').textContent = m.f0.toFixed(0) + ' Hz';
+    { const e = document.getElementById('chkDc'), ok = state.fault !== 'cfopen'; e.textContent = ok ? 'DC Error <0.05% ✓' : 'NO INTEGRATOR: DC ERROR'; e.className = 'chk-badge' + (ok ? '' : ' fail'); }
+    document.getElementById('lblRtop').textContent = `R_top ${state.rTopK.toFixed(1)}k`;
+    document.getElementById('lblCf').textContent = `C_f = ${state.cfNf.toFixed(1)} nF (C0G)`;
+    document.getElementById('lblF0').textContent = `Pure Integrator · f_0 = ${m.f0.toFixed(0)} Hz`;
+    document.getElementById('lblPlant').textContent = state.fault === 'vm2pole' ? '2-Pole LC Buck!' : '1-Pole PCM Buck';
+    document.getElementById('kpiF0').textContent = m.f0.toFixed(0) + ' Hz';
+    document.getElementById('kpiFc').textContent = (m.fc / 1000).toFixed(1) + ' kHz';
+    document.getElementById('kpiPm').textContent = (m.pmAtFc >= 0 ? '+' : '') + m.pmAtFc.toFixed(0) + '°';
+    document.getElementById('kpiDroop').textContent = m.droopMv.toFixed(0) + ' mV';
+    document.getElementById('kpiRec').textContent = `${m.recUs} µs recovery`;
+    document.getElementById('barPm').style.width = Math.max(4, Math.min(100, (m.pmAtFc / 90) * 100)).toFixed(0) + '%';
+    document.getElementById('barPmLbl').textContent = `${m.pmAtFc.toFixed(0)}°`;
+    document.getElementById('insetSummary').textContent = `f_0 = ${m.f0.toFixed(0)} Hz → f_c = ${(m.fc/1000).toFixed(1)} kHz, PM = ${m.pmAtFc.toFixed(0)}° (${m.pmAtFc>=45?'STABLE':'UNSTABLE!'}) · 1-pole PCM/LDO plants ONLY!`;
+    document.getElementById('cfFaultX').style.display = state.fault === 'cfopen' ? 'inline' : 'none';
+    const hdrSt = document.getElementById('hdrStatus'), chkPm = document.getElementById('chkPm'), fb = document.getElementById('faultBanner');
+    if (m.pmAtFc < 30 || state.fault === 'cfopen') {
+      hdrSt.className = 'status-pill status-err'; hdrSt.textContent = state.fault === 'cfopen' ? 'OPEN LOOP!' : 'OSCILLATING!';
+      chkPm.className = 'chk-badge fail'; chkPm.textContent = `PM = ${m.pmAtFc.toFixed(0)}° FAIL`;
+      fb.style.display = 'inline'; document.getElementById('faultBannerText').textContent = state.fault === 'cfopen' ? 'FAULT: C_f OPEN — NO INTEGRATOR ACTION!' : 'UNSTABLE: TYPE I ON 2-POLE LC (<10° PM)!';
+    } else if (m.pmAtFc < 45) {
+      hdrSt.className = 'status-pill status-warn'; hdrSt.textContent = 'LOW PM (<45°)';
+      chkPm.className = 'chk-badge warn'; chkPm.textContent = `PM = ${m.pmAtFc.toFixed(0)}°`; fb.style.display = 'none';
+    } else {
+      hdrSt.className = 'status-pill status-ok'; hdrSt.textContent = `STABLE (+${m.pmAtFc.toFixed(0)}° PM)`;
+      chkPm.className = 'chk-badge'; chkPm.textContent = `PM = +${m.pmAtFc.toFixed(0)}° STABLE`; fb.style.display = 'none';
+    }
+    for (let i = 0; i < 4; i++) document.getElementById(`footTag${i+1}`).textContent = `CH${i+1} ${SIGNALS[state.probes[i]].short}`;
+    reportTelemetry();
+  }
+
+  const PATHS = { fb: { color: '#38bdf8', pts: [[156,82],[156,192],[298,192],[298,132],[496,132],[496,212]], n: 3 } };
+  const pLayer = document.getElementById('particlesLayer');
+  function ptOn(pts, t) {
+    let total = 0; const segs = [];
+    for (let i = 0; i < pts.length - 1; i++) { const dx = pts[i+1][0] - pts[i][0], dy = pts[i+1][1] - pts[i][1], L = Math.hypot(dx, dy); segs.push({ x0: pts[i][0], y0: pts[i][1], dx, dy, L }); total += L; }
+    let d = ((t % 1) + 1) % 1 * total;
+    for (const s of segs) { if (d <= s.L || s === segs[segs.length - 1]) { const f = s.L ? d / s.L : 0; return { x: s.x0 + s.dx * f, y: s.y0 + s.dy * f, ang: Math.atan2(s.dy, s.dx) * 180 / Math.PI }; } d -= s.L; }
+    return { x: pts[0][0], y: pts[0][1], ang: 0 };
+  }
+  function renderParticles() {
+    const dir = state.flowMode === 'elec' ? -1 : 1, c = sampleAt(state.phase);
+    document.getElementById('nbVcomp').textContent = `V_comp: ${c.vComp.toFixed(2)} V`;
+    document.getElementById('nbVdroop').textContent = `ΔV_out: ${c.vAc.toFixed(0)} mV`;
+    [1,2,3].forEach(s => document.getElementById(`seq${s}`).classList.toggle('on', c.stage === s));
+    let html = '';
+    if (state.fault !== 'cfopen') {
+      const cfg = PATHS.fb, lbl = `${c.vComp.toFixed(2)} V`;
+      for (let i = 0; i < cfg.n; i++) { const p = ptOn(cfg.pts, state.phase * 1.8 * dir + i / cfg.n), rot = p.ang + (dir < 0 ? 180 : 0); html += `<g class="flow-pointer" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})"><circle r="10" fill="${cfg.color}" opacity="0.24"/><circle r="5" fill="${cfg.color}" stroke="#0b0f17" stroke-width="1.4"/><polygon points="8.5,0 3,-3.2 3,3.2" fill="#fff" transform="rotate(${rot.toFixed(1)})"/>${i===0?`<rect x="-22" y="-21" width="44" height="12" rx="3" fill="rgba(11,15,23,0.92)" stroke="${cfg.color}" stroke-width="0.9"/><text y="-12" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="7.4" font-weight="700">${lbl}</text>`:''}</g>`; }
+    }
+    pLayer.innerHTML = html;
+  }
+
+  const scopeCanvas=document.getElementById('scopeCanvas'),ctx=scopeCanvas.getContext('2d'),mainGrid=document.getElementById('mainGrid'),compTip=document.getElementById('compTip'),probeMenu=document.getElementById('probeMenu'),wrapEl=document.getElementById('schematicWrap');
+  function drawSignalTrack(ch, k, yTop, trackH, w, tStart, tWin, m, color) {
+    const N = 220;
+    if (k === 'mag') {
+      ctx.fillStyle = color; ctx.font = '600 9.6px ui-monospace, monospace'; ctx.fillText(`CH${ch+1}: |T(f)| Bode Mag (−20 dB/dec · f_c = ${(m.fc/1000).toFixed(1)} kHz)`, 22, yTop + 13);
+      const yOf = db => yTop + 16 + ((75 - Math.max(-35, Math.min(75, db))) / 110) * (trackH - 22);
+      const y0 = yOf(0); ctx.strokeStyle = 'rgba(248,113,113,0.45)'; ctx.setLineDash([4,3]); ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(w, y0); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = color; ctx.lineWidth = 2.0; ctx.beginPath();
+      for (let i = 0; i <= N; i++) { const f = F_MIN * Math.pow(F_MAX / F_MIN, (tStart + (i/N)*tWin)); const py = yOf(loopResp(f, state.fault === 'vm2pole').magDb); i ? ctx.lineTo((i/N)*w, py) : ctx.moveTo((i/N)*w, py); }
+      ctx.stroke();
+    } else if (k === 'phase') {
+      ctx.fillStyle = color; ctx.font = '600 9.6px ui-monospace, monospace'; ctx.fillText(`CH${ch+1}: Phase Margin (PM = ${m.pmAtFc.toFixed(0)}° vs. Red Dashed 2-Pole LC!)`, 22, yTop + 13);
+      const yOf = pm => yTop + 16 + ((110 - Math.max(-90, Math.min(110, pm))) / 200) * (trackH - 22);
+      const yZero = yOf(0); ctx.strokeStyle = 'rgba(248,113,113,0.45)'; ctx.setLineDash([4,3]); ctx.beginPath(); ctx.moveTo(0, yZero); ctx.lineTo(w, yZero); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(248,113,113,0.55)'; ctx.setLineDash([4,3]); ctx.lineWidth = 1.4; ctx.beginPath();
+      for (let i = 0; i <= N; i++) { const f = F_MIN * Math.pow(F_MAX / F_MIN, (tStart + (i/N)*tWin)); const py = yOf(loopResp(f, true).pm); i ? ctx.lineTo((i/N)*w, py) : ctx.moveTo((i/N)*w, py); }
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = color; ctx.lineWidth = 2.0; ctx.beginPath();
+      for (let i = 0; i <= N; i++) { const f = F_MIN * Math.pow(F_MAX / F_MIN, (tStart + (i/N)*tWin)); const py = yOf(loopResp(f, state.fault === 'vm2pole').pm); i ? ctx.lineTo((i/N)*w, py) : ctx.moveTo((i/N)*w, py); }
+      ctx.stroke();
+    } else if (k === 'vComp') {
+      ctx.fillStyle = color; ctx.font = '600 9.6px ui-monospace, monospace'; ctx.fillText(`CH${ch+1}: V_comp Output (+1.45 V → ${(1.45+0.7*state.stepA/4).toFixed(2)} V Smooth Ramp)`, 22, yTop + 13);
+      const yBase = yTop + trackH * 0.86;
+      ctx.strokeStyle = color; ctx.lineWidth = 2.0; ctx.beginPath();
+      for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i/N)*tWin) % 1 + 1) % 1).vComp; const py = yBase - ((v - 1.2) / 1.4) * trackH * 0.62 * state.vZoom; i ? ctx.lineTo((i/N)*w, py) : ctx.moveTo((i/N)*w, py); }
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = color; ctx.font = '600 9.6px ui-monospace, monospace'; ctx.fillText(`CH${ch+1}: V_out_AC Transient (${m.droopMv.toFixed(0)} mV Droop · ${m.recUs} µs Recovery)`, 22, yTop + 13);
+      const yMid = yTop + trackH * 0.34;
+      ctx.strokeStyle = color; ctx.lineWidth = 2.0; ctx.beginPath();
+      for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i/N)*tWin) % 1 + 1) % 1).vAc; const py = yMid - (v / 120) * trackH * 0.52 * state.vZoom; i ? ctx.lineTo((i/N)*w, py) : ctx.moveTo((i/N)*w, py); }
+      ctx.stroke();
+    }
+  }
+  function drawScope() {
+    const r=document.getElementById('scopeWrap').getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.max(200,Math.floor(r.width)),h=Math.max(180,Math.floor(r.height));
+    if(scopeCanvas.width!==w*dpr||scopeCanvas.height!==h*dpr){scopeCanvas.width=w*dpr;scopeCanvas.height=h*dpr;}
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#080d15';ctx.fillRect(0,0,w,h);
+    const trackH=h/4,colors=['#f87171','#38bdf8','#facc15','#34d399'],tWin=1/state.hZoom,tStart=state.panT,m=calc();
+    ctx.strokeStyle='rgba(51,65,85,0.35)';ctx.lineWidth=1;for(let x=0;x<=8;x++){const gx=(x/8)*w;ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,h);ctx.stroke();}
+    for(let ch=0;ch<4;ch++){const yTop=ch*trackH;ctx.strokeStyle='rgba(71,85,105,0.55)';ctx.beginPath();ctx.moveTo(0,yTop);ctx.lineTo(w,yTop);ctx.stroke();ctx.fillStyle=colors[ch];ctx.fillRect(2,yTop+trackH*0.42,14,15);ctx.fillStyle='#0b0f17';ctx.font='700 9.5px ui-monospace, monospace';ctx.fillText(String(ch+1),6,yTop+trackH*0.42+11);if(state.chVis[ch])drawSignalTrack(ch,state.probes[ch],yTop,trackH,w,tStart,tWin,m,colors[ch]);}
+    ctx.fillStyle='#94a3b8';ctx.font='8.8px ui-monospace, monospace';['10 Hz / 0 ms','100 Hz','1 kHz / 0.75 ms','10 kHz','100 kHz / 1.5 ms'].forEach((l,i)=>ctx.fillText(l,Math.min(w-84,i*(w/4.1)+4),h-3));
+    const rel=((state.phase-tStart)%1+1)%1;if(rel<=tWin){const cx=(rel/tWin)*w,g=ctx.createLinearGradient(cx-10,0,cx+10,0);g.addColorStop(0,'rgba(56,189,248,0)');g.addColorStop(0.5,'rgba(56,189,248,0.22)');g.addColorStop(1,'rgba(56,189,248,0)');ctx.fillStyle=g;ctx.fillRect(cx-10,0,20,h);ctx.strokeStyle='rgba(248,250,252,0.86)';ctx.lineWidth=1.3;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,h);ctx.stroke();ctx.setLineDash([]);}
+  }
+  document.querySelectorAll('[data-tip]').forEach(el=>{el.addEventListener('pointerenter',e=>{const [h,b]=el.dataset.tip.split('|');compTip.innerHTML=`<b>${h}</b>${b}`;const wr=wrapEl.getBoundingClientRect();compTip.style.left=Math.min(wr.width-245,Math.max(8,e.clientX-wr.left+12))+'px';compTip.style.top=Math.min(wr.height-90,Math.max(8,e.clientY-wr.top+12))+'px';compTip.style.display='block';});el.addEventListener('pointerleave',()=>{compTip.style.display='none';});});
+  const bind=(id,p,v,f)=>document.getElementById(id).addEventListener('input',e=>{state[p]=parseFloat(e.target.value);document.getElementById(v).textContent=f(state[p]);updateUI();});
+  bind('slRtop','rTopK','valRtop',v=>v.toFixed(1)+' kΩ');bind('slCf','cfNf','valCf',v=>v.toFixed(1)+' nF');bind('slFp','fpK','valFp',v=>v.toFixed(0)+' kHz');bind('slStep','stepA','valStep',v=>v.toFixed(1)+' A');
+  const PRESETS={nominal:{rTopK:23,cfNf:10,fpK:42,stepA:4,fault:'normal'},slow:{rTopK:23,cfNf:33,fpK:42,stepA:4,fault:'normal'},fast:{rTopK:23,cfNf:3.3,fpK:42,stepA:4,fault:'normal'}};
+  function syncSl(){document.getElementById('slRtop').value=state.rTopK;document.getElementById('valRtop').textContent=state.rTopK.toFixed(1)+' kΩ';document.getElementById('slCf').value=state.cfNf;document.getElementById('valCf').textContent=state.cfNf.toFixed(1)+' nF';document.getElementById('slFp').value=state.fpK;document.getElementById('valFp').textContent=state.fpK+' kHz';document.getElementById('slStep').value=state.stepA;document.getElementById('valStep').textContent=state.stepA.toFixed(1)+' A';document.querySelectorAll('[data-fault]').forEach(b=>{b.classList.toggle('active',b.dataset.fault===state.fault&&state.fault==='normal');b.classList.toggle('fault-active',b.dataset.fault===state.fault&&state.fault!=='normal');});}
+  document.querySelectorAll('[data-preset]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-preset]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');Object.assign(state,PRESETS[btn.dataset.preset]);syncSl();updateUI();}));
+  document.querySelectorAll('[data-fault]').forEach(btn=>btn.addEventListener('click',()=>{state.fault=btn.dataset.fault;syncSl();updateUI();}));
+  document.getElementById('btnConv').addEventListener('click',()=>{state.flowMode='conv';document.getElementById('btnConv').classList.add('active');document.getElementById('btnElec').classList.remove('active');});
+  document.getElementById('btnElec').addEventListener('click',()=>{state.flowMode='elec';document.getElementById('btnElec').classList.add('active');document.getElementById('btnConv').classList.remove('active');});
+  document.querySelectorAll('.spd-btn').forEach(btn=>btn.addEventListener('click',()=>{state.speed=parseFloat(btn.dataset.spd);document.querySelectorAll('.spd-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}));
+  document.getElementById('btnBadges').addEventListener('click',e=>{state.showBadges=!state.showBadges;document.getElementById('netBadgesLayer').style.display=state.showBadges?'inline':'none';e.currentTarget.classList.toggle('active',state.showBadges);});
+  function exitAll(){state.viewMode='default';mainGrid.className='main-grid';document.getElementById('btnExpandSplit').textContent='⛶ Expand Circuit';document.getElementById('btnExpandScope').textContent='⛶ Expand Scope';if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});drawScope();}
+  document.getElementById('btnExpandSplit').addEventListener('click',()=>{if(state.viewMode==='split')exitAll();else{state.viewMode='split';document.getElementById('btnExpandSplit').textContent='✕ Exit Fullscreen';document.documentElement.requestFullscreen?.().catch(()=>{});drawScope();}});
+  document.getElementById('btnExpandScope').addEventListener('click',()=>{if(state.viewMode==='scope')exitAll();else{state.viewMode='scope';mainGrid.className='main-grid mode-scope-only';document.getElementById('btnExpandScope').textContent='✕ Exit Scope';drawScope();}});
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.viewMode!=='default')exitAll();});
+  function setPaused(p){state.paused=!!p;const b=document.getElementById('btnScopeRun');b.textContent=state.paused?'PAUSED':'RUN';b.classList.toggle('active',!state.paused);}
+  function resetSim(){Object.assign(state,PRESETS.nominal,{phase:0,hZoom:1,vZoom:1,panT:0,speed:1,flowMode:'conv',singleArm:false});syncSl();setPaused(false);document.getElementById('lblHZoom').textContent='1.0×';document.getElementById('lblVZoom').textContent='1.0×';updateUI();}
+  window.setPaused=setPaused;window.resetSim=resetSim;
+  document.getElementById('btnScopeRun').addEventListener('click',()=>{state.singleArm=false;setPaused(!state.paused);});
+  document.getElementById('btnScopeSingle').addEventListener('click',()=>{state.phase=0;state.singleArm=true;setPaused(false);});
+  document.getElementById('btnScopeAuto').addEventListener('click',()=>{state.hZoom=1;state.vZoom=1;state.panT=0;document.getElementById('lblHZoom').textContent='1.0×';document.getElementById('lblVZoom').textContent='1.0×';});
+  document.getElementById('btnScopeReset').addEventListener('click',resetSim);
+  document.getElementById('btnHIn').addEventListener('click',()=>{state.hZoom=Math.min(10,state.hZoom*1.5);document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';});
+  document.getElementById('btnHOut').addEventListener('click',()=>{state.hZoom=Math.max(0.5,state.hZoom/1.5);document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';});
+  document.getElementById('btnVIn').addEventListener('click',()=>{state.vZoom=Math.min(4,state.vZoom*1.25);document.getElementById('lblVZoom').textContent=state.vZoom.toFixed(1)+'×';});
+  document.getElementById('btnVOut').addEventListener('click',()=>{state.vZoom=Math.max(0.5,state.vZoom/1.25);document.getElementById('lblVZoom').textContent=state.vZoom.toFixed(1)+'×';});
+  [1,2,3,4].forEach((n,idx)=>document.getElementById(`btnCh${n}Tog`).addEventListener('click',e=>{state.chVis[idx]=!state.chVis[idx];e.currentTarget.classList.toggle('active',state.chVis[idx]);}));
+  scopeCanvas.addEventListener('wheel',e=>{e.preventDefault();state.hZoom=Math.max(0.5,Math.min(10,state.hZoom*(e.deltaY<0?1.15:1/1.15)));document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';},{passive:false});
+  scopeCanvas.addEventListener('pointerdown',e=>{const r=scopeCanvas.getBoundingClientRect();state.scrubbing=true;state.phase=((state.panT+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))/state.hZoom)%1+1)%1;updateUI();});
+  window.addEventListener('pointermove',e=>{if(state.scrubbing){const r=scopeCanvas.getBoundingClientRect();state.phase=((state.panT+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))/state.hZoom)%1+1)%1;updateUI();}});
+  window.addEventListener('pointerup',()=>{state.scrubbing=false;});
+  document.querySelectorAll('.probe-node').forEach(node=>node.addEventListener('click',e=>{e.stopPropagation();const ch=parseInt(node.dataset.ch,10)-1,wr=wrapEl.getBoundingClientRect();probeMenu.innerHTML=`<div class="probe-menu-hdr">Assign CH${ch+1} Probe</div>`+Object.keys(SIGNALS).map(k=>`<button class="probe-opt" data-sig="${k}">${SIGNALS[k].name}</button>`).join('');probeMenu.style.left=Math.min(wr.width-185,Math.max(8,e.clientX-wr.left))+'px';probeMenu.style.top=Math.min(wr.height-160,Math.max(8,e.clientY-wr.top))+'px';probeMenu.style.display='flex';probeMenu.querySelectorAll('.probe-opt').forEach(opt=>opt.addEventListener('click',()=>{state.probes[ch]=opt.dataset.sig;probeMenu.style.display='none';updateUI();}));}));
+  document.addEventListener('click',()=>{probeMenu.style.display='none';});
+  new ResizeObserver(()=>drawScope()).observe(document.getElementById('scopeWrap'));
+  let lastTs=performance.now(),lastRep=0;
+  function tick(ts){const dt=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;if(!state.paused&&!state.scrubbing){const next=state.phase+dt*0.14*state.speed;if(state.singleArm&&next>=1){state.phase=0.999;state.singleArm=false;setPaused(true);}else state.phase=next%1;if(ts-lastRep>=85){lastRep=ts;reportTelemetry();}}const c=sampleAt(state.phase);document.getElementById('hdrCursor').textContent=`t = ${c.t.toFixed(2)} ms`;for(let i=0;i<4;i++){document.getElementById(`footVal${i+1}`).textContent=SIGNALS[state.probes[i]].fmt(c[state.probes[i]]);}renderParticles();drawScope();requestAnimationFrame(tick);}
+  updateUI();requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

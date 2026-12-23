@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>010. RC Zobel Network</title>
+<style>
+  :root {
+    --bg-canvas: #0b0f17;
+    --bg-panel: #131a26;
+    --bg-card: #0f1622;
+    --border-hairline: #1e293b;
+    --border-bright: #334155;
+    --text-primary: #e2e8f0;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --accent-cyan: #38bdf8;
+    --ch1: #f87171;
+    --ch2: #38bdf8;
+    --ch3: #facc15;
+    --ch4: #34d399;
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden;
+    background: var(--bg-canvas); color: var(--text-primary);
+    font-family: var(--font-sans); font-size: 12px; user-select: none;
+  }
+
+  .app-shell {
+    display: flex; flex-direction: column; width: 100%; height: 100%;
+    background-image:
+      linear-gradient(to right, rgba(30, 41, 59, 0.25) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(30, 41, 59, 0.25) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .top-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 12px; background: rgba(15, 22, 34, 0.95);
+    border-bottom: 1px solid var(--border-hairline); flex-shrink: 0; gap: 10px;
+  }
+  .title-block { display: flex; flex-direction: column; min-width: 0; }
+  .title-main { font-size: 13px; font-weight: 700; letter-spacing: 0.4px; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title-sub { font-size: 10px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .header-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+  .branch-pill {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border-hairline);
+    font-family: var(--font-mono); font-size: 10px; color: var(--text-primary);
+  }
+  .branch-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .cursor-pill {
+    padding: 2px 8px; border-radius: 4px; background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35); color: var(--accent-cyan);
+    font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+  }
+  .status-pill {
+    padding: 3px 9px; border-radius: 4px; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.5px; text-transform: uppercase; border: 1px solid transparent;
+  }
+  .status-ok { background: rgba(34, 197, 94, 0.15); color: #4ade80; border-color: rgba(34, 197, 94, 0.4); }
+  .status-warn { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4); }
+  .status-err { background: rgba(239, 68, 68, 0.18); color: #f87171; border-color: rgba(239, 68, 68, 0.45); }
+
+  .main-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; }
+  .main-grid.mode-scope-only { grid-template-columns: 1fr; }
+  .main-grid.mode-scope-only .left-col { display: none; }
+
+  .left-col { display: grid; grid-template-rows: minmax(0, 52%) minmax(0, 28%) minmax(0, 20%); gap: 8px; min-height: 0; }
+  .right-col { display: flex; flex-direction: column; min-height: 0; }
+
+  .panel {
+    background: var(--bg-panel); border: 1px solid var(--border-hairline);
+    border-radius: 6px; display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  }
+  .panel-hdr {
+    display: flex; align-items: center; justify-content: space-between; padding: 4px 10px;
+    background: rgba(15, 22, 34, 0.9); border-bottom: 1px solid var(--border-hairline); flex-shrink: 0; gap: 6px;
+  }
+  .panel-title { font-size: 10px; font-weight: 700; letter-spacing: 0.7px; color: var(--accent-cyan); text-transform: uppercase; }
+  .hdr-actions { display: flex; align-items: center; gap: 5px; }
+
+  .schematic-wrap {
+    flex: 1; min-height: 0; position: relative;
+    background: radial-gradient(circle at 50% 45%, #121c2c 0%, #0b1019 100%);
+  }
+  .schematic-wrap svg { width: 100%; height: 100%; display: block; }
+  .probe-hint { position: absolute; bottom: 4px; left: 8px; font-size: 9px; color: var(--text-dim); pointer-events: none; }
+  .probe-node { cursor: pointer; }
+  .probe-node:hover { filter: brightness(1.25); }
+  .comp-click { cursor: pointer; }
+  .comp-click:hover { filter: brightness(1.2); }
+
+  .ip-body {
+    flex: 1; min-height: 0; padding: 6px 10px; display: flex; flex-direction: column;
+    justify-content: space-between; gap: 5px; overflow-y: auto;
+  }
+  .sliders-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 14px; }
+  .slider-row { display: flex; flex-direction: column; gap: 2px; }
+  .slider-top { display: flex; justify-content: space-between; align-items: center; font-size: 10px; }
+  .slider-lbl { color: var(--text-muted); font-weight: 500; }
+  .slider-val { font-family: var(--font-mono); font-weight: 600; color: #f8fafc; }
+  input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; background: #1e293b; border-radius: 2px; outline: none; }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 11px; height: 11px; border-radius: 50%;
+    background: var(--accent-cyan); cursor: pointer; border: 1.5px solid #0b0f17;
+  }
+
+  .controls-bar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 6px; padding-top: 3px; border-top: 1px solid rgba(30, 41, 59, 0.7);
+  }
+  .ctrl-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .ctrl-tag { font-size: 9px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; margin-right: 2px; }
+  .seg-btn {
+    background: #0f172a; color: var(--text-muted); border: 1px solid var(--border-hairline);
+    border-radius: 3px; padding: 2px 6px; font-size: 9.5px; font-family: var(--font-mono); cursor: pointer;
+  }
+  .seg-btn:hover { border-color: var(--border-bright); color: #f8fafc; }
+  .seg-btn.active { background: rgba(56, 189, 248, 0.18); color: var(--accent-cyan); border-color: var(--accent-cyan); }
+  .seg-btn.fault-active { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: #ef4444; }
+
+  .op-body {
+    flex: 1; min-height: 0; padding: 6px 10px; display: flex; flex-direction: column;
+    justify-content: center; gap: 5px;
+  }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .kpi-box {
+    background: var(--bg-card); border: 1px solid var(--border-hairline); border-radius: 4px;
+    padding: 4px 7px; display: flex; flex-direction: column; justify-content: center;
+  }
+  .kpi-lbl { font-size: 9px; color: var(--text-dim); text-transform: uppercase; }
+  .kpi-val { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: #f8fafc; margin-top: 1px; }
+  .kpi-sub { font-size: 9px; color: var(--text-muted); }
+  .check-strip { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .chk-badge {
+    font-family: var(--font-mono); font-size: 9.5px; padding: 2px 7px; border-radius: 3px;
+    border: 1px solid rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.1); color: #4ade80;
+  }
+  .chk-badge.warn { border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); color: #fbbf24; }
+  .chk-badge.fail { border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.15); color: #f87171; }
+
+  .osc-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    background: #12161f;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid #2a3241;
+  }
+  .osc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #1e2433;
+    color: #cbd5e1;
+    border: 1px solid #334155;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .osc-btn.active {
+    background: #0f291e;
+    color: #10b981;
+    border-color: #10b981;
+  }
+  .osc-btn-sm { padding: 3px 8px; font-size: 10.5px; }
+
+  .scope-canvas-wrap { flex: 1; min-height: 0; position: relative; background: #080d15; cursor: crosshair; }
+  #scopeCanvas { width: 100%; height: 100%; display: block; }
+  .scope-footer {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 5px 10px;
+    background: #0d1420; border-top: 1px solid var(--border-hairline); flex-shrink: 0;
+  }
+  .ch-readout {
+    display: flex; align-items: center; justify-content: space-between; padding: 3px 6px;
+    background: #111927; border: 1px solid var(--border-hairline); border-radius: 4px;
+    font-family: var(--font-mono); font-size: 10px;
+  }
+  .ch-tag { font-weight: 700; }
+  .ch-num { color: #f8fafc; font-weight: 600; }
+
+  .probe-menu {
+    position: absolute; z-index: 50; background: #0f172a; border: 1px solid var(--accent-cyan);
+    border-radius: 5px; padding: 6px; box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+    display: none; flex-direction: column; gap: 4px; min-width: 160px;
+  }
+  .probe-menu-hdr { font-size: 9.5px; font-weight: 700; color: var(--accent-cyan); border-bottom: 1px solid var(--border-hairline); padding-bottom: 3px; }
+  .probe-opt {
+    background: #131c2b; color: var(--text-primary); border: 1px solid var(--border-hairline);
+    border-radius: 3px; padding: 3px 6px; font-size: 10px; text-align: left; cursor: pointer;
+  }
+  .probe-opt:hover { border-color: var(--accent-cyan); color: #fff; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block">
+      <div class="title-main">010. RC ZOBEL NETWORK</div>
+      <div class="title-sub">Impedance Equalization and High-Frequency Inductive Resonance Damping Across Loads &amp; Transformers</div>
+    </div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>V_load <span id="hdrVload">320 V</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>I_Zob <span id="hdrIzob">±3.4 A</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>|Z_eq| <span id="hdrZeq">50.0 Ω</span></span>
+      <span class="cursor-pill" id="hdrCursor">t = 0.0 µs</span>
+      <span class="status-pill status-ok" id="hdrStatus">FLAT IMPEDANCE</span>
+    </div>
+  </header>
+
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">HALF-BRIDGE OUTPUT &amp; RC ZOBEL POWER STAGE</span>
+          <div class="hdr-actions">
+            <button class="osc-btn osc-btn-sm active" id="btnBadges">👁 Net Badges</button>
+            <button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button>
+          </div>
+        </div>
+        <div class="schematic-wrap" id="schematicWrap">
+          <svg id="circuitSvg" viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <radialGradient id="glowRz" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#facc15" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#facc15" stop-opacity="0" />
+              </radialGradient>
+              <marker id="arrCyan" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+              </marker>
+              <marker id="arrAmber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15" />
+              </marker>
+            </defs>
+
+            <pattern id="dotGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <circle cx="1" cy="1" r="0.8" fill="#1e293b" />
+            </pattern>
+            <rect width="760" height="390" fill="url(#dotGrid)" opacity="0.6" />
+
+            <circle id="haloRz" cx="565" cy="212" r="40" fill="url(#glowRz)" opacity="0.28" />
+
+            <!-- +DC Bus & GND Rails -->
+            <circle cx="58" cy="44" r="5" fill="#0b0f17" stroke="#38bdf8" stroke-width="2.2" />
+            <line x1="63" y1="44" x2="195" y2="44" stroke="#38bdf8" stroke-width="2.4" />
+            <text x="52" y="30" fill="#38bdf8" font-family="monospace" font-size="11" font-weight="700">+DC Bus V_bus (<tspan id="svgVbus">320 V</tspan>)</text>
+
+            <circle cx="58" cy="350" r="5" fill="#0b0f17" stroke="#64748b" stroke-width="2.2" />
+            <line x1="63" y1="350" x2="565" y2="350" stroke="#64748b" stroke-width="2.4" />
+            <circle cx="195" cy="350" r="4" fill="#64748b" />
+            <circle cx="445" cy="350" r="4" fill="#34d399" />
+            <text x="52" y="370" fill="#94a3b8" font-family="monospace" font-size="11" font-weight="700">GND (0 V Return)</text>
+            <line x1="195" y1="350" x2="195" y2="364" stroke="#64748b" stroke-width="2" />
+            <line x1="183" y1="364" x2="207" y2="364" stroke="#64748b" stroke-width="2" />
+            <line x1="187" y1="369" x2="203" y2="369" stroke="#64748b" stroke-width="2" />
+
+            <!-- Q1 (High-Side MOSFET) -->
+            <line x1="195" y1="44" x2="195" y2="85" stroke="#38bdf8" stroke-width="2.4" />
+            <line x1="146" y1="112" x2="174" y2="112" stroke="#38bdf8" stroke-width="2" />
+            <line x1="174" y1="86" x2="174" y2="134" stroke="#e2e8f0" stroke-width="2.2" />
+            <line x1="180" y1="84" x2="180" y2="96" stroke="#e2e8f0" stroke-width="2.4" />
+            <line x1="180" y1="104" x2="180" y2="116" stroke="#e2e8f0" stroke-width="2.4" />
+            <line x1="180" y1="124" x2="180" y2="136" stroke="#e2e8f0" stroke-width="2.4" />
+            <line x1="180" y1="90" x2="195" y2="90" stroke="#e2e8f0" stroke-width="2" />
+            <line x1="180" y1="110" x2="195" y2="110" stroke="#e2e8f0" stroke-width="2" />
+            <line x1="180" y1="130" x2="195" y2="130" stroke="#e2e8f0" stroke-width="2" />
+            <text x="112" y="92" fill="#f8fafc" font-family="monospace" font-size="11" font-weight="700">Q1 (HS)</text>
+
+            <!-- Switch Node V_SW -->
+            <line x1="195" y1="110" x2="195" y2="262" stroke="#38bdf8" stroke-width="2.2" />
+            <circle cx="195" cy="184" r="4.5" fill="#f87171" />
+            <text x="150" y="188" fill="#f8fafc" font-family="monospace" font-size="10.5" font-weight="700">V_SW</text>
+
+            <!-- Q2 (Low-Side MOSFET) -->
+            <line x1="146" y1="286" x2="174" y2="286" stroke="#64748b" stroke-width="2" />
+            <line x1="174" y1="260" x2="174" y2="308" stroke="#e2e8f0" stroke-width="2.2" />
+            <line x1="180" y1="258" x2="180" y2="270" stroke="#e2e8f0" stroke-width="2.4" />
+            <line x1="180" y1="278" x2="180" y2="290" stroke="#e2e8f0" stroke-width="2.4" />
+            <line x1="180" y1="298" x2="180" y2="310" stroke="#e2e8f0" stroke-width="2.4" />
+            <line x1="180" y1="264" x2="195" y2="264" stroke="#e2e8f0" stroke-width="2" />
+            <line x1="180" y1="284" x2="195" y2="284" stroke="#e2e8f0" stroke-width="2" />
+            <line x1="180" y1="304" x2="195" y2="304" stroke="#e2e8f0" stroke-width="2" />
+            <line x1="195" y1="284" x2="195" y2="350" stroke="#64748b" stroke-width="2.2" />
+            <text x="112" y="264" fill="#f8fafc" font-family="monospace" font-size="11" font-weight="700">Q2 (LS)</text>
+
+            <!-- Load Branch: V_SW -> L_load -> R_L -> Node Load -> GND (via dashed C_p) -->
+            <line x1="195" y1="184" x2="255" y2="184" stroke="#38bdf8" stroke-width="2.4" />
+            <g class="comp-click" data-comp="L_load">
+              <path d="M 255 184 C 255 168, 272 168, 272 184 C 272 168, 289 168, 289 184 C 289 168, 306 168, 306 184 C 306 168, 323 168, 323 184" fill="none" stroke="#38bdf8" stroke-width="2.4" />
+              <text x="266" y="162" fill="#38bdf8" font-family="monospace" font-size="10.2" font-weight="700">L_load</text>
+              <text x="266" y="206" fill="#94a3b8" font-family="monospace" font-size="9" id="svgLload">25 µH</text>
+            </g>
+            <line x1="323" y1="184" x2="348" y2="184" stroke="#38bdf8" stroke-width="2.4" />
+            <g class="comp-click" data-comp="R_L">
+              <polyline points="348,184 354,175 362,193 370,175 378,193 386,175 394,193 400,184" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linejoin="round" />
+              <text x="366" y="162" fill="#38bdf8" font-family="monospace" font-size="10.2" font-weight="700">R_L</text>
+              <text x="362" y="206" fill="#94a3b8" font-family="monospace" font-size="9" id="svgRl">50 Ω</text>
+            </g>
+            <line x1="400" y1="184" x2="565" y2="184" stroke="#facc15" stroke-width="2.4" />
+            <circle cx="445" cy="184" r="4" fill="#f87171" />
+
+            <!-- Parasitic C_p (dashed) -->
+            <line x1="445" y1="184" x2="445" y2="258" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4,3" />
+            <line x1="428" y1="258" x2="462" y2="258" stroke="#94a3b8" stroke-width="2.2" />
+            <line x1="428" y1="268" x2="462" y2="268" stroke="#94a3b8" stroke-width="2.2" />
+            <line x1="445" y1="268" x2="445" y2="350" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4,3" />
+            <text x="372" y="266" fill="#94a3b8" font-family="monospace" font-size="9.5">C_p (Par)</text>
+
+            <!-- RC ZOBEL NETWORK BRANCH (R_Z + C_Z in series to GND) -->
+            <g class="comp-click" data-comp="R_Z">
+              <line x1="565" y1="184" x2="565" y2="196" stroke="#facc15" stroke-width="2.4" />
+              <polyline points="565,196 556,202 574,210 556,218 574,226 556,234 565,240 565,264" fill="none" stroke="#facc15" stroke-width="2.4" stroke-linejoin="round" />
+              <text x="584" y="216" fill="#facc15" font-family="monospace" font-size="10.8" font-weight="700">R_Z</text>
+              <text x="584" y="230" fill="#e2e8f0" font-family="monospace" font-size="9.5" id="svgRz">50.0 Ω</text>
+            </g>
+            <g class="comp-click" data-comp="C_Z">
+              <line x1="546" y1="264" x2="584" y2="264" stroke="#facc15" stroke-width="2.8" />
+              <line x1="546" y1="276" x2="584" y2="276" stroke="#facc15" stroke-width="2.8" />
+              <line x1="565" y1="276" x2="565" y2="350" stroke="#facc15" stroke-width="2.4" />
+              <text x="584" y="274" fill="#facc15" font-family="monospace" font-size="10.8" font-weight="700">C_Z</text>
+              <text x="584" y="288" fill="#e2e8f0" font-family="monospace" font-size="9.5" id="svgCz">10.0 nF</text>
+            </g>
+
+            <!-- Flow Guides -->
+            <path d="M 225 166 L 315 166" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrCyan)" opacity="0.82" />
+            <text x="275" y="138" fill="#38bdf8" font-family="monospace" font-size="8.4">I_load Path</text>
+            <path d="M 480 170 L 548 170 L 548 232" fill="none" stroke="#facc15" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrAmber)" opacity="0.85" />
+            <text x="546" y="158" text-anchor="middle" fill="#facc15" font-family="monospace" font-size="8.4">Zobel Bypass</text>
+
+            <g id="particleLayer"></g>
+
+            <!-- Net Badges -->
+            <g id="netBadgesLayer">
+              <rect x="462" y="64" width="136" height="20" rx="4" fill="#0f172a" stroke="#34d399" stroke-width="1.2" />
+              <text x="530" y="78" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="9.5" font-weight="700" id="badgeZeq">|Z_eq|: 50.0 Ω Flat</text>
+
+              <rect x="462" y="90" width="136" height="20" rx="4" fill="#0f172a" stroke="#facc15" stroke-width="1.2" />
+              <text x="530" y="104" text-anchor="middle" fill="#fde047" font-family="monospace" font-size="9.5" font-weight="700" id="badgeCopt">C_opt: 10.0 nF</text>
+
+              <rect id="compInspector" x="610" y="64" width="132" height="46" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2" visibility="hidden" />
+              <text id="ciTitle" x="618" y="79" fill="#38bdf8" font-family="monospace" font-size="9.5" font-weight="700" visibility="hidden">R_Z</text>
+              <text id="ciLine1" x="618" y="92" fill="#e2e8f0" font-family="monospace" font-size="8.8" visibility="hidden"></text>
+              <text id="ciLine2" x="618" y="104" fill="#94a3b8" font-family="monospace" font-size="8.8" visibility="hidden"></text>
+            </g>
+
+            <!-- 4 Reassignable Probes -->
+            <g class="probe-node" id="probeCH1" data-ch="1">
+              <circle cx="445" cy="184" r="8" fill="#0b0f17" stroke="#f87171" stroke-width="2.4" />
+              <text x="445" y="187.5" text-anchor="middle" fill="#f87171" font-family="monospace" font-size="8.5" font-weight="700">1</text>
+              <text x="415" y="150" fill="#f87171" font-family="monospace" font-size="9" font-weight="700" id="lblProbe1">CH1 V_load</text>
+            </g>
+            <g class="probe-node" id="probeCH2" data-ch="2">
+              <circle cx="242" cy="184" r="8" fill="#0b0f17" stroke="#38bdf8" stroke-width="2.4" />
+              <text x="242" y="187.5" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="8.5" font-weight="700">2</text>
+              <text x="202" y="210" fill="#38bdf8" font-family="monospace" font-size="9" font-weight="700" id="lblProbe2">CH2 I_load</text>
+            </g>
+            <g class="probe-node" id="probeCH3" data-ch="3">
+              <circle cx="565" cy="252" r="8" fill="#0b0f17" stroke="#facc15" stroke-width="2.4" />
+              <text x="565" y="255.5" text-anchor="middle" fill="#facc15" font-family="monospace" font-size="8.5" font-weight="700">3</text>
+              <text x="480" y="256" fill="#facc15" font-family="monospace" font-size="9" font-weight="700" id="lblProbe3">CH3 I_Zobel</text>
+            </g>
+            <g class="probe-node" id="probeCH4" data-ch="4">
+              <circle cx="445" cy="350" r="8" fill="#0b0f17" stroke="#34d399" stroke-width="2.4" />
+              <text x="445" y="353.5" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="8.5" font-weight="700">4</text>
+              <text x="458" y="366" fill="#34d399" font-family="monospace" font-size="9" font-weight="700" id="lblProbe4">CH4 |Z(f)|</text>
+            </g>
+          </svg>
+          <div class="probe-hint">Click probes (1–4) to reassign · Click L_load / R_L / R_Z / C_Z to inspect</div>
+          <div class="probe-menu" id="probeMenu"></div>
+        </div>
+      </div>
+
+      <!-- I/P -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">I/P — INPUTS &amp; FLOW CONTROLS</span>
+          <div class="hdr-actions">
+            <span class="ctrl-tag">PRESETS:</span>
+            <button class="seg-btn active" data-preset="matched">Matched 50Ω</button>
+            <button class="seg-btn" data-preset="audio">8Ω Speaker</button>
+            <button class="seg-btn" data-preset="mismatched">Mismatched</button>
+          </div>
+        </div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">DC Bus (V_bus)</span><span class="slider-val" id="valVbus">320 V</span></div>
+              <input type="range" id="slVbus" min="24" max="400" step="2" value="320" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Load R_L</span><span class="slider-val" id="valRl">50 Ω</span></div>
+              <input type="range" id="slRl" min="4" max="100" step="1" value="50" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Load Inductance L_load</span><span class="slider-val" id="valLload">25 µH</span></div>
+              <input type="range" id="slLload" min="5" max="150" step="1" value="25" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Zobel Resistor R_Z</span><span class="slider-val" id="valRz">50.0 Ω</span></div>
+              <input type="range" id="slRz" min="2" max="120" step="0.5" value="50" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Zobel Cap C_Z</span><span class="slider-val" id="valCz">10.0 nF</span></div>
+              <input type="range" id="slCz" min="0.5" max="200.0" step="0.5" value="10.0" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Switching f_sw</span><span class="slider-val" id="valFsw">50 kHz</span></div>
+              <input type="range" id="slFsw" min="20" max="150" step="5" value="50" />
+            </div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group">
+              <span class="ctrl-tag">FLOW:</span>
+              <button class="seg-btn active" id="btnConv">Conv (+→-)</button>
+              <button class="seg-btn" id="btnElec">Elec (-→+)</button>
+              <span class="ctrl-tag" style="margin-left:5px">SPEED:</span>
+              <button class="seg-btn spd-btn" data-spd="0.25">0.25x</button>
+              <button class="seg-btn spd-btn" data-spd="0.5">0.5x</button>
+              <button class="seg-btn spd-btn active" data-spd="1">1x</button>
+              <button class="seg-btn spd-btn" data-spd="2">2x</button>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-tag">FAULT:</span>
+              <button class="seg-btn active" data-fault="normal">Normal</button>
+              <button class="seg-btn" data-fault="cz_open">C_Z Open</button>
+              <button class="seg-btn" data-fault="rz_short">R_Z Short</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- O/P -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">O/P — LIVE OUTPUTS &amp; TARGET CHECKS</span>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted)" id="opLabel">C_opt = L / R_L² = 10.0 nF | Match Error: 0%</span>
+        </div>
+        <div class="op-body">
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <span class="kpi-lbl">Matched C_opt</span>
+              <span class="kpi-val" id="kpiCopt">10.0 nF</span>
+              <span class="kpi-sub" id="kpiCz">C_Z: 10.0 nF</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-lbl">Equalized |Z_eq|</span>
+              <span class="kpi-val" id="kpiZeq">50.0 Ω</span>
+              <span class="kpi-sub" id="kpiFlat">Flatness: 0.0%</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-lbl">I_Zobel Peak</span>
+              <span class="kpi-val" id="kpiIzob">±3.4 A</span>
+              <span class="kpi-sub" id="kpiPz">P_Z: 1.02 W</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-lbl">Resonance f_0</span>
+              <span class="kpi-val" id="kpiF0">10.1 MHz</span>
+              <span class="kpi-sub" id="kpiCheck">FLAT IMPEDANCE</span>
+            </div>
+          </div>
+          <div class="check-strip">
+            <span class="chk-badge" id="chkR">✓ R_Z Matched to R_L</span>
+            <span class="chk-badge" id="chkC">✓ C_Z Matched (L/R_L²)</span>
+            <span class="chk-badge" id="chkFlat">✓ Flat |Z(f)| to 5 MHz</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr">
+          <span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; IMPEDANCE ANALYZER</span>
+          <div class="hdr-actions">
+            <button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button>
+          </div>
+        </div>
+        <div class="osc-toolbar">
+          <button class="osc-btn active" id="btnScopeRun">RUN</button>
+          <button class="osc-btn" id="btnScopeSingle">SINGLE</button>
+          <button class="osc-btn" id="btnScopeTrig">TRIG: ↗ CH1</button>
+          <button class="osc-btn" id="btnScopeAuto">AUTO</button>
+          <button class="osc-btn active" id="btnCh1Tog" style="color:var(--ch1)">CH1</button>
+          <button class="osc-btn active" id="btnCh2Tog" style="color:var(--ch2)">CH2</button>
+          <button class="osc-btn active" id="btnCh3Tog" style="color:var(--ch3)">CH3</button>
+          <button class="osc-btn active" id="btnCh4Tog" style="color:var(--ch4)">CH4 |Z|</button>
+          <button class="osc-btn" id="btnHOut">H-</button>
+          <span style="font-family:monospace;font-size:11px;color:#e2e8f0" id="lblHZoom">1.0×</span>
+          <button class="osc-btn" id="btnHIn">H+</button>
+          <button class="osc-btn" id="btnVOut">V-</button>
+          <span style="font-family:monospace;font-size:11px;color:#e2e8f0" id="lblVZoom">1.0×</span>
+          <button class="osc-btn" id="btnVIn">V+</button>
+          <button class="osc-btn" id="btnScopeReset">RESET VIEW</button>
+        </div>
+        <div class="scope-canvas-wrap" id="scopeWrap">
+          <canvas id="scopeCanvas"></canvas>
+        </div>
+        <div class="scope-footer">
+          <div class="ch-readout"><span class="ch-tag" style="color:var(--ch1)" id="footLbl1">CH1 V_load</span><span class="ch-num" id="footVal1">0 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:var(--ch2)" id="footLbl2">CH2 I_load</span><span class="ch-num" id="footVal2">0.0 A</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:var(--ch3)" id="footLbl3">CH3 I_Zobel</span><span class="ch-num" id="footVal3">0.0 A</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:var(--ch4)" id="footLbl4">CH4 |Z(f)|</span><span class="ch-num" id="footVal4">50.0 Ω</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const TITLE = '010. RC Zobel Network';
+  const SIGNALS = {
+    V_load:  { name: 'V_load',  unit: 'V', fmt: v => v.toFixed(0) + ' V' },
+    I_load:  { name: 'I_load',  unit: 'A', fmt: v => (v >= 0 ? '+' : '') + v.toFixed(2) + ' A' },
+    I_Zobel: { name: 'I_Zobel', unit: 'A', fmt: v => (v >= 0 ? '+' : '') + v.toFixed(2) + ' A' },
+    Z_mag:   { name: '|Z(f)|',  unit: 'Ω', fmt: v => v.toFixed(1) + ' Ω' }
+  };
+
+  const state = {
+    vbus: 320, rl: 50, lload: 25, rz: 50, cz: 10.0, fsw: 50,
+    flowMode: 'conv', speed: 1.0, fault: 'normal',
+    paused: false, singleArm: false, trigEdge: 'rise', phase: 0.0, scrubbing: false,
+    hZoom: 1.0, vZoom: 1.0, panT: 0.0, draggingPan: false, panStartX: 0, panStartT: 0,
+    showBadges: true, viewMode: 'default', selectedComp: null,
+    chVis: [true, true, true, true],
+    probes: ['V_load', 'I_load', 'I_Zobel', 'Z_mag']
+  };
+
+  let metrics = {};
+
+  function zMagComplex(freqHz, withZobel) {
+    const w = 2 * Math.PI * freqHz;
+    const RL = state.rl, L = state.lload * 1e-6;
+    const RZ = state.fault === 'rz_short' ? 0.5 : state.rz;
+    const CZ = state.fault === 'cz_open' ? 0 : state.cz * 1e-9;
+
+    // Admittance of RL+jωL branch
+    const denom = RL * RL + (w * L) * (w * L);
+    let g = RL / denom;
+    let b = -(w * L) / denom;
+
+    if (withZobel && CZ > 0) {
+      const xc = -1 / (w * CZ);
+      const dz = RZ * RZ + xc * xc;
+      g += RZ / dz;
+      b += -xc / dz;
+    }
+    const yMag = Math.hypot(g, b);
+    return yMag > 0 ? 1 / yMag : 1e6;
+  }
+
+  function computePhysics() {
+    const Vbus = state.vbus, RL = state.rl, L = state.lload * 1e-6;
+    const RZ = state.fault === 'rz_short' ? 0.5 : state.rz;
+    const CZ = state.fault === 'cz_open' ? 0 : state.cz * 1e-9;
+    const fsw = state.fsw * 1e3;
+    const Cp = 10e-12; // Parasitic winding capacitance
+    const f0 = 1 / (2 * Math.PI * Math.sqrt(L * Cp));
+    const Copt = L / (RL * RL);
+    const Z_100k = zMagComplex(100e3, true);
+    const Z_1M = zMagComplex(1e6, true);
+    const Z_10M = zMagComplex(10e6, true);
+    const flatErrPct = (Math.max(Math.abs(Z_100k - RL), Math.abs(Z_1M - RL), Math.abs(Z_10M - RL)) / RL) * 100;
+    const I_load_pk = Vbus / RL;
+    const I_zob_pk = CZ > 0 ? Vbus / Math.max(0.1, RZ) : 0; // C_Z is uncharged at the edge, so R_Z sees the full step
+    const P_z = CZ > 0 ? CZ * Vbus * Vbus * fsw : 0;
+    const rErr = Math.abs(RZ - RL) / RL;
+    const cErr = CZ > 0 ? Math.abs(CZ - Copt) / Copt : 1;
+
+    let statusText = 'FLAT IMPEDANCE', statusClass = 'status-ok';
+    if (state.fault === 'cz_open') { statusText = 'C_Z OPEN (UNCOMP)'; statusClass = 'status-err'; }
+    else if (state.fault === 'rz_short') { statusText = 'R_Z SHORT FAULT'; statusClass = 'status-err'; }
+    else if (flatErrPct > 25) { statusText = 'MISMATCHED ZOBEL'; statusClass = 'status-warn'; }
+
+    metrics = { Vbus, RL, L, RZ, CZ, fsw, Cp, f0, Copt, Z_1M, flatErrPct, I_load_pk, I_zob_pk, P_z, rErr, cErr, statusText, statusClass };
+  }
+
+  // Time-domain channels + log-frequency sweep on CH4 (10 Hz to 10 MHz)
+  function sampleAt(u) {
+    const cyc = (u * 2.0) % 1.0;
+    const { Vbus, I_load_pk, I_zob_pk, flatErrPct } = metrics;
+    const fSweep = Math.pow(10, 1 + u * 6); // 10 Hz .. 10 MHz
+    const zVal = zMagComplex(fSweep, true);
+
+    const ringAmp = (state.fault === 'cz_open' ? 0.35 : Math.min(0.32, flatErrPct * 0.004)) * Vbus;
+    let vload = 0, iload = 0, izob = 0;
+
+    if (cyc < 0.5) {
+      const k = cyc / 0.5;
+      const ring = ringAmp * Math.exp(-k * 10) * Math.sin(k * Math.PI * 10);
+      vload = Vbus * (1 - Math.exp(-k * 28)) + ring;
+      iload = I_load_pk * (-0.5 + k);
+      izob = state.fault === 'cz_open' ? 0 : I_zob_pk * Math.exp(-k * 16) * (1 - Math.exp(-k * 600));
+    } else {
+      const k = (cyc - 0.5) / 0.5;
+      const ring = -ringAmp * Math.exp(-k * 10) * Math.sin(k * Math.PI * 10);
+      vload = Vbus * Math.exp(-k * 28) + ring;
+      iload = I_load_pk * (0.5 - k);
+      izob = state.fault === 'cz_open' ? 0 : -I_zob_pk * Math.exp(-k * 16) * (1 - Math.exp(-k * 600));
+    }
+    return { V_load: vload, I_load: iload, I_Zobel: izob, Z_mag: zVal };
+  }
+
+  const mainGrid = document.getElementById('mainGrid');
+  const scopeCanvas = document.getElementById('scopeCanvas');
+  const ctx = scopeCanvas.getContext('2d');
+  const particleLayer = document.getElementById('particleLayer');
+  const probeMenu = document.getElementById('probeMenu');
+
+  const PATHS = {
+    load:  [[58,44],[195,44],[195,184],[445,184],[445,350],[58,350]],
+    zobel: [[445,184],[565,184],[565,350],[445,350]]
+  };
+
+  function pointAt(pts, frac) {
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+    let target = ((frac % 1) + 1) % 1 * total;
+    for (let i = 1; i < pts.length; i++) {
+      const seg = Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+      if (target <= seg || i === pts.length - 1) {
+        const t = seg > 0 ? target / seg : 0;
+        return [pts[i-1][0] + (pts[i][0]-pts[i-1][0])*t, pts[i-1][1] + (pts[i][1]-pts[i-1][1])*t];
+      }
+      target -= seg;
+    }
+    return pts[0];
+  }
+
+  
+  function __fpPointAndAngle(pts, frac, dirSign) {
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+    if (total < 1) return { x: pts[0][0], y: pts[0][1], deg: 0, nx: 0, ny: -1 };
+    let target = ((frac % 1) + 1) % 1 * total;
+    for (let i = 1; i < pts.length; i++) {
+      const dx = pts[i][0] - pts[i-1][0], dy = pts[i][1] - pts[i-1][1];
+      const seg = Math.hypot(dx, dy);
+      if (target <= seg || i === pts.length - 1) {
+        const t = seg > 0 ? target / seg : 0;
+        const ux = seg > 0 ? dx / seg : 1, uy = seg > 0 ? dy / seg : 0;
+        let deg = Math.atan2(uy, ux) * 180 / Math.PI;
+        if (dirSign < 0) deg += 180;
+        return { x: pts[i-1][0] + dx * t, y: pts[i-1][1] + dy * t, deg, nx: -uy, ny: ux };
+      }
+      target -= seg;
+    }
+    return { x: pts[0][0], y: pts[0][1], deg: 0, nx: 0, ny: -1 };
+  }
+  function __fpDrawPointer(x, y, deg, col, label, nx, ny) {
+    let s = `<g class="flow-pointer" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">`;
+    s += `<circle r="11" fill="${col}" opacity="0.28"/>`;
+    s += `<g transform="rotate(${deg.toFixed(1)})">`;
+    s += `<circle r="5.5" fill="${col}" stroke="#0b0f17" stroke-width="1.5"/>`;
+    s += `<path d="M -3,-4 L 5,0 L -3,4" fill="none" stroke="#0b0f17" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+    s += `<path d="M -3,-4 L 5,0 L -3,4" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`;
+    s += `<circle r="2" fill="#ffffff"/>`;
+    s += `</g>`;
+    if (label) {
+      const ox = (nx * 16).toFixed(1), oy = (ny * 16).toFixed(1);
+      const tw = Math.max(48, label.length * 6.8 + 12);
+      s += `<g transform="translate(${ox},${oy})">`;
+      s += `<rect x="${(-tw/2).toFixed(1)}" y="-9" width="${tw.toFixed(1)}" height="18" rx="4" fill="#0f172a" fill-opacity="0.94" stroke="${col}" stroke-width="1.5"/>`;
+      s += `<text y="3.5" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace,Consolas,monospace" font-size="10.2" font-weight="700">${label}</text>`;
+      s += `</g>`;
+    }
+    s += `</g>`;
+    return s;
+  }
+  function __fpDrawBranch(pts, col, dirSign, n, offset, label) {
+    let out = '';
+    for (let i = 0; i < 4; i++) {
+      const g = __fpPointAndAngle(pts, (i + 0.5) / 4, dirSign);
+      out += `<g transform="translate(${g.x.toFixed(1)},${g.y.toFixed(1)}) rotate(${g.deg.toFixed(1)})" opacity="0.35">`;
+      out += `<path d="M -4,-4.5 L 4,0 L -4,4.5" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+      out += `</g>`;
+    }
+    for (let i = 0; i < n; i++) {
+      const p = __fpPointAndAngle(pts, i / n + offset, dirSign);
+      out += __fpDrawPointer(p.x, p.y, p.deg, col, i === 0 ? label : '', p.nx, p.ny);
+    }
+    return out;
+  }
+  function __fpDrawGuidesOnly(pts, col, dirSign) {
+    let out = '';
+    for (let i = 0; i < 4; i++) {
+      const g = __fpPointAndAngle(pts, (i + 0.5) / 4, dirSign);
+      out += `<g transform="translate(${g.x.toFixed(1)},${g.y.toFixed(1)}) rotate(${g.deg.toFixed(1)})" opacity="0.35">`;
+      out += `<path d="M -4,-4.5 L 4,0 L -4,4.5" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+      out += `</g>`;
+    }
+    return out;
+  }
+
+  function renderParticles(u) {
+    const s = sampleAt(u), dir = state.flowMode === 'conv' ? 1 : -1;
+    let html = __fpDrawBranch(PATHS.load, '#38bdf8', dir, 4, state.phase * 2.5 * dir, `I_L = ${(s.I_load ?? s.I_Zobel ?? 0).toFixed(2)} A`);
+    if (state.fault !== 'cz_open' && Math.abs(s.I_Zobel) > 0.08) {
+      const sd = Math.sign(s.I_Zobel) * dir;
+      html += __fpDrawBranch(PATHS.zobel, '#facc15', sd, 4, state.phase * 5.0 * sd, `I_Z = ${s.I_Zobel.toFixed(2)} A`);
+    } else html += __fpDrawGuidesOnly(PATHS.zobel, '#facc15', dir);
+    particleLayer.innerHTML = html;
+  }
+
+  function reportTelemetry() {
+    const m = metrics, cur = sampleAt(state.phase);
+    const fCur = Math.pow(10, 1 + state.phase * 6);
+    const fTxt = fCur >= 1e6 ? `${(fCur/1e6).toFixed(2)} MHz` : fCur >= 1e3 ? `${(fCur/1e3).toFixed(1)} kHz` : `${fCur.toFixed(0)} Hz`;
+    window.wb?.report?.({
+      title: TITLE,
+      params: {
+        'V_bus (+DC → GND)': `${m.Vbus} V`,
+        'R_L (Load Resistance)': `${m.RL} Ω`,
+        'L_load (Load Inductance)': `${state.lload} µH`,
+        'R_Z (Zobel Resistor)': `${m.RZ.toFixed(1)} Ω`,
+        'C_Z (Zobel Capacitor)': state.fault === 'cz_open' ? 'OPEN' : `${state.cz.toFixed(1)} nF`,
+        '🔴 V_load [CH1] (Load→GND)': `${m.Vbus} V`,
+        '🔵 I_load [CH2] (V_SW→L_load)': `±${(m.I_load_pk/2).toFixed(2)} A`,
+        '🟡 I_Zobel [CH3] (Load→R_Z→C_Z)': `±${m.I_zob_pk.toFixed(2)} A`,
+        '🟢 |Z(f)| [CH4] (10Hz–10MHz)': `${m.Z_1M.toFixed(1)} Ω`,
+        '@ Sweep f': fTxt,
+        'CH4 |Z(f)|': `${cur.Z_mag.toFixed(1)} Ω`,
+        'C_opt (L/R_L²)': `${(m.Copt*1e9).toFixed(1)} nF`,
+        'Flatness Error': `${m.flatErrPct.toFixed(1)}%`,
+        'P_Z (C_Z·V²·f_sw)': `${m.P_z.toFixed(2)} W`
+      },
+      equations: [
+        'R_Z = R_L',
+        `\\Rightarrow R_Z = ${m.RL}\\,\\Omega\\;(\\text{actual: } ${m.RZ.toFixed(1)}\\,\\Omega)`,
+        'C_Z = \\frac{L_{load}}{R_L^2}',
+        `\\Rightarrow C_Z = \\frac{${state.lload}\\,\\mu\\text{H}}{(${m.RL}\\,\\Omega)^2} = ${(m.Copt*1e9).toFixed(1)}\\,\\text{nF}`,
+        'Z_{total}(j\\omega) = (R_L + j\\omega L) \\parallel \\left(R_Z + \\frac{1}{j\\omega C_Z}\\right)',
+        `\\Rightarrow |Z_{total}(1\\,\\text{MHz})| = ${m.Z_1M.toFixed(1)}\\,\\Omega\\;(\\text{err: } ${m.flatErrPct.toFixed(1)}\\%)`
+      ],
+      steps: [
+        `• Interview (Core Purpose): A series RC Zobel network placed in parallel with an inductive load (L + R_L) cancels its rising inductive reactance so the source sees a constant resistive load R_L across frequency.`,
+        `• Interview (Exact Match Rule): Setting R_Z = R_L and C_Z = L_load / R_L² makes the parallel impedance identically equal to R_L at every frequency (ideal flat impedance).`,
+        `• Interview (Zobel vs. RC Snubber): RC snubbers target switch-node parasitic L_loop/C_oss ringing; Zobel networks equalize load impedance over a wide frequency band (e.g., audio amps, gate/transformer loads).`,
+        `• Interview (Waveform Diagnostics): On CH4 (log-f), matched Zobel is a flat green line while uncompensated Z_L rises steeply at high frequency; CH3 shows brief transition spikes only during PWM edges.`,
+        `• Related Topologies: RC Snubber (Damping), C-Snubber Decoupling, Output LC Post-Filter.`,
+        `• Related Concepts: Impedance Matching, Constant-Resistance Networks, Inductive Reactance (jωL).`
+      ]
+    });
+  }
+
+  function updateUIAndTelemetry() {
+    computePhysics();
+    const m = metrics, cur = sampleAt(state.phase);
+    document.getElementById('hdrVload').textContent = `${m.Vbus} V`;
+    document.getElementById('hdrIzob').textContent = `±${m.I_zob_pk.toFixed(1)} A`;
+    document.getElementById('hdrZeq').textContent = `${m.Z_1M.toFixed(1)} Ω`;
+    document.getElementById('hdrCursor').textContent = `t = ${(state.phase * 40).toFixed(1)} µs`;
+
+    const stEl = document.getElementById('hdrStatus');
+    stEl.textContent = m.statusText; stEl.className = 'status-pill ' + m.statusClass;
+
+    document.getElementById('svgVbus').textContent = `${m.Vbus} V`;
+    document.getElementById('svgLload').textContent = `${state.lload} µH`;
+    document.getElementById('svgRl').textContent = `${m.RL} Ω`;
+    document.getElementById('svgRz').textContent = `${m.RZ.toFixed(1)} Ω`;
+    document.getElementById('svgCz').textContent = state.fault === 'cz_open' ? 'OPEN' : `${state.cz.toFixed(1)} nF`;
+    document.getElementById('badgeZeq').textContent = `|Z_eq|: ${m.Z_1M.toFixed(1)} Ω`;
+    document.getElementById('badgeCopt').textContent = `C_opt: ${(m.Copt*1e9).toFixed(1)} nF`;
+    document.getElementById('netBadgesLayer').style.display = state.showBadges ? 'inline' : 'none';
+    document.getElementById('haloRz').setAttribute('opacity', Math.min(0.85, 0.15 + m.P_z / 6).toFixed(2));
+
+    document.getElementById('opLabel').textContent = `C_opt = L / R_L² = ${(m.Copt*1e9).toFixed(1)} nF | Match Error: ${m.flatErrPct.toFixed(1)}%`;
+    document.getElementById('kpiCopt').textContent = `${(m.Copt*1e9).toFixed(1)} nF`;
+    document.getElementById('kpiCz').textContent = `C_Z: ${state.cz.toFixed(1)} nF`;
+    document.getElementById('kpiZeq').textContent = `${m.Z_1M.toFixed(1)} Ω`;
+    document.getElementById('kpiFlat').textContent = `Flatness: ${m.flatErrPct.toFixed(1)}%`;
+    document.getElementById('kpiIzob').textContent = `±${m.I_zob_pk.toFixed(1)} A`;
+    document.getElementById('kpiPz').textContent = `P_Z: ${m.P_z.toFixed(2)} W`;
+    document.getElementById('kpiF0').textContent = `${(m.f0/1e6).toFixed(1)} MHz`;
+    document.getElementById('kpiCheck').textContent = m.statusText;
+
+    const cR = document.getElementById('chkR');
+    const cC = document.getElementById('chkC');
+    const cF = document.getElementById('chkFlat');
+    cR.textContent = m.rErr <= 0.1 ? '✓ R_Z Matched to R_L' : `⚠ R_Z Error ${(m.rErr*100).toFixed(0)}%`;
+    cR.className = 'chk-badge' + (m.rErr <= 0.1 ? '' : ' warn');
+    cC.textContent = m.cErr <= 0.15 ? '✓ C_Z Matched (L/R_L²)' : `⚠ C_Z Error ${(m.cErr*100).toFixed(0)}%`;
+    cC.className = 'chk-badge' + (m.cErr <= 0.15 ? '' : ' warn');
+    cF.textContent = m.flatErrPct <= 10 ? '✓ Flat |Z(f)| to 5 MHz' : `✕ Ripple ${m.flatErrPct.toFixed(0)}%`;
+    cF.className = 'chk-badge' + (m.flatErrPct <= 10 ? '' : ' fail');
+
+    if (state.selectedComp) showCompInspector(state.selectedComp);
+    for (let i = 0; i < 4; i++) {
+      const key = state.probes[i];
+      document.getElementById(`lblProbe${i+1}`).textContent = `CH${i+1} ${SIGNALS[key].name}`;
+      document.getElementById(`footLbl${i+1}`).textContent = `CH${i+1} ${SIGNALS[key].name}`;
+      document.getElementById(`footVal${i+1}`).textContent = SIGNALS[key].fmt(cur[key]);
+    }
+    reportTelemetry();
+  }
+
+  function showCompInspector(comp) {
+    const m = metrics;
+    ['compInspector','ciTitle','ciLine1','ciLine2'].forEach(id => document.getElementById(id).setAttribute('visibility', 'visible'));
+    document.getElementById('ciTitle').textContent = comp;
+    if (comp === 'R_Z') {
+      document.getElementById('ciLine1').textContent = `${m.RZ.toFixed(1)} Ω (tgt ${m.RL}Ω)`;
+      document.getElementById('ciLine2').textContent = `P_Z: ${m.P_z.toFixed(2)} W`;
+    } else if (comp === 'C_Z') {
+      document.getElementById('ciLine1').textContent = `${state.cz.toFixed(1)} nF`;
+      document.getElementById('ciLine2').textContent = `opt: ${(m.Copt*1e9).toFixed(1)} nF`;
+    } else {
+      document.getElementById('ciLine1').textContent = `R_L: ${m.RL} Ω`;
+      document.getElementById('ciLine2').textContent = `L: ${state.lload} µH`;
+    }
+  }
+
+  function drawScope() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = scopeCanvas.parentElement.getBoundingClientRect();
+    const w = Math.max(100, Math.floor(rect.width)), h = Math.max(100, Math.floor(rect.height));
+    if (scopeCanvas.width !== w * dpr || scopeCanvas.height !== h * dpr) {
+      scopeCanvas.width = w * dpr; scopeCanvas.height = h * dpr;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(30,41,59,0.7)'; ctx.lineWidth = 1;
+    for (let c = 1; c < 10; c++) { const x = (w/10)*c; ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+    for (let r = 1; r < 8; r++) { const y = (h/8)*r; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+
+    const trackH = h / 4, colors = ['#f87171', '#38bdf8', '#facc15', '#34d399'];
+    const tWin = 1 / state.hZoom, tStart = state.panT, samples = 360;
+
+    for (let ch = 0; ch < 4; ch++) {
+      const yTop = ch * trackH, yMid = yTop + trackH * 0.54, yBase = yTop + trackH * 0.82;
+      const amp = trackH * 0.62 * state.vZoom;
+      if (ch > 0) { ctx.strokeStyle = 'rgba(51,65,85,0.8)'; ctx.beginPath(); ctx.moveTo(0,yTop); ctx.lineTo(w,yTop); ctx.stroke(); }
+      const sigKey = state.probes[ch];
+      ctx.fillStyle = colors[ch]; ctx.font = '700 10px ui-monospace, monospace';
+      ctx.fillText(sigKey === 'Z_mag' ? `CH${ch+1}: |Z(f)| (10Hz → 10MHz log, dashed = no Zobel)` : `CH${ch+1}: ${SIGNALS[sigKey].name}`, 8, yTop + 14);
+      if (!state.chVis[ch]) continue;
+
+      if (sigKey === 'Z_mag') {
+        const zMaxLog = Math.log10(Math.max(1000, metrics.RL * 20));
+        const zMinLog = Math.log10(Math.max(1, metrics.RL * 0.1));
+        const mapZ = z => {
+          const lz = Math.log10(Math.max(1, z));
+          const norm = (lz - zMinLog) / (zMaxLog - zMinLog);
+          return Math.max(yTop + 8, Math.min(yTop + trackH - 6, yBase - norm * (trackH * 0.68)));
+        };
+        // Dashed uncompensated Z_L(f)
+        ctx.strokeStyle = 'rgba(248,113,113,0.5)'; ctx.lineWidth = 1.4; ctx.setLineDash([4,3]);
+        ctx.beginPath();
+        for (let i = 0; i <= samples; i++) {
+          const f = Math.pow(10, 1 + (i/samples)*6);
+          const px = (i/samples)*w, py = mapZ(zMagComplex(f, false));
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+
+        // Solid equalized |Z_total(f)|
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2.2; ctx.beginPath();
+        for (let i = 0; i <= samples; i++) {
+          const f = Math.pow(10, 1 + (i/samples)*6);
+          const px = (i/samples)*w, py = mapZ(zMagComplex(f, true));
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        // Decade labels
+        ctx.fillStyle = '#64748b'; ctx.font = '9px ui-monospace, monospace';
+        ['10','100','1k','10k','100k','1M','10M'].forEach((lbl, idx) => ctx.fillText(lbl, Math.max(4, (idx/6)*w - 10), yTop + trackH - 4));
+      } else {
+        if (sigKey === 'I_load' || sigKey === 'I_Zobel') {
+          ctx.strokeStyle = 'rgba(100,116,139,0.35)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(0, yMid); ctx.lineTo(w, yMid); ctx.stroke();
+        }
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= samples; i++) {
+          const u = ((tStart + (i/samples)*tWin) % 1 + 1) % 1;
+          const val = sampleAt(u)[sigKey];
+          let py;
+          if (sigKey === 'I_load') py = yMid - (val / Math.max(1, metrics.I_load_pk * 0.7)) * (trackH * 0.34 * state.vZoom);
+          else if (sigKey === 'I_Zobel') py = yMid - (val / Math.max(1, metrics.I_zob_pk * 1.25)) * (trackH * 0.34 * state.vZoom);
+          else py = yBase - (val / Math.max(50, metrics.Vbus * 1.38)) * amp;
+          py = Math.max(yTop + 6, Math.min(yTop + trackH - 4, py));
+          const px = (i/samples)*w;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+    }
+
+    const rel = ((state.phase - tStart) % 1 + 1) % 1;
+    if (rel <= tWin) {
+      const cx = (rel/tWin)*w;
+      ctx.strokeStyle = 'rgba(248,250,252,0.72)'; ctx.lineWidth = 1.2; ctx.setLineDash([4,3]);
+      ctx.beginPath(); ctx.moveTo(cx,0); ctx.lineTo(cx,h); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // High-visibility synchronized sweep beam & per-channel tracking rings
+    if (typeof state !== 'undefined' && typeof sampleAt === 'function' && typeof SIGNALS !== 'undefined') {
+      const __tWin = 1 / state.hZoom, __tStart = state.panT;
+      const __rel = ((state.phase - __tStart) % 1 + 1) % 1;
+      if (__rel <= __tWin) {
+        const __cx = (__rel / __tWin) * w;
+        const __gBeam = ctx.createLinearGradient(__cx - 10, 0, __cx + 10, 0);
+        __gBeam.addColorStop(0, 'rgba(56,189,248,0)');
+        __gBeam.addColorStop(0.5, 'rgba(56,189,248,0.22)');
+        __gBeam.addColorStop(1, 'rgba(56,189,248,0)');
+        ctx.fillStyle = __gBeam;
+        ctx.fillRect(__cx - 10, 0, 20, h);
+        ctx.strokeStyle = 'rgba(248,250,252,0.88)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(__cx, 0); ctx.lineTo(__cx, h); ctx.stroke();
+        ctx.setLineDash([]);
+        const __trackH = h / 4, __cols = ['#f87171', '#38bdf8', '#facc15', '#34d399'];
+        const __cur = sampleAt(state.phase);
+        for (let __ch = 0; __ch < 4; __ch++) {
+          if (!state.chVis || !state.chVis[__ch]) continue;
+          const __sk = state.probes[__ch];
+          if (!__sk || !SIGNALS[__sk]) continue;
+          const __txt = SIGNALS[__sk].fmt(__cur[__sk]);
+          const __py = __ch * __trackH + 14;
+          const __lx = __cx + 8 + 72 > w ? __cx - 78 : __cx + 8;
+          ctx.fillStyle = 'rgba(15,23,42,0.92)';
+          ctx.strokeStyle = __cols[__ch];
+          ctx.lineWidth = 1.3;
+          ctx.fillRect(__lx, __py - 10, 70, 15);
+          ctx.strokeRect(__lx, __py - 10, 70, 15);
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '700 9.5px ui-monospace, monospace';
+          ctx.fillText(__txt, __lx + 5, __py + 1);
+          // Outer pulse ring on channel header line
+          const __midY = __ch * __trackH + __trackH * 0.5;
+          ctx.strokeStyle = __cols[__ch];
+          ctx.globalAlpha = 0.45;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.arc(__cx, __midY, 9, 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = __cols[__ch];
+          ctx.beginPath(); ctx.arc(__cx, __midY, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
+        }
+      }
+    }
+
+  }
+
+  function bindSlider(id, prop, valId, fmt) {
+    document.getElementById(id).addEventListener('input', e => {
+      state[prop] = parseFloat(e.target.value);
+      document.getElementById(valId).textContent = fmt(state[prop]);
+      updateUIAndTelemetry();
+    });
+  }
+  bindSlider('slVbus', 'vbus', 'valVbus', v => v.toFixed(0) + ' V');
+  bindSlider('slRl', 'rl', 'valRl', v => v.toFixed(0) + ' Ω');
+  bindSlider('slLload', 'lload', 'valLload', v => v.toFixed(0) + ' µH');
+  bindSlider('slRz', 'rz', 'valRz', v => v.toFixed(1) + ' Ω');
+  bindSlider('slCz', 'cz', 'valCz', v => v.toFixed(1) + ' nF');
+  bindSlider('slFsw', 'fsw', 'valFsw', v => v.toFixed(0) + ' kHz');
+
+  const PRESETS = {
+    matched:    { vbus: 320, rl: 50, lload: 25, rz: 50.0, cz: 10.0, fsw: 50, fault: 'normal' },
+    audio:      { vbus: 48,  rl: 8,  lload: 12, rz: 8.0,  cz: 187.5, fsw: 40, fault: 'normal' },
+    mismatched: { vbus: 320, rl: 50, lload: 25, rz: 15.0, cz: 2.0,  fsw: 50, fault: 'normal' }
+  };
+  document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    Object.assign(state, PRESETS[btn.dataset.preset]);
+    document.getElementById('slVbus').value = state.vbus; document.getElementById('valVbus').textContent = state.vbus + ' V';
+    document.getElementById('slRl').value = state.rl; document.getElementById('valRl').textContent = state.rl + ' Ω';
+    document.getElementById('slLload').value = state.lload; document.getElementById('valLload').textContent = state.lload + ' µH';
+    document.getElementById('slRz').value = state.rz; document.getElementById('valRz').textContent = state.rz.toFixed(1) + ' Ω';
+    document.getElementById('slCz').value = state.cz; document.getElementById('valCz').textContent = state.cz.toFixed(1) + ' nF';
+    document.getElementById('slFsw').value = state.fsw; document.getElementById('valFsw').textContent = state.fsw + ' kHz';
+    document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b.dataset.fault === 'normal'); b.classList.remove('fault-active'); });
+    updateUIAndTelemetry();
+  }));
+
+  document.querySelectorAll('[data-fault]').forEach(btn => btn.addEventListener('click', () => {
+    state.fault = btn.dataset.fault;
+    document.querySelectorAll('[data-fault]').forEach(b => b.classList.remove('active', 'fault-active'));
+    btn.classList.add(state.fault === 'normal' ? 'active' : 'fault-active');
+    updateUIAndTelemetry();
+  }));
+
+  document.querySelectorAll('.comp-click').forEach(el => el.addEventListener('click', () => { state.selectedComp = el.dataset.comp; showCompInspector(state.selectedComp); }));
+  document.getElementById('btnConv').addEventListener('click', () => { state.flowMode='conv'; document.getElementById('btnConv').classList.add('active'); document.getElementById('btnElec').classList.remove('active'); });
+  document.getElementById('btnElec').addEventListener('click', () => { state.flowMode='elec'; document.getElementById('btnElec').classList.add('active'); document.getElementById('btnConv').classList.remove('active'); });
+  document.querySelectorAll('.spd-btn').forEach(btn => btn.addEventListener('click', () => { state.speed = parseFloat(btn.dataset.spd); document.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }));
+  document.getElementById('btnBadges').addEventListener('click', e => { state.showBadges = !state.showBadges; e.currentTarget.classList.toggle('active', state.showBadges); updateUIAndTelemetry(); });
+
+  function exitAllModes() {
+    state.viewMode = 'default'; mainGrid.className = 'main-grid';
+    document.getElementById('btnExpandSplit').textContent = '⛶ Expand Circuit';
+    document.getElementById('btnExpandScope').textContent = '⛶ Expand Scope';
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(()=>{});
+    drawScope();
+  }
+  document.getElementById('btnExpandSplit').addEventListener('click', () => { if (state.viewMode === 'split') exitAllModes(); else { state.viewMode = 'split'; mainGrid.className = 'main-grid'; document.getElementById('btnExpandSplit').textContent = '✕ Exit Fullscreen'; document.documentElement.requestFullscreen?.().catch(()=>{}); drawScope(); } });
+  document.getElementById('btnExpandScope').addEventListener('click', () => { if (state.viewMode === 'scope') exitAllModes(); else { state.viewMode = 'scope'; mainGrid.className = 'main-grid mode-scope-only'; document.getElementById('btnExpandScope').textContent = '✕ Exit Scope'; drawScope(); } });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && state.viewMode !== 'default') exitAllModes(); });
+
+  function setPaused(p) { state.paused = !!p; const b = document.getElementById('btnScopeRun'); b.textContent = state.paused ? 'PAUSED' : 'RUN'; b.classList.toggle('active', !state.paused); }
+  function resetSim() { Object.assign(state, PRESETS.matched, { phase:0, hZoom:1, vZoom:1, panT:0, speed:1, flowMode:'conv', singleArm:false }); setPaused(false); document.getElementById('lblHZoom').textContent='1.0×'; document.getElementById('lblVZoom').textContent='1.0×'; updateUIAndTelemetry(); }
+  window.setPaused = setPaused; window.resetSim = resetSim;
+
+  document.getElementById('btnScopeRun').addEventListener('click', () => { state.singleArm = false; setPaused(!state.paused); });
+  document.getElementById('btnScopeSingle').addEventListener('click', () => { state.phase = 0; state.singleArm = true; setPaused(false); });
+  document.getElementById('btnScopeTrig').addEventListener('click', e => { state.trigEdge = state.trigEdge === 'rise' ? 'fall' : 'rise'; e.currentTarget.textContent = state.trigEdge === 'rise' ? 'TRIG: ↗ CH1' : 'TRIG: ↘ CH1'; });
+  document.getElementById('btnScopeAuto').addEventListener('click', () => { state.hZoom = 1; state.vZoom = 1; state.panT = 0; document.getElementById('lblHZoom').textContent='1.0×'; document.getElementById('lblVZoom').textContent='1.0×'; });
+  document.getElementById('btnScopeReset').addEventListener('click', resetSim);
+  document.getElementById('btnHIn').addEventListener('click', () => { state.hZoom = Math.min(10, state.hZoom*1.5); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1)+'×'; });
+  document.getElementById('btnHOut').addEventListener('click', () => { state.hZoom = Math.max(0.5, state.hZoom/1.5); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1)+'×'; });
+  document.getElementById('btnVIn').addEventListener('click', () => { state.vZoom = Math.min(4, state.vZoom*1.25); document.getElementById('lblVZoom').textContent = state.vZoom.toFixed(1)+'×'; });
+  document.getElementById('btnVOut').addEventListener('click', () => { state.vZoom = Math.max(0.5, state.vZoom/1.25); document.getElementById('lblVZoom').textContent = state.vZoom.toFixed(1)+'×'; });
+  [1,2,3,4].forEach((n, idx) => document.getElementById(`btnCh${n}Tog`).addEventListener('click', e => { state.chVis[idx] = !state.chVis[idx]; e.currentTarget.classList.toggle('active', state.chVis[idx]); }));
+
+  scopeCanvas.addEventListener('wheel', e => { e.preventDefault(); state.hZoom = Math.max(0.5, Math.min(10, state.hZoom*(e.deltaY<0?1.15:1/1.15))); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1)+'×'; }, { passive: false });
+  scopeCanvas.addEventListener('pointerdown', e => { const r = scopeCanvas.getBoundingClientRect(); if (e.shiftKey && state.hZoom > 1) { state.draggingPan = true; state.panStartX = e.clientX; state.panStartT = state.panT; } else { state.scrubbing = true; state.phase = ((state.panT + Math.max(0, Math.min(1, (e.clientX-r.left)/r.width))/state.hZoom) % 1 + 1) % 1; updateUIAndTelemetry(); } });
+  window.addEventListener('pointermove', e => { const r = scopeCanvas.getBoundingClientRect(); if (state.draggingPan) { const dx = (e.clientX - state.panStartX) / Math.max(1, r.width); state.panT = ((state.panStartT - dx / state.hZoom) % 1 + 1) % 1; } else if (state.scrubbing) { state.phase = ((state.panT + Math.max(0, Math.min(1, (e.clientX-r.left)/r.width))/state.hZoom) % 1 + 1) % 1; updateUIAndTelemetry(); } });
+  window.addEventListener('pointerup', () => { state.scrubbing = false; state.draggingPan = false; });
+
+  document.querySelectorAll('.probe-node').forEach(node => node.addEventListener('click', e => {
+    e.stopPropagation();
+    const ch = parseInt(node.dataset.ch, 10) - 1;
+    const wrapRect = document.getElementById('schematicWrap').getBoundingClientRect();
+    probeMenu.innerHTML = `<div class="probe-menu-hdr">Assign CH${ch+1} Probe</div>` +
+      Object.keys(SIGNALS).map(k => `<button class="probe-opt" data-sig="${k}">${SIGNALS[k].name} (${SIGNALS[k].unit})</button>`).join('');
+    probeMenu.style.left = Math.min(wrapRect.width - 175, Math.max(8, e.clientX - wrapRect.left)) + 'px';
+    probeMenu.style.top = Math.min(wrapRect.height - 170, Math.max(8, e.clientY - wrapRect.top)) + 'px';
+    probeMenu.style.display = 'flex';
+    probeMenu.querySelectorAll('.probe-opt').forEach(opt => opt.addEventListener('click', () => { state.probes[ch] = opt.dataset.sig; probeMenu.style.display = 'none'; updateUIAndTelemetry(); }));
+  }));
+  document.addEventListener('click', () => { probeMenu.style.display = 'none'; });
+
+  new ResizeObserver(() => drawScope()).observe(document.getElementById('scopeWrap'));
+
+  let lastTs = performance.now(), lastRep = 0;
+  function tick(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts;
+    if (!state.paused && !state.scrubbing) {
+      const next = state.phase + dt * 0.16 * state.speed;
+      if (state.singleArm && next >= 1) { state.phase = 0.999; state.singleArm = false; setPaused(true); }
+      else state.phase = next % 1;
+      document.getElementById('hdrCursor').textContent = `t = ${(state.phase * 40).toFixed(1)} µs`;
+      const cur = sampleAt(state.phase);
+      for (let i = 0; i < 4; i++) document.getElementById(`footVal${i+1}`).textContent = SIGNALS[state.probes[i]].fmt(cur[state.probes[i]]);
+      if (ts - lastRep >= 80) { lastRep = ts; reportTelemetry(); }
+    }
+    renderParticles(state.phase);
+    drawScope();
+    requestAnimationFrame(tick);
+  }
+
+  updateUIAndTelemetry();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

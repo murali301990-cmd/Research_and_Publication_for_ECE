@@ -56,6 +56,7 @@ export async function listFolder(project: string, folder: string, opts: WalkOpts
   if (!exists) return { folder, exists: false, files, total: 0, truncated: false };
   const realRoot = await fs.realpath(root).catch(() => root);
 
+  const pendingFiles: { path: string; name: string; sub: string; ext: string; abs: string }[] = [];
   const stack: string[] = [""];
   while (stack.length) {
     const sub = stack.pop()!;
@@ -91,12 +92,65 @@ export async function listFolder(project: string, folder: string, opts: WalkOpts
       const ext = path.extname(e.name).toLowerCase();
       if (opts.exts && !opts.exts.has(ext)) continue;
       total++;
-      if (files.length >= max) continue;
-      const st = await fs.stat(path.join(/*turbopackIgnore: true*/ dir, e.name)).catch(() => null);
+      if (pendingFiles.length < max) {
+        pendingFiles.push({
+          path: `${folder}/${relSub}`,
+          name: e.name,
+          sub,
+          ext,
+          abs: path.join(/*turbopackIgnore: true*/ dir, e.name),
+        });
+      }
+    }
+  }
+
+  // Batch fs.stat() calls concurrently (much faster than sequential stat on Windows/OneDrive).
+  const BATCH = 64;
+  for (let i = 0; i < pendingFiles.length; i += BATCH) {
+    const slice = pendingFiles.slice(i, i + BATCH);
+    const stats = await Promise.all(slice.map((item) => fs.stat(item.abs).catch(() => null)));
+    for (let j = 0; j < slice.length; j++) {
+      const st = stats[j];
       if (!st) continue;
-      files.push({ path: `${folder}/${relSub}`, name: e.name, folder, sub, ext, size: st.size, mtime: st.mtimeMs });
+      const item = slice[j];
+      files.push({ path: item.path, name: item.name, folder, sub: item.sub, ext: item.ext, size: st.size, mtime: st.mtimeMs });
     }
   }
   files.sort((a, b) => b.mtime - a.mtime);
   return { folder, exists: true, files, total, truncated: total > files.length };
+}
+
+/** Fast file count without fs.stat() for sidebar badges. */
+export async function countFolder(project: string, folder: string, opts: WalkOpts = {}): Promise<number> {
+  const root = path.join(/*turbopackIgnore: true*/ projectDir(project), folder);
+  const exists = await fs
+    .stat(root)
+    .then((s) => s.isDirectory())
+    .catch(() => false);
+  if (!exists) return 0;
+
+  let total = 0;
+  const stack: string[] = [""];
+  while (stack.length) {
+    const sub = stack.pop()!;
+    const dir = sub ? path.join(/*turbopackIgnore: true*/ root, ...sub.split("/")) : root;
+    let entries: import("node:fs").Dirent[];
+    try {
+      entries = await fs.readdir(dir, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const e of entries) {
+      if (e.name.startsWith(".")) continue;
+      if (e.isDirectory()) {
+        if (!SKIP_DIRS.has(e.name) && !opts.skip?.has(e.name)) stack.push(sub ? `${sub}/${e.name}` : e.name);
+        continue;
+      }
+      if (!e.isFile() && !e.isSymbolicLink()) continue;
+      const ext = path.extname(e.name).toLowerCase();
+      if (opts.exts && !opts.exts.has(ext)) continue;
+      total++;
+    }
+  }
+  return total;
 }

@@ -5,11 +5,11 @@ import { watch, type FSWatcher } from "chokidar";
 import path from "node:path";
 import type { WatchEvent } from "@/lib/types";
 import { VIEW_FOLDERS } from "@/lib/views";
-import { projectDir, SKIP_DIRS } from "./workspace";
+import { projectDir } from "./workspace";
 
 /** Watched folders: the view folders minus the dashboard internals (constant self-churn). */
 const WATCHED = VIEW_FOLDERS.filter((f) => f !== "13_DropX_Tracking_Dashboard");
-const IGNORED_SEGMENTS = new Set([...SKIP_DIRS, "13_DropX_Tracking_Dashboard", "14_ECE_Math_Workbench", "_Tool_Reference", "_Archive"]);
+const IGNORED_RE = /[\\/](?:\.[^\\/]+|node_modules|\.next|\.git|__pycache__|\.venv|venv|dist|release|Dist_Portable_Package|\.turbo|\.cache|13_DropX_Tracking_Dashboard|14_ECE_Math_Workbench|_Tool_Reference|_Archive)(?:[\\/]|$)/;
 const SELF_WRITE_MS = 1500;
 const IDLE_CLOSE_MS = 30_000;
 
@@ -49,7 +49,9 @@ function start(project: string): Entry {
     WATCHED.map((f) => path.join(/*turbopackIgnore: true*/ base, f)),
     {
       ignoreInitial: true,
-      ignored: (p: string) => p.split(/[\\/]/).some((seg) => IGNORED_SEGMENTS.has(seg) || (seg.startsWith(".") && seg.length > 1)),
+      depth: 6,
+      ignorePermissionErrors: true,
+      ignored: IGNORED_RE,
       awaitWriteFinish: { stabilityThreshold: 120, pollInterval: 40 },
     },
   );

@@ -1383,7 +1383,34 @@
       }
     });
 
-    window.addEventListener("pywebviewready", syncAll);
+    let _lastSig = "";
+    async function autoRefreshWorkspace() {
+      if (document.hidden || !window.pywebview?.api) return;
+      try {
+        const api = window.pywebview.api;
+        const newProjs = await api.get_projects();
+        const proj = newProjs.find(p => p.id === activeProjectId) || newProjs[0];
+        if (!proj) return;
+        const newWs = await api.scan_workspace(proj.name, 200, true);
+        const sig = JSON.stringify(newProjs) + "|" + JSON.stringify(newWs);
+        if (_lastSig && sig !== _lastSig) {
+          projectsList = newProjs;
+          workspaceData = newWs;
+          renderSidebar();
+          if (mode === "FOLDER") renderFolderView();
+        }
+        _lastSig = sig;
+      } catch (_) {}
+    }
+
+    window.addEventListener("pywebviewready", () => {
+      syncAll().then(() => {
+        try { _lastSig = JSON.stringify(projectsList) + "|" + JSON.stringify(workspaceData); } catch (_) {}
+      });
+      setInterval(autoRefreshWorkspace, 4000);
+    });
+    window.addEventListener("focus", autoRefreshWorkspace);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) autoRefreshWorkspace(); });
     lucide.createIcons();
   </script>
 </body>

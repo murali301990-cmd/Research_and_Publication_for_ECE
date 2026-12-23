@@ -1,0 +1,27 @@
+* RC Snubber Validation Testbench (48 V Synchronous Buck Switching Node)
+* Saved in: 02_Simulations_and_Calculations/rc_snubber_testbench.cir
+
+.param VBUS=48 TR=8n LP=18n RPAR=0.45 COSS=220p RS=9.1 CS=680p
+
+* ---- Unsnubbed Reference Branch ----
+V_IN_U  in_u  0 PULSE(0 {VBUS} 0 {TR} 1n 200n 400n)
+R_PAR_U in_u  n1_u {RPAR}
+L_P_U   n1_u  vds_u {LP}
+C_OSS_U vds_u 0 {COSS}
+
+* ---- Snubbed Branch ----
+V_IN_S  in_s  0 PULSE(0 {VBUS} 0 {TR} 1n 200n 400n)
+R_PAR_S in_s  n1_s {RPAR}
+L_P_S   n1_s  vds_s {LP}
+C_OSS_S vds_s 0 {COSS}
+R_SNUB  vds_s cs_node {RS}
+C_SNUB  cs_node 0 {CS}
+
+.tran 0.05n 150n 0 0.05n
+.ac dec 200 1Meg 500Meg
+
+.meas TRAN vpk_unsnub MAX V(vds_u)
+.meas TRAN vpk_snub   MAX V(vds_s)
+.meas TRAN ipk_snub   MAX I(R_SNUB)
+
+.end

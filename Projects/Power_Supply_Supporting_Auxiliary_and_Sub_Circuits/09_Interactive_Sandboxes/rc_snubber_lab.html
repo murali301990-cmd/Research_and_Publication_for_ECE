@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>001. RC Snubber (Resistor-Capacitor)</title>
+<style>
+  :root {
+    --bg: #0b0f17; --panel: #131a26; --panel-dark: #080c13; --border: #1e293b;
+    --text: #f1f5f9; --muted: #94a3b8; --cyan: #38bdf8; --coral: #f87171;
+    --amber: #facc15; --emerald: #34d399; --magenta: #e879f9; --red: #ef4444;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--sans); }
+  .shell { display: grid; grid-template-columns: 1fr 1fr; width: 100%; height: 100%; padding: 6px 10px; gap: 8px; }
+  .shell.mode-scope { grid-template-columns: 1fr; }
+  .shell.mode-scope .col-left { display: none !important; }
+  .col-left { display: flex; flex-direction: column; gap: 6px; min-height: 0; min-width: 0; }
+  .col-right { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .row { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .row-1 { flex: 52 1 0%; }
+  .ip-card { flex: 28 1 0%; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; overflow-y: auto; }
+  .op-card { flex: 20 1 0%; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; overflow-y: auto; }
+  .row-3 { flex: 1 1 100%; }
+  @media (max-width: 960px) { html, body { overflow: auto; } .shell { grid-template-columns: 1fr; height: auto; } .row-1 { min-height: 280px; } .row-3 { min-height: 360px; } }
+
+  .hdr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 10px; background: var(--panel-dark); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .hdr-title { font-size: 0.78rem; font-weight: 700; color: var(--cyan); letter-spacing: 0.02em; }
+  .hdr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .pill { font-family: var(--mono); font-size: 0.67rem; padding: 2px 7px; border-radius: 999px; background: var(--panel); border: 1px solid var(--border); display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+  button { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 5px; padding: 2px 7px; font-size: 0.68rem; cursor: pointer; font-family: var(--sans); }
+  button:hover { border-color: var(--cyan); }
+  button.active { background: rgba(56, 189, 248, 0.16); border-color: var(--cyan); color: var(--cyan); font-weight: 600; }
+  button.fault-active { background: rgba(239, 68, 68, 0.2); border-color: var(--red); color: #fca5a5; font-weight: 600; }
+  button.exit-btn { background: rgba(239, 68, 68, 0.2); border-color: var(--red); color: #fca5a5; font-weight: 700; }
+
+  .sch-wrap { flex: 1; min-height: 0; position: relative; background-color: var(--panel-dark); background-image: radial-gradient(#1e293b 1px, transparent 1px); background-size: 16px 16px; }
+  .sch-svg { width: 100%; height: 100%; display: block; }
+  .net-wire { transition: stroke-width 0.12s, filter 0.12s; cursor: pointer; }
+  .net-wire:hover, .net-wire.net-hi { stroke-width: 3.6 !important; filter: drop-shadow(0 0 4px currentColor); }
+  .comp-hit, .tp-node { cursor: pointer; }
+
+  .sec-tag { font-family: var(--mono); font-size: 0.65rem; font-weight: 700; color: var(--muted); letter-spacing: 0.05em; text-transform: uppercase; }
+  .sl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; margin: 4px 0; }
+  .sl-item .sl-lbl { display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--muted); }
+  .sl-item .sl-val { font-family: var(--mono); color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; height: 12px; margin: 0; }
+  .ctrl-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px; font-size: 0.68rem; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 4px 0; }
+  .kpi { background: var(--panel-dark); border: 1px solid var(--border); border-radius: 5px; padding: 4px 6px; }
+  .kpi .k { font-size: 0.63rem; color: var(--muted); }
+  .kpi .v { font-family: var(--mono); font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .checks-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .chk-badge { font-family: var(--mono); font-size: 0.64rem; padding: 2px 6px; border-radius: 4px; border: 1px solid; }
+  .chk-pass { background: rgba(52, 211, 153, 0.12); color: #34d399; border-color: #10b981; }
+  .chk-fail { background: rgba(239, 68, 68, 0.14); color: #f87171; border-color: #ef4444; }
+  .status-pill { font-family: var(--mono); font-size: 0.67rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid; margin-left: auto; }
+  .st-ok { background: rgba(52, 211, 153, 0.14); color: #34d399; border-color: #10b981; }
+  .st-warn { background: rgba(250, 204, 21, 0.14); color: #facc15; border-color: #eab308; }
+  .st-fault { background: rgba(239, 68, 68, 0.16); color: #f87171; border-color: #ef4444; }
+
+  /* Exact .osc-toolbar & .osc-btn styling */
+  .osc-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #12161f;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid #2a3241;
+    flex-shrink: 0;
+  }
+  .osc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #1e2433;
+    color: #cbd5e1;
+    border: 1px solid #334155;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .osc-btn:hover { border-color: var(--cyan); }
+  .osc-btn.active {
+    background: #0f291e;
+    color: #10b981;
+    border-color: #10b981;
+  }
+  .scope-wrap { flex: 1; position: relative; background: var(--panel-dark); min-height: 0; }
+  canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+  .scope-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; padding: 4px 10px; background: var(--panel-dark); border-top: 1px solid var(--border); font-family: var(--mono); font-size: 0.67rem; color: var(--muted); flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- LEFT COLUMN: CIRCUIT + I/P + O/P -->
+  <div class="col-left">
+    <section class="row row-1" id="row-circuit">
+      <div class="hdr">
+        <div class="hdr-title">001. RC SNUBBER (RESISTOR-CAPACITOR) — MULTI-CHANNEL ANALYSIS</div>
+        <div class="hdr-actions">
+          <span class="pill"><span class="dot" style="background:var(--cyan)"></span> I_Lloop</span>
+          <span class="pill"><span class="dot" style="background:var(--magenta)"></span> I_coss</span>
+          <span class="pill"><span class="dot" style="background:var(--amber)"></span> I_snub</span>
+          <span class="pill" id="hdr-tcursor" style="color:var(--cyan);">t = 0.0 ns</span>
+          <button id="btn-net-badges" class="active">👁 Net Badges</button>
+          <button id="btn-expand-circuit">⛶ Expand Circuit</button>
+        </div>
+      </div>
+
+      <div class="sch-wrap">
+        <svg class="sch-svg" viewBox="0 0 640 335" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <radialGradient id="halo-rs" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.6" id="halo-rs-c0" />
+              <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <!-- Thermal Halo behind R_snub -->
+          <circle cx="330" cy="148" r="34" fill="url(#halo-rs)" />
+
+          <!-- +DC Bus, V_bus -->
+          <line x1="80" y1="28" x2="260" y2="28" stroke="#38bdf8" stroke-width="2.4" class="net-wire" data-net="VBUS" />
+          <circle cx="155" cy="28" r="3.5" fill="#0b0f17" stroke="#38bdf8" stroke-width="2" />
+          <text x="145" y="20" text-anchor="end" fill="#38bdf8" font-family="monospace" font-size="10.5" font-weight="bold" id="svg-vbus">+DC Bus, 300V</text>
+
+          <!-- L_loop (Stray Inductance) -->
+          <g class="comp-hit" data-comp="Lloop">
+            <line x1="155" y1="28" x2="155" y2="48" stroke="#38bdf8" stroke-width="2.2" class="net-wire" data-net="VBUS" />
+            <path d="M 155 48 Q 170 55 155 62 Q 170 69 155 76 Q 170 83 155 90" fill="none" stroke="#f87171" stroke-width="2.4" />
+            <text x="176" y="68" fill="#f87171" font-family="monospace" font-size="10" font-weight="bold" id="svg-lloop">L_loop 45nH</text>
+            <line x1="155" y1="90" x2="155" y2="112" stroke="#38bdf8" stroke-width="2.2" class="net-wire" data-net="VDS" />
+          </g>
+
+          <!-- Switch Node V_DS (155, 112) -->
+          <circle cx="155" cy="112" r="4.5" fill="#f87171" />
+
+          <!-- Power MOSFET Q1 (IEEE/IEC Symbol) + Dashed Coss -->
+          <g class="comp-hit" data-comp="Q1">
+            <line x1="100" y1="166" x2="132" y2="166" stroke="#38bdf8" stroke-width="2" />
+            <circle cx="96" cy="166" r="3" fill="#080c13" stroke="#38bdf8" stroke-width="1.5" />
+            <text x="88" y="170" text-anchor="end" fill="#e2e8f0" font-family="monospace" font-size="10">V_GS</text>
+            <line x1="132" y1="146" x2="132" y2="186" stroke="#e2e8f0" stroke-width="2.2" />
+            <line x1="139" y1="142" x2="139" y2="190" stroke="#e2e8f0" stroke-width="2.4" stroke-dasharray="6 3" />
+            <line x1="139" y1="154" x2="155" y2="140" stroke="#e2e8f0" stroke-width="2" />
+            <line x1="155" y1="112" x2="155" y2="140" stroke="#38bdf8" stroke-width="2.2" class="net-wire" data-net="VDS" />
+            <line x1="139" y1="178" x2="155" y2="192" stroke="#e2e8f0" stroke-width="2" />
+            <line x1="155" y1="192" x2="155" y2="215" stroke="#38bdf8" stroke-width="2.2" class="net-wire" data-net="VSRC" />
+            <!-- Body diode -->
+            <line x1="155" y1="144" x2="180" y2="144" stroke="#94a3b8" stroke-width="1.5" />
+            <line x1="180" y1="144" x2="180" y2="188" stroke="#94a3b8" stroke-width="1.5" />
+            <polygon points="173,172 187,172 180,158" fill="#94a3b8" />
+            <line x1="173" y1="158" x2="187" y2="158" stroke="#94a3b8" stroke-width="1.6" />
+            <line x1="155" y1="188" x2="180" y2="188" stroke="#94a3b8" stroke-width="1.5" />
+            <text x="122" y="142" text-anchor="end" fill="#e2e8f0" font-family="monospace" font-size="10.5" font-weight="bold">Q1</text>
+            <!-- Dashed C_oss across Q1 -->
+            <line x1="155" y1="132" x2="215" y2="132" stroke="#f87171" stroke-width="1.4" stroke-dasharray="4 3" />
+            <line x1="215" y1="132" x2="215" y2="160" stroke="#f87171" stroke-width="1.4" stroke-dasharray="4 3" />
+            <line x1="203" y1="160" x2="227" y2="160" stroke="#f87171" stroke-width="2.4" />
+            <line x1="203" y1="168" x2="227" y2="168" stroke="#f87171" stroke-width="2.4" />
+            <line x1="215" y1="168" x2="215" y2="196" stroke="#f87171" stroke-width="1.4" stroke-dasharray="4 3" />
+            <line x1="155" y1="196" x2="215" y2="196" stroke="#f87171" stroke-width="1.4" stroke-dasharray="4 3" />
+            <text x="233" y="168" fill="#f87171" font-family="monospace" font-size="9.5" id="svg-coss">C_oss 450pF</text>
+          </g>
+
+          <!-- Lower Stage: Lower Coss || D_fw || L_load to -DC Bus, GND -->
+          <circle cx="155" cy="215" r="4" fill="#38bdf8" />
+          <line x1="155" y1="215" x2="380" y2="215" stroke="#38bdf8" stroke-width="2.2" class="net-wire" data-net="VSRC" />
+          <line x1="155" y1="215" x2="155" y2="238" stroke="#e879f9" stroke-width="2" />
+          <line x1="141" y1="238" x2="169" y2="238" stroke="#f87171" stroke-width="2.4" />
+          <line x1="141" y1="246" x2="169" y2="246" stroke="#f87171" stroke-width="2.4" />
+          <line x1="155" y1="246" x2="155" y2="295" stroke="#e879f9" stroke-width="2" />
+          <text x="134" y="255" text-anchor="end" fill="#f87171" font-family="monospace" font-size="9.5">C_oss</text>
+
+          <!-- D_fw -->
+          <g class="comp-hit" data-comp="Dfw">
+            <line x1="270" y1="295" x2="270" y2="262" stroke="#94a3b8" stroke-width="2" />
+            <polygon points="260,262 280,262 270,242" fill="#e2e8f0" />
+            <line x1="260" y1="242" x2="280" y2="242" stroke="#e2e8f0" stroke-width="2" />
+            <line x1="270" y1="242" x2="270" y2="215" stroke="#94a3b8" stroke-width="2" />
+            <text x="285" y="258" fill="#cbd5e1" font-family="monospace" font-size="9.5">D_fw</text>
+          </g>
+
+          <!-- L_load -->
+          <line x1="380" y1="215" x2="380" y2="236" stroke="#38bdf8" stroke-width="2.2" />
+          <path d="M 380 236 Q 394 244 380 252 Q 394 260 380 268 Q 394 276 380 284" fill="none" stroke="#38bdf8" stroke-width="2.2" />
+          <line x1="380" y1="284" x2="380" y2="295" stroke="#38bdf8" stroke-width="2.2" />
+          <text x="398" y="264" fill="#38bdf8" font-family="monospace" font-size="9.5">L_load</text>
+
+          <!-- -DC Bus, GND -->
+          <line x1="80" y1="295" x2="410" y2="295" stroke="#475569" stroke-width="2.4" class="net-wire" data-net="GND" />
+          <line x1="155" y1="295" x2="155" y2="309" stroke="#64748b" stroke-width="2" />
+          <line x1="142" y1="309" x2="168" y2="309" stroke="#64748b" stroke-width="2" />
+          <line x1="147" y1="315" x2="163" y2="315" stroke="#64748b" stroke-width="2" />
+          <text x="72" y="299" text-anchor="end" fill="#84a2be" font-family="monospace" font-size="10">-DC Bus, GND</text>
+
+          <!-- Series RC Snubber Branch (R_snub + C_snub) across Q1: (155,112) -> (330,112) -> (330,215) -->
+          <g id="svg-snub-grp">
+            <line x1="155" y1="112" x2="330" y2="112" stroke="#34d399" stroke-width="2.2" class="net-wire" data-net="VDS" />
+            <line x1="330" y1="112" x2="330" y2="128" stroke="#34d399" stroke-width="2.2" />
+            <g class="comp-hit" data-comp="Rsnub">
+              <polyline points="330,128 338,133 322,140 338,147 322,154 338,161 330,166" fill="none" stroke="#34d399" stroke-width="2.2" />
+              <text x="348" y="145" fill="#34d399" font-family="monospace" font-size="10" font-weight="bold" id="svg-rsnub">R_snub 10.0Ω</text>
+              <text x="348" y="158" fill="#fbbf24" font-family="monospace" font-size="9" id="svg-psnub">P = 19.8 W</text>
+            </g>
+            <line x1="330" y1="166" x2="330" y2="184" stroke="#34d399" stroke-width="2.2" class="net-wire" data-net="VCS" />
+            <g class="comp-hit" data-comp="Csnub">
+              <line x1="312" y1="184" x2="348" y2="184" stroke="#34d399" stroke-width="2.8" />
+              <line x1="312" y1="193" x2="348" y2="193" stroke="#34d399" stroke-width="2.8" />
+              <text x="352" y="193" fill="#34d399" font-family="monospace" font-size="10" font-weight="bold" id="svg-csnub">C_snub 2.2nF</text>
+            </g>
+            <line x1="330" y1="193" x2="330" y2="215" stroke="#34d399" stroke-width="2.2" class="net-wire" data-net="VSRC" />
+            <line x1="312" y1="176" x2="348" y2="202" stroke="#ef4444" stroke-width="2.5" id="flt-short-x" visibility="hidden" />
+          </g>
+          <g id="flt-open-x" visibility="hidden"><line x1="320" y1="138" x2="340" y2="158" stroke="#ef4444" stroke-width="2.6"/><text x="348" y="130" fill="#f87171" font-family="monospace" font-size="9" font-weight="bold">R OPEN</text></g>
+
+          <!-- Floating Net Badges -->
+          <g id="net-badges-layer">
+            <rect x="445" y="22" width="175" height="58" rx="6" fill="rgba(11,15,23,0.9)" stroke="#1e293b" />
+            <text x="455" y="38" fill="#38bdf8" font-family="monospace" font-size="9.5" id="nb-vbus">V_bus: 300.0 V</text>
+            <text x="455" y="53" fill="#f87171" font-family="monospace" font-size="9.5" id="nb-vds">V_DS: 0.0 V</text>
+            <text x="455" y="68" fill="#34d399" font-family="monospace" font-size="9.5" id="nb-vcs">V_Csnub: 0.0 V</text>
+          </g>
+
+          <!-- Reassignable Test Points (TP1..TP8) -->
+          <g id="tp-layer">
+            <g class="tp-node" data-tp="V_DS"><circle cx="155" cy="112" r="6" fill="#0b0f17" stroke="#f87171" stroke-width="2" /><text x="142" y="108" text-anchor="end" fill="#f87171" font-family="monospace" font-size="8.5">PROBE CH1 (V_DS)</text></g>
+            <g class="tp-node" data-tp="V_GS"><circle cx="96" cy="166" r="5.5" fill="#0b0f17" stroke="#38bdf8" stroke-width="2" /><text x="84" y="185" text-anchor="end" fill="#38bdf8" font-family="monospace" font-size="8.5">PROBE CH2 (V_GS)</text></g>
+            <g class="tp-node" data-tp="I_snub"><ellipse cx="330" cy="175" rx="11" ry="5" fill="none" stroke="#facc15" stroke-width="1.8" /><text x="348" y="176" fill="#facc15" font-family="monospace" font-size="8.5">PROBE CH3 (I_snub)</text></g>
+            <g class="tp-node" data-tp="V_Csnub"><circle cx="330" cy="215" r="6" fill="#0b0f17" stroke="#34d399" stroke-width="2" /><text x="345" y="229" fill="#34d399" font-family="monospace" font-size="8.5">PROBE CH4 (V_Csnub)</text></g>
+            <g class="tp-node" data-tp="V_bus"><circle cx="230" cy="28" r="5" fill="#0b0f17" stroke="#64748b" stroke-width="1.5" /><text x="230" y="19" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="8">TP:V_bus</text></g>
+            <g class="tp-node" data-tp="I_Lloop"><circle cx="155" cy="98" r="5" fill="#0b0f17" stroke="#64748b" stroke-width="1.5" /><text x="166" y="101" fill="#94a3b8" font-family="monospace" font-size="8">TP:I_Lloop</text></g>
+          </g>
+
+          <!-- Component Inspector -->
+          <g id="comp-inspector" visibility="hidden">
+            <rect x="445" y="92" width="175" height="62" rx="6" fill="#0b0f17" stroke="#38bdf8" stroke-width="1.2" />
+            <text x="455" y="108" fill="#38bdf8" font-family="monospace" font-size="10" font-weight="bold" id="ci-title">R_snub</text>
+            <text x="455" y="122" fill="#e2e8f0" font-family="monospace" font-size="9" id="ci-l1">R: 10.0 Ω</text>
+            <text x="455" y="135" fill="#e2e8f0" font-family="monospace" font-size="9" id="ci-l2">P: 19.8 W</text>
+            <text x="455" y="148" fill="#34d399" font-family="monospace" font-size="9" id="ci-l3">Q: 0.90 (DAMPED)</text>
+          </g>
+
+          <!-- Particles & Moving Pills -->
+          <g id="particles-layer"></g>
+          <g id="pill-il"><rect x="-36" y="-9" width="72" height="16" rx="4" fill="#0b0f17" stroke="#38bdf8" stroke-width="1"/><text x="0" y="2" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="8.5" font-weight="bold" id="txt-il">I_L 0.0A</text></g>
+          <g id="pill-isnub"><rect x="-38" y="-9" width="76" height="16" rx="4" fill="#0b0f17" stroke="#facc15" stroke-width="1"/><text x="0" y="2" text-anchor="middle" fill="#facc15" font-family="monospace" font-size="8.5" font-weight="bold" id="txt-isnub">I_s 0.0A</text></g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- MIDDLE I/P CARD -->
+    <div class="ip-card">
+      <div class="ctrl-bar">
+        <span class="sec-tag">I/P — INPUTS &amp; FLOW CONTROLS</span>
+        <div style="display:flex;gap:3px;align-items:center;" id="probe-assign-bar">
+          <span class="sec-tag" style="color:var(--cyan);">PROBE:</span>
+          <button data-ch="0" class="active" style="color:#f87171;">CH1:V_DS</button>
+          <button data-ch="1" style="color:#38bdf8;">CH2:V_GS</button>
+          <button data-ch="2" style="color:#facc15;">CH3:I_snub</button>
+          <button data-ch="3" style="color:#34d399;">CH4:V_Csnub</button>
+        </div>
+      </div>
+      <div class="sl-grid">
+        <div class="sl-item"><div class="sl-lbl"><span>V_bus</span><span class="sl-val" id="val-vbus">300 V</span></div><input type="range" id="sl-vbus" min="48" max="600" step="10" value="300" /></div>
+        <div class="sl-item"><div class="sl-lbl"><span>L_loop</span><span class="sl-val" id="val-lloop">45 nH</span></div><input type="range" id="sl-lloop" min="10" max="200" step="5" value="45" /></div>
+        <div class="sl-item"><div class="sl-lbl"><span>R_snub</span><span class="sl-val" id="val-rsnub">10.0 Ω</span></div><input type="range" id="sl-rsnub" min="0.5" max="100" step="0.5" value="10" /></div>
+        <div class="sl-item"><div class="sl-lbl"><span>C_snub</span><span class="sl-val" id="val-csnub">2.2 nF</span></div><input type="range" id="sl-csnub" min="0" max="10" step="0.1" value="2.2" /></div>
+        <div class="sl-item"><div class="sl-lbl"><span>f_sw</span><span class="sl-val" id="val-fsw">100 kHz</span></div><input type="range" id="sl-fsw" min="20" max="500" step="10" value="100" /></div>
+      </div>
+      <div class="ctrl-bar">
+        <div style="display:flex;gap:3px;align-items:center;" id="flow-mode-row"><span class="sec-tag">FLOW</span><button data-fm="conv" class="active">Conv (+→-)</button><button data-fm="elec">Elec (-→+)</button></div>
+        <div style="display:flex;gap:3px;align-items:center;" id="speed-row"><span class="sec-tag">SPEED</span><button data-spd="0.25">0.25x</button><button data-spd="0.5">0.5x</button><button data-spd="1" class="active">1x</button><button data-spd="2">2x</button></div>
+        <div style="display:flex;gap:3px;align-items:center;" id="preset-row"><span class="sec-tag">PRESETS</span><button data-pre="none">No Snub</button><button data-pre="crit" class="active">Optimum R</button><button data-pre="over">R Too High</button><button data-pre="hil">High-L</button></div>
+        <div style="display:flex;gap:3px;align-items:center;" id="fault-row"><span class="sec-tag">FAULT</span><button data-flt="normal" class="active">Normal</button><button data-flt="open">R Open</button><button data-flt="short">C Short</button></div>
+      </div>
+    </div>
+
+    <!-- BOTTOM O/P CARD -->
+    <div class="op-card">
+      <div class="ctrl-bar">
+        <span class="sec-tag">O/P — LIVE OUTPUTS &amp; TARGET CHECKS</span>
+        <span class="status-pill st-ok" id="status-pill">WELL DAMPED</span>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="k">V_DS,max</div><div class="v" id="kpi-vds" style="color:var(--coral)">322 V</div></div>
+        <div class="kpi"><div class="k">I_snub,pk</div><div class="v" id="kpi-isnub" style="color:var(--amber)">±3.1 A</div></div>
+        <div class="kpi"><div class="k">P_snub</div><div class="v" id="kpi-psnub" style="color:var(--emerald)">19.8 W</div></div>
+        <div class="kpi"><div class="k">Q / f_ring</div><div class="v" id="kpi-qf">1.00 / 35.4M</div></div>
+      </div>
+      <div class="checks-row">
+        <span class="chk-badge chk-pass" id="chk-q">✓ Well Damped (Q ≤ 1)</span>
+        <span class="chk-badge chk-pass" id="chk-os">✓ V_DS Overshoot &lt; 30%</span>
+        <span class="chk-badge chk-pass" id="chk-th">✓ R_snub Thermal</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN: 4-CHANNEL DIGITAL OSCILLOSCOPE -->
+  <div class="col-right">
+    <section class="row row-3" id="row-scope">
+      <div class="osc-toolbar">
+        <div class="hdr-actions">
+          <span class="sec-tag" style="color:var(--cyan);">DIGITAL OSC</span>
+          <span class="pill" id="sc-run" style="color:#34d399;">RUN</span>
+          <span class="pill" style="color:#facc15;">Trig'd</span>
+          <span class="pill" id="sc-tb">50.0 ns/div</span>
+          <div style="display:flex;gap:4px;" id="ch-vis-row">
+            <button data-vis="0" class="osc-btn active">CH1</button>
+            <button data-vis="1" class="osc-btn active">CH2</button>
+            <button data-vis="2" class="osc-btn active">CH3</button>
+            <button data-vis="3" class="osc-btn active">CH4</button>
+          </div>
+        </div>
+        <div class="hdr-actions">
+          <span class="sec-tag">H-Zoom</span><button id="hz-out" class="osc-btn">-</button><span class="pill" id="hz-lbl">1.0x</span><button id="hz-in" class="osc-btn">+</button>
+          <span class="sec-tag">V-Zoom</span><button id="vz-out" class="osc-btn">-</button><span class="pill" id="vz-lbl">1.0x</span><button id="vz-in" class="osc-btn">+</button>
+          <button id="sc-reset" class="osc-btn">Reset View</button>
+          <button id="btn-expand-scope" class="osc-btn">⛶ Expand Scope</button>
+        </div>
+      </div>
+      <div class="scope-wrap"><canvas id="cv-scope"></canvas></div>
+      <div class="scope-foot">
+        <span id="meas-cursor" style="color:var(--cyan);">@ Cursor: --</span>
+        <span id="meas-summary">Click/drag waveform to scrub | Wheel to H-Zoom | Shift+Drag to Pan</span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const defaults = { vbus: 300, lloop: 45, coss: 450, rsnub: 10.0, csnub: 2.2, fsw: 100, fault: 'normal' };
+  let st = { ...defaults };
+  let paused = false, flowSpeedMultiplier = 1, flowSign = 1, phase = 0;
+  let showNetBadges = true, selectedComp = null, selectedProbeCh = 0;
+  let hZoom = 1, vZoom = 1, panFrac = 0;
+  let chVisible = [true, true, true, true];
+  let chAssignments = ['V_DS', 'V_GS', 'I_snub', 'V_Csnub'];
+  const SIG_META = {
+    V_DS: { label: 'V_DS', unit: 'V' }, V_GS: { label: 'V_GS', unit: 'V' },
+    I_snub: { label: 'I_snub', unit: 'A' }, V_Csnub: { label: 'V_Csnub', unit: 'V' },
+    V_bus: { label: 'V_bus', unit: 'V' }, I_Lloop: { label: 'I_Lloop', unit: 'A' }
+  };
+  let sim = null;
+  const $ = id => document.getElementById(id);
+
+  // Assumed parasitics: loop resistance and switch-node edge time (same order as 02_Simulations rc_snubber_testbench.cir)
+  const R_PAR = 0.5, T_EDGE = 8e-9, OS_LIMIT = 0.30;
+
+  function solve() {
+    const { vbus, lloop, coss, rsnub, fsw, fault } = st;
+    const L = lloop * 1e-9, Coss = coss * 1e-12;
+    const Cs = fault === 'short' ? 1e-3 : (fault === 'open' ? 0 : st.csnub * 1e-9);
+    const Rs = fault === 'open' ? 1e9 : rsnub;
+    const Z0 = Math.sqrt(L / Coss);
+    const fring = 1 / (2 * Math.PI * Math.sqrt(L * Coss));
+    const hasSnub = Cs > 0 && fault !== 'open';
+
+    // Damping: poles of L_loop + R_par feeding C_oss || (R_snub + C_snub)
+    //   s^3·L·Coss·Rs·Cs + s^2·(L(Coss+Cs) + Rp·Coss·Rs·Cs) + s·(Rp(Coss+Cs) + Rs·Cs) + 1 = 0
+    // The real pole is found by bisection; Q is that of the remaining pole pair.
+    let Q = Z0 / R_PAR;
+    if (hasSnub) {
+      const w0n = 1 / Math.sqrt(L * Coss);
+      const a3 = L * Coss * Rs * Cs * w0n ** 3;
+      const a2 = (L * (Coss + Cs) + R_PAR * Coss * Rs * Cs) * w0n ** 2;
+      const a1 = (R_PAR * (Coss + Cs) + Rs * Cs) * w0n;
+      const poly = x => ((a3 * x + a2) * x + a1) * x + 1;
+      let lo = -(1 + Math.max(a2, a1, 1) / a3), hi = 0;
+      for (let i = 0; i < 120; i++) { const mid = 0.5 * (lo + hi); if (poly(mid) > 0) hi = mid; else lo = mid; }
+      const r = 0.5 * (lo + hi), b1 = a2 / a3 + r, c1 = -1 / (a3 * r);
+      Q = Math.sqrt(c1) / Math.max(1e-9, b1);
+    }
+    const psnub = !hasSnub ? 0 : (fault === 'short' ? vbus * vbus / Rs : Cs * vbus * vbus * fsw * 1e3);
+
+    const N = 500, tEnd = 500e-9; // 10 div * 50 ns/div
+    const t = new Float64Array(N), vds = new Float64Array(N), vgs = new Float64Array(N);
+    const isnub = new Float64Array(N), vcsnub = new Float64Array(N), vbusArr = new Float64Array(N), iloop = new Float64Array(N);
+
+    // Half-bridge edge: Q1 turns OFF at tOn and the switch node is driven to V_bus (ramp T_EDGE) through L_loop;
+    // Q1 turns ON at tOff, its channel pulls V_DS to 0 V and C_snub discharges through R_snub.
+    const tOn = 100e-9, tOff = 300e-9;
+    const vcsFixed = fault === 'short';
+    const deriv = (time, il, vd, vc) => {
+      const vin = vbus * Math.min(1, (time - tOn) / T_EDGE);
+      const is = hasSnub ? (vd - vc) / Rs : 0;
+      return [(vin - vd - R_PAR * il) / L, (il - is) / Coss, hasSnub && !vcsFixed ? is / Cs : 0];
+    };
+    let il = 0, vd = 0, vc = 0, vdOff = 0;
+    const SUB = Math.max(20, Math.min(400, Math.ceil(1.0e-9 / (0.4 * Math.min(Rs, 1e3) * Coss)))), h = tEnd / (N - 1) / SUB;
+
+    let vdsMax = 0, isnubPk = 0, vcsMax = 0;
+    for (let k = 0; k < N; k++) {
+      const tk = (k / (N - 1)) * tEnd; t[k] = tk;
+      vbusArr[k] = vbus;
+      vgs[k] = tk >= tOn && tk < tOff ? 0.0 : 12.0; // Q1 is OFF while it blocks V_bus
+      vds[k] = vd; vcsnub[k] = vcsFixed ? 0 : vc; iloop[k] = il;
+      isnub[k] = hasSnub ? (vd - vc) / Rs : 0;
+      if (Math.abs(isnub[k]) > isnubPk) isnubPk = Math.abs(isnub[k]);
+      if (vcsnub[k] > vcsMax) vcsMax = vcsnub[k];
+      for (let j = 0; j < SUB; j++) {
+        const ts = tk + j * h;
+        if (ts < tOn) continue;
+        if (ts < tOff) {
+          const d1 = deriv(ts, il, vd, vc);
+          const d2 = deriv(ts + h / 2, il + h / 2 * d1[0], vd + h / 2 * d1[1], vc + h / 2 * d1[2]);
+          const d3 = deriv(ts + h / 2, il + h / 2 * d2[0], vd + h / 2 * d2[1], vc + h / 2 * d2[2]);
+          const d4 = deriv(ts + h, il + h * d3[0], vd + h * d3[1], vc + h * d3[2]);
+          il += h / 6 * (d1[0] + 2 * d2[0] + 2 * d3[0] + d4[0]);
+          vd += h / 6 * (d1[1] + 2 * d2[1] + 2 * d3[1] + d4[1]);
+          vc += h / 6 * (d1[2] + 2 * d2[2] + 2 * d3[2] + d4[2]);
+          vdOff = vd;
+        } else {
+          vd = vdOff * Math.max(0, 1 - (ts - tOff) / T_EDGE);
+          if (hasSnub && !vcsFixed) vc = vd + (vc - vd) * Math.exp(-h / (Rs * Cs));
+          il *= Math.exp(-h * R_PAR / L);
+        }
+        if (vd > vdsMax) vdsMax = vd;
+      }
+    }
+    sim = { t, V_DS: vds, V_GS: vgs, I_snub: isnub, V_Csnub: vcsnub, V_bus: vbusArr, I_Lloop: iloop, Z0, fring, Q, psnub, vdsMax, isnubPk, vcsMax };
+  }
+
+  function updateAll() {
+    solve();
+    const { vbus, lloop, rsnub, csnub, fsw, fault } = st;
+    $('val-vbus').textContent = `${vbus} V`; $('val-lloop').textContent = `${lloop} nH`;
+    $('val-rsnub').textContent = `${rsnub.toFixed(1)} Ω`; $('val-csnub').textContent = `${csnub.toFixed(1)} nF`;
+    $('val-fsw').textContent = `${fsw} kHz`;
+    $('svg-vbus').textContent = `+DC Bus, ${vbus}V`; $('svg-lloop').textContent = `L_loop ${lloop}nH`;
+    $('svg-rsnub').textContent = `R_snub ${rsnub.toFixed(1)}Ω`; $('svg-csnub').textContent = `C_snub ${csnub.toFixed(1)}nF`;
+    $('svg-psnub').textContent = `P = ${sim.psnub.toFixed(1)} W`;
+
+    $('svg-snub-grp').style.opacity = fault === 'open' ? '0.25' : '1';
+    $('flt-open-x').setAttribute('visibility', fault === 'open' ? 'visible' : 'hidden');
+    $('flt-short-x').setAttribute('visibility', fault === 'short' ? 'visible' : 'hidden');
+    const hs = $('halo-rs-c0');
+    hs.setAttribute('stop-color', sim.psnub > 25 || fault === 'short' ? '#ef4444' : '#f59e0b');
+    hs.setAttribute('stop-opacity', sim.psnub > 25 || fault === 'short' ? '0.85' : Math.min(0.7, 0.2 + sim.psnub / 40).toFixed(2));
+
+    $('kpi-vds').textContent = `${sim.vdsMax.toFixed(0)} V`;
+    $('kpi-isnub').textContent = `±${sim.isnubPk.toFixed(1)} A`;
+    $('kpi-psnub').textContent = `${sim.psnub.toFixed(1)} W`;
+    $('kpi-qf').textContent = `${sim.Q.toFixed(2)} / ${(sim.fring / 1e6).toFixed(1)}M`;
+
+    const qOk = fault === 'normal' && sim.Q <= 1.05;
+    const osOk = sim.vdsMax <= vbus * (1 + OS_LIMIT);
+    const thOk = sim.psnub <= 25;
+    $('chk-q').className = 'chk-badge ' + (qOk ? 'chk-pass' : 'chk-fail');
+    $('chk-q').textContent = (qOk ? '✓' : '✕') + ' Well Damped (Q ≤ 1)';
+    $('chk-os').className = 'chk-badge ' + (osOk ? 'chk-pass' : 'chk-fail');
+    $('chk-os').textContent = (osOk ? '✓' : '✕') + ' V_DS Overshoot < 30%';
+    $('chk-th').className = 'chk-badge ' + (thOk ? 'chk-pass' : 'chk-fail');
+    $('chk-th').textContent = (thOk ? '✓' : '✕') + ' R_snub Thermal';
+
+    const pill = $('status-pill');
+    if (fault !== 'normal') { pill.textContent = 'SNUBBER FAULT'; pill.className = 'status-pill st-fault'; }
+    else if (sim.Q > 1.2) { pill.textContent = 'UNDERDAMPED RINGING'; pill.className = 'status-pill st-warn'; }
+    else if (sim.Q < 0.5) { pill.textContent = 'OVERDAMPED'; pill.className = 'status-pill st-warn'; }
+    else { pill.textContent = 'WELL DAMPED'; pill.className = 'status-pill st-ok'; }
+
+    if (selectedComp) showCompInfo(selectedComp);
+    drawScope();
+    reportTelemetry();
+  }
+
+  function reportTelemetry() {
+    if (!window.wb?.report || !sim) return;
+    const idx = Math.min(sim.t.length - 1, Math.max(0, Math.round(phase * (sim.t.length - 1))));
+    const tNs = (sim.t[idx] * 1e9).toFixed(1);
+    const vdsT = sim.V_DS[idx], vgsT = sim.V_GS[idx], isnubT = sim.I_snub[idx], vcsT = sim.V_Csnub[idx];
+    const vbus = st.vbus, rsnub = st.rsnub, csnub = st.csnub, fsw = st.fsw, lloop = st.lloop;
+    const statusTxt = $('status-pill').textContent;
+    window.wb.report({
+      title: '001. RC Snubber (Resistor-Capacitor)',
+      params: {
+        'Vbus (+DC → GND)': `${vbus} V`,
+        'Lloop (+DC → Drain)': `${lloop} nH`,
+        'Coss (Drain → GND)': `${st.coss} pF`,
+        'Rsnub (Drain → Csnub)': `${rsnub.toFixed(1)} Ω`,
+        'Csnub (Rsnub → GND)': `${csnub.toFixed(1)} nF`,
+        '🟢 I_Lloop (+DC→Drain)': `${sim.I_Lloop[idx].toFixed(2)} A`,
+        '🟡 I_snub [CH3] (Drain→R→C)': `±${sim.isnubPk.toFixed(1)} A`,
+        '🔴 V_DS [CH1] (Drain→GND)': `${sim.vdsMax.toFixed(0)} V`,
+        '🔵 V_GS [CH2] (Gate→GND)': `${vgsT.toFixed(1)} V`,
+        '🟢 V_Csnub [CH4] (Csnub→GND)': `${sim.vcsMax.toFixed(0)} V`,
+        '@ Cursor t': `${tNs} ns`,
+        'CH1 V_DS(t)': `${vdsT.toFixed(1)} V`,
+        'CH3 I_snub(t)': `${isnubT.toFixed(2)} A`,
+        'CH4 V_Csnub(t)': `${vcsT.toFixed(1)} V`,
+        'Q_factor (pole pair)': sim.Q.toFixed(2),
+        'f_ring (Lloop·Coss)': `${(sim.fring / 1e6).toFixed(1)} MHz`,
+        'P_snub (Rsnub)': `${sim.psnub.toFixed(1)} W`
+      },
+      equations: [
+        'Z_0 = \\sqrt{\\frac{L_{loop}}{C_{oss}}}',
+        `\\Rightarrow Z_0 = \\sqrt{\\frac{${lloop}\\,\\text{nH}}{${st.coss}\\,\\text{pF}}} = ${sim.Z0.toFixed(1)}\\,\\Omega`,
+        'f_{ring} = \\frac{1}{2\\pi \\sqrt{L_{loop} C_{oss}}}',
+        `\\Rightarrow f_{ring} = ${(sim.fring / 1e6).toFixed(1)}\\,\\text{MHz}`,
+        'L C_{oss} R C_s\\,s^3 + L(C_{oss}+C_s)\\,s^2 + R C_s\\,s + 1 = 0 \\;\\to\\; Q \\leq 1',
+        st.fault === 'open' || csnub === 0 ? `\\Rightarrow \\text{no snubber path: } Q = \\frac{Z_0}{R_{par}} = \\frac{${sim.Z0.toFixed(1)}\\,\\Omega}{${R_PAR}\\,\\Omega} = ${sim.Q.toFixed(1)}` : `\\Rightarrow Q = ${sim.Q.toFixed(2)}\\quad\\left(\\tfrac{R}{Z_0} = ${(rsnub / sim.Z0).toFixed(2)},\\; \\tfrac{C_s}{C_{oss}} = ${(csnub * 1e3 / st.coss).toFixed(1)}\\right)`,
+        'P_{snub} = C_{snub} V_{bus}^2 f_{sw}',
+        st.fault === 'open' ? '\\Rightarrow \\text{snubber open: } P_{snub} = 0\\,\\text{W}' : st.fault === 'short' ? `\\Rightarrow \\text{C}_{snub}\\text{ shorted: } P_R = V_{bus}^2/R = ${sim.psnub.toFixed(0)}\\,\\text{W while } V_{DS}\\text{ is high}` : `\\Rightarrow P_{snub} = ${csnub.toFixed(1)}\\,\\text{nF} \\times (${vbus}\\,\\text{V})^2 \\times ${fsw}\\,\\text{kHz} = ${sim.psnub.toFixed(1)}\\,\\text{W}`
+      ],
+      steps: [
+        `• Interview (Core Purpose): Damps parasitic L_loop + C_oss ringing across Q1 at ${(sim.fring/1e6).toFixed(1)} MHz to prevent V_DS overvoltage and radiated EMI.`,
+        `• Interview (Design Trade-Off): Set R_snub ≈ Z_0 (${sim.Z0.toFixed(1)} Ω) with C_snub ≥ 3–4 × C_oss for a well-damped edge (Q ≤ 1); larger C_snub lowers overshoot but increases P_snub = C_snub·V_bus²·f_sw.`,
+        `• Interview (Waveform Diagnostics): R_snub has an optimum. Far above Z_0 (or open) the snubber is cut off and CH1 rings at f_ring; far below Z_0 C_snub just adds to C_oss and CH1 rings at a lower frequency. CH3 shows ±I_snub charge/discharge spikes (discharge peak ≈ V_bus/R_snub at Q1 turn-on).`,
+        `• Interview (Component & PCB Rules): Use non-inductive pulse-rated resistors and C0G/NP0 or film capacitors (≥1.5× V_bus) placed directly across Drain–Source.`,
+        `• Related Topologies: RCD Clamp Snubber, C-Snubber Decoupling, Lossless LC Snubber, Zobel Network.`,
+        `• Related Concepts: Parasitic Loop Inductance (L_loop), Characteristic Impedance (Z_0), Quality Factor (Q), Switching EMI.`
+      ]
+    });
+  }
+
+  function showCompInfo(comp) {
+    $('comp-inspector').setAttribute('visibility', 'visible');
+    $('ci-title').textContent = comp;
+    $('ci-l1').textContent = comp === 'Rsnub' ? `R: ${st.rsnub.toFixed(1)} Ω` : comp === 'Csnub' ? `C: ${st.csnub.toFixed(1)} nF` : `V_pk: ${sim.vdsMax.toFixed(0)} V`;
+    $('ci-l2').textContent = `P_snub: ${sim.psnub.toFixed(1)} W`;
+    $('ci-l3').textContent = `Q: ${sim.Q.toFixed(2)} (${sim.Q <= 1.05 ? 'DAMPED' : 'RING'})`;
+  }
+
+  function drawScope() {
+    const cv = $('cv-scope'); const dpr = window.devicePixelRatio || 1;
+    const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+    cv.width = w * dpr; cv.height = h * dpr;
+    const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+    ctx.fillStyle = '#080c13'; ctx.fillRect(0, 0, w, h);
+
+    const padL = 26, padR = 12, padT = 8, padB = 16, pw = w - padL - padR, ph = h - padT - padB;
+    const t = sim.t, tTotal = t[t.length - 1], span = 1 / hZoom;
+    panFrac = Math.max(0, Math.min(1 - span, panFrac));
+    const tStart = panFrac * tTotal, tEnd = (panFrac + span) * tTotal;
+    $('sc-tb').textContent = `${((tEnd - tStart) * 1e9 / 10).toFixed(1)} ns/div`;
+    $('hz-lbl').textContent = `${hZoom.toFixed(1)}x`; $('vz-lbl').textContent = `${vZoom.toFixed(1)}x`;
+
+    ctx.strokeStyle = '#162032'; ctx.lineWidth = 1;
+    for (let c = 0; c <= 10; c++) { const x = padL + (c / 10) * pw; ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke(); }
+    for (let r = 0; r <= 8; r++) { const y = padT + (r / 8) * ph; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke(); }
+
+    const colors = ['#f87171', '#38bdf8', '#facc15', '#34d399'];
+    const notes = ['V_DS Edge + L-C Ringing', 'Q1 Gate (ON = 12 V)', 'R-C Charge / Discharge', 'V_Csnub Tracking'];
+    const activeChs = [0, 1, 2, 3].filter(i => chVisible[i]);
+    const trackH = ph / Math.max(1, activeChs.length);
+    const cIdx = Math.min(t.length - 1, Math.max(0, Math.round(phase * (t.length - 1))));
+    const cVals = [];
+
+    activeChs.forEach((chIdx, rowIdx) => {
+      const sig = chAssignments[chIdx], data = sim[sig], meta = SIG_META[sig], col = colors[chIdx];
+      const yTop = padT + rowIdx * trackH + 3, th = trackH - 6;
+      let dMin = Infinity, dMax = -Infinity;
+      for (let k = 0; k < data.length; k++) { if (data[k] < dMin) dMin = data[k]; if (data[k] > dMax) dMax = data[k]; }
+      const mid = 0.5 * (dMin + dMax), half = Math.max(1, 0.55 * (dMax - dMin)) / vZoom;
+      const yMin = mid - half, yMax = mid + half;
+
+      ctx.fillStyle = col; ctx.fillRect(4, yTop + th / 2 - 7, 15, 14);
+      ctx.fillStyle = '#080c13'; ctx.font = 'bold 9px monospace'; ctx.fillText(String(chIdx + 1), 8, yTop + th / 2 + 3);
+      ctx.fillStyle = col; ctx.font = '9.5px monospace'; ctx.fillText(`CH${chIdx + 1}: ${meta.label}`, padL + 6, yTop + 10);
+      ctx.globalAlpha = 0.78; ctx.fillText(notes[chIdx], padL + pw - 175, yTop + (chIdx === 1 ? 26 : 10)); ctx.globalAlpha = 1;
+
+      ctx.strokeStyle = col; ctx.lineWidth = 1.9; ctx.beginPath();
+      let started = false;
+      for (let k = 0; k < t.length; k++) {
+        if (t[k] < tStart || t[k] > tEnd) continue;
+        const x = padL + ((t[k] - tStart) / (tEnd - tStart)) * pw;
+        const y = yTop + th * (1 - Math.max(0, Math.min(1, (data[k] - yMin) / (yMax - yMin))));
+        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      const tCur = t[cIdx], val = data[cIdx];
+      cVals.push(`CH${chIdx + 1}=${val.toFixed(meta.unit === 'A' ? 2 : 1)}${meta.unit}`);
+      if (tCur >= tStart && tCur <= tEnd) {
+        const xCur = padL + ((tCur - tStart) / (tEnd - tStart)) * pw;
+        const yCur = yTop + th * (1 - Math.max(0, Math.min(1, (val - yMin) / (yMax - yMin))));
+        ctx.beginPath(); ctx.arc(xCur, yCur, 9, 0, Math.PI * 2); ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.45; ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.beginPath(); ctx.arc(xCur, yCur, 5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.3; ctx.stroke();
+        const bx = xCur + 58 > padL + pw ? xCur - 58 : xCur + 7, by = Math.max(yTop + 2, Math.min(yTop + th - 14, yCur - 7));
+        ctx.fillStyle = 'rgba(8,12,19,0.9)'; ctx.fillRect(bx, by, 52, 13);
+        ctx.strokeStyle = col; ctx.lineWidth = 0.8; ctx.strokeRect(bx, by, 52, 13);
+        ctx.fillStyle = col; ctx.font = 'bold 9px monospace'; ctx.fillText(`${val.toFixed(1)}${meta.unit}`, bx + 3, by + 10);
+      }
+    });
+
+    const tCur = t[cIdx];
+    if (tCur >= tStart && tCur <= tEnd) {
+      const xCur = padL + ((tCur - tStart) / (tEnd - tStart)) * pw;
+      const gBeam = ctx.createLinearGradient(xCur - 10, 0, xCur + 10, 0);
+      gBeam.addColorStop(0, 'rgba(56,189,248,0)'); gBeam.addColorStop(0.5, 'rgba(56,189,248,0.22)'); gBeam.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = gBeam; ctx.fillRect(xCur - 10, padT, 20, ph);
+      ctx.save(); ctx.strokeStyle = 'rgba(241,245,249,0.88)'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(xCur, padT); ctx.lineTo(xCur, padT + ph); ctx.stroke(); ctx.restore();
+    }
+    const tNs = (tCur * 1e9).toFixed(1);
+    $('hdr-tcursor').textContent = `t = ${tNs} ns`;
+    $('meas-cursor').textContent = `@ Cursor (t=${tNs}ns): ${cVals.join(' | ')}`;
+  }
+
+  let pL = 0, pS = 0, lastReportTs = 0;
+  function tick(ts) {
+    if (sim && !paused) phase = (phase + 0.004 * flowSpeedMultiplier + 1) % 1;
+    if (sim && !paused && (ts - lastReportTs >= 80)) {
+      lastReportTs = ts;
+      reportTelemetry();
+    }
+    if (sim) {
+      const idx = Math.min(sim.t.length - 1, Math.max(0, Math.round(phase * (sim.t.length - 1))));
+      const iL = sim.I_Lloop[idx], iS = sim.I_snub[idx];
+      $('nb-vbus').textContent = `V_bus: ${st.vbus.toFixed(1)} V`;
+      $('nb-vds').textContent = `V_DS: ${sim.V_DS[idx].toFixed(1)} V`;
+      $('nb-vcs').textContent = `V_Csnub: ${sim.V_Csnub[idx].toFixed(1)} V`;
+      $('txt-il').textContent = `I_L ${iL.toFixed(1)}A`;
+      $('txt-isnub').textContent = `I_s ${iS.toFixed(1)}A`;
+
+      const step = v => Math.abs(v) < 0.05 ? 0 : Math.sign(v) * Math.min(0.025, 0.005 + Math.abs(v) * 0.003) * flowSpeedMultiplier * flowSign;
+      if (!paused) { pL = (pL + step(iL) + 1) % 1; pS = (pS + step(iS) + 1) % 1; }
+      $('pill-il').setAttribute('transform', `translate(115, ${(35 + pL * 70).toFixed(1)})`);
+      $('pill-isnub').setAttribute('transform', `translate(${(175 + pS * 140).toFixed(1)}, 100)`);
+      $('pill-isnub').style.opacity = st.fault === 'open' ? '0.25' : '1';
+
+      const layer = $('particles-layer'); let html = '';
+      const drawFp = (pts, p, cur, col, label) => {
+        const dSign = flowSign >= 0 ? 1 : -1;
+        const sample = u => {
+          const t = ((u % 1) + 1) % 1;
+          const x = pts[0][0] + (pts[1][0] - pts[0][0]) * t;
+          const y = pts[0][1] + (pts[1][1] - pts[0][1]) * t;
+          const dx = pts[1][0] - pts[0][0], dy = pts[1][1] - pts[0][1];
+          const L = Math.hypot(dx, dy) || 1;
+          let deg = Math.atan2(dy, dx) * 180 / Math.PI;
+          if (dSign < 0) deg += 180;
+          return { x, y, deg, nx: -dy / L, ny: dx / L };
+        };
+        for (let i = 0; i < 4; i++) {
+          const g = sample((i + 0.5) / 4);
+          html += `<g transform="translate(${g.x.toFixed(1)},${g.y.toFixed(1)}) rotate(${g.deg.toFixed(1)})" opacity="0.35"><path d="M -4,-4.5 L 4,0 L -4,4.5" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+        }
+        if (Math.abs(cur) < 0.05) return;
+        for (let i = 0; i < 4; i++) {
+          const pt = sample((p + i * 0.25) % 1);
+          html += `<g class="flow-pointer" transform="translate(${pt.x.toFixed(1)},${pt.y.toFixed(1)})">`;
+          html += `<circle r="11" fill="${col}" opacity="0.28"/>`;
+          html += `<g transform="rotate(${pt.deg.toFixed(1)})">`;
+          html += `<circle r="5.5" fill="${col}" stroke="#0b0f17" stroke-width="1.5"/>`;
+          html += `<path d="M -3,-4 L 5,0 L -3,4" fill="none" stroke="#0b0f17" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+          html += `<path d="M -3,-4 L 5,0 L -3,4" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`;
+          html += `<circle r="2" fill="#ffffff"/></g>`;
+          if (i === 0 && label) {
+            const ox = (pt.nx * 16).toFixed(1), oy = (pt.ny * 16).toFixed(1);
+            const tw = Math.max(52, label.length * 6.8 + 12);
+            html += `<g transform="translate(${ox},${oy})"><rect x="${(-tw/2).toFixed(1)}" y="-9" width="${tw.toFixed(1)}" height="18" rx="4" fill="#0f172a" fill-opacity="0.94" stroke="${col}" stroke-width="1.5"/><text y="3.5" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace,Consolas,monospace" font-size="10.2" font-weight="700">${label}</text></g>`;
+          }
+          html += `</g>`;
+        }
+      };
+      drawFp([[155, 28], [155, 112]], pL, iL, '#38bdf8', `I_L = ${iL.toFixed(1)} A`);
+      if (st.fault !== 'open') drawFp([[155, 112], [330, 112]], pS, iS, '#facc15', `I_s = ${iS.toFixed(1)} A`);
+      layer.innerHTML = html;
+      if (!paused) drawScope();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // 2-Column Layout Controller
+  const shellEl = document.querySelector('.shell'), bExpC = $('btn-expand-circuit'), bExpS = $('btn-expand-scope');
+  let layoutMode = 'default';
+  function setLayoutMode(mode) {
+    layoutMode = mode;
+    shellEl.classList.toggle('mode-scope', mode === 'scope');
+    bExpC.textContent = mode === 'split' ? '✕ Exit Fullscreen' : '⛶ Expand Circuit';
+    bExpC.className = mode === 'split' ? 'exit-btn' : '';
+    bExpS.textContent = mode === 'scope' ? '✕ Exit Scope' : '⛶ Expand Scope';
+    bExpS.className = mode === 'scope' ? 'osc-btn exit-btn' : 'osc-btn';
+    if (mode === 'split') document.documentElement.requestFullscreen?.().catch(() => {});
+    else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    drawScope();
+  }
+  bExpC.addEventListener('click', () => setLayoutMode(layoutMode === 'split' ? 'default' : 'split'));
+  bExpS.addEventListener('click', () => setLayoutMode(layoutMode === 'scope' ? 'default' : 'scope'));
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && layoutMode === 'split') setLayoutMode('default'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && layoutMode !== 'default') setLayoutMode('default'); });
+
+  // Net Badges, Component Inspector, Reassignable Probes
+  $('btn-net-badges').addEventListener('click', e => {
+    showNetBadges = !showNetBadges; e.target.classList.toggle('active', showNetBadges);
+    $('net-badges-layer').setAttribute('visibility', showNetBadges ? 'visible' : 'hidden');
+  });
+  document.querySelectorAll('.comp-hit').forEach(g => g.addEventListener('click', () => { selectedComp = g.dataset.comp; showCompInfo(selectedComp); }));
+  document.querySelectorAll('#probe-assign-bar button').forEach(b => b.addEventListener('click', () => {
+    selectedProbeCh = Number(b.dataset.ch);
+    document.querySelectorAll('#probe-assign-bar button').forEach(x => x.classList.toggle('active', x === b));
+  }));
+  document.querySelectorAll('.tp-node').forEach(g => g.addEventListener('click', () => {
+    const tp = g.dataset.tp; chAssignments[selectedProbeCh] = tp;
+    const btn = document.querySelector(`#probe-assign-bar button[data-ch="${selectedProbeCh}"]`);
+    if (btn) btn.textContent = `CH${selectedProbeCh + 1}:${tp}`;
+    drawScope();
+  }));
+
+  // Scope Controls
+  document.querySelectorAll('#ch-vis-row button').forEach(b => b.addEventListener('click', () => {
+    const i = Number(b.dataset.vis); chVisible[i] = !chVisible[i]; b.classList.toggle('active', chVisible[i]); drawScope();
+  }));
+  $('hz-in').addEventListener('click', () => { hZoom = Math.min(10, +(hZoom * 1.4).toFixed(2)); drawScope(); });
+  $('hz-out').addEventListener('click', () => { hZoom = Math.max(0.5, +(hZoom / 1.4).toFixed(2)); drawScope(); });
+  $('vz-in').addEventListener('click', () => { vZoom = Math.min(5, +(vZoom * 1.25).toFixed(2)); drawScope(); });
+  $('vz-out').addEventListener('click', () => { vZoom = Math.max(0.5, +(vZoom / 1.25).toFixed(2)); drawScope(); });
+  $('sc-reset').addEventListener('click', () => { hZoom = 1; vZoom = 1; panFrac = 0; drawScope(); });
+
+  const cvScope = $('cv-scope');
+  cvScope.addEventListener('wheel', e => { e.preventDefault(); hZoom = Math.max(0.5, Math.min(10, +(hZoom * (e.deltaY < 0 ? 1.2 : 0.83)).toFixed(2))); drawScope(); }, { passive: false });
+  let dragMode = null, dragStartX = 0, startPan = 0;
+  const scrubTo = e => {
+    const r = cvScope.getBoundingClientRect(), pw = Math.max(1, r.width - 38);
+    phase = Math.max(0, Math.min(0.999, panFrac + Math.max(0, Math.min(1, (e.clientX - r.left - 26) / pw)) * (1 / hZoom)));
+    drawScope();
+  };
+  cvScope.addEventListener('mousedown', e => {
+    dragStartX = e.clientX; startPan = panFrac;
+    if (hZoom > 1 && e.shiftKey) dragMode = 'pan';
+    else { dragMode = 'scrub'; paused = true; $('sc-run').textContent = 'SCRUB'; scrubTo(e); }
+  });
+  window.addEventListener('mousemove', e => {
+    if (dragMode === 'scrub') scrubTo(e);
+    else if (dragMode === 'pan') { const r = cvScope.getBoundingClientRect(); panFrac = startPan - ((e.clientX - dragStartX) / Math.max(1, r.width - 38)) * (1 / hZoom); drawScope(); }
+  });
+  window.addEventListener('mouseup', () => { dragMode = null; });
+
+  [['sl-vbus', v => st.vbus = v], ['sl-lloop', v => st.lloop = v], ['sl-rsnub', v => st.rsnub = v], ['sl-csnub', v => st.csnub = v], ['sl-fsw', v => st.fsw = v]]
+    .forEach(([id, fn]) => $(id).addEventListener('input', e => { fn(+e.target.value); updateAll(); }));
+  $('flow-mode-row').addEventListener('click', e => { const fm = e.target.dataset.fm; if (!fm) return; flowSign = fm === 'elec' ? -1 : 1; document.querySelectorAll('#flow-mode-row button').forEach(b => b.classList.toggle('active', b.dataset.fm === fm)); });
+  $('speed-row').addEventListener('click', e => { const spd = e.target.dataset.spd; if (!spd) return; flowSpeedMultiplier = parseFloat(spd); document.querySelectorAll('#speed-row button').forEach(b => b.classList.toggle('active', b.dataset.spd === spd)); });
+  $('preset-row').addEventListener('click', e => {
+    const p = e.target.dataset.pre; if (!p) return;
+    document.querySelectorAll('#preset-row button').forEach(b => b.classList.toggle('active', b.dataset.pre === p));
+    if (p === 'none') { st.vbus = 300; st.lloop = 45; st.rsnub = 10; st.csnub = 0; st.fsw = 100; }
+    else if (p === 'crit') { st.vbus = 300; st.lloop = 45; st.rsnub = 10; st.csnub = 2.2; st.fsw = 100; }
+    else if (p === 'over') { st.vbus = 300; st.lloop = 45; st.rsnub = 33; st.csnub = 4.7; st.fsw = 100; }
+    else if (p === 'hil') { st.vbus = 400; st.lloop = 120; st.rsnub = 16; st.csnub = 2.2; st.fsw = 100; }
+    $('sl-vbus').value = st.vbus; $('sl-lloop').value = st.lloop; $('sl-rsnub').value = st.rsnub; $('sl-csnub').value = st.csnub; $('sl-fsw').value = st.fsw;
+    updateAll();
+  });
+  $('fault-row').addEventListener('click', e => { const f = e.target.dataset.flt; if (!f) return; st.fault = f; document.querySelectorAll('#fault-row button').forEach(b => { b.className = b.dataset.flt === f ? (f === 'normal' ? 'active' : 'fault-active') : ''; }); updateAll(); });
+
+  window.resetSim = () => { st = { ...defaults }; paused = false; phase = 0; hZoom = 1; vZoom = 1; panFrac = 0; $('sc-run').textContent = 'RUN'; updateAll(); };
+  window.setPaused = p => { paused = Boolean(p); $('sc-run').textContent = paused ? 'PAUSED' : 'RUN'; $('sc-run').style.color = paused ? '#facc15' : '#34d399'; };
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => drawScope()).observe(document.querySelector('.scope-wrap'));
+  window.addEventListener('resize', drawScope);
+  updateAll(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

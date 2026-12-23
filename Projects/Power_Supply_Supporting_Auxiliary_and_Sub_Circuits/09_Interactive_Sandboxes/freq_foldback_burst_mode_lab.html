@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>099. Frequency Foldback / Burst-Mode Light-Load Control</title>
+<style>
+  :root{--bg-canvas:#0b0f17;--bg-panel:#131a26;--bg-card:#0f1622;--border-hairline:#1e293b;--text-primary:#e2e8f0;--text-muted:#94a3b8;--text-dim:#64748b;--accent-cyan:#38bdf8;--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-sans);font-size:12px;user-select:none}
+  .app-shell{display:flex;flex-direction:column;width:100%;height:100%;background-image:linear-gradient(to right,rgba(30,41,59,0.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,0.25) 1px,transparent 1px);background-size:24px 24px}
+  .top-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(15,22,34,0.95);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:10px}.title-block{display:flex;flex-direction:column;min-width:0}.title-main{font-size:13px;font-weight:700;letter-spacing:0.4px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.title-sub{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}.branch-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:10px}.branch-dot{width:7px;height:7px;border-radius:50%}.cursor-pill{padding:2px 8px;border-radius:4px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:var(--accent-cyan);font-family:var(--font-mono);font-size:10px;font-weight:600}
+  .status-pill{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border:1px solid transparent}.status-ok{background:rgba(34,197,94,0.15);color:#4ade80;border-color:rgba(34,197,94,0.4)}.status-warn{background:rgba(245,158,11,0.15);color:#fbbf24;border-color:rgba(245,158,11,0.4)}.status-err{background:rgba(239,68,68,0.18);color:#f87171;border-color:rgba(239,68,68,0.45)}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}.main-grid.mode-scope-only{grid-template-columns:1fr}.main-grid.mode-scope-only .left-col{display:none}.left-col{display:grid;grid-template-rows:minmax(0,52%) minmax(0,26%) minmax(0,22%);gap:8px;min-height:0}.right-col{display:flex;flex-direction:column;min-height:0}
+  .panel{background:var(--bg-panel);border:1px solid var(--border-hairline);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}.panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:rgba(15,22,34,0.9);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:6px}.panel-title{font-size:10px;font-weight:700;letter-spacing:0.7px;color:var(--accent-cyan);text-transform:uppercase}.hdr-actions{display:flex;align-items:center;gap:5px}
+  .schematic-wrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#121c2c 0%,#0b1019 100%)}.schematic-wrap svg{width:100%;height:100%;display:block}.probe-hint{position:absolute;bottom:4px;left:8px;font-size:9px;color:var(--text-dim);pointer-events:none}.probe-node,.comp-click{cursor:pointer}.probe-node:hover,.comp-click:hover{filter:brightness(1.25)}
+  .ip-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow-y:auto}.sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.slider-row{display:flex;flex-direction:column;gap:2px}.slider-top{display:flex;justify-content:space-between;align-items:center;font-size:10px}.slider-lbl{color:var(--text-muted)}.slider-val{font-family:var(--font-mono);font-weight:600;color:#f8fafc}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#1e293b;border-radius:2px;outline:none}input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent-cyan);cursor:pointer;border:1.5px solid #0b0f17}
+  .controls-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:3px;border-top:1px solid rgba(30,41,59,0.7)}.ctrl-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.ctrl-tag{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-right:2px}
+  .seg-btn{background:#0f172a;color:var(--text-muted);border:1px solid var(--border-hairline);border-radius:3px;padding:2px 6px;font-size:9.5px;font-family:var(--font-mono);cursor:pointer}.seg-btn.active{background:rgba(56,189,248,0.18);color:var(--accent-cyan);border-color:var(--accent-cyan)}.seg-btn.fault-active{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:#ef4444}
+  .op-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}.seq-strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}.seq-step{padding:2px 6px;border-radius:3px;border:1px solid #1e293b;background:#0b1220;font-family:var(--font-mono);font-size:8.6px;color:#64748b;text-align:center}.seq-step.on{border-color:#38bdf8;background:rgba(56,189,248,0.16);color:#7dd3fc;font-weight:700}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.kpi-box{background:var(--bg-card);border:1px solid var(--border-hairline);border-radius:4px;padding:3px 7px}.kpi-lbl{font-size:8.6px;color:var(--text-dim);text-transform:uppercase}.kpi-val{font-family:var(--font-mono);font-size:11px;font-weight:700;color:#f8fafc;margin-top:1px}.kpi-sub{font-size:8.5px;color:var(--text-muted)}
+  .bar-row{display:flex;align-items:center;gap:8px}.bar-lbl{font-family:var(--font-mono);font-size:8.6px;color:#94a3b8;white-space:nowrap}.bar-track{flex:1;height:7px;background:#0b1220;border:1px solid #263246;border-radius:4px;overflow:hidden}.bar-fill{height:100%;background:linear-gradient(90deg,#34d399 0%,#facc15 60%,#f87171 100%);transition:width 0.15s}
+  .check-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.chk-badge{font-family:var(--font-mono);font-size:9px;padding:2px 6px;border-radius:3px;border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.1);color:#4ade80}.chk-badge.warn{border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.12);color:#fbbf24}.chk-badge.fail{border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#f87171}
+  .comp-tip{position:absolute;z-index:60;background:#0f172a;border:1px solid #38bdf8;border-radius:5px;padding:6px 9px;box-shadow:0 8px 24px rgba(0,0,0,0.7);display:none;max-width:265px;font-size:9.5px;line-height:1.35;color:#e2e8f0;pointer-events:none}.comp-tip b{color:#7dd3fc;display:block;margin-bottom:2px;font-family:var(--font-mono)}
+  .osc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#12161f;padding:6px 10px;border-radius:6px;border:1px solid #2a3241}.osc-btn{display:inline-flex;align-items:center;gap:6px;background:#1e2433;color:#cbd5e1;border:1px solid #334155;padding:6px 12px;border-radius:4px;font-family:monospace;font-size:12px;cursor:pointer}.osc-btn.active{background:#0f291e;color:#10b981;border-color:#10b981}.osc-btn-sm{padding:3px 8px;font-size:10.5px}
+  .scope-canvas-wrap{flex:1;min-height:0;position:relative;background:#080d15;cursor:crosshair}#scopeCanvas{width:100%;height:100%;display:block}
+  .scope-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px 10px;background:#0d1420;border-top:1px solid var(--border-hairline);flex-shrink:0}.ch-readout{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:#111927;border:1px solid var(--border-hairline);border-radius:4px;font-family:var(--font-mono);font-size:10px}.ch-tag{font-weight:700}.ch-num{color:#f8fafc;font-weight:600}
+  .probe-menu{position:absolute;z-index:50;background:#0f172a;border:1px solid var(--accent-cyan);border-radius:5px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.65);display:none;flex-direction:column;gap:4px;min-width:195px}.probe-menu-hdr{font-size:9.5px;font-weight:700;color:var(--accent-cyan);border-bottom:1px solid var(--border-hairline);padding-bottom:3px}.probe-opt{background:#131c2b;color:var(--text-primary);border:1px solid var(--border-hairline);border-radius:3px;padding:3px 6px;font-size:10px;text-align:left;cursor:pointer}.probe-opt:hover{border-color:#38bdf8;background:#17243a}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block">
+      <div class="title-main">099. FREQUENCY FOLDBACK / BURST-MODE LIGHT-LOAD CONTROL</div>
+      <div class="title-sub">Multi-Mode 65 W Offline Flyback (100 kHz → 25 kHz Audible-Safe Foldback → 6-Pulse Burst Mode, 22 mW Standby &lt; 75 mW CoC Tier-2)</div>
+    </div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>V_COMP <span id="hdrVcomp">1.50 V</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>f_sw <span id="hdrFsw">52 kHz</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>P_stby <span id="hdrPstby">22 mW</span></span>
+      <span class="cursor-pill" id="hdrCursor">t = 0.00 ms</span>
+      <span class="status-pill status-ok" id="hdrStatus">CoC TIER-2 PASS</span>
+    </div>
+  </header>
+
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">VCO FREQUENCY FOLDBACK &amp; HYSTERETIC BURST WINDOW COMPARATOR</span><div class="hdr-actions"><button class="osc-btn osc-btn-sm active" id="btnBadges">👁 Net Badges</button><button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button></div></div>
+        <div class="schematic-wrap" id="schematicWrap">
+          <svg id="circuitSvg" viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <!-- Power stage top right -->
+            <g stroke="#64748b" stroke-width="2.2" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M 380 46 L 468 46 L 468 106" stroke="#f87171" stroke-width="2.4"/>
+              <path d="M 526 62 L 664 62" stroke="#34d399" stroke-width="2.4"/>
+              <path d="M 604 62 L 604 82"/><path d="M 604 94 L 604 114"/>
+              <path d="M 526 114 L 664 114"/>
+              <!-- COMP bus -->
+              <path d="M 108 134 L 246 134" stroke="#f87171" stroke-width="2.2"/>
+              <path d="M 164 100 L 164 134"/>
+              <path d="M 246 134 L 246 218 L 280 218" stroke="#facc15" stroke-width="2"/>
+              <path d="M 246 164 L 280 164" stroke="#f87171" stroke-width="2"/>
+              <!-- VCO & Burst -> PWM Driver -->
+              <path d="M 412 164 L 462 164" stroke="#38bdf8" stroke-width="2.1"/>
+              <path d="M 412 226 L 462 226" stroke="#facc15" stroke-width="2.1"/>
+              <path d="M 510 198 L 510 142 L 486 142" stroke="#38bdf8" stroke-width="2.1" stroke-dasharray="5,3"/>
+            </g>
+            <!-- Static flow guide chevrons -->
+            <g opacity="0.32" stroke="#f87171" stroke-width="1.3" fill="none">
+              <path d="M 136 129 L 142 134 L 136 139"/><path d="M 258 159 L 264 164 L 258 169"/>
+              <path d="M 432 159 L 438 164 L 432 169" stroke="#38bdf8"/>
+            </g>
+            <!-- Power stage components -->
+            <text x="372" y="50" text-anchor="end" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="7.2" font-weight="700">+325 V DC</text>
+            <line x1="490" y1="54" x2="490" y2="114" stroke="#94a3b8" stroke-width="2"/>
+            <line x1="498" y1="54" x2="498" y2="114" stroke="#94a3b8" stroke-width="2"/>
+            <path d="M 468 62 C 482 62 482 78 468 78 C 482 78 482 94 468 94 C 482 94 482 106 468 106" fill="none" stroke="#f87171" stroke-width="2"/>
+            <path d="M 526 62 C 508 62 508 78 526 78 C 508 78 508 94 526 94 C 508 94 508 114 526 114" fill="none" stroke="#34d399" stroke-width="2"/>
+            <polygon points="548,53 548,71 568,62" fill="#0f172a" stroke="#34d399" stroke-width="1.8"/><line x1="568" y1="53" x2="568" y2="71" stroke="#34d399" stroke-width="2"/>
+            <line x1="592" y1="82" x2="616" y2="82" stroke="#34d399" stroke-width="2.2"/><line x1="592" y1="94" x2="616" y2="94" stroke="#34d399" stroke-width="2.2"/>
+            <text x="622" y="92" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="6.1" id="lblCout">220µF</text>
+            <text x="668" y="66" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7.2" font-weight="700">+20.0 V</text>
+            <rect x="454" y="106" width="32" height="36" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+            <text x="470" y="128" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.8" font-weight="700">Q1</text>
+            <!-- Opto pull-up -->
+            <g class="comp-click" data-tip="Optocoupler COMP Node (R_comp = 10.0 kΩ to +5 V)|V_COMP ranges from 4.20 V (65 W) → 1.40 V (15%) → 0.70 V (0.2 W standby). Lower load pulls COMP down via optocoupler.">
+              <text x="164" y="64" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.6" font-weight="700">+5.0 V</text>
+              <rect x="155" y="70" width="18" height="30" rx="2" fill="#0f172a" stroke="#facc15" stroke-width="1.7"/>
+              <text x="148" y="88" text-anchor="end" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.1">R_comp 10k</text>
+              <rect x="48" y="114" width="60" height="40" rx="4" fill="#0d1524" stroke="#f87171" stroke-width="1.8"/>
+              <text x="78" y="132" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="6.2" font-weight="700">OPTO</text>
+              <text x="78" y="144" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.6">FB Sink</text>
+            </g>
+            <!-- Controller IC Box -->
+            <rect x="268" y="132" width="332" height="148" rx="7" fill="rgba(13,21,36,0.9)" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="6,3"/>
+            <text x="434" y="146" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="7" font-weight="700">U1 MULTI-MODE CONTROLLER (NCP1342 / UCC28740 STYLE)</text>
+            <!-- VCO Block -->
+            <g class="comp-click" data-tip="VCO Frequency Foldback (2.20 V → 1.10 V)|Linearly scales f_sw from 100 kHz down to clamped audible-safe f_min (25 kHz). Audit fix: slide text wrote 160 kHz while its formula correctly uses 100 kHz!">
+              <rect x="280" y="154" width="132" height="40" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+              <text x="346" y="170" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.5" font-weight="700">VCO FOLDBACK</text>
+              <text x="346" y="183" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.7" id="lblVcoRange">100 kHz → 25 kHz</text>
+            </g>
+            <!-- Burst Window Comparator -->
+            <g class="comp-click" data-tip="Burst Window Comparator (V_HI = 0.85 V / V_LO = 0.65 V)|Audit fix: schematic diagram showed 0.98 V typo while scope &amp; text use 0.85 V hysteresis ceiling. Blanks gate driver &amp; drops I_q to 100 µA during sleep!">
+              <rect x="280" y="206" width="132" height="50" rx="4" fill="#0f172a" stroke="#facc15" stroke-width="1.8"/>
+              <text x="346" y="222" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.4" font-weight="700">BURST WINDOW</text>
+              <text x="346" y="235" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="5.7">HI: 0.85 V | LO: 0.65 V</text>
+              <text x="346" y="247" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="5.6">Sleep I_q = 100 µA</text>
+            </g>
+            <!-- PWM Gate Driver -->
+            <rect x="462" y="160" width="118" height="90" rx="5" fill="#0f172a" stroke="#34d399" stroke-width="1.9"/>
+            <text x="521" y="196" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7" font-weight="700">PWM GATE</text>
+            <text x="521" y="210" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7" font-weight="700">DRIVER</text>
+            <text x="521" y="226" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.8" id="lblDrvMode">6-Pulse Packet</text>
+            <!-- Ground -->
+            <line x1="422" y1="280" x2="422" y2="294" stroke="#64748b" stroke-width="2"/><line x1="408" y1="294" x2="436" y2="294" stroke="#64748b" stroke-width="2"/>
+            <text x="422" y="309" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.1">SGND</text>
+            <!-- Inset math bar -->
+            <g transform="translate(24,332)">
+              <rect x="0" y="0" width="712" height="44" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2"/>
+              <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="8.4" font-weight="700">BURST/FOLDBACK:</text>
+              <text x="116" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="8.1" id="insetTop">D_burst = 0.24 / (0.24 + 2.25) = 9.64% (90.4% loss cut!)  |  ΔV_out = 12 mA·2.25 ms / 220 µF = 123 mV</text>
+              <text x="14" y="33" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.2" id="insetBot">Standby P_in = 22.0 mW &lt; 75 mW CoC Tier-2 limit (vs 480 mW fixed 100 kHz!)  |  f_min ≥ 25 kHz (no whine)</text>
+            </g>
+            <g id="faultBanner" style="display:none"><rect x="155" y="14" width="450" height="22" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.6"/><text x="380" y="29" text-anchor="middle" fill="#fecaca" font-family="ui-monospace, monospace" font-size="8.8" font-weight="700" id="faultTxt">FIXED 100 kHz: 480 mW STANDBY FAILS CoC TIER-2!</text></g>
+            <g id="netBadgesLayer">
+              <rect x="172" y="110" width="66" height="16" rx="3" fill="#0f172a" stroke="#f87171" stroke-width="0.9"/><text x="205" y="121" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="6.2" font-weight="700" id="nbComp">COMP: 1.50 V</text>
+              <rect x="520" y="138" width="66" height="16" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="0.9"/><text x="553" y="149" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.2" font-weight="700" id="nbFsw">f_sw: 52 kHz</text>
+            </g>
+            <g id="particlesLayer"></g>
+            <g class="probe-node" data-ch="1" transform="translate(216,134)"><circle r="10" fill="rgba(248,113,113,0.22)" stroke="#f87171" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#f87171" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">1</text></g>
+            <g class="probe-node" data-ch="2" transform="translate(496,142)"><circle r="10" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">2</text></g>
+            <g class="probe-node" data-ch="3" transform="translate(626,62)"><circle r="10" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#facc15" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">3</text></g>
+            <g class="probe-node" data-ch="4" transform="translate(434,264)"><circle r="10" fill="rgba(52,211,153,0.22)" stroke="#34d399" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">4</text></g>
+          </svg>
+          <div class="probe-hint">Click probe (1–4) to reassign · Hover VCO Foldback &amp; Burst Window for hysteresis &amp; acoustic-noise rules</div>
+          <div class="probe-menu" id="probeMenu"></div><div class="comp-tip" id="compTip"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">I/P — FOLDBACK FLOOR, STANDBY LOAD &amp; C_OUT</span><div class="hdr-actions"><span class="ctrl-tag">Flow:</span><button class="seg-btn active" id="btnConv">Conv (+→−)</button><button class="seg-btn" id="btnElec">Elec (−→+)</button></div></div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">f_sw,min Floor (kHz)</span><span class="slider-val" id="valFmin">25.0 kHz</span></div><input type="range" id="slFmin" min="12" max="45" step="1" value="25" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">I_load,stby (mA)</span><span class="slider-val" id="valIstby">12 mA</span></div><input type="range" id="slIstby" min="2" max="40" step="1" value="12" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">C_out Bank (µF)</span><span class="slider-val" id="valCout">220 µF</span></div><input type="range" id="slCout" min="100" max="470" step="10" value="220" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Burst Pulses (N)</span><span class="slider-val" id="valNp">6</span></div><input type="range" id="slNp" min="3" max="12" step="1" value="6" /></div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group"><span class="ctrl-tag">Presets</span><button class="seg-btn active" data-preset="stby">CoC Tier-2 (22 mW)</button><button class="seg-btn" data-preset="heavy">Heavy Stby (30 mA)</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">Mode</span><button class="seg-btn active" data-fault="normal">Multi-Mode</button><button class="seg-btn" data-fault="fixed">Fixed 100k</button><button class="seg-btn" data-fault="audible">14k Whine</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">Spd</span><button class="seg-btn spd-btn" data-spd="0.5">0.5×</button><button class="seg-btn spd-btn active" data-spd="1">1×</button><button class="seg-btn spd-btn" data-spd="2">2×</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">O/P — BURST DUTY, RIPPLE &amp; STANDBY POWER</span><span class="chk-badge" id="chkOk">CoC TIER-2 PASS</span></div>
+        <div class="op-body">
+          <div class="seq-strip"><div class="seq-step on" id="seq1">1. FOLDBACK (52 kHz)</div><div class="seq-step" id="seq2">2. LOAD DROP</div><div class="seq-step" id="seq3">3. BURST SLEEP</div></div>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-lbl">Burst Duty</div><div class="kpi-val" id="kpiDburst">9.64%</div><div class="kpi-sub" id="kpiLossCut">90.4% sw cut</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Burst Ripple</div><div class="kpi-val" id="kpiRip">123 mV</div><div class="kpi-sub">&lt;1% of 20 V</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Standby P_in</div><div class="kpi-val" id="kpiPstby">22.0 mW</div><div class="kpi-sub">vs 480 mW fix</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Light-Load η</div><div class="kpi-val" id="kpiEff">86.4%</div><div class="kpi-sub">vs 54.2% fix</div></div>
+          </div>
+          <div class="bar-row"><span class="bar-lbl">CoC Tier-2 Limit (75 mW Max Standby)</span><div class="bar-track"><div class="bar-fill" id="barPwr" style="width:29%"></div></div><span class="bar-lbl" id="barPwrLbl">22 / 75 mW</span></div>
+          <div class="check-strip"><span class="chk-badge" id="chkAud">f_min ≥ 25 kHz Silent</span><span class="chk-badge">I_q Sleep = 100 µA</span><span class="chk-badge">6-Pulse Packet</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr"><span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; MULTI-MODE EFFICIENCY ANALYZER</span><div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div></div>
+        <div class="osc-toolbar">
+          <button class="osc-btn active" id="btnScopeRun">RUN</button><button class="osc-btn osc-btn-sm" id="btnScopeSingle">SINGLE</button><button class="osc-btn osc-btn-sm" id="btnScopeReset">RESET</button>
+          <button class="osc-btn osc-btn-sm" id="btnHOut">H−</button><span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblHZoom">1.0×</span><button class="osc-btn osc-btn-sm" id="btnHIn">H+</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh1Tog" style="color:#f87171">CH1</button><button class="osc-btn osc-btn-sm active" id="btnCh2Tog" style="color:#38bdf8">CH2</button><button class="osc-btn osc-btn-sm active" id="btnCh3Tog" style="color:#facc15">CH3</button><button class="osc-btn osc-btn-sm active" id="btnCh4Tog" style="color:#34d399">CH4</button>
+        </div>
+        <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
+        <div class="scope-footer">
+          <div class="ch-readout"><span class="ch-tag" style="color:#f87171" id="footTag1">CH1 COMP</span><span class="ch-num" id="footVal1">1.50 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#38bdf8" id="footTag2">CH2 GATE</span><span class="ch-num" id="footVal2">52 kHz</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#facc15" id="footTag3">CH3 ΔV_o</span><span class="ch-num" id="footVal3">0 mV</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#34d399" id="footTag4">CH4 η</span><span class="ch-num" id="footVal4">86.4%</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const F_MAX = 100, V_FB_HI = 2.20, V_FB_LO = 1.10, V_B_HI = 0.85, V_B_LO = 0.65, T_WIN = 10.0;
+  const SIGNALS = {
+    comp: { name: 'V_COMP (Feedback Control, V)',       short: 'COMP', fmt: v => v.toFixed(2) + ' V' },
+    gate: { name: 'V_GATE_Q1 (Foldback / Burst PWM)',   short: 'GATE', fmt: v => v > 0.5 ? 'ON 12V' : 'SLEEP' },
+    rip:  { name: 'ΔV_out_ripple (mV pk-pk)',          short: 'ΔV_o', fmt: v => (v >= 0 ? '+' : '') + v.toFixed(0) + ' mV' },
+    eff:  { name: 'Efficiency Curve η (%)',             short: 'η',    fmt: v => v.toFixed(1) + '%' }
+  };
+  const state = { fMinKhz: 25, iStbyMa: 12, cOutUf: 220, nPulses: 6, fault: 'normal', flowMode: 'conv', speed: 1, showBadges: true, viewMode: 'default', paused: false, phase: 0, hZoom: 1, panT: 0, singleArm: false, scrubbing: false, chVis: [true, true, true, true], probes: ['comp', 'gate', 'rip', 'eff'] };
+
+  function calc() {
+    const fFloor = state.fault === 'audible' ? 14 : state.fMinKhz;
+    const fFold = fFloor + (F_MAX - fFloor) * ((1.50 - V_FB_LO) / (V_FB_HI - V_FB_LO));
+    const tBurstMs = state.nPulses * (1 / fFloor);
+    const tSleepMs = Math.max(0.35, 2.25 * (12 / state.iStbyMa) * (state.cOutUf / 220) * (state.nPulses / 6));
+    const dBurstPct = (tBurstMs / (tBurstMs + tSleepMs)) * 100;
+    const dVoutMv = (state.iStbyMa * 1e-3 * tSleepMs * 1e-3) / (state.cOutUf * 1e-6) * 1000;
+    const pStbyMw = state.fault === 'fixed' ? 480 : (14 + 8.0 * (dBurstPct / 9.64) * (state.iStbyMa / 12));
+    const eff10 = state.fault === 'fixed' ? 54.2 : Math.max(70, 86.4 - (fFloor < 22 ? 0.5 : 0));
+    return { fFloor, fFold, tBurstMs, tSleepMs, dBurstPct, lossCut: 100 - dBurstPct, dVoutMv, pStbyMw, eff10 };
+  }
+
+  function sampleAt(ph) {
+    const m = calc(), t = ph * T_WIN;
+    let comp = 1.50, gate = 0, rip = 0, eff = m.eff10, stage = 1;
+    if (t < 4.0) {
+      stage = 1;
+      const f = state.fault === 'fixed' ? F_MAX : m.fFold;
+      gate = Math.sin(2 * Math.PI * f * t * 0.08) > 0.25 ? 1 : 0;
+      rip = 10 * Math.sin(2 * Math.PI * f * t * 0.08);
+      eff = state.fault === 'fixed' ? 54.2 : (81 + (t / 4) * 5.4);
+    } else if (t < 5.0) {
+      stage = 2;
+      comp = 1.50 - ((t - 4.0) / 1.0) * (1.50 - V_B_LO);
+      gate = Math.sin(2 * Math.PI * (state.fault === 'fixed' ? F_MAX : m.fFloor) * t * 0.08) > 0.25 ? 1 : 0;
+      rip = -((t - 4.0) / 1.0) * 18;
+      eff = state.fault === 'fixed' ? 48 : 80 - (t - 4) * 20;
+    } else {
+      stage = 3;
+      if (state.fault === 'fixed') {
+        comp = 0.72;
+        gate = Math.sin(2 * Math.PI * F_MAX * t * 0.08) > 0.35 ? 1 : 0;
+        rip = 8 * Math.sin(2 * Math.PI * F_MAX * t * 0.08);
+        eff = 24;
+      } else {
+        const Tper = m.tBurstMs + m.tSleepMs;
+        const u = ((t - 5.0) % Tper);
+        if (u < m.tBurstMs) {
+          comp = V_B_HI - (u / m.tBurstMs) * (V_B_HI - V_B_LO);
+          gate = Math.sin(2 * Math.PI * (state.nPulses / m.tBurstMs) * u) > 0 ? 1 : 0;
+          rip = -m.dVoutMv * 0.5 + (u / m.tBurstMs) * m.dVoutMv;
+        } else {
+          const us = (u - m.tBurstMs) / m.tSleepMs;
+          comp = V_B_LO + us * (V_B_HI - V_B_LO);
+          gate = 0;
+          rip = m.dVoutMv * 0.5 - us * m.dVoutMv;
+        }
+        eff = 36.4;
+      }
+    }
+    return { comp, gate, rip, eff, t, stage };
+  }
+
+  function reportTelemetry() {
+    const m = calc(), c = sampleAt(state.phase);
+    window.wb?.report({
+      title: '099. Frequency Foldback / Burst-Mode Light-Load Control',
+      params: {
+        'V_FB Range (High → Low)': `${V_FB_HI.toFixed(2)} V → ${V_FB_LO.toFixed(2)} V`,
+        'f_sw Range (Max → Min)': `${F_MAX} kHz → ${m.fFloor} kHz`,
+        'Burst Hysteresis': `${V_B_LO.toFixed(2)} V ↔ ${V_B_HI.toFixed(2)} V`,
+        'C_out / I_stby': `${state.cOutUf} µF / ${state.iStbyMa} mA`,
+        '🔴 V_COMP [CH1] (Opto → U1)': c.comp.toFixed(2) + ' V',
+        '🔵 V_GATE [CH2] (U1 → Q1 G)': c.gate > 0.5 ? '12 V PULSE' : 'SLEEP',
+        '🟡 ΔV_out [CH3] (Rail Ripple)': c.rip.toFixed(0) + ' mV',
+        '🟢 Eff η [CH4] (Light-Load)': c.eff.toFixed(1) + '%',
+        'D_burst / P_stby': `${m.dBurstPct.toFixed(2)}% / ${m.pStbyMw.toFixed(1)} mW`,
+        '@ Cursor t': c.t.toFixed(2) + ' ms'
+      },
+      equations: [
+        'f_{sw} = ' + m.fFloor + ' + ' + (F_MAX - m.fFloor) + '\\cdot\\frac{V_{COMP}-1.10}{1.10}',
+        'D_{burst} = \\frac{t_{burst}}{t_{burst}+t_{sleep}} = \\frac{' + m.tBurstMs.toFixed(2) + '}{' + (m.tBurstMs + m.tSleepMs).toFixed(2) + '} = ' + m.dBurstPct.toFixed(2) + '\\%',
+        '\\Delta V_{out} = \\frac{I_{stby}\\cdot t_{sleep}}{C_{out}} = ' + m.dVoutMv.toFixed(0) + '\\,\\text{mV}',
+        'P_{stby} = ' + m.pStbyMw.toFixed(1) + '\\,\\text{mW} \\;(< 75\\,\\text{mW CoC Tier-2})'
+      ],
+      steps: [
+        `• Interview: Two-stage light-load control: VCO folds frequency linearly (100 → ${m.fFloor} kHz) across V_COMP = 2.20 → 1.10 V; below 0.65 V the burst window comparator enters 100 µA sleep and fires ${state.nPulses}-pulse packets.`,
+        `• Interview: Audit fix — VCO starts from 100 kHz (correcting slide text's 160 kHz typo) and burst threshold is 0.85 V (correcting diagram's 0.98 V typo).`,
+        '• Interview: Keep f_sw,min ≥ 22–25 kHz and cap burst peak current to ≤25–30% I_pk so MLCCs and transformers never emit audible 1–18 kHz whine.',
+        `• Interview: Burst duty ${m.dBurstPct.toFixed(2)}% slashes switching losses by ${m.lossCut.toFixed(1)}%, holding standby input power at ${m.pStbyMw.toFixed(1)} mW vs 480 mW fixed 100 kHz.`,
+        '• Related: 99. ZCD Winding Sense (CRM/QR) · 100. Valley Switching Delay · 68. Dummy Load.'
+      ]
+    });
+  }
+
+  function updateUI() {
+    const m = calc();
+    document.getElementById('lblCout').textContent = `${state.cOutUf}µF`;
+    document.getElementById('lblVcoRange').textContent = `${F_MAX} kHz → ${m.fFloor} kHz`;
+    document.getElementById('lblDrvMode').textContent = state.fault === 'fixed' ? 'Fixed 100 kHz' : `${state.nPulses}-Pulse Packet`;
+    document.getElementById('hdrFsw').textContent = state.fault === 'fixed' ? '100 kHz' : `${m.fFold.toFixed(0)} kHz`;
+    document.getElementById('hdrPstby').textContent = `${m.pStbyMw.toFixed(0)} mW`;
+    document.getElementById('kpiDburst').textContent = `${m.dBurstPct.toFixed(2)}%`;
+    document.getElementById('kpiLossCut').textContent = `${m.lossCut.toFixed(1)}% sw cut`;
+    document.getElementById('kpiRip').textContent = `${m.dVoutMv.toFixed(0)} mV`;
+    document.getElementById('kpiPstby').textContent = `${m.pStbyMw.toFixed(1)} mW`;
+    document.getElementById('kpiEff').textContent = `${m.eff10.toFixed(1)}%`;
+    document.getElementById('barPwr').style.width = Math.min(100, (m.pStbyMw / 75) * 100).toFixed(0) + '%';
+    document.getElementById('barPwrLbl').textContent = `${m.pStbyMw.toFixed(0)} / 75 mW`;
+    document.getElementById('insetTop').textContent = `D_burst = ${m.tBurstMs.toFixed(2)} / (${m.tBurstMs.toFixed(2)} + ${m.tSleepMs.toFixed(2)}) = ${m.dBurstPct.toFixed(2)}% (${m.lossCut.toFixed(1)}% cut!)  |  ΔV_out = ${m.dVoutMv.toFixed(0)} mV`;
+    document.getElementById('insetBot').textContent = `Standby P_in = ${m.pStbyMw.toFixed(1)} mW ${m.pStbyMw < 75 ? '< 75 mW CoC Tier-2 PASS' : '> 75 mW FAIL!'} (vs 480 mW fixed)  |  f_min = ${m.fFloor} kHz`;
+    const audible = m.fFloor < 22, cocFail = m.pStbyMw >= 75;
+    const fb = document.getElementById('faultBanner'), ft = document.getElementById('faultTxt'), hs = document.getElementById('hdrStatus'), co = document.getElementById('chkOk'), ca = document.getElementById('chkAud');
+    ca.className = audible ? 'chk-badge fail' : 'chk-badge'; ca.textContent = audible ? `f_min ${m.fFloor} kHz WHINE!` : `f_min ≥ ${m.fFloor} kHz Silent`;
+    if (state.fault === 'fixed' || cocFail) { fb.style.display = 'inline'; ft.textContent = `FIXED 100 kHz / HIGH STBY: ${m.pStbyMw.toFixed(0)} mW FAILS CoC TIER-2 (75 mW)!`; hs.className = 'status-pill status-err'; hs.textContent = 'CoC FAIL'; co.className = 'chk-badge fail'; co.textContent = 'STANDBY HIGH'; }
+    else if (audible) { fb.style.display = 'inline'; ft.textContent = `AUDIBLE NOISE WARNING: ${m.fFloor} kHz INSIDE HUMAN HEARING (<22 kHz)!`; hs.className = 'status-pill status-warn'; hs.textContent = 'AUDIBLE WHINE'; co.className = 'chk-badge warn'; co.textContent = 'ACOUSTIC RISK'; }
+    else { fb.style.display = 'none'; hs.className = 'status-pill status-ok'; hs.textContent = 'CoC TIER-2 PASS'; co.className = 'chk-badge'; co.textContent = 'CoC TIER-2 PASS'; }
+    for (let i = 0; i < 4; i++) document.getElementById(`footTag${i + 1}`).textContent = `CH${i + 1} ${SIGNALS[state.probes[i]].short}`;
+    reportTelemetry();
+  }
+
+  const pLayer = document.getElementById('particlesLayer');
+  function ptArrow(x, y, ang, c, lbl) {
+    return `<g class="flow-pointer" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="11" fill="${c}" opacity="0.28"/><circle r="5.3" fill="${c}" stroke="#0b0f17" stroke-width="1.5"/><path d="M -3,-3.8 L 5,0 L -3,3.8" fill="none" stroke="#fff" stroke-width="1.5" transform="rotate(${ang})"/><circle r="1.6" fill="#fff"/><rect x="-26" y="-22" width="52" height="12" rx="3" fill="#0f172a" stroke="${c}" stroke-width="1.3"/><text y="-13" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="7.2" font-weight="700">${lbl}</text></g>`;
+  }
+  function renderParticles() {
+    const dir = state.flowMode === 'elec' ? -1 : 1, c = sampleAt(state.phase), m = calc(), u = ((state.phase * 4 * dir) % 1 + 1) % 1;
+    document.getElementById('hdrVcomp').textContent = c.comp.toFixed(2) + ' V';
+    document.getElementById('nbComp').textContent = `COMP: ${c.comp.toFixed(2)} V`;
+    document.getElementById('nbFsw').textContent = c.stage === 3 && state.fault !== 'fixed' ? (c.gate > 0.5 ? `BURST ${m.fFloor}k` : 'SLEEP 100µA') : `f_sw: ${(state.fault === 'fixed' ? 100 : m.fFold).toFixed(0)}k`;
+    [1, 2, 3].forEach(s => document.getElementById(`seq${s}`).classList.toggle('on', c.stage === s));
+    let html = ptArrow(116 + u * 116, 134, dir < 0 ? 180 : 0, '#f87171', `${c.comp.toFixed(2)}V`);
+    if (c.gate > 0.5) html += ptArrow(546 + u * 90, 62, dir < 0 ? 180 : 0, '#34d399', c.stage === 3 ? 'BURST' : 'FOLDBACK');
+    else html += ptArrow(346, 231, dir < 0 ? 180 : 0, '#facc15', 'SLEEP');
+    pLayer.innerHTML = html;
+  }
+
+  const scopeCanvas = document.getElementById('scopeCanvas'), ctx = scopeCanvas.getContext('2d'), mainGrid = document.getElementById('mainGrid'), compTip = document.getElementById('compTip'), probeMenu = document.getElementById('probeMenu'), wrapEl = document.getElementById('schematicWrap');
+  function drawScope() {
+    const r = document.getElementById('scopeWrap').getBoundingClientRect(), dpr = window.devicePixelRatio || 1, w = Math.max(200, Math.floor(r.width)), h = Math.max(180, Math.floor(r.height));
+    if (scopeCanvas.width !== w * dpr || scopeCanvas.height !== h * dpr) { scopeCanvas.width = w * dpr; scopeCanvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#080d15'; ctx.fillRect(0, 0, w, h);
+    const m = calc(), trackH = h / 4, colors = ['#f87171', '#38bdf8', '#facc15', '#34d399'], tWin = 1 / state.hZoom, tStart = state.panT, N = 420, cur = sampleAt(state.phase), rel = ((state.phase - tStart) % 1 + 1) % 1, cx = rel <= tWin ? (rel / tWin) * w : -100;
+    ctx.strokeStyle = 'rgba(51,65,85,0.32)'; ctx.lineWidth = 1; for (let x = 0; x <= 8; x++) { const gx = (x / 8) * w; ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+    for (let ch = 0; ch < 4; ch++) {
+      const yTop = ch * trackH, k = state.probes[ch]; ctx.strokeStyle = 'rgba(71,85,105,0.55)'; ctx.beginPath(); ctx.moveTo(0, yTop); ctx.lineTo(w, yTop); ctx.stroke();
+      ctx.fillStyle = colors[ch]; ctx.fillRect(2, yTop + trackH * 0.42, 14, 15); ctx.fillStyle = '#0b0f17'; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.fillText(String(ch + 1), 6, yTop + trackH * 0.42 + 11);
+      if (!state.chVis[ch]) continue; ctx.fillStyle = colors[ch]; ctx.font = '600 9.3px ui-monospace, monospace';
+      let curPy = yTop + trackH * 0.5; const yB = yTop + trackH * 0.88, yMid = yTop + trackH * 0.55;
+      if (k === 'comp') {
+        ctx.fillText(`CH${ch + 1}: V_COMP (1.50 V Foldback → 0.65 / 0.85 V Burst Sawtooth)`, 22, yTop + 13);
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).comp; const py = yB - (v / 2.0) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (cur.comp / 2.0) * trackH * 0.66;
+      } else if (k === 'gate') {
+        ctx.fillText(`CH${ch + 1}: V_GATE_Q1 (${m.fFold.toFixed(0)} kHz → ${state.nPulses}-Pulse Burst Packets / ${m.tSleepMs.toFixed(2)} ms Sleep)`, 22, yTop + 13);
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 1.8; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).gate; const py = yB - v * trackH * 0.58; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - cur.gate * trackH * 0.58;
+      } else if (k === 'rip') {
+        const span = Math.max(90, m.dVoutMv * 0.85);
+        ctx.fillText(`CH${ch + 1}: ΔV_out_ripple (<20 mV → ${m.dVoutMv.toFixed(0)} mV Burst Envelope)`, 22, yTop + 13);
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).rip; const py = yMid - (v / span) * trackH * 0.34; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yMid - (cur.rip / span) * trackH * 0.34;
+      } else {
+        ctx.fillText(`CH${ch + 1}: Efficiency η (Multi-Mode ${m.eff10.toFixed(1)}% vs Dashed Fixed 100 kHz)`, 22, yTop + 13);
+        ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(248,113,113,0.45)'; ctx.lineWidth = 1.4; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const t = (((tStart + (i / N) * tWin) % 1 + 1) % 1) * T_WIN; const v = t < 4 ? 54 : Math.max(22, 54 - (t - 4) * 5.2); const py = yB - (v / 100) * trackH * 0.68; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).eff; const py = yB - (v / 100) * trackH * 0.68; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (cur.eff / 100) * trackH * 0.68;
+      }
+      if (cx >= 0) { ctx.beginPath(); ctx.arc(cx, curPy, 7, 0, Math.PI * 2); ctx.fillStyle = colors[ch] + '38'; ctx.fill(); ctx.beginPath(); ctx.arc(cx, curPy, 4, 0, Math.PI * 2); ctx.fillStyle = colors[ch]; ctx.fill(); }
+    }
+    if (cx >= 0) { const g = ctx.createLinearGradient(cx - 10, 0, cx + 10, 0); g.addColorStop(0, 'rgba(56,189,248,0)'); g.addColorStop(0.5, 'rgba(56,189,248,0.22)'); g.addColorStop(1, 'rgba(56,189,248,0)'); ctx.fillStyle = g; ctx.fillRect(cx - 10, 0, 20, h); ctx.strokeStyle = 'rgba(248,250,252,0.85)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke(); ctx.setLineDash([]); }
+  }
+
+  document.querySelectorAll('[data-tip]').forEach(el => { el.addEventListener('pointerenter', e => { const [h, b] = el.dataset.tip.split('|'); compTip.innerHTML = `<b>${h}</b>${b}`; const wr = wrapEl.getBoundingClientRect(); compTip.style.left = Math.min(wr.width - 265, Math.max(8, e.clientX - wr.left + 12)) + 'px'; compTip.style.top = Math.min(wr.height - 95, Math.max(8, e.clientY - wr.top + 12)) + 'px'; compTip.style.display = 'block'; }); el.addEventListener('pointerleave', () => { compTip.style.display = 'none'; }); });
+  const bind = (id, p, v, f) => document.getElementById(id).addEventListener('input', e => { state[p] = parseFloat(e.target.value); document.getElementById(v).textContent = f(state[p]); updateUI(); });
+  bind('slFmin', 'fMinKhz', 'valFmin', v => v.toFixed(1) + ' kHz');
+  bind('slIstby', 'iStbyMa', 'valIstby', v => v.toFixed(0) + ' mA');
+  bind('slCout', 'cOutUf', 'valCout', v => v.toFixed(0) + ' µF');
+  bind('slNp', 'nPulses', 'valNp', v => v.toFixed(0));
+  document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => { document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active')); btn.classList.add('active'); state.iStbyMa = btn.dataset.preset === 'stby' ? 12 : 30; document.getElementById('slIstby').value = state.iStbyMa; document.getElementById('valIstby').textContent = state.iStbyMa + ' mA'; updateUI(); }));
+  document.querySelectorAll('[data-fault]').forEach(btn => btn.addEventListener('click', () => { state.fault = btn.dataset.fault; document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b === btn && state.fault === 'normal'); b.classList.toggle('fault-active', b === btn && state.fault !== 'normal'); }); updateUI(); }));
+  document.getElementById('btnConv').addEventListener('click', () => { state.flowMode = 'conv'; document.getElementById('btnConv').classList.add('active'); document.getElementById('btnElec').classList.remove('active'); });
+  document.getElementById('btnElec').addEventListener('click', () => { state.flowMode = 'elec'; document.getElementById('btnElec').classList.add('active'); document.getElementById('btnConv').classList.remove('active'); });
+  document.querySelectorAll('.spd-btn').forEach(btn => btn.addEventListener('click', () => { state.speed = parseFloat(btn.dataset.spd); document.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }));
+  document.getElementById('btnBadges').addEventListener('click', e => { state.showBadges = !state.showBadges; document.getElementById('netBadgesLayer').style.display = state.showBadges ? 'inline' : 'none'; e.currentTarget.classList.toggle('active', state.showBadges); });
+  function exitAll() { state.viewMode = 'default'; mainGrid.className = 'main-grid'; document.getElementById('btnExpandSplit').textContent = '⛶ Expand Circuit'; document.getElementById('btnExpandScope').textContent = '⛶ Expand Scope'; if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); drawScope(); }
+  document.getElementById('btnExpandSplit').addEventListener('click', () => { if (state.viewMode === 'split') exitAll(); else { state.viewMode = 'split'; document.getElementById('btnExpandSplit').textContent = '✕ Exit Fullscreen'; document.documentElement.requestFullscreen?.().catch(() => {}); drawScope(); } });
+  document.getElementById('btnExpandScope').addEventListener('click', () => { if (state.viewMode === 'scope') exitAll(); else { state.viewMode = 'scope'; mainGrid.className = 'main-grid mode-scope-only'; document.getElementById('btnExpandScope').textContent = '✕ Exit Scope'; drawScope(); } });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && state.viewMode !== 'default') exitAll(); });
+  function setPaused(p) { state.paused = !!p; const b = document.getElementById('btnScopeRun'); b.textContent = state.paused ? 'PAUSED' : 'RUN'; b.classList.toggle('active', !state.paused); }
+  function resetSim() {
+    state.fMinKhz = 25; state.iStbyMa = 12; state.cOutUf = 220; state.nPulses = 6; state.fault = 'normal'; state.phase = 0; state.hZoom = 1; state.panT = 0; state.singleArm = false; state.speed = 1; state.flowMode = 'conv'; state.probes = ['comp', 'gate', 'rip', 'eff']; state.chVis = [true, true, true, true];
+    document.getElementById('slFmin').value = 25; document.getElementById('valFmin').textContent = '25.0 kHz';
+    document.getElementById('slIstby').value = 12; document.getElementById('valIstby').textContent = '12 mA';
+    document.getElementById('slCout').value = 220; document.getElementById('valCout').textContent = '220 µF';
+    document.getElementById('slNp').value = 6; document.getElementById('valNp').textContent = '6';
+    document.getElementById('lblHZoom').textContent = '1.0×';
+    document.getElementById('btnConv').classList.add('active'); document.getElementById('btnElec').classList.remove('active');
+    document.querySelectorAll('.spd-btn').forEach(b => b.classList.toggle('active', b.dataset.spd === '1'));
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === 'stby'));
+    document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b.dataset.fault === 'normal'); b.classList.remove('fault-active'); });
+    [1, 2, 3, 4].forEach(n => document.getElementById(`btnCh${n}Tog`).classList.add('active'));
+    setPaused(false); updateUI();
+  }
+  window.setPaused = setPaused; window.resetSim = resetSim;
+  document.getElementById('btnScopeRun').addEventListener('click', () => { state.singleArm = false; setPaused(!state.paused); });
+  document.getElementById('btnScopeSingle').addEventListener('click', () => { state.phase = 0; state.singleArm = true; setPaused(false); });
+  document.getElementById('btnScopeReset').addEventListener('click', resetSim);
+  document.getElementById('btnHIn').addEventListener('click', () => { state.hZoom = Math.min(10, state.hZoom * 1.5); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; });
+  document.getElementById('btnHOut').addEventListener('click', () => { state.hZoom = Math.max(0.5, state.hZoom / 1.5); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; });
+  [1, 2, 3, 4].forEach((n, idx) => document.getElementById(`btnCh${n}Tog`).addEventListener('click', e => { state.chVis[idx] = !state.chVis[idx]; e.currentTarget.classList.toggle('active', state.chVis[idx]); }));
+  scopeCanvas.addEventListener('pointerdown', e => { const r = scopeCanvas.getBoundingClientRect(); state.scrubbing = true; state.phase = ((state.panT + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) / state.hZoom) % 1 + 1) % 1; updateUI(); });
+  window.addEventListener('pointermove', e => { if (state.scrubbing) { const r = scopeCanvas.getBoundingClientRect(); state.phase = ((state.panT + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) / state.hZoom) % 1 + 1) % 1; updateUI(); } });
+  window.addEventListener('pointerup', () => { state.scrubbing = false; });
+  scopeCanvas.addEventListener('wheel', e => { e.preventDefault(); state.hZoom = Math.max(0.5, Math.min(10, state.hZoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; }, { passive: false });
+  document.querySelectorAll('.probe-node').forEach(node => node.addEventListener('click', e => { e.stopPropagation(); const ch = parseInt(node.dataset.ch, 10) - 1, wr = wrapEl.getBoundingClientRect(); probeMenu.innerHTML = `<div class="probe-menu-hdr">Assign CH${ch + 1} Probe</div>` + Object.keys(SIGNALS).map(k => `<button class="probe-opt" data-sig="${k}">${SIGNALS[k].name}</button>`).join(''); probeMenu.style.left = Math.min(wr.width - 195, Math.max(8, e.clientX - wr.left)) + 'px'; probeMenu.style.top = Math.min(wr.height - 150, Math.max(8, e.clientY - wr.top)) + 'px'; probeMenu.style.display = 'flex'; probeMenu.querySelectorAll('.probe-opt').forEach(opt => opt.addEventListener('click', () => { state.probes[ch] = opt.dataset.sig; probeMenu.style.display = 'none'; updateUI(); })); }));
+  document.addEventListener('click', () => { probeMenu.style.display = 'none'; });
+  new ResizeObserver(() => drawScope()).observe(document.getElementById('scopeWrap'));
+  let lastTs = performance.now(), lastRep = 0;
+  function tick(ts) { const dt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts; if (!state.paused && !state.scrubbing) { const next = state.phase + dt * 0.14 * state.speed; if (state.singleArm && next >= 1) { state.phase = 0.999; state.singleArm = false; setPaused(true); } else state.phase = next % 1; if (ts - lastRep >= 85) { lastRep = ts; reportTelemetry(); } } const c = sampleAt(state.phase); document.getElementById('hdrCursor').textContent = `t = ${c.t.toFixed(2)} ms`; for (let i = 0; i < 4; i++) document.getElementById(`footVal${i + 1}`).textContent = SIGNALS[state.probes[i]].fmt(c[state.probes[i]]); renderParticles(); drawScope(); requestAnimationFrame(tick); }
+  updateUI(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

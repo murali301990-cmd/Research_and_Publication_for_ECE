@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>050. Y-Capacitor Primary-to-Secondary Return Path</title>
+<style>
+  :root{
+    --bg-canvas:#0b0f17; --bg-panel:#131a26; --bg-card:#0f1622;
+    --border-hairline:#1e293b; --border-bright:#334155;
+    --text-primary:#e2e8f0; --text-muted:#94a3b8; --text-dim:#64748b;
+    --accent-cyan:#38bdf8; --ch1:#f87171; --ch2:#38bdf8; --ch3:#facc15; --ch4:#34d399;
+    --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --font-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-sans);font-size:12px;user-select:none}
+  .app-shell{display:flex;flex-direction:column;width:100%;height:100%;background-image:linear-gradient(to right,rgba(30,41,59,0.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,0.25) 1px,transparent 1px);background-size:24px 24px}
+  .top-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(15,22,34,0.95);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:10px}
+  .title-block{display:flex;flex-direction:column;min-width:0}
+  .title-main{font-size:13px;font-weight:700;letter-spacing:0.4px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .title-sub{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}
+  .branch-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:10px;color:var(--text-primary)}
+  .branch-dot{width:7px;height:7px;border-radius:50%}
+  .cursor-pill{padding:2px 8px;border-radius:4px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:var(--accent-cyan);font-family:var(--font-mono);font-size:10px;font-weight:600}
+  .status-pill{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border:1px solid transparent}
+  .status-ok{background:rgba(34,197,94,0.15);color:#4ade80;border-color:rgba(34,197,94,0.4)}
+  .status-warn{background:rgba(245,158,11,0.15);color:#fbbf24;border-color:rgba(245,158,11,0.4)}
+  .status-err{background:rgba(239,68,68,0.18);color:#f87171;border-color:rgba(239,68,68,0.45)}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}
+  .main-grid.mode-scope-only{grid-template-columns:1fr}
+  .main-grid.mode-scope-only .left-col{display:none}
+  .left-col{display:grid;grid-template-rows:minmax(0,50%) minmax(0,26%) minmax(0,24%);gap:8px;min-height:0}
+  .right-col{display:flex;flex-direction:column;min-height:0}
+  .panel{background:var(--bg-panel);border:1px solid var(--border-hairline);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:rgba(15,22,34,0.9);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:6px}
+  .panel-title{font-size:10px;font-weight:700;letter-spacing:0.7px;color:var(--accent-cyan);text-transform:uppercase}
+  .hdr-actions{display:flex;align-items:center;gap:5px}
+  .schematic-wrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#121c2c 0%,#0b1019 100%)}
+  .schematic-wrap svg{width:100%;height:100%;display:block}
+  .probe-hint{position:absolute;bottom:4px;left:8px;font-size:9px;color:var(--text-dim);pointer-events:none}
+  .probe-node,.comp-click{cursor:pointer}
+  .probe-node:hover,.comp-click:hover{filter:brightness(1.25)}
+  .ip-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow-y:auto}
+  .sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+  .slider-row{display:flex;flex-direction:column;gap:2px}
+  .slider-top{display:flex;justify-content:space-between;align-items:center;font-size:10px}
+  .slider-lbl{color:var(--text-muted);font-weight:500}
+  .slider-val{font-family:var(--font-mono);font-weight:600;color:#f8fafc}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#1e293b;border-radius:2px;outline:none}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent-cyan);cursor:pointer;border:1.5px solid #0b0f17}
+  .controls-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:3px;border-top:1px solid rgba(30,41,59,0.7)}
+  .ctrl-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .ctrl-tag{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-right:2px}
+  .seg-btn{background:#0f172a;color:var(--text-muted);border:1px solid var(--border-hairline);border-radius:3px;padding:2px 6px;font-size:9.5px;font-family:var(--font-mono);cursor:pointer}
+  .seg-btn.active{background:rgba(56,189,248,0.18);color:var(--accent-cyan);border-color:var(--accent-cyan)}
+  .seg-btn.fault-active{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:#ef4444}
+  .op-body{flex:1;min-height:0;padding:6px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .kpi-box{background:var(--bg-card);border:1px solid var(--border-hairline);border-radius:4px;padding:4px 7px;display:flex;flex-direction:column;justify-content:center}
+  .kpi-lbl{font-size:9px;color:var(--text-dim);text-transform:uppercase}
+  .kpi-val{font-family:var(--font-mono);font-size:11.5px;font-weight:700;color:#f8fafc;margin-top:1px}
+  .kpi-sub{font-size:9px;color:var(--text-muted)}
+  .bar-row{display:flex;align-items:center;gap:8px}
+  .bar-lbl{font-family:var(--font-mono);font-size:8.8px;color:#94a3b8;white-space:nowrap}
+  .bar-track{flex:1;height:8px;background:#0b1220;border:1px solid #263246;border-radius:4px;overflow:hidden}
+  .bar-fill{height:100%;background:linear-gradient(90deg,#34d399 0%,#facc15 65%,#f87171 100%);transition:width 0.15s}
+  .check-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .chk-badge{font-family:var(--font-mono);font-size:9.3px;padding:2px 7px;border-radius:3px;border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.1);color:#4ade80}
+  .chk-badge.warn{border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.12);color:#fbbf24}
+  .chk-badge.fail{border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#f87171}
+  .comp-tip{position:absolute;z-index:60;background:#0f172a;border:1px solid #38bdf8;border-radius:5px;padding:6px 9px;box-shadow:0 8px 24px rgba(0,0,0,0.7);display:none;max-width:225px;font-size:9.5px;line-height:1.35;color:#e2e8f0;pointer-events:none}
+  .comp-tip b{color:#7dd3fc;display:block;margin-bottom:2px;font-family:var(--font-mono)}
+  .osc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#12161f;padding:6px 10px;border-radius:6px;border:1px solid #2a3241}
+  .osc-btn{display:inline-flex;align-items:center;gap:6px;background:#1e2433;color:#cbd5e1;border:1px solid #334155;padding:6px 12px;border-radius:4px;font-family:monospace;font-size:12px;cursor:pointer}
+  .osc-btn.active{background:#0f291e;color:#10b981;border-color:#10b981}
+  .osc-btn-sm{padding:3px 8px;font-size:10.5px}
+  .scope-canvas-wrap{flex:1;min-height:0;position:relative;background:#080d15;cursor:crosshair}
+  #scopeCanvas{width:100%;height:100%;display:block}
+  .scope-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px 10px;background:#0d1420;border-top:1px solid var(--border-hairline);flex-shrink:0}
+  .ch-readout{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:#111927;border:1px solid var(--border-hairline);border-radius:4px;font-family:var(--font-mono);font-size:10px}
+  .ch-tag{font-weight:700}.ch-num{color:#f8fafc;font-weight:600}
+  .probe-menu{position:absolute;z-index:50;background:#0f172a;border:1px solid var(--accent-cyan);border-radius:5px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.65);display:none;flex-direction:column;gap:4px;min-width:165px}
+  .probe-menu-hdr{font-size:9.5px;font-weight:700;color:var(--accent-cyan);border-bottom:1px solid var(--border-hairline);padding-bottom:3px}
+  .probe-opt{background:#131c2b;color:var(--text-primary);border:1px solid var(--border-hairline);border-radius:3px;padding:3px 6px;font-size:10px;text-align:left;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block">
+      <div class="title-main">050. Y-CAPACITOR PRIMARY-TO-SECONDARY RETURN PATH</div>
+      <div class="title-sub">Reinforced-Insulation Safety Bridge (Class Y1) Providing a Local Low-Impedance Return Loop for Inter-Winding Common-Mode Currents</div>
+    </div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>I_Y1 <span id="hdrIy1">1.06 A</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>I_leak <span id="hdrLeak">0.08 mA</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>CISPR <span id="hdrCispr">+12 dB</span></span>
+      <span class="cursor-pill" id="hdrCursor">t = 0.0 µs</span>
+      <span class="status-pill status-ok" id="hdrStatus">SAFETY &amp; EMI PASS</span>
+    </div>
+  </header>
+
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">ISOLATED CONVERTER &amp; CLASS Y1 RETURN LOOP</span>
+          <div class="hdr-actions">
+            <button class="osc-btn osc-btn-sm active" id="btnBadges">👁 Net Badges</button>
+            <button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button>
+          </div>
+        </div>
+        <div class="schematic-wrap" id="schematicWrap">
+          <svg id="circuitSvg" viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <radialGradient id="glowY1" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <!-- 8mm Creepage & Clearance Isolation Barrier Slot -->
+            <rect x="366" y="42" width="18" height="278" fill="rgba(15,23,42,0.72)" stroke="#334155" stroke-dasharray="5,4" />
+            <text x="375" y="34" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="9" font-weight="700">8 mm Isolation Barrier (IEC 60384-14)</text>
+
+            <circle id="haloY1" cx="375" cy="272" r="44" fill="url(#glowY1)" opacity="0.45" />
+
+            <!-- Structural Wires -->
+            <g stroke="#64748b" stroke-width="2.4" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <!-- Primary bus & switch -->
+              <path d="M 74 114 L 330 114" />
+              <path d="M 122 114 L 122 158" /><path d="M 122 172 L 122 232" />
+              <path d="M 192 114 L 192 146" /><path d="M 192 198 L 192 232 L 74 232" />
+              <path d="M 192 170 L 265 170 L 265 218 L 330 218" />
+              <!-- Quiet PGND return to Y1 -->
+              <path d="M 192 232 L 192 272 L 366 272" />
+              <!-- Parasitic C_ps across top of transformer -->
+              <path d="M 330 114 L 330 88 L 368 88" /><path d="M 382 88 L 420 88 L 420 114" />
+              <!-- Secondary winding to load -->
+              <path d="M 420 114 L 478 114" /><path d="M 508 114 L 540 114" />
+              <path d="M 594 114 L 664 114 L 664 232 L 420 232" />
+              <!-- Quiet SGND return to Y1 -->
+              <path d="M 548 232 L 548 272 L 384 272" />
+              <!-- Residual CM path to LISN / PE -->
+              <path d="M 548 272 L 548 310" />
+            </g>
+
+            <!-- Local CM Return Loop Guide (Amber) -->
+            <path d="M 330 88 L 420 88 L 420 232 L 548 232 L 548 272 L 192 272 L 192 232" stroke="#facc15" stroke-width="2" fill="none" stroke-dasharray="6,5" opacity="0.28" />
+
+            <!-- Primary Source +400V DC -->
+            <g class="comp-click" data-tip="+400 V DC Primary Bus|Isolated offline converter input referenced to primary quiet PGND.">
+              <circle cx="74" cy="173" r="24" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+              <text x="74" y="170" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">+400V</text>
+              <text x="74" y="182" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8">DC</text>
+            </g>
+            <!-- Bulk cap -->
+            <line x1="108" y1="158" x2="136" y2="158" stroke="#cbd5e1" stroke-width="2.4" />
+            <line x1="108" y1="172" x2="136" y2="172" stroke="#cbd5e1" stroke-width="2.4" />
+
+            <!-- Primary MOSFET Q1 -->
+            <g class="comp-click" data-tip="Primary Switch Q1 (+400 V, 45 V/ns)|Drives transformer inter-winding displacement current I_CM = C_ps · dV/dt.">
+              <circle cx="192" cy="172" r="21" fill="#0f172a" stroke="#f87171" stroke-width="2" />
+              <text x="192" y="176" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="10" font-weight="700">Q1</text>
+              <text x="192" y="205" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8.2" id="lblDvdt">45 V/ns</text>
+            </g>
+
+            <!-- Transformer windings -->
+            <path d="M 330 114 C 346 124, 346 136, 330 146 C 346 156, 346 168, 330 178 C 346 188, 346 200, 330 218" stroke="#f87171" stroke-width="2.5" fill="none" />
+            <path d="M 420 114 C 404 124, 404 136, 420 146 C 404 156, 404 168, 420 178 C 404 188, 404 200, 420 218 L 420 232" stroke="#34d399" stroke-width="2.5" fill="none" />
+            <text x="318" y="168" text-anchor="end" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="9">N_pri</text>
+            <text x="432" y="168" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="9">N_sec</text>
+
+            <!-- Parasitic C_ps -->
+            <g class="comp-click" data-tip="C_ps (Inter-Winding Capacitance)|Parasitic capacitance between primary &amp; secondary windings injecting CM spikes across the barrier.">
+              <line x1="368" y1="77" x2="368" y2="99" stroke="#f87171" stroke-width="2.6" />
+              <line x1="382" y1="77" x2="382" y2="99" stroke="#f87171" stroke-width="2.6" />
+              <text x="375" y="70" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="9.2" font-weight="700" id="lblCps">C_ps 65 pF</text>
+            </g>
+
+            <!-- Class Y1 Safety Bridge Capacitor C_Y1 -->
+            <g class="comp-click" data-tip="C_Y1 (IEC 60384-14 Class Y1 Safety Cap)|Reinforced insulation (4 kVAC / 400 VAC). Fails open (never shorts!) and returns HF CM spikes locally between quiet PGND &amp; SGND.">
+              <line x1="366" y1="256" x2="366" y2="288" stroke="#38bdf8" stroke-width="3.4" />
+              <line x1="384" y1="256" x2="384" y2="288" stroke="#38bdf8" stroke-width="3.4" />
+              <text x="375" y="248" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" id="lblCy1">C_Y1 1.0 nF</text>
+              <text x="375" y="303" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8">4 kVAC / Class Y1</text>
+            </g>
+
+            <!-- Secondary Diode, L_out, Load -->
+            <polygon points="478,105 478,123 506,114" fill="#1e293b" stroke="#34d399" stroke-width="1.8" />
+            <line x1="506" y1="105" x2="506" y2="123" stroke="#34d399" stroke-width="2.2" />
+            <path d="M 540 114 C 546 102, 554 102, 558 114 C 563 102, 571 102, 576 114 C 581 102, 589 102, 594 114" stroke="#34d399" stroke-width="2.2" fill="none" />
+            <rect x="649" y="148" width="30" height="46" rx="3" fill="#0f172a" stroke="#34d399" stroke-width="1.8" />
+            <text x="664" y="174" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="8.5" font-weight="700">LOAD</text>
+
+            <!-- Ground Labels -->
+            <text x="192" y="290" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.6">Quiet PGND</text>
+            <text x="615" y="246" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.6">Quiet SGND</text>
+
+            <!-- LISN / PE Impedance -->
+            <g stroke="#facc15" stroke-width="1.6" fill="none">
+              <rect x="536" y="296" width="24" height="20" rx="2" fill="#0f172a" stroke="#64748b" />
+              <text x="566" y="309" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.3">LISN / PE</text>
+            </g>
+
+            <!-- Formula Bar -->
+            <g transform="translate(24,332)">
+              <rect x="0" y="0" width="712" height="38" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
+              <text x="14" y="15" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">Y-CAPACITOR RETURN LAW:</text>
+              <text x="172" y="15" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.5">V_CM,ext / V_sw ≈ C_ps / (C_ps + C_Y1)  |  I_leak = 2π · f_line · C_Y1 · V_ac</text>
+              <text x="14" y="30" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="9" id="insetSummary">Local loop containment &gt;94%: connect C_Y1 strictly between Quiet PGND and Quiet SGND.</text>
+            </g>
+
+            <!-- Fault Banner -->
+            <g id="faultBanner" style="display:none">
+              <rect x="190" y="44" width="380" height="24" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.6" />
+              <text x="380" y="60" text-anchor="middle" fill="#fecaca" font-family="ui-monospace, monospace" font-size="10" font-weight="700" id="faultBannerText">FAULT ACTIVE</text>
+            </g>
+
+            <!-- Net Badges -->
+            <g id="netBadgesLayer">
+              <rect x="260" y="246" width="90" height="17" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="1" />
+              <text x="305" y="258" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8.6" font-weight="700" id="nbIy1">I_Y1 1.06 A</text>
+              <rect x="440" y="246" width="92" height="17" rx="3" fill="#0f172a" stroke="#facc15" stroke-width="1" />
+              <text x="486" y="258" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="8.6" font-weight="700" id="nbLisn">LISN 39 mA</text>
+            </g>
+
+            <g id="particlesLayer"></g>
+
+            <!-- Probes -->
+            <g class="probe-node" data-ch="1" transform="translate(330,88)">
+              <circle r="10" fill="rgba(248,113,113,0.22)" stroke="#f87171" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#f87171" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">1</text>
+            </g>
+            <g class="probe-node" data-ch="2" transform="translate(422,272)">
+              <circle r="10" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">2</text>
+            </g>
+            <g class="probe-node" data-ch="3" transform="translate(548,284)">
+              <circle r="10" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#facc15" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">3</text>
+            </g>
+            <g class="probe-node" data-ch="4" transform="translate(548,318)">
+              <circle r="10" fill="rgba(52,211,153,0.22)" stroke="#34d399" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">4</text>
+            </g>
+          </svg>
+          <div class="probe-hint">Click numbered probe (1–4) to reassign channel · Hover parts for sizing tips</div>
+          <div class="probe-menu" id="probeMenu"></div>
+          <div class="comp-tip" id="compTip"></div>
+        </div>
+      </div>
+
+      <!-- I/P Controls -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">I/P — INPUTS &amp; FLOW CONTROLS</span>
+          <div class="hdr-actions">
+            <span class="ctrl-tag">Flow:</span>
+            <button class="seg-btn active" id="btnConv">Conv (+→−)</button>
+            <button class="seg-btn" id="btnElec">Elec (−→+)</button>
+          </div>
+        </div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Y1 Bridge Cap C_Y1</span><span class="slider-val" id="valCy1">1.00 nF</span></div>
+              <input type="range" id="slCy1" min="0.1" max="4.7" step="0.05" value="1.0" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Parasitic Cap C_ps</span><span class="slider-val" id="valCps">65 pF</span></div>
+              <input type="range" id="slCps" min="20" max="180" step="5" value="65" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Primary dV/dt</span><span class="slider-val" id="valDvdt">45 V/ns</span></div>
+              <input type="range" id="slDvdt" min="15" max="100" step="1" value="45" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">AC Line Voltage V_AC</span><span class="slider-val" id="valVac">230 V</span></div>
+              <input type="range" id="slVac" min="100" max="265" step="5" value="230" />
+            </div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group">
+              <span class="ctrl-tag">Presets</span>
+              <button class="seg-btn active" data-preset="nominal">Class Y1 (1.0 nF)</button>
+              <button class="seg-btn" data-preset="medical">Medical (0.22 nF)</button>
+              <button class="seg-btn" data-preset="heavy">Max EMI (2.2 nF)</button>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-tag">Fault</span>
+              <button class="seg-btn active" data-fault="normal">Normal</button>
+              <button class="seg-btn" data-fault="open">C_Y1 Open</button>
+              <button class="seg-btn" data-fault="badret">Bad Return</button>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-tag">Spd</span>
+              <button class="seg-btn spd-btn" data-spd="0.5">0.5×</button>
+              <button class="seg-btn spd-btn active" data-spd="1">1×</button>
+              <button class="seg-btn spd-btn" data-spd="2">2×</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- O/P Readouts -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">O/P — CONTAINMENT &amp; 50/60 Hz TOUCH LEAKAGE</span>
+          <span class="chk-badge" id="chkSafety">IEC 60950 PASS</span>
+        </div>
+        <div class="op-body">
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-lbl">Containment</div><div class="kpi-val" id="kpiCont">93.9%</div><div class="kpi-sub">Local loop</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">I_CM LISN</div><div class="kpi-val" id="kpiLisn">67 mA</div><div class="kpi-sub" id="kpiLisnSub">vs 2.93 A open</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Touch Leakage</div><div class="kpi-val" id="kpiLeak">0.072 mA</div><div class="kpi-sub">Limit 0.25 mA</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">CISPR Margin</div><div class="kpi-val" id="kpiMargin">+12.4 dB</div><div class="kpi-sub">Class B QP</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-lbl">Leakage vs 0.25 mA Limit</span>
+            <div class="bar-track"><div class="bar-fill" id="barLeak" style="width:29%"></div></div>
+            <span class="bar-lbl" id="barLeakLbl">29%</span>
+          </div>
+          <div class="check-strip">
+            <span class="chk-badge" id="chkRating">Cap: Class Y1 (4 kVAC)</span>
+            <span class="chk-badge" id="chkSlot">Slot: 8 mm Creepage ✓</span>
+            <span class="chk-badge" id="chkMode">Loop: PGND ↔ SGND</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr">
+          <span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; CISPR 32 SPECTRUM</span>
+          <div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div>
+        </div>
+        <div class="osc-toolbar">
+          <button class="osc-btn active" id="btnScopeRun">RUN</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeSingle">SINGLE</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeTrig">TRIG: ↗ CH1</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeAuto">AUTO</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeReset">RESET</button>
+          <button class="osc-btn osc-btn-sm" id="btnHOut">H−</button>
+          <span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblHZoom">1.0×</span>
+          <button class="osc-btn osc-btn-sm" id="btnHIn">H+</button>
+          <button class="osc-btn osc-btn-sm" id="btnVOut">V−</button>
+          <span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblVZoom">1.0×</span>
+          <button class="osc-btn osc-btn-sm" id="btnVIn">V+</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh1Tog" style="color:#f87171">CH1</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh2Tog" style="color:#38bdf8">CH2</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh3Tog" style="color:#facc15">CH3</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh4Tog" style="color:#34d399">CH4</button>
+        </div>
+        <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
+        <div class="scope-footer">
+          <div class="ch-readout"><span class="ch-tag" style="color:#f87171" id="footTag1">CH1 I_tx</span><span class="ch-num" id="footVal1">0.00 A</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#38bdf8" id="footTag2">CH2 I_Y1</span><span class="ch-num" id="footVal2">0.00 A</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#facc15" id="footTag3">CH3 LISN</span><span class="ch-num" id="footVal3">0 mA</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#34d399" id="footTag4">CH4 Margin</span><span class="ch-num" id="footVal4">+12.4 dB</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const T_TOTAL = 6.0;
+  const SIGNALS = {
+    I_tx:   { name: 'I_CM_trans',   unit: 'A',  fmt: v => v.toFixed(2) + ' A' },
+    I_y1:   { name: 'I_CY1_return', unit: 'A',  fmt: v => v.toFixed(2) + ' A' },
+    I_lisn: { name: 'I_CM_LISN',    unit: 'mA', fmt: v => v.toFixed(0) + ' mA' },
+    EMI:    { name: 'CISPR_Margin', unit: 'dB', fmt: v => (v>=0?'+':'') + v.toFixed(1) + ' dB' }
+  };
+  const state = {
+    cy1: 1.0, cps: 65, dvdt: 45, vac: 230, fault: 'normal',
+    flowMode: 'conv', speed: 1, showBadges: true, viewMode: 'default',
+    paused: false, phase: 0, hZoom: 1, vZoom: 1, panT: 0,
+    trigEdge: 'rise', singleArm: false, scrubbing: false, draggingPan: false,
+    chVis: [true, true, true, true],
+    probes: ['I_tx', 'I_y1', 'I_lisn', 'EMI']
+  };
+
+  function calc() {
+    const iTx = (state.cps * 1e-12) * (state.dvdt * 1e9); // A, I = C_ps·dV/dt
+    const cy1Pf = state.fault === 'open' ? 0 : state.cy1 * 1000;
+    const rawCont = state.fault === 'open' ? 0 : state.fault === 'badret' ? 0.45 : cy1Pf / (cy1Pf + state.cps);
+    const iY1 = iTx * rawCont;
+    const iLisnMa = Math.max(12, iTx * 1000 * (1 - rawCont));
+    const supDb = state.fault === 'open' ? 0 : Math.min(34, 20 * Math.log10((cy1Pf + state.cps) / state.cps) * (state.fault === 'badret' ? 0.35 : 1));
+    const marginDb = supDb - 12.0;
+    const iLeakMa = 2 * Math.PI * 50 * (cy1Pf * 1e-12) * state.vac * 1000;
+    return { fsTx: Math.max(0.2, iTx * 1.64), fsLisn: Math.max(100, iTx * 1270), iTx, iY1, iLisnMa, contPct: rawCont * 100, supDb, marginDb, iLeakMa };
+  }
+
+  function spikeTrain(ph) {
+    const cyc = (ph * 3) % 1;
+    const te = cyc < 0.5 ? cyc : cyc - 0.5;
+    return Math.exp(-te * 40) * Math.sin(te * Math.PI * 26) * (cyc < 0.5 ? 1 : -1);
+  }
+
+  function sampleAt(ph) {
+    const m = calc(), s = spikeTrain(ph);
+    return { I_tx: s * m.iTx * 1.15, I_y1: s * m.iY1 * 1.15, I_lisn: s * m.iLisnMa * 1.15, I_open: s * m.iTx * 1000, EMI: m.marginDb };
+  }
+
+  function reportTelemetry() {
+    const m = calc(), cur = sampleAt(state.phase);
+    window.wb?.report({
+      title: '050. Y-Capacitor Primary-to-Secondary Return Path',
+      params: {
+        'C_Y1 (Class Y1)': state.cy1.toFixed(2) + ' nF',
+        'C_ps (Tx Parasitic)': state.cps.toFixed(0) + ' pF',
+        'dV/dt (Primary)': state.dvdt.toFixed(0) + ' V/ns',
+        'V_AC (50 Hz Line)': state.vac.toFixed(0) + ' V',
+        '🔴 CH1 I_CM_trans': m.iTx.toFixed(2) + ' A',
+        '🔵 CH2 I_CY1_ret': m.iY1.toFixed(2) + ' A',
+        '🟡 CH3 I_CM_LISN': m.iLisnMa.toFixed(0) + ' mA',
+        'Containment': m.contPct.toFixed(1) + ' %',
+        '50 Hz Touch Leak': m.iLeakMa.toFixed(3) + ' mA',
+        '🟢 CISPR Margin': (m.marginDb>=0?'+':'') + m.marginDb.toFixed(1) + ' dB',
+        '@ Cursor t': (state.phase * T_TOTAL).toFixed(2) + ' µs'
+      },
+      equations: [
+        '\\frac{V_{CM,ext}}{V_{sw}} \\approx \\frac{C_{ps}}{C_{ps} + C_{Y1}}',
+        `\\Rightarrow \\text{Containment} = ${m.contPct.toFixed(1)}\\%\\;\\;(I_{LISN} = ${m.iLisnMa.toFixed(0)}\\,\\text{mA})`,
+        'I_{leak} = 2\\pi f_{line} C_{Y1} V_{AC}',
+        `\\Rightarrow I_{leak} = 2\\pi(50)(${state.cy1.toFixed(2)}\\,\\text{nF})(${state.vac}\\,\\text{V}) = ${m.iLeakMa.toFixed(3)}\\,\\text{mA}`,
+        '\\text{Atten}_{CM} = 20\\log_{10}\\!\\left(1 + \\frac{C_{Y1}}{C_{ps}}\\right)'
+      ],
+      steps: [
+        `• Step 1 (Inter-Winding Injection): Transformer C_ps = ${state.cps} pF injects ±${m.iTx.toFixed(2)} A spikes across isolation at ${state.dvdt} V/ns.`,
+        `• Step 2 (Local Y1 Return): Class Y1 C_Y1 = ${state.cy1.toFixed(2)} nF shunts ±${m.iY1.toFixed(2)} A (${m.contPct.toFixed(1)}%) back to quiet PGND.`,
+        `• Step 3 (Residual LISN Current): Escaping CM current falls to ${m.iLisnMa.toFixed(0)} mA (${m.supDb.toFixed(1)} dB attenuation vs no-Y1).`,
+        `• Step 4 (Safety Touch Leakage): At ${state.vac} VAC / 50 Hz, I_leak = ${m.iLeakMa.toFixed(3)} mA RMS (limit 0.25 mA Class II).`,
+        '• Interview (Why Class Y1?): Reinforced insulation (4 kVAC / 8 mm slot) engineered to fail OPEN — a short would put lethal mains on SGND!',
+        '• Interview (Trade-Off): Larger C_Y1 cuts EMI across 150 kHz–30 MHz but linearly increases 50/60 Hz earth/touch leakage current.',
+        '• Interview (Placement Rule): Always return C_Y1 between QUIET PGND and QUIET SGND — routing past noisy switching nodes turns it into an antenna.',
+        '• Related: 51. Transformer Faraday Shield · 45. Common-Mode Choke + X/Y Filter · IEC 60384-14 Safety Ratings.'
+      ]
+    });
+  }
+
+  function updateUIAndTelemetry() {
+    const m = calc();
+    document.getElementById('hdrIy1').textContent = m.iY1.toFixed(2) + ' A';
+    document.getElementById('hdrLeak').textContent = m.iLeakMa.toFixed(3) + ' mA';
+    document.getElementById('hdrCispr').textContent = (m.marginDb>=0?'+':'') + m.marginDb.toFixed(1) + ' dB';
+    document.getElementById('lblCy1').textContent = 'C_Y1 ' + state.cy1.toFixed(2) + ' nF';
+    document.getElementById('lblCps').textContent = 'C_ps ' + state.cps + ' pF';
+    document.getElementById('lblDvdt').textContent = state.dvdt + ' V/ns';
+    document.getElementById('nbIy1').textContent = 'I_Y1 ' + m.iY1.toFixed(2) + ' A';
+    document.getElementById('nbLisn').textContent = 'LISN ' + m.iLisnMa.toFixed(0) + ' mA';
+    document.getElementById('kpiCont').textContent = m.contPct.toFixed(1) + '%';
+    document.getElementById('kpiLisn').textContent = m.iLisnMa.toFixed(0) + ' mA';
+    document.getElementById('kpiLisnSub').textContent = `vs ${m.iTx.toFixed(2)} A open`;
+    document.getElementById('kpiLeak').textContent = m.iLeakMa.toFixed(3) + ' mA';
+    document.getElementById('kpiMargin').textContent = (m.marginDb>=0?'+':'') + m.marginDb.toFixed(1) + ' dB';
+    const leakPct = Math.min(100, (m.iLeakMa / 0.25) * 100);
+    document.getElementById('barLeak').style.width = leakPct.toFixed(0) + '%';
+    document.getElementById('barLeakLbl').textContent = leakPct.toFixed(0) + '%';
+    document.getElementById('haloY1').setAttribute('opacity', state.fault === 'open' ? '0.04' : '0.45');
+
+    const hdrSt = document.getElementById('hdrStatus'), chkS = document.getElementById('chkSafety'), fb = document.getElementById('faultBanner');
+    if (state.fault !== 'normal') {
+      hdrSt.className = 'status-pill status-err'; hdrSt.textContent = state.fault === 'open' ? 'C_Y1 OPEN FAULT' : 'BAD PGND RETURN';
+      chkS.className = 'chk-badge fail'; chkS.textContent = 'EMI FAIL';
+      fb.style.display = 'inline'; document.getElementById('faultBannerText').textContent = state.fault === 'open' ? `FAULT: C_Y1 OPEN — ±${m.iTx.toFixed(1)} A ESCAPES TO LISN!` : 'FAULT: NOISY RETURN TRACE — CM AMPLIFIED!';
+    } else if (m.iLeakMa > 0.25) {
+      hdrSt.className = 'status-pill status-err'; hdrSt.textContent = 'LEAKAGE OVER LIMIT';
+      chkS.className = 'chk-badge fail'; chkS.textContent = 'I_LEAK > 0.25 mA'; fb.style.display = 'none';
+    } else if (m.marginDb < 0) {
+      hdrSt.className = 'status-pill status-warn'; hdrSt.textContent = 'EMI LOW MARGIN';
+      chkS.className = 'chk-badge warn'; chkS.textContent = 'INCREASE C_Y1'; fb.style.display = 'none';
+    } else {
+      hdrSt.className = 'status-pill status-ok'; hdrSt.textContent = 'SAFETY & EMI PASS';
+      chkS.className = 'chk-badge'; chkS.textContent = 'IEC 60950 PASS'; fb.style.display = 'none';
+    }
+    reportTelemetry();
+  }
+
+  const PATHS = {
+    loop: { color: '#facc15', pts: [[330,88],[420,88],[420,232],[548,232],[548,272],[192,272],[192,232]], n: 4, pill: true },
+    pwr:  { color: '#38bdf8', pts: [[420,114],[664,114],[664,232],[420,232]], n: 2, pill: false }
+  };
+  const pLayer = document.getElementById('particlesLayer');
+  function ptOn(pts, t) {
+    let total = 0; const segs = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const dx = pts[i+1][0] - pts[i][0], dy = pts[i+1][1] - pts[i][1], L = Math.hypot(dx, dy);
+      segs.push({ x0: pts[i][0], y0: pts[i][1], dx, dy, L }); total += L;
+    }
+    let d = ((t % 1) + 1) % 1 * total;
+    for (const s of segs) {
+      if (d <= s.L || s === segs[segs.length - 1]) { const f = s.L ? d / s.L : 0; return { x: s.x0 + s.dx * f, y: s.y0 + s.dy * f, ang: Math.atan2(s.dy, s.dx) * 180 / Math.PI }; }
+      d -= s.L;
+    }
+    return { x: pts[0][0], y: pts[0][1], ang: 0 };
+  }
+  function renderParticles() {
+    const dir = state.flowMode === 'elec' ? -1 : 1; let html = '';
+    for (const key of ['loop', 'pwr']) {
+      if (key === 'loop' && state.fault === 'open') continue;
+      const cfg = PATHS[key], lbl = key === 'loop' ? 'I_Y1' : '';
+      for (let i = 0; i < cfg.n; i++) {
+        const t = state.phase * (key === 'loop' ? 1.8 : 1.0) * dir + i / cfg.n;
+        const p = ptOn(cfg.pts, t), rot = p.ang + (dir < 0 ? 180 : 0);
+        html += `<g class="flow-pointer" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">`;
+        html += `<circle r="11" fill="${cfg.color}" opacity="0.22" /><circle r="5.5" fill="${cfg.color}" stroke="#0b0f17" stroke-width="1.5" />`;
+        html += `<circle cx="-1.5" cy="-1.5" r="1.8" fill="#ffffff" opacity="0.85" />`;
+        html += `<polygon points="9,0 3,-3.6 3,3.6" fill="#ffffff" stroke="${cfg.color}" stroke-width="0.9" transform="rotate(${rot.toFixed(1)})" />`;
+        if (cfg.pill && i === 0) {
+          html += `<rect x="-18" y="-23" width="36" height="13" rx="3" fill="rgba(11,15,23,0.92)" stroke="${cfg.color}" stroke-width="1" />`;
+          html += `<text y="-13.5" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="8.2" font-weight="700">${lbl}</text>`;
+        }
+        html += `</g>`;
+      }
+    }
+    pLayer.innerHTML = html;
+  }
+
+  const scopeCanvas = document.getElementById('scopeCanvas'), ctx = scopeCanvas.getContext('2d');
+  const mainGrid = document.getElementById('mainGrid'), compTip = document.getElementById('compTip'), probeMenu = document.getElementById('probeMenu');
+  function drawScope() {
+    const r = document.getElementById('scopeWrap').getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const w = Math.max(200, Math.floor(r.width)), h = Math.max(180, Math.floor(r.height));
+    if (scopeCanvas.width !== w * dpr || scopeCanvas.height !== h * dpr) { scopeCanvas.width = w * dpr; scopeCanvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#080d15'; ctx.fillRect(0, 0, w, h);
+
+    const trackH = h / 4, colors = ['#f87171', '#38bdf8', '#facc15', '#34d399'], tWin = 1 / state.hZoom, tStart = state.panT, m = calc();
+    ctx.strokeStyle = 'rgba(51,65,85,0.35)'; ctx.lineWidth = 1;
+    for (let x = 0; x <= 10; x++) { const gx = (x / 10) * w; ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+    for (let ch = 0; ch < 4; ch++) {
+      const yTop = ch * trackH;
+      ctx.strokeStyle = 'rgba(71,85,105,0.55)'; ctx.beginPath(); ctx.moveTo(0, yTop); ctx.lineTo(w, yTop); ctx.stroke();
+      ctx.fillStyle = colors[ch]; ctx.fillRect(2, yTop + trackH * 0.42, 14, 15);
+      ctx.fillStyle = '#0b0f17'; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.fillText(String(ch + 1), 6, yTop + trackH * 0.42 + 11);
+    }
+
+    const titles = [
+      `CH1: I_CM_trans (Transformer Inter-Winding: ±${m.iTx.toFixed(2)} A)`,
+      `CH2: I_CY1_return (Local Y1 Loop: ±${m.iY1.toFixed(2)} A · ${m.contPct.toFixed(1)}% Contained)`,
+      `CH3: I_CM_LISN (${m.iLisnMa.toFixed(0)} mA pk · Red Dashed: No C_Y1)`,
+      `CH4: Conducted CM EMI (CISPR 32 Class B) · I_leak = ${m.iLeakMa.toFixed(3)} mA RMS`
+    ];
+    titles.forEach((t, ch) => { ctx.fillStyle = colors[ch]; ctx.font = '600 10px ui-monospace, monospace'; ctx.fillText(t, 22, ch * trackH + 14); });
+
+    const N = 260;
+    for (let ch = 0; ch < 3; ch++) {
+      if (!state.chVis[ch]) continue;
+      const sk = state.probes[ch], yTop = ch * trackH;
+      if (ch === 2) {
+        ctx.strokeStyle = 'rgba(248,113,113,0.6)'; ctx.lineWidth = 1.3; ctx.setLineDash([5, 4]); ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const v = sampleAt((tStart + (i / N) * tWin) % 1).I_open;
+          const py = Math.max(yTop + 16, Math.min(yTop + trackH - 4, yTop + trackH * 0.56 - (v / calc().fsLisn) * trackH * 0.42 * state.vZoom));
+          if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const v = sampleAt((tStart + (i / N) * tWin) % 1)[sk];
+        const norm = sk === 'I_lisn' ? v / calc().fsLisn : v / calc().fsTx;
+        const py = Math.max(yTop + 16, Math.min(yTop + trackH - 4, yTop + trackH * 0.56 - norm * trackH * 0.42 * state.vZoom));
+        if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
+      }
+      ctx.stroke();
+    }
+
+    if (state.chVis[3]) {
+      const y4 = trackH * 3, yLim = y4 + trackH * 0.36;
+      ctx.strokeStyle = 'rgba(248,113,113,0.75)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, yLim); ctx.lineTo(w, yLim); ctx.stroke();
+      ctx.fillStyle = '#fca5a5'; ctx.font = '8.8px ui-monospace, monospace'; ctx.fillText('CISPR 32 Class B Limit', w - 122, yLim - 3);
+      ctx.strokeStyle = 'rgba(248,113,113,0.6)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let i = 0; i <= 180; i++) {
+        const f = 150 * Math.pow(200, i / 180);
+        const uDb = 66 - 14 * Math.log10(f / 150) + Math.exp(-Math.pow((Math.log10(f / 900)) * 5, 2)) * 11;
+        const py = Math.max(y4 + 16, Math.min(y4 + trackH - 12, y4 + trackH * 0.85 - ((uDb - 18) / 72) * trackH * 0.7));
+        if (i === 0) ctx.moveTo((i / 180) * w, py); else ctx.lineTo((i / 180) * w, py);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2; ctx.beginPath();
+      for (let i = 0; i <= 180; i++) {
+        const f = 150 * Math.pow(200, i / 180);
+        const yDb = 66 - 14 * Math.log10(f / 150) - m.supDb * 0.88 + 2.5 * Math.sin(i * 0.28);
+        const py = Math.max(y4 + 16, Math.min(y4 + trackH - 12, y4 + trackH * 0.85 - ((yDb - 18) / 72) * trackH * 0.7));
+        if (i === 0) ctx.moveTo((i / 180) * w, py); else ctx.lineTo((i / 180) * w, py);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#94a3b8'; ctx.font = '9px ui-monospace, monospace';
+      ctx.fillText('150 kHz', 6, y4 + trackH - 3); ctx.fillText('1 MHz', w * 0.35, y4 + trackH - 3);
+      ctx.fillText('10 MHz', w * 0.72, y4 + trackH - 3); ctx.fillText('30 MHz', w - 40, y4 + trackH - 3);
+    }
+
+    const rel = ((state.phase - tStart) % 1 + 1) % 1;
+    if (rel <= tWin) {
+      const cx = (rel / tWin) * w;
+      const gBeam = ctx.createLinearGradient(cx - 10, 0, cx + 10, 0);
+      gBeam.addColorStop(0, 'rgba(56,189,248,0)'); gBeam.addColorStop(0.5, 'rgba(56,189,248,0.22)'); gBeam.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = gBeam; ctx.fillRect(cx - 10, 0, 20, trackH * 3);
+      ctx.strokeStyle = 'rgba(248,250,252,0.86)'; ctx.lineWidth = 1.3; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, trackH * 3); ctx.stroke(); ctx.setLineDash([]);
+      const cur = sampleAt(state.phase);
+      for (let ch = 0; ch < 3; ch++) {
+        if (!state.chVis[ch]) continue;
+        const sk = state.probes[ch], yTop = ch * trackH, v = cur[sk];
+        const norm = sk === 'I_lisn' ? v / calc().fsLisn : v / calc().fsTx;
+        const py = Math.max(yTop + 16, Math.min(yTop + trackH - 6, yTop + trackH * 0.56 - norm * trackH * 0.42 * state.vZoom));
+        ctx.strokeStyle = colors[ch]; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(cx, py, 9, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.fillStyle = colors[ch]; ctx.beginPath(); ctx.arc(cx, py, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
+        const lx = cx + 10 + 68 > w ? cx - 76 : cx + 10, ly = Math.max(yTop + 16, Math.min(yTop + trackH - 6, py + 3));
+        ctx.fillStyle = 'rgba(15,23,42,0.94)'; ctx.strokeStyle = colors[ch]; ctx.lineWidth = 1.2;
+        ctx.fillRect(lx, ly - 10, 66, 15); ctx.strokeRect(lx, ly - 10, 66, 15);
+        ctx.fillStyle = '#f8fafc'; ctx.font = '700 9px ui-monospace, monospace'; ctx.fillText(SIGNALS[sk].fmt(v), lx + 4, ly + 1);
+      }
+    }
+  }
+
+  const wrapEl = document.getElementById('schematicWrap');
+  document.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('pointerenter', e => {
+      const [h, b] = el.dataset.tip.split('|'); compTip.innerHTML = `<b>${h}</b>${b}`;
+      const wr = wrapEl.getBoundingClientRect();
+      compTip.style.left = Math.min(wr.width - 230, Math.max(8, e.clientX - wr.left + 12)) + 'px';
+      compTip.style.top = Math.min(wr.height - 90, Math.max(8, e.clientY - wr.top + 12)) + 'px';
+      compTip.style.display = 'block';
+    });
+    el.addEventListener('pointerleave', () => { compTip.style.display = 'none'; });
+  });
+
+  function bindSlider(id, prop, valId, fmt) { document.getElementById(id).addEventListener('input', e => { state[prop] = parseFloat(e.target.value); document.getElementById(valId).textContent = fmt(state[prop]); updateUIAndTelemetry(); }); }
+  bindSlider('slCy1',  'cy1',  'valCy1',  v => v.toFixed(2) + ' nF');
+  bindSlider('slCps',  'cps',  'valCps',  v => v.toFixed(0) + ' pF');
+  bindSlider('slDvdt', 'dvdt', 'valDvdt', v => v.toFixed(0) + ' V/ns');
+  bindSlider('slVac',  'vac',  'valVac',  v => v.toFixed(0) + ' V');
+
+  const PRESETS = {
+    nominal: { cy1: 1.0,  cps: 65, dvdt: 45, vac: 230, fault: 'normal' },
+    medical: { cy1: 0.22, cps: 40, dvdt: 35, vac: 230, fault: 'normal' },
+    heavy:   { cy1: 2.2,  cps: 95, dvdt: 65, vac: 230, fault: 'normal' }
+  };
+  document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+    Object.assign(state, PRESETS[btn.dataset.preset]);
+    document.getElementById('slCy1').value=state.cy1; document.getElementById('valCy1').textContent=state.cy1.toFixed(2)+' nF';
+    document.getElementById('slCps').value=state.cps; document.getElementById('valCps').textContent=state.cps+' pF';
+    document.getElementById('slDvdt').value=state.dvdt; document.getElementById('valDvdt').textContent=state.dvdt+' V/ns';
+    document.getElementById('slVac').value=state.vac; document.getElementById('valVac').textContent=state.vac+' V';
+    document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b.dataset.fault === 'normal'); b.classList.remove('fault-active'); });
+    updateUIAndTelemetry();
+  }));
+  document.querySelectorAll('[data-fault]').forEach(btn => btn.addEventListener('click', () => { state.fault = btn.dataset.fault; document.querySelectorAll('[data-fault]').forEach(b => b.classList.remove('active','fault-active')); btn.classList.add(state.fault==='normal'?'active':'fault-active'); updateUIAndTelemetry(); }));
+  document.getElementById('btnConv').addEventListener('click', () => { state.flowMode='conv'; document.getElementById('btnConv').classList.add('active'); document.getElementById('btnElec').classList.remove('active'); });
+  document.getElementById('btnElec').addEventListener('click', () => { state.flowMode='elec'; document.getElementById('btnElec').classList.add('active'); document.getElementById('btnConv').classList.remove('active'); });
+  document.querySelectorAll('.spd-btn').forEach(btn => btn.addEventListener('click', () => { state.speed=parseFloat(btn.dataset.spd); document.querySelectorAll('.spd-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }));
+  document.getElementById('btnBadges').addEventListener('click', e => { state.showBadges=!state.showBadges; document.getElementById('netBadgesLayer').style.display=state.showBadges?'inline':'none'; e.currentTarget.classList.toggle('active',state.showBadges); });
+
+  function exitAllModes(){state.viewMode='default';mainGrid.className='main-grid';document.getElementById('btnExpandSplit').textContent='⛶ Expand Circuit';document.getElementById('btnExpandScope').textContent='⛶ Expand Scope';if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});drawScope();}
+  document.getElementById('btnExpandSplit').addEventListener('click',()=>{if(state.viewMode==='split')exitAllModes();else{state.viewMode='split';document.getElementById('btnExpandSplit').textContent='✕ Exit Fullscreen';document.documentElement.requestFullscreen?.().catch(()=>{});drawScope();}});
+  document.getElementById('btnExpandScope').addEventListener('click',()=>{if(state.viewMode==='scope')exitAllModes();else{state.viewMode='scope';mainGrid.className='main-grid mode-scope-only';document.getElementById('btnExpandScope').textContent='✕ Exit Scope';drawScope();}});
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.viewMode!=='default')exitAllModes();});
+
+  function setPaused(p){state.paused=!!p;const b=document.getElementById('btnScopeRun');b.textContent=state.paused?'PAUSED':'RUN';b.classList.toggle('active',!state.paused);}
+  function resetSim(){Object.assign(state,PRESETS.nominal,{phase:0,hZoom:1,vZoom:1,panT:0,speed:1,flowMode:'conv',singleArm:false});setPaused(false);document.getElementById('lblHZoom').textContent='1.0×';document.getElementById('lblVZoom').textContent='1.0×';updateUIAndTelemetry();}
+  window.setPaused=setPaused;window.resetSim=resetSim;
+
+  document.getElementById('btnScopeRun').addEventListener('click',()=>{state.singleArm=false;setPaused(!state.paused);});
+  document.getElementById('btnScopeSingle').addEventListener('click',()=>{state.phase=0;state.singleArm=true;setPaused(false);});
+  document.getElementById('btnScopeTrig').addEventListener('click',e=>{state.trigEdge=state.trigEdge==='rise'?'fall':'rise';e.currentTarget.textContent=state.trigEdge==='rise'?'TRIG: ↗ CH1':'TRIG: ↘ CH1';});
+  document.getElementById('btnScopeAuto').addEventListener('click',()=>{state.hZoom=1;state.vZoom=1;state.panT=0;document.getElementById('lblHZoom').textContent='1.0×';document.getElementById('lblVZoom').textContent='1.0×';});
+  document.getElementById('btnScopeReset').addEventListener('click',resetSim);
+  document.getElementById('btnHIn').addEventListener('click',()=>{state.hZoom=Math.min(10,state.hZoom*1.5);document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';});
+  document.getElementById('btnHOut').addEventListener('click',()=>{state.hZoom=Math.max(0.5,state.hZoom/1.5);document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';});
+  document.getElementById('btnVIn').addEventListener('click',()=>{state.vZoom=Math.min(4,state.vZoom*1.25);document.getElementById('lblVZoom').textContent=state.vZoom.toFixed(1)+'×';});
+  document.getElementById('btnVOut').addEventListener('click',()=>{state.vZoom=Math.max(0.5,state.vZoom/1.25);document.getElementById('lblVZoom').textContent=state.vZoom.toFixed(1)+'×';});
+  [1,2,3,4].forEach((n,idx)=>document.getElementById(`btnCh${n}Tog`).addEventListener('click',e=>{state.chVis[idx]=!state.chVis[idx];e.currentTarget.classList.toggle('active',state.chVis[idx]);}));
+
+  scopeCanvas.addEventListener('wheel',e=>{e.preventDefault();state.hZoom=Math.max(0.5,Math.min(10,state.hZoom*(e.deltaY<0?1.15:1/1.15)));document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';},{passive:false});
+  scopeCanvas.addEventListener('pointerdown',e=>{const r=scopeCanvas.getBoundingClientRect();if(e.shiftKey&&state.hZoom>1){state.draggingPan=true;state.panStartX=e.clientX;state.panStartT=state.panT;}else{state.scrubbing=true;state.phase=((state.panT+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))/state.hZoom)%1+1)%1;updateUIAndTelemetry();}});
+  window.addEventListener('pointermove',e=>{const r=scopeCanvas.getBoundingClientRect();if(state.draggingPan){const dx=(e.clientX-state.panStartX)/Math.max(1,r.width);state.panT=((state.panStartT-dx/state.hZoom)%1+1)%1;}else if(state.scrubbing){state.phase=((state.panT+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))/state.hZoom)%1+1)%1;updateUIAndTelemetry();}});
+  window.addEventListener('pointerup',()=>{state.scrubbing=false;state.draggingPan=false;});
+
+  document.querySelectorAll('.probe-node').forEach(node=>node.addEventListener('click',e=>{
+    e.stopPropagation();const ch=parseInt(node.dataset.ch,10)-1,wr=wrapEl.getBoundingClientRect();
+    probeMenu.innerHTML=`<div class="probe-menu-hdr">Assign CH${ch+1} Probe</div>`+Object.keys(SIGNALS).map(k=>`<button class="probe-opt" data-sig="${k}">${SIGNALS[k].name} (${SIGNALS[k].unit})</button>`).join('');
+    probeMenu.style.left=Math.min(wr.width-175,Math.max(8,e.clientX-wr.left))+'px';
+    probeMenu.style.top=Math.min(wr.height-160,Math.max(8,e.clientY-wr.top))+'px';
+    probeMenu.style.display='flex';
+    probeMenu.querySelectorAll('.probe-opt').forEach(opt=>opt.addEventListener('click',()=>{state.probes[ch]=opt.dataset.sig;probeMenu.style.display='none';updateUIAndTelemetry();}));
+  }));
+  document.addEventListener('click',()=>{probeMenu.style.display='none';});
+  new ResizeObserver(()=>drawScope()).observe(document.getElementById('scopeWrap'));
+
+  let lastTs=performance.now(),lastRep=0;
+  function tick(ts){
+    const dt=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;
+    if(!state.paused&&!state.scrubbing){
+      const next=state.phase+dt*0.16*state.speed;
+      if(state.singleArm&&next>=1){state.phase=0.999;state.singleArm=false;setPaused(true);}else state.phase=next%1;
+      document.getElementById('hdrCursor').textContent=`t = ${(state.phase*T_TOTAL).toFixed(2)} µs`;
+      const cur=sampleAt(state.phase);
+      for(let i=0;i<4;i++) document.getElementById(`footVal${i+1}`).textContent=SIGNALS[state.probes[i]].fmt(cur[state.probes[i]]);
+      if(ts-lastRep>=85){lastRep=ts;reportTelemetry();}
+    }
+    renderParticles();drawScope();requestAnimationFrame(tick);
+  }
+  updateUIAndTelemetry();requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

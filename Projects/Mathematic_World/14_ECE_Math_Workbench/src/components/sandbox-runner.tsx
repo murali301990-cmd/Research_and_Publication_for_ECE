@@ -9,12 +9,22 @@ import { SANDBOX_HOST } from "@/lib/sandbox-origin";
 import type { SandboxTelemetry } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SANDBOX_FOLDER } from "@/lib/views";
-import { AlertTriangle, Expand, Palette, Pause, Play, RotateCcw, Shrink, Sigma, ZoomIn, ZoomOut } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Expand, Palette, Pause, Play, RotateCcw, Search, Shrink, Sigma, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+
+interface SandboxCategory {
+  range: string;
+  name: string;
+  count: number;
+}
 
 interface SandboxItem {
   path: string;
   name: string;
+  title?: string;
+  serial?: string;
+  origCh?: number;
+  category?: string;
   sub: string;
   ext: string;
   mtime: number;
@@ -107,18 +117,74 @@ const swatch = (palette: PresetId, k: RoleKey) => {
 export function SandboxRunner() {
   const { project, onEvent } = useProject();
   const origin = useSandboxOrigin();
-  const { data, error } = useJson<{ sandboxes: SandboxItem[]; exists: boolean }>(project ? `/api/sandboxes?project=${encodeURIComponent(project)}` : null);
+  const { data, error } = useJson<{ sandboxes: SandboxItem[]; categories?: SandboxCategory[]; exists: boolean }>(
+    project ? `/api/sandboxes?project=${encodeURIComponent(project)}` : null,
+  );
   const list = useMemo(() => data?.sandboxes ?? [], [data]);
+  const categories = useMemo(() => data?.categories ?? [], [data]);
+  const [query, setQuery] = useState("");
+  const [catFilter, setCatFilter] = useState<{ project: string | null; value: string }>({ project: null, value: "" });
+  const activeCat = catFilter.project === project ? catFilter.value : "";
+
+  const filteredList = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return list.filter((s) => {
+      if (activeCat && s.category !== activeCat) return false;
+      if (!q) return true;
+      return (
+        (s.serial ?? "").toLowerCase().includes(q) ||
+        (s.title ?? "").toLowerCase().includes(q) ||
+        s.name.toLowerCase().includes(q) ||
+        (s.origCh !== undefined && (`#${s.origCh}`.includes(q) || `ch${s.origCh}`.includes(q))) ||
+        (s.category ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [list, activeCat, query]);
+
+  const groupedOptions = useMemo(() => {
+    if (!categories.length) return null;
+    const groups: Array<{ label: string; items: SandboxItem[] }> = [];
+    const seen = new Set<string>();
+    for (const c of categories) {
+      const items = filteredList.filter((s) => s.category === c.name);
+      if (items.length) {
+        groups.push({ label: `${c.name} (${c.range})`, items });
+        items.forEach((it) => seen.add(it.path));
+      }
+    }
+    const rest = filteredList.filter((s) => !seen.has(s.path));
+    if (rest.length) groups.push({ label: "Other Sandboxes", items: rest });
+    return groups;
+  }, [categories, filteredList]);
 
   const [chosen, setChosen] = useState<{ project: string | null; path: string } | null>(null);
   const selected = useMemo(() => {
     const want = chosen?.project === project ? chosen?.path : project ? localStorage.getItem(`wb.sandbox.${project}`) : null;
     return list.find((s) => s.path === want) ?? list[0] ?? null;
   }, [chosen, project, list]);
+  const selectedIdx = useMemo(() => (selected ? filteredList.findIndex((s) => s.path === selected.path) : -1), [filteredList, selected]);
 
   const [frameKey, setFrameKey] = useState(0);
   const [reloads, setReloads] = useState(0);
   const [paused, setPaused] = useState(false);
+
+  const selectSandbox = useCallback(
+    (p: string) => {
+      if (!project) return;
+      localStorage.setItem(`wb.sandbox.${project}`, p);
+      setChosen({ project, path: p });
+      setPaused(false);
+    },
+    [project],
+  );
+  const stepSandbox = useCallback(
+    (dir: -1 | 1) => {
+      if (!filteredList.length) return;
+      const next = selectedIdx < 0 ? 0 : Math.min(filteredList.length - 1, Math.max(0, selectedIdx + dir));
+      selectSandbox(filteredList[next].path);
+    },
+    [filteredList, selectedIdx, selectSandbox],
+  );
   const [telemetry, setTelemetry] = useState<{ key: string; t: SandboxTelemetry | null; errors: string[] }>({ key: "", t: null, errors: [] });
   const iframe = useRef<HTMLIFrameElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -251,24 +317,101 @@ export function SandboxRunner() {
       {/* Simulation: right side on wide screens (top on narrow ones) */}
       <div className="flex min-h-0 flex-[72] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white lg:min-w-0 lg:flex-[64]">
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2">
-          <select
-            aria-label="Sandbox"
-            value={selected?.path ?? ""}
-            onChange={(e) => {
-              if (!project) return;
-              localStorage.setItem(`wb.sandbox.${project}`, e.target.value);
-              setChosen({ project, path: e.target.value });
-              setPaused(false);
-            }}
-            className="h-8 min-w-[16rem] max-w-full flex-1 rounded-md border border-slate-300 bg-white px-2 text-sm sm:flex-none"
-          >
-            {list.length === 0 && <option value="">No sandboxes in {SANDBOX_FOLDER}</option>}
-            {list.map((s) => (
-              <option key={s.path} value={s.path}>
-                {s.path.slice(SANDBOX_FOLDER.length + 1)}
-              </option>
-            ))}
-          </select>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 sm:flex-none">
+            <div className="inline-flex items-center">
+              <button
+                type="button"
+                className={cn(toolBtn, "rounded-r-none px-1.5")}
+                disabled={!filteredList.length || selectedIdx === 0}
+                onClick={() => stepSandbox(-1)}
+                title="Previous sandbox"
+                aria-label="Previous sandbox"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+              <select
+                aria-label="Sandbox"
+                value={selected && filteredList.some((s) => s.path === selected.path) ? selected.path : ""}
+                onChange={(e) => e.target.value && selectSandbox(e.target.value)}
+                className="h-8 -ml-px min-w-[14rem] max-w-[22rem] rounded-none border border-slate-300 bg-white px-2 text-xs font-medium text-slate-800 sm:text-sm"
+              >
+                {list.length === 0 && <option value="">No sandboxes in {SANDBOX_FOLDER}</option>}
+                {list.length > 0 && filteredList.length === 0 && <option value="">No matches for &ldquo;{query}&rdquo;</option>}
+                {selected && filteredList.length > 0 && !filteredList.some((s) => s.path === selected.path) && (
+                  <option value="">{selected.title ?? selected.name} (filtered out)</option>
+                )}
+                {groupedOptions
+                  ? groupedOptions.map((g) => (
+                      <optgroup key={g.label} label={g.label}>
+                        {g.items.map((s) => (
+                          <option key={s.path} value={s.path}>
+                            {s.title ?? s.path.slice(SANDBOX_FOLDER.length + 1)}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))
+                  : filteredList.map((s) => (
+                      <option key={s.path} value={s.path}>
+                        {s.title ?? s.path.slice(SANDBOX_FOLDER.length + 1)}
+                      </option>
+                    ))}
+              </select>
+              <button
+                type="button"
+                className={cn(toolBtn, "-ml-px rounded-l-none px-1.5")}
+                disabled={!filteredList.length || selectedIdx === filteredList.length - 1}
+                onClick={() => stepSandbox(1)}
+                title="Next sandbox"
+                aria-label="Next sandbox"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            {categories.length > 0 && (
+              <select
+                aria-label="Filter by category"
+                value={activeCat}
+                onChange={(e) => setCatFilter({ project, value: e.target.value })}
+                className="h-8 max-w-[12.5rem] rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-700"
+                title="Filter sandboxes by subsystem category"
+              >
+                <option value="">All ({list.length})</option>
+                {categories.map((c) => (
+                  <option key={c.name} value={c.name}>
+                    {c.range} · {c.name.replace(/^Category \d+:\s*/, "")} ({c.count})
+                  </option>
+                ))}
+              </select>
+            )}
+            {list.length > 1 && (
+              <div className="relative flex items-center">
+                <Search className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={categories.length > 0 ? "Search 001–100, #ch…" : "Search title, file…"}
+                  aria-label="Search sandboxes"
+                  className="h-8 w-40 rounded-md border border-slate-300 bg-white pl-7 pr-6 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    aria-label="Clear search"
+                    className="absolute right-1.5 text-slate-400 hover:text-slate-700"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            )}
+            {(query || activeCat) && (
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-slate-600">
+                {filteredList.length}/{list.length}
+              </span>
+            )}
+          </div>
           <LiveBadge />
           {reloads > 0 && <span className="text-[11px] text-slate-500">auto-reloaded ×{reloads}</span>}
           <div className="ml-auto flex items-center gap-1.5">
@@ -340,12 +483,18 @@ export function SandboxRunner() {
         className="min-h-0 flex-[28] overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 lg:min-w-0 lg:flex-[36]"
         aria-label="Equations, parameters and steps"
       >
-        <div className="mb-2 flex items-center gap-2">
-          <Sigma className="h-4 w-4 text-indigo-500" />
-          <h2 className="text-sm font-semibold text-slate-800">{live.t?.title ?? selected?.name ?? "Math panel"}</h2>
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <Sigma className="h-4 w-4 shrink-0 text-indigo-500" />
+          {selected?.serial && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-indigo-700">
+              {selected.serial}
+              {selected.origCh !== undefined && <span className="font-normal text-indigo-400">#{selected.origCh}</span>}
+            </span>
+          )}
+          <h2 className="min-w-0 text-sm font-semibold text-slate-800">{live.t?.title ?? selected?.title ?? selected?.name ?? "Math panel"}</h2>
           <span
             className={cn(
-              "ml-auto inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium",
+              "ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium",
               live.t ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500",
             )}
           >
@@ -353,6 +502,11 @@ export function SandboxRunner() {
             {live.t ? "telemetry active" : "no telemetry"}
           </span>
         </div>
+        {selected?.category && (
+          <p className="mb-2.5 truncate text-[11px] font-medium text-slate-500" title={selected.category}>
+            {selected.category}
+          </p>
+        )}
         {liveRoles.length > 0 && (
           <div className="mb-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Colour key">
             <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-500">Colour key</span>
@@ -414,7 +568,7 @@ export function SandboxRunner() {
               {live.t.equations?.length ? (
                 <div className="overflow-x-auto">
                   {live.t.equations.map((q, i) => (
-                    <Equation key={i} tex={q} />
+                    <Equation key={i} tex={typeof q === "string" ? q : JSON.stringify(q)} />
                   ))}
                 </div>
               ) : (
@@ -425,11 +579,14 @@ export function SandboxRunner() {
               <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-slate-500">Step by step</p>
               {live.t.steps?.length ? (
                 <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-800">
-                  {live.t.steps.map((s, i) => (
-                    <li key={i}>
-                      <MathText text={s} />
-                    </li>
-                  ))}
+                  {live.t.steps.map((s, i) => {
+                    const text = typeof s === "string" ? s : typeof s === "object" && s !== null ? Object.values(s).join(" · ") : String(s);
+                    return (
+                      <li key={i}>
+                        <MathText text={text} />
+                      </li>
+                    );
+                  })}
                 </ol>
               ) : (
                 <p className="text-xs text-slate-400">—</p>

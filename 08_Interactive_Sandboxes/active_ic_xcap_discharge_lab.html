@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>065. Active IC X-Capacitor Discharge Circuit</title>
+<style>
+  :root{
+    --bg-canvas:#0b0f17; --bg-panel:#131a26; --bg-card:#0f1622;
+    --border-hairline:#1e293b; --border-bright:#334155;
+    --text-primary:#e2e8f0; --text-muted:#94a3b8; --text-dim:#64748b;
+    --accent-cyan:#38bdf8; --ch1:#f87171; --ch2:#38bdf8; --ch3:#facc15; --ch4:#34d399;
+    --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --font-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-sans);font-size:12px;user-select:none}
+  .app-shell{display:flex;flex-direction:column;width:100%;height:100%;background-image:linear-gradient(to right,rgba(30,41,59,0.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,0.25) 1px,transparent 1px);background-size:24px 24px}
+  .top-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(15,22,34,0.95);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:10px}
+  .title-block{display:flex;flex-direction:column;min-width:0}
+  .title-main{font-size:13px;font-weight:700;letter-spacing:0.4px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .title-sub{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}
+  .branch-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:10px;color:var(--text-primary)}
+  .branch-dot{width:7px;height:7px;border-radius:50%}
+  .cursor-pill{padding:2px 8px;border-radius:4px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:var(--accent-cyan);font-family:var(--font-mono);font-size:10px;font-weight:600}
+  .status-pill{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border:1px solid transparent}
+  .status-ok{background:rgba(34,197,94,0.15);color:#4ade80;border-color:rgba(34,197,94,0.4)}
+  .status-warn{background:rgba(245,158,11,0.15);color:#fbbf24;border-color:rgba(245,158,11,0.4)}
+  .status-err{background:rgba(239,68,68,0.18);color:#f87171;border-color:rgba(239,68,68,0.45)}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}
+  .main-grid.mode-scope-only{grid-template-columns:1fr}
+  .main-grid.mode-scope-only .left-col{display:none}
+  .left-col{display:grid;grid-template-rows:minmax(0,51%) minmax(0,25%) minmax(0,24%);gap:8px;min-height:0}
+  .right-col{display:flex;flex-direction:column;min-height:0}
+  .panel{background:var(--bg-panel);border:1px solid var(--border-hairline);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:rgba(15,22,34,0.9);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:6px}
+  .panel-title{font-size:10px;font-weight:700;letter-spacing:0.7px;color:var(--accent-cyan);text-transform:uppercase}
+  .hdr-actions{display:flex;align-items:center;gap:5px}
+  .schematic-wrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#121c2c 0%,#0b1019 100%)}
+  .schematic-wrap svg{width:100%;height:100%;display:block}
+  .probe-hint{position:absolute;bottom:4px;left:8px;font-size:9px;color:var(--text-dim);pointer-events:none}
+  .probe-node,.comp-click{cursor:pointer}
+  .probe-node:hover,.comp-click:hover{filter:brightness(1.25)}
+  .ip-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow-y:auto}
+  .sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+  .slider-row{display:flex;flex-direction:column;gap:2px}
+  .slider-top{display:flex;justify-content:space-between;align-items:center;font-size:10px}
+  .slider-lbl{color:var(--text-muted);font-weight:500}
+  .slider-val{font-family:var(--font-mono);font-weight:600;color:#f8fafc}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#1e293b;border-radius:2px;outline:none}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent-cyan);cursor:pointer;border:1.5px solid #0b0f17}
+  .controls-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:3px;border-top:1px solid rgba(30,41,59,0.7)}
+  .ctrl-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .ctrl-tag{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-right:2px}
+  .seg-btn{background:#0f172a;color:var(--text-muted);border:1px solid var(--border-hairline);border-radius:3px;padding:2px 6px;font-size:9.5px;font-family:var(--font-mono);cursor:pointer}
+  .seg-btn.active{background:rgba(56,189,248,0.18);color:var(--accent-cyan);border-color:var(--accent-cyan)}
+  .seg-btn.fault-active{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:#ef4444}
+  .op-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+  .seq-strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+  .seq-step{padding:2px 6px;border-radius:3px;border:1px solid #1e293b;background:#0b1220;font-family:var(--font-mono);font-size:8.6px;color:#64748b;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .seq-step.on{border-color:#38bdf8;background:rgba(56,189,248,0.16);color:#7dd3fc;font-weight:700}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .kpi-box{background:var(--bg-card);border:1px solid var(--border-hairline);border-radius:4px;padding:3px 7px;display:flex;flex-direction:column;justify-content:center}
+  .kpi-lbl{font-size:8.8px;color:var(--text-dim);text-transform:uppercase}
+  .kpi-val{font-family:var(--font-mono);font-size:11.2px;font-weight:700;color:#f8fafc;margin-top:1px}
+  .kpi-sub{font-size:8.8px;color:var(--text-muted)}
+  .bar-row{display:flex;align-items:center;gap:8px}
+  .bar-lbl{font-family:var(--font-mono);font-size:8.6px;color:#94a3b8;white-space:nowrap}
+  .bar-track{flex:1;height:7px;background:#0b1220;border:1px solid #263246;border-radius:4px;overflow:hidden}
+  .bar-fill{height:100%;background:linear-gradient(90deg,#f87171 0%,#facc15 45%,#34d399 100%);transition:width 0.15s}
+  .check-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .chk-badge{font-family:var(--font-mono);font-size:9px;padding:2px 6px;border-radius:3px;border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.1);color:#4ade80}
+  .chk-badge.warn{border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.12);color:#fbbf24}
+  .chk-badge.fail{border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#f87171}
+  .comp-tip{position:absolute;z-index:60;background:#0f172a;border:1px solid #38bdf8;border-radius:5px;padding:6px 9px;box-shadow:0 8px 24px rgba(0,0,0,0.7);display:none;max-width:235px;font-size:9.5px;line-height:1.35;color:#e2e8f0;pointer-events:none}
+  .comp-tip b{color:#7dd3fc;display:block;margin-bottom:2px;font-family:var(--font-mono)}
+  .osc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#12161f;padding:6px 10px;border-radius:6px;border:1px solid #2a3241}
+  .osc-btn{display:inline-flex;align-items:center;gap:6px;background:#1e2433;color:#cbd5e1;border:1px solid #334155;padding:6px 12px;border-radius:4px;font-family:monospace;font-size:12px;cursor:pointer}
+  .osc-btn.active{background:#0f291e;color:#10b981;border-color:#10b981}
+  .osc-btn-sm{padding:3px 8px;font-size:10.5px}
+  .scope-canvas-wrap{flex:1;min-height:0;position:relative;background:#080d15;cursor:crosshair}
+  #scopeCanvas{width:100%;height:100%;display:block}
+  .scope-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px 10px;background:#0d1420;border-top:1px solid var(--border-hairline);flex-shrink:0}
+  .ch-readout{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:#111927;border:1px solid var(--border-hairline);border-radius:4px;font-family:var(--font-mono);font-size:10px}
+  .ch-tag{font-weight:700}.ch-num{color:#f8fafc;font-weight:600}
+  .probe-menu{position:absolute;z-index:50;background:#0f172a;border:1px solid var(--accent-cyan);border-radius:5px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.65);display:none;flex-direction:column;gap:4px;min-width:175px}
+  .probe-menu-hdr{font-size:9.5px;font-weight:700;color:var(--accent-cyan);border-bottom:1px solid var(--border-hairline);padding-bottom:3px}
+  .probe-opt{background:#131c2b;color:var(--text-primary);border:1px solid var(--border-hairline);border-radius:3px;padding:3px 6px;font-size:10px;text-align:left;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block">
+      <div class="title-main">065. ACTIVE IC X-CAPACITOR DISCHARGE CIRCUIT</div>
+      <div class="title-sub">Zero-Standby-Loss IEC 62368-1 Smart Discharger Eliminating Bleeder Resistor Dissipation During AC Mains Presence</div>
+    </div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>t_dis <span id="hdrTdis">138 ms</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>I_dis <span id="hdrIdis">3.5 mA</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>Standby <span id="hdrPstb">&lt;1.2 mW</span></span>
+      <span class="cursor-pill" id="hdrCursor">t = 0 ms</span>
+      <span class="status-pill status-ok" id="hdrStatus">GREEN MODE PASS</span>
+    </div>
+  </header>
+
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">ACTIVE IC X-CAPACITOR DISCHARGE ARCHITECTURE</span>
+          <div class="hdr-actions">
+            <button class="osc-btn osc-btn-sm active" id="btnBadges">👁 Net Badges</button>
+            <button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button>
+          </div>
+        </div>
+        <div class="schematic-wrap" id="schematicWrap">
+          <svg id="circuitSvg" viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <radialGradient id="glowIc" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.38" />
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="glowIcDis" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#facc15" stop-opacity="0.48" />
+                <stop offset="100%" stop-color="#facc15" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <circle id="haloIc" cx="378" cy="256" r="95" fill="url(#glowIc)" opacity="0.22" />
+
+            <!-- Structural Wires -->
+            <g stroke="#64748b" stroke-width="2.4" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <!-- Top L Rail -->
+              <path d="M 80 72 L 154 72" />
+              <path d="M 196 72 L 328 72" />
+              <path d="M 412 72 L 580 72 L 580 98" />
+              <!-- Bottom N Rail -->
+              <path d="M 80 144 L 328 144" />
+              <path d="M 412 144 L 552 144 L 552 126" />
+              <!-- C_X1 vertical -->
+              <path d="M 244 72 L 244 100" /><path d="M 244 116 L 244 144" />
+              <!-- C_X2 vertical -->
+              <path d="M 476 72 L 476 100" /><path d="M 476 116 L 476 144" />
+              <!-- Taps to R_dis1 (L) and R_dis2 (N) into U1 pins D1, D2 -->
+              <path d="M 304 72 L 304 166" />
+              <path d="M 304 194 L 304 214 L 326 214" />
+              <path d="M 498 144 L 498 166" />
+              <path d="M 498 194 L 498 214 L 456 214" />
+            </g>
+
+            <!-- Flow Guides -->
+            <path d="M 132 72 L 304 72 L 304 144" stroke="#38bdf8" stroke-width="2" fill="none" opacity="0.24" stroke-dasharray="6 5" />
+            <path d="M 304 72 L 304 214 L 326 214 L 456 214 L 498 214 L 498 144" stroke="#facc15" stroke-width="2" fill="none" opacity="0.20" stroke-dasharray="6 5" />
+
+            <!-- AC Mains Plug -->
+            <g class="comp-click" data-tip="AC Mains Plug (100–265 VAC, 50 Hz)|Active IC monitors AC zero-crossings continuously. Disconnecting AC triggers constant-current discharge within 35 ms.">
+              <circle cx="80" cy="108" r="24" fill="#0f172a" stroke="#f87171" stroke-width="2.2" />
+              <path d="M 68 108 Q 74 96 80 108 T 92 108" stroke="#f87171" stroke-width="2" fill="none" />
+              <text x="80" y="58" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8.6" font-weight="700" id="lblVac">230 VAC</text>
+              <text x="80" y="144" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="7.5" id="lblVpk">±325 Vpk</text>
+              <text x="104" y="66" fill="#f87171" font-family="ui-monospace, monospace" font-size="8" font-weight="700">L</text>
+              <text x="104" y="157" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8" font-weight="700">N</text>
+              <rect x="116" y="65" width="16" height="14" rx="2" fill="#0f172a" stroke="#facc15" stroke-width="1.3" />
+              <line x1="119" y1="72" x2="129" y2="72" stroke="#34d399" stroke-width="2" id="plugBlade" />
+            </g>
+
+            <!-- Fuse F1 -->
+            <g class="comp-click" data-tip="Fuse F1 (3.15 A)|Primary overcurrent safety fuse ahead of EMI filter.">
+              <rect x="154" y="63" width="42" height="18" rx="3" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.8" />
+              <path d="M 160 72 Q 168 64 175 72 T 190 72" stroke="#cbd5e1" stroke-width="1.6" fill="none" />
+              <text x="175" y="55" text-anchor="middle" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="8.2" font-weight="700">F1 (3.15 A)</text>
+            </g>
+
+            <!-- C_X1 -->
+            <g class="comp-click" data-tip="C_X1 (Class X2, 305 VAC)|Large X-cap allowed with zero standby penalty thanks to active discharger IC U1!">
+              <line x1="226" y1="100" x2="262" y2="100" stroke="#38bdf8" stroke-width="2.6" />
+              <line x1="226" y1="116" x2="262" y2="116" stroke="#38bdf8" stroke-width="2.6" />
+              <text x="244" y="48" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8" font-weight="700" id="lblCx1">C_X1 = 0.68 µF</text>
+              <text x="244" y="59" text-anchor="middle" fill="#64748b" font-family="ui-monospace, monospace" font-size="7">Class X2 · 305VAC</text>
+            </g>
+
+            <!-- Common-Mode Choke L_CM -->
+            <g class="comp-click" data-tip="L_CM Common-Mode Choke|Coupled EMI choke filtering common-mode noise.">
+              <path d="M 328 72 Q 338 56 348 72 Q 358 56 368 72 Q 378 56 388 72 Q 398 56 412 72" stroke="#94a3b8" stroke-width="2.2" fill="none" />
+              <line x1="334" y1="104" x2="406" y2="104" stroke="#38bdf8" stroke-width="1.8" />
+              <line x1="334" y1="112" x2="406" y2="112" stroke="#38bdf8" stroke-width="1.8" />
+              <path d="M 328 144 Q 338 160 348 144 Q 358 160 368 144 Q 378 160 388 144 Q 398 160 412 144" stroke="#94a3b8" stroke-width="2.2" fill="none" />
+              <text x="370" y="92" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="8.2" font-weight="700">L_CM Choke</text>
+            </g>
+
+            <!-- C_X2 -->
+            <g class="comp-click" data-tip="C_X2 (Class X2, 305 VAC)|Combined C_X = C_X1 + C_X2 is discharged linearly by I_dis in ~115 ms after AC unplug.">
+              <line x1="458" y1="100" x2="494" y2="100" stroke="#38bdf8" stroke-width="2.6" />
+              <line x1="458" y1="116" x2="494" y2="116" stroke="#38bdf8" stroke-width="2.6" />
+              <text x="476" y="40" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8" font-weight="700" id="lblCx2">C_X2 = 0.68 µF</text>
+              <text x="476" y="51" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="7.6" font-weight="700" id="lblCxTot">Total C_X = 1.36 µF</text>
+              <text x="476" y="61" text-anchor="middle" fill="#64748b" font-family="ui-monospace, monospace" font-size="7">Class X2</text>
+            </g>
+
+            <!-- Bridge D1-D4 -->
+            <polygon points="580,98 616,126 580,154 544,126" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
+            <text x="580" y="129" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="8.4" font-weight="700">D1–D4</text>
+            <text x="580" y="168" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="7.4">Bridge</text>
+
+            <!-- Pulse-Rated Series Resistors R_dis1 / R_dis2 -->
+            <g class="comp-click" data-tip="R_dis1 &amp; R_dis2 (2× 15 kΩ 1206 Pulse-Rated)|Must be surge/pulse-rated to survive line transients &amp; ESD before reaching U1's 1000 V D1/D2 pins.">
+              <rect x="291" y="166" width="26" height="28" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.9" id="rectRdis1" />
+              <text x="285" y="178" text-anchor="end" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="7.6" font-weight="700">R_dis1 15k</text>
+              <text x="285" y="189" text-anchor="end" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="6.8">1206 Pulse</text>
+              <g id="rdis1FaultX" style="display:none">
+                <line x1="291" y1="166" x2="317" y2="194" stroke="#ef4444" stroke-width="2.6" />
+                <line x1="317" y1="166" x2="291" y2="194" stroke="#ef4444" stroke-width="2.6" />
+              </g>
+              <rect x="485" y="166" width="26" height="28" rx="2" fill="#0f172a" stroke="#facc15" stroke-width="1.9" id="rectRdis2" />
+              <text x="517" y="178" text-anchor="start" fill="#fde047" font-family="ui-monospace, monospace" font-size="7.6" font-weight="700">R_dis2 15k</text>
+              <text x="517" y="189" text-anchor="start" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="6.8">1206 Pulse</text>
+            </g>
+
+            <!-- U1 Active X-Cap Discharger IC -->
+            <g class="comp-click" data-tip="U1: CAPZero-2 / TEA1708 (1000 V Rated)|Contains dual 1000 V HV MOSFETs, AC zero-cross frequency-loss detector, and constant-current sink (3.5 mA typ). &lt;5 µA leakage during AC!">
+              <rect x="292" y="210" width="198" height="104" rx="7" fill="#0d1524" stroke="#38bdf8" stroke-width="2.2" id="boxU1" />
+              <text x="326" y="205" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="7.6" font-weight="700">D1</text>
+              <text x="456" y="205" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="7.6" font-weight="700">D2</text>
+              <text x="391" y="227" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="8.6" font-weight="700">U1: CAPZero-2 / TEA1708</text>
+              <!-- Internal blocks -->
+              <rect x="306" y="236" width="80" height="22" rx="3" fill="#131e30" stroke="#38bdf8" stroke-width="1.2" id="blkMos" />
+              <text x="346" y="250" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="7.2">Dual 1000V FETs</text>
+              <rect x="394" y="236" width="84" height="22" rx="3" fill="#131e30" stroke="#facc15" stroke-width="1.2" id="blkDet" />
+              <text x="436" y="250" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="7.0">AC-Loss Detect</text>
+              <rect x="306" y="264" width="172" height="24" rx="3" fill="#131e30" stroke="#34d399" stroke-width="1.2" id="blkSink" />
+              <text x="392" y="280" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7.6" font-weight="700" id="lblSink">Constant Current Sink: 3.5 mA</text>
+              <text x="392" y="303" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="7.4" id="lblU1State">STATE: OPEN (&lt;5 µA Leakage)</text>
+              <g id="icFaultX" style="display:none">
+                <line x1="292" y1="210" x2="490" y2="314" stroke="#ef4444" stroke-width="2.6" opacity="0.85" />
+                <line x1="490" y1="210" x2="292" y2="314" stroke="#ef4444" stroke-width="2.6" opacity="0.85" />
+              </g>
+            </g>
+
+            <!-- Phase Comparison Box (Left) -->
+            <g transform="translate(22,208)">
+              <rect x="0" y="0" width="234" height="96" rx="6" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
+              <text x="12" y="18" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="8.0" font-weight="700">● Phase 1: Normal AC Presence</text>
+              <text x="12" y="32" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="7.2">Switches OPEN, &lt;5 µA leakage,</text>
+              <text x="12" y="43" fill="#34d399" font-family="ui-monospace, monospace" font-size="7.2" id="lblBoxP1">&lt;1.2 mW standby (vs 162 mW passive!)</text>
+              <text x="12" y="62" fill="#facc15" font-family="ui-monospace, monospace" font-size="8.0" font-weight="700">● Phase 2: AC Unplug Discharge</text>
+              <text x="12" y="76" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="7.2" id="lblBoxP2">After 35 ms detect, sink 3.5 mA</text>
+              <text x="12" y="87" fill="#fde047" font-family="ui-monospace, monospace" font-size="7.2" id="lblBoxP3">linearly to &lt;60 V in 138 ms total!</text>
+            </g>
+
+            <!-- Formula Bar -->
+            <g transform="translate(24,330)">
+              <rect x="0" y="0" width="712" height="42" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
+              <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.3" font-weight="700">ACTIVE DISCHARGE:</text>
+              <text x="142" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.2">t_dis = t_detect + C_X · (V_pk − 60) / I_dis   |   Linear ramp beats exponential RC!</text>
+              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.8" id="insetSummary">t_dis = 35 ms + 1.36 µF × (325 − 60) / 3.5 mA = 138 ms (&lt;1.0 s IEC limit) · Saves 161 mW continuous loss!</text>
+            </g>
+
+            <!-- Fault Banner -->
+            <g id="faultBanner" style="display:none">
+              <rect x="195" y="14" width="370" height="24" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.6" />
+              <text x="380" y="30" text-anchor="middle" fill="#fecaca" font-family="ui-monospace, monospace" font-size="9.8" font-weight="700" id="faultBannerText">FAULT: NO DISCHARGE PATH!</text>
+            </g>
+
+            <!-- Net Badges -->
+            <g id="netBadgesLayer">
+              <rect x="542" y="214" width="96" height="18" rx="3" fill="#0f172a" stroke="#f87171" stroke-width="1" />
+              <text x="590" y="226" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8.2" font-weight="700" id="nbVprong">0 V</text>
+              <rect x="542" y="238" width="96" height="18" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="1" />
+              <text x="590" y="250" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8.2" font-weight="700" id="nbIdis">0.00 mA</text>
+              <rect x="542" y="262" width="96" height="18" rx="3" fill="#0f172a" stroke="#34d399" stroke-width="1" />
+              <text x="590" y="274" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="8.2" font-weight="700" id="nbPstb">&lt;1.2 mW</text>
+            </g>
+
+            <g id="particlesLayer"></g>
+
+            <!-- Probes (clickable 1-4) -->
+            <g class="probe-node" data-ch="1" transform="translate(132,110)">
+              <circle r="10" fill="rgba(248,113,113,0.22)" stroke="#f87171" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#f87171" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">1</text>
+            </g>
+            <g class="probe-node" data-ch="2" transform="translate(304,198)">
+              <circle r="10" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">2</text>
+            </g>
+            <g class="probe-node" data-ch="3" transform="translate(498,198)">
+              <circle r="10" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#facc15" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">3</text>
+            </g>
+            <g class="probe-node" data-ch="4" transform="translate(514,262)">
+              <circle r="10" fill="rgba(52,211,153,0.22)" stroke="#34d399" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">4</text>
+            </g>
+          </svg>
+          <div class="probe-hint">Click numbered probe (1–4) to reassign channel · Hover parts for CAPZero-2 / TEA1708 design notes</div>
+          <div class="probe-menu" id="probeMenu"></div>
+          <div class="comp-tip" id="compTip"></div>
+        </div>
+      </div>
+
+      <!-- I/P Controls -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">I/P — INPUTS &amp; FLOW CONTROLS</span>
+          <div class="hdr-actions">
+            <span class="ctrl-tag">Flow:</span>
+            <button class="seg-btn active" id="btnConv">Conv (+→−)</button>
+            <button class="seg-btn" id="btnElec">Elec (−→+)</button>
+          </div>
+        </div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Total X-Cap C_X</span><span class="slider-val" id="valCx">1.36 µF</span></div>
+              <input type="range" id="slCx" min="0.22" max="2.20" step="0.02" value="1.36" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">IC Sink Current I_dis</span><span class="slider-val" id="valIdis">3.5 mA</span></div>
+              <input type="range" id="slIdis" min="1.0" max="8.0" step="0.1" value="3.5" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">AC-Loss Detect t_detect</span><span class="slider-val" id="valTdet">35 ms</span></div>
+              <input type="range" id="slTdet" min="15" max="80" step="5" value="35" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">AC Mains V_RMS</span><span class="slider-val" id="valVac">230 VAC</span></div>
+              <input type="range" id="slVac" min="100" max="265" step="5" value="230" />
+            </div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group">
+              <span class="ctrl-tag">Presets</span>
+              <button class="seg-btn active" data-preset="green">Green 1.36µF (3.5mA)</button>
+              <button class="seg-btn" data-preset="large">Ultra-Large 2.2µF</button>
+              <button class="seg-btn" data-preset="v120">Low-Line 120V</button>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-tag">Fault</span>
+              <button class="seg-btn active" data-fault="normal">Normal</button>
+              <button class="seg-btn" data-fault="icopen">IC Open</button>
+              <button class="seg-btn" data-fault="r1open">R_dis1 Open</button>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-tag">Spd</span>
+              <button class="seg-btn spd-btn" data-spd="0.5">0.5×</button>
+              <button class="seg-btn spd-btn active" data-spd="1">1×</button>
+              <button class="seg-btn spd-btn" data-spd="2">2×</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- O/P Readouts -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">O/P — ACTIVE DISCHARGE &amp; GREEN-MODE SAVINGS</span>
+          <span class="chk-badge" id="chkIec">t_dis &lt; 1.0 s PASS</span>
+        </div>
+        <div class="op-body">
+          <div class="seq-strip">
+            <div class="seq-step on" id="seq1">1. NORMAL AC (0–150 ms)</div>
+            <div class="seq-step" id="seq2">2. DETECT (35 ms)</div>
+            <div class="seq-step" id="seq3">3. ACTIVE SINK (3.5 mA)</div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-lbl">t_dis (to 60 V)</div><div class="kpi-val" id="kpiTdis">138 ms</div><div class="kpi-sub">IEC limit: 1000 ms</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">I_dis Pulse</div><div class="kpi-val" id="kpiIdis">3.5 mA</div><div class="kpi-sub" id="kpiRamp">115 ms to 30 V</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">IC Standby</div><div class="kpi-val" id="kpiPstb">&lt;1.2 mW</div><div class="kpi-sub">&lt;5 µA HV leakage</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Passive Wasted</div><div class="kpi-val" id="kpiPpas">162 mW</div><div class="kpi-sub" id="kpiSaved">Saves 161 mW!</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-lbl">IEC 62368-1 Time Margin vs. 1.0 s Limit</span>
+            <div class="bar-track"><div class="bar-fill" id="barMargin" style="width:86%"></div></div>
+            <span class="bar-lbl" id="barMarginLbl">86%</span>
+          </div>
+          <div class="check-strip">
+            <span class="chk-badge" id="chkTime">Linear Ramp ✓</span>
+            <span class="chk-badge" id="chkZc">Zero-Cross Reset</span>
+            <span class="chk-badge" id="chkStandby">Standby &lt; 5 mW</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr">
+          <span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; GREEN-MODE ANALYZER (0–0.6 s)</span>
+          <div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div>
+        </div>
+        <div class="osc-toolbar">
+          <button class="osc-btn active" id="btnScopeRun">RUN</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeSingle">SINGLE</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeTrig">TRIG: ↗ CH3</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeAuto">AUTO</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeReset">RESET</button>
+          <button class="osc-btn osc-btn-sm" id="btnHOut">H−</button>
+          <span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblHZoom">1.0×</span>
+          <button class="osc-btn osc-btn-sm" id="btnHIn">H+</button>
+          <button class="osc-btn osc-btn-sm" id="btnVOut">V−</button>
+          <span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblVZoom">1.0×</span>
+          <button class="osc-btn osc-btn-sm" id="btnVIn">V+</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh1Tog" style="color:#f87171">CH1</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh2Tog" style="color:#38bdf8">CH2</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh3Tog" style="color:#facc15">CH3</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh4Tog" style="color:#34d399">CH4</button>
+        </div>
+        <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
+        <div class="scope-footer">
+          <div class="ch-readout"><span class="ch-tag" style="color:#f87171" id="footTag1">CH1 V_prong</span><span class="ch-num" id="footVal1">0 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#38bdf8" id="footTag2">CH2 I_dis</span><span class="ch-num" id="footVal2">0.00 mA</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#facc15" id="footTag3">CH3 Gate</span><span class="ch-num" id="footVal3">ZC PULS</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#34d399" id="footTag4">CH4 P_stb</span><span class="ch-num" id="footVal4">1.2 mW</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const T_TOTAL = 0.60, T_UNPLUG = 0.15, V_SAFE = 60.0, P_IC_STB = 0.00115; // 1.15 mW
+  const SIGNALS = {
+    V_prong: { name: 'V_AC_prong',   short: 'V_prong', fmt: v => v.toFixed(0) + ' V' },
+    I_dis:   { name: 'I_dis_IC',     short: 'I_dis',   fmt: v => (v * 1000).toFixed(2) + ' mA' },
+    Gate:    { name: 'AC_Loss_Gate', short: 'Gate',    fmt: v => v > 0.7 ? 'ON (DIS)' : (v > 0.25 ? 'ZC PULS' : 'OFF') },
+    P_stb:   { name: 'P_standby',    short: 'P_stb',   fmt: v => (v * 1000).toFixed(1) + ' mW' }
+  };
+  const state = {
+    cxUf: 1.36, iDisMa: 3.5, tDetMs: 35, vac: 230, fault: 'normal',
+    flowMode: 'conv', speed: 1, showBadges: true, viewMode: 'default',
+    paused: false, phase: 0, hZoom: 1, vZoom: 1, panT: 0,
+    trigEdge: 'rise', singleArm: false, scrubbing: false, draggingPan: false,
+    chVis: [true, true, true, true],
+    probes: ['V_prong', 'I_dis', 'Gate', 'P_stb']
+  };
+
+  function calc() {
+    const vpk = state.vac * Math.SQRT2;
+    const cx = state.cxUf * 1e-6;
+    const iDis = state.iDisMa * 1e-3;
+    const tDet = state.tDetMs * 1e-3;
+    const faulted = state.fault !== 'normal';
+    const dvDt = iDis / cx; // V/s linear discharge rate
+    const tRamp60 = Math.max(0, (vpk - V_SAFE) / dvDt);
+    const tRamp30 = Math.max(0, (vpk - 30) / dvDt);
+    const tRamp0 = Math.max(0, vpk / dvDt);
+    const tDis60 = faulted ? Infinity : tDet + tRamp60;
+    const tDis30 = faulted ? Infinity : tDet + tRamp30;
+    const tDone = faulted ? 99 : T_UNPLUG + tDet + tRamp0;
+    // Equivalent passive bleeder with 25% safety margin for IEC 62368-1 (gives ~162 mW for 1.36 uF @ 230 VAC)
+    const rPassMax = 1.0 / (cx * Math.log(Math.max(1.05, vpk / V_SAFE)));
+    const rPassDesign = 0.75 * rPassMax;
+    const pPassive = (state.vac * state.vac) / rPassDesign;
+    const pSaved = Math.max(0, pPassive - P_IC_STB);
+    const pass = !faulted && tDis60 < 1.0;
+    return { vpk, cx, iDis, tDet, dvDt, tRamp60, tRamp30, tRamp0, tDis60, tDis30, tDone, rPassMax, pPassive, pSaved, faulted, pass };
+  }
+
+  function sampleAt(ph) {
+    const m = calc(), t = ph * T_TOTAL;
+    const tTrig = T_UNPLUG + m.tDet;
+    let vProng, iDis, gate, stage, pPasTrace;
+    if (t < T_UNPLUG) {
+      stage = 1;
+      vProng = m.vpk * Math.sin(2 * Math.PI * 20 * (t - T_UNPLUG) + Math.PI / 2); // peaks at +Vpk at 0.15 s
+      iDis = 0.000004; // <5 µA leakage
+      gate = Math.sin(2 * Math.PI * 40 * t) > 0.35 ? 0.52 : 0.08; // zero-crossing reset pulses
+      pPasTrace = 0.002;
+    } else if (t < tTrig) {
+      stage = 2;
+      vProng = m.vpk;
+      iDis = 0.000004;
+      gate = 0.08; // waiting for AC-loss timeout
+      pPasTrace = 0.002 + ((t - T_UNPLUG) / Math.max(0.001, m.tDet)) * 0.015;
+    } else if (!m.faulted && t < m.tDone) {
+      stage = 3;
+      const dt = t - tTrig;
+      vProng = Math.max(0, m.vpk - m.dvDt * dt);
+      iDis = m.iDis;
+      gate = 0.92;
+      pPasTrace = 0.017 + (dt / Math.max(0.001, m.tRamp0)) * (m.pPassive - 0.017);
+    } else {
+      stage = 3;
+      vProng = m.faulted ? m.vpk : 0;
+      iDis = 0;
+      gate = 0.08;
+      pPasTrace = m.faulted ? 0.01 : 0.0012;
+    }
+    return { V_prong: vProng, I_dis: iDis, Gate: gate, P_stb: P_IC_STB, P_pas: pPasTrace, stage, t };
+  }
+
+  function reportTelemetry() {
+    const m = calc(), cur = sampleAt(state.phase);
+    const tDisTxt = m.faulted ? '∞ (FAIL)' : (m.tDis60 * 1000).toFixed(0) + ' ms';
+    window.wb?.report({
+      title: '065. Active IC X-Capacitor Discharge Circuit',
+      params: {
+        'V_AC (L→N)': state.vac + ' VAC (±' + m.vpk.toFixed(0) + ' Vpk)',
+        'C_X Total': state.cxUf.toFixed(2) + ' µF (2×' + (state.cxUf / 2).toFixed(2) + ' µF)',
+        'I_dis Sink [CH2]': state.iDisMa.toFixed(1) + ' mA',
+        't_detect Window': state.tDetMs.toFixed(0) + ' ms',
+        '🔴 t_dis (<60V) [CH1]': tDisTxt,
+        '🟡 Gate State [CH3]': SIGNALS.Gate.fmt(cur.Gate),
+        '🟢 IC Standby [CH4]': '<1.2 mW (<5 µA)',
+        'Passive Bleeder Loss': (m.pPassive * 1000).toFixed(0) + ' mW',
+        'Standby Saved': (m.pSaved * 1000).toFixed(0) + ' mW',
+        '@ Cursor t': (state.phase * T_TOTAL * 1000).toFixed(0) + ' ms'
+      },
+      equations: [
+        't_{dis} = t_{detect} + \\frac{C_X (V_{pk} - 60)}{I_{dis}}',
+        `\\Rightarrow t_{dis} = ${state.tDetMs}\\,\\text{ms} + ${m.faulted?'\\infty':(m.tRamp60*1000).toFixed(0)+'\\,\\text{ms}'} = ${m.faulted?'\\infty':(m.tDis60*1000).toFixed(0)+'\\,\\text{ms}'}`,
+        'P_{loss,normal} \\approx V_{pk} \\cdot I_{leak} < 1.2\\,\\text{mW}',
+        `\\Rightarrow P_{saved} = ${(m.pPassive*1000).toFixed(0)} - 1.2 = ${(m.pSaved*1000).toFixed(0)}\\,\\text{mW}`,
+        '\\frac{dV}{dt} = -\\frac{I_{dis}}{C_X}'
+      ],
+      steps: [
+        `• Step 1 (AC Presence): Zero-crossings reset U1 timer every 10 ms; dual 1000 V FETs stay OPEN (<5 µA leakage, <1.2 mW loss).`,
+        `• Step 2 (Unplug @ 150 ms): AC disappears with +${m.vpk.toFixed(0)} V trapped on ${state.cxUf.toFixed(2)} µF; frequency-loss detector times out in ${state.tDetMs} ms.`,
+        `• Step 3 (Linear Discharge): ${m.faulted ? 'FAULT blocks discharge path — lethal voltage trapped!' : `Switches close, sinking ${state.iDisMa.toFixed(1)} mA constant current at ${(m.dvDt/1000).toFixed(2)} kV/s to <60 V in ${(m.tDis60*1000).toFixed(0)} ms!`}`,
+        `• Step 4 (Green-Mode Savings): Saves ${(m.pSaved*1000).toFixed(0)} mW vs. passive bleeders (${(m.pPassive*1000).toFixed(0)} mW), enabling large C_X for superior EMI!`,
+        '• Interview (Why Linear Beats RC?): Exponential RC slows drastically near 60 V; constant-current I_dis sinks full current all the way down to zero.',
+        '• Interview (Why Pulse-Rated R_dis1/2?): Series 15 kΩ 1206 resistors limit surge/ESD currents into U1 pins D1/D2 — never use standard thin-film!',
+        '• Interview (Compliance): Easily meets IEC 62368-1 (<1 s to <60 V) AND Energy Star / DoE Level VI (<30–75 mW no-load power).',
+        '• Related: 66. X-Cap Bleeder Resistor Network · 61. Depletion HV Startup · 45. CMC + X/Y EMI Filter.'
+      ]
+    });
+  }
+
+  function updateUIAndTelemetry() {
+    const m = calc();
+    const tDisTxt = m.faulted ? '∞ FAIL' : (m.tDis60 * 1000).toFixed(0) + ' ms';
+    document.getElementById('hdrTdis').textContent = tDisTxt;
+    document.getElementById('hdrIdis').textContent = state.iDisMa.toFixed(1) + ' mA';
+    document.getElementById('lblVac').textContent = state.vac + ' VAC';
+    document.getElementById('lblVpk').textContent = '±' + m.vpk.toFixed(0) + ' Vpk';
+    const half = (state.cxUf / 2).toFixed(2);
+    document.getElementById('lblCx1').textContent = `C_X1 = ${half} µF`;
+    document.getElementById('lblCx2').textContent = `C_X2 = ${half} µF`;
+    document.getElementById('lblCxTot').textContent = `Total C_X = ${state.cxUf.toFixed(2)} µF`;
+    document.getElementById('lblSink').textContent = `Constant Current Sink: ${state.iDisMa.toFixed(1)} mA`;
+    document.getElementById('lblBoxP1').textContent = `<1.2 mW standby (vs ${(m.pPassive*1000).toFixed(0)} mW passive!)`;
+    document.getElementById('lblBoxP2').textContent = `After ${state.tDetMs} ms detect, sink ${state.iDisMa.toFixed(1)} mA`;
+    document.getElementById('lblBoxP3').textContent = m.faulted ? 'FAULT: Discharge blocked!' : `linearly to <60 V in ${(m.tDis60*1000).toFixed(0)} ms total!`;
+    document.getElementById('insetSummary').textContent = m.faulted
+      ? `FAULT ACTIVE: +${m.vpk.toFixed(0)} V remains trapped on ${state.cxUf.toFixed(2)} µF X-capacitors!`
+      : `t_dis = ${state.tDetMs} ms + ${state.cxUf.toFixed(2)} µF × (${m.vpk.toFixed(0)} − 60) / ${state.iDisMa.toFixed(1)} mA = ${(m.tDis60*1000).toFixed(0)} ms (<1.0 s IEC) · Saves ${(m.pSaved*1000).toFixed(0)} mW!`;
+
+    document.getElementById('seq2').textContent = `2. DETECT (${state.tDetMs} ms)`;
+    document.getElementById('seq3').textContent = `3. ACTIVE SINK (${state.iDisMa.toFixed(1)} mA)`;
+    document.getElementById('kpiTdis').textContent = tDisTxt;
+    document.getElementById('kpiIdis').textContent = state.iDisMa.toFixed(1) + ' mA';
+    document.getElementById('kpiRamp').textContent = m.faulted ? 'Blocked' : `${(m.tRamp30*1000).toFixed(0)} ms to 30 V`;
+    document.getElementById('kpiPpas').textContent = (m.pPassive * 1000).toFixed(0) + ' mW';
+    document.getElementById('kpiSaved').textContent = `Saves ${(m.pSaved * 1000).toFixed(0)} mW!`;
+
+    const pct = m.pass ? Math.max(8, Math.min(100, (1 - m.tDis60 / 1.0) * 100)) : 4;
+    document.getElementById('barMargin').style.width = pct.toFixed(0) + '%';
+    document.getElementById('barMarginLbl').textContent = m.pass ? `${pct.toFixed(0)}% margin` : 'FAIL';
+
+    document.getElementById('icFaultX').style.display = state.fault === 'icopen' ? 'inline' : 'none';
+    document.getElementById('rdis1FaultX').style.display = state.fault === 'r1open' ? 'inline' : 'none';
+    document.getElementById('rectRdis1').setAttribute('stroke', state.fault === 'r1open' ? '#ef4444' : '#38bdf8');
+    document.getElementById('boxU1').setAttribute('stroke', state.fault === 'icopen' ? '#ef4444' : '#38bdf8');
+
+    const hdrSt = document.getElementById('hdrStatus'), chkIec = document.getElementById('chkIec'), fb = document.getElementById('faultBanner');
+    if (m.faulted) {
+      hdrSt.className = 'status-pill status-err'; hdrSt.textContent = 'DISCHARGE FAULT!';
+      chkIec.className = 'chk-badge fail'; chkIec.textContent = 'SHOCK HAZARD: TRAPPED V_PK';
+      fb.style.display = 'inline'; document.getElementById('faultBannerText').textContent = state.fault === 'icopen' ? 'FAULT: U1 IC OPEN — NO DISCHARGE!' : 'FAULT: R_dis1 OPEN — DISCHARGE BLOCKED!';
+    } else if (!m.pass) {
+      hdrSt.className = 'status-pill status-warn'; hdrSt.textContent = 't_dis > 1.0 s!';
+      chkIec.className = 'chk-badge warn'; chkIec.textContent = `t_dis = ${(m.tDis60*1000).toFixed(0)} ms`;
+      fb.style.display = 'none';
+    } else {
+      hdrSt.className = 'status-pill status-ok'; hdrSt.textContent = 'GREEN MODE PASS';
+      chkIec.className = 'chk-badge'; chkIec.textContent = `t_dis = ${(m.tDis60*1000).toFixed(0)} ms < 1.0 s`;
+      fb.style.display = 'none';
+    }
+    for (let i = 0; i < 4; i++) {
+      document.getElementById(`footTag${i+1}`).textContent = `CH${i+1} ${SIGNALS[state.probes[i]].short}`;
+    }
+    reportTelemetry();
+  }
+
+  const PATHS = {
+    ac:  { color: '#38bdf8', pts: [[132,72],[304,72],[304,144],[132,144]], n: 2 },
+    dis: { color: '#facc15', pts: [[304,72],[304,214],[456,214],[498,214],[498,144]], n: 3 }
+  };
+  const pLayer = document.getElementById('particlesLayer');
+  function ptOn(pts, t) {
+    let total = 0; const segs = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const dx = pts[i+1][0] - pts[i][0], dy = pts[i+1][1] - pts[i][1], L = Math.hypot(dx, dy);
+      segs.push({ x0: pts[i][0], y0: pts[i][1], dx, dy, L }); total += L;
+    }
+    let d = ((t % 1) + 1) % 1 * total;
+    for (const s of segs) {
+      if (d <= s.L || s === segs[segs.length - 1]) { const f = s.L ? d / s.L : 0; return { x: s.x0 + s.dx * f, y: s.y0 + s.dy * f, ang: Math.atan2(s.dy, s.dx) * 180 / Math.PI }; }
+      d -= s.L;
+    }
+    return { x: pts[0][0], y: pts[0][1], ang: 0 };
+  }
+  function renderParticles() {
+    const dir = state.flowMode === 'elec' ? -1 : 1, cur = sampleAt(state.phase), m = calc();
+    const discharging = cur.Gate > 0.7 && !m.faulted;
+    document.getElementById('nbVprong').textContent = cur.V_prong.toFixed(0) + ' V';
+    document.getElementById('nbIdis').textContent = (cur.I_dis * 1000).toFixed(2) + ' mA';
+    document.getElementById('nbPstb').textContent = '<1.2 mW';
+    document.getElementById('plugBlade').setAttribute('transform', cur.stage === 1 ? '' : 'translate(0,-7) rotate(-26,119,72)');
+    document.getElementById('plugBlade').setAttribute('stroke', cur.stage === 1 ? '#34d399' : '#f87171');
+    document.getElementById('lblU1State').textContent = discharging ? `STATE: SINKING ${state.iDisMa.toFixed(1)} mA` : (cur.stage === 2 ? 'STATE: AC-LOSS TIMING...' : 'STATE: OPEN (<5 µA Leakage)');
+    const halo = document.getElementById('haloIc');
+    halo.setAttribute('fill', discharging ? 'url(#glowIcDis)' : 'url(#glowIc)');
+    halo.setAttribute('opacity', discharging ? '0.45' : '0.18');
+    [1,2,3].forEach(s => document.getElementById(`seq${s}`).classList.toggle('on', cur.stage === s));
+
+    let html = '';
+    if (cur.stage === 1 || discharging) {
+      const cfg = cur.stage === 1 ? PATHS.ac : PATHS.dis;
+      const lbl = cur.stage === 1 ? '<5 µA' : state.iDisMa.toFixed(1) + ' mA';
+      for (let i = 0; i < cfg.n; i++) {
+        const t = state.phase * (cur.stage === 1 ? 1.8 : 2.1) * dir + i / cfg.n;
+        const p = ptOn(cfg.pts, t), rot = p.ang + (dir < 0 ? 180 : 0);
+        html += `<g class="flow-pointer" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">`;
+        html += `<circle r="11" fill="${cfg.color}" opacity="0.24" /><circle r="5.5" fill="${cfg.color}" stroke="#0b0f17" stroke-width="1.5" />`;
+        html += `<circle cx="-1.5" cy="-1.5" r="1.8" fill="#ffffff" opacity="0.85" />`;
+        html += `<polygon points="9,0 3,-3.6 3,3.6" fill="#ffffff" stroke="${cfg.color}" stroke-width="0.9" transform="rotate(${rot.toFixed(1)})" />`;
+        if (i === 0) {
+          html += `<rect x="-24" y="-23" width="48" height="13" rx="3" fill="rgba(11,15,23,0.92)" stroke="${cfg.color}" stroke-width="1" />`;
+          html += `<text y="-13.5" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="8.0" font-weight="700">${lbl}</text>`;
+        }
+        html += `</g>`;
+      }
+    }
+    pLayer.innerHTML = html;
+  }
+
+  const scopeCanvas = document.getElementById('scopeCanvas'), ctx = scopeCanvas.getContext('2d');
+  const mainGrid = document.getElementById('mainGrid'), compTip = document.getElementById('compTip'), probeMenu = document.getElementById('probeMenu');
+
+  function drawSignalTrack(ch, sigKey, yTop, trackH, w, tStart, tWin, m, color) {
+    const N = 280;
+    if (sigKey === 'V_prong') {
+      ctx.fillStyle = color; ctx.font = '600 9.6px ui-monospace, monospace';
+      ctx.fillText(`CH${ch+1}: V_AC_prong (Linear Disch · ${m.faulted?'BLOCKED!':(m.tDis60*1000).toFixed(0)+' ms to 60 V'} vs 1.0 s IEC)`, 22, yTop + 13);
+      const yBase = yTop + trackH * 0.56, vScale = (trackH * 0.36 * state.vZoom) / Math.max(180, m.vpk * 1.15);
+      const yLim = yBase - V_SAFE * vScale;
+      ctx.strokeStyle = 'rgba(250,204,21,0.5)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, yLim); ctx.lineTo(w, yLim); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = color; ctx.lineWidth = 2.0; ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).V_prong;
+        const py = yBase - v * vScale;
+        if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
+      }
+      ctx.stroke();
+    } else if (sigKey === 'I_dis') {
+      ctx.fillStyle = color; ctx.font = '600 9.6px ui-monospace, monospace';
+      ctx.fillText(`CH${ch+1}: I_dis_IC (Normal <5 µA · Flat ${state.iDisMa.toFixed(1)} mA Discharge Pulse)`, 22, yTop + 13);
+      const yBase = yTop + trackH * 0.86, maxI = Math.max(0.005, m.iDis * 1.35);
+      ctx.strokeStyle = color; ctx.lineWidth = 2.1; ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).I_dis;
+        const py = yBase - (v / maxI) * trackH * 0.62 * state.vZoom;
+        if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
+      }
+      ctx.stroke();
+    } else if (sigKey === 'Gate') {
+      ctx.fillStyle = color; ctx.font = '600 9.6px ui-monospace, monospace';
+      ctx.fillText(`CH${ch+1}: AC_Loss_Detect & Switch Gate (ZC Reset → ${state.tDetMs} ms Timeout → Gate ON)`, 22, yTop + 13);
+      const yBase = yTop + trackH * 0.86;
+      ctx.strokeStyle = color; ctx.lineWidth = 2.0; ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).Gate;
+        const py = yBase - v * trackH * 0.62;
+        if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
+      }
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = color; ctx.font = '600 9.6px ui-monospace, monospace';
+      ctx.fillText(`CH${ch+1}: P_standby_loss (IC <1.2 mW vs. Red Dashed Passive ${(m.pPassive*1000).toFixed(0)} mW!)`, 22, yTop + 13);
+      const yBase = yTop + trackH * 0.86, maxP = Math.max(0.05, m.pPassive * 1.25);
+      // Red dashed passive bleeder loss curve
+      ctx.strokeStyle = 'rgba(248,113,113,0.6)'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).P_pas;
+        const py = yBase - (v / maxP) * trackH * 0.64 * state.vZoom;
+        if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+      // Green flat Active IC standby (<1.2 mW)
+      const yIc = yBase - (P_IC_STB / maxP) * trackH * 0.64 * state.vZoom;
+      ctx.strokeStyle = color; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(0, yIc); ctx.lineTo(w, yIc); ctx.stroke();
+    }
+  }
+
+  function drawScope() {
+    const r = document.getElementById('scopeWrap').getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const w = Math.max(200, Math.floor(r.width)), h = Math.max(180, Math.floor(r.height));
+    if (scopeCanvas.width !== w * dpr || scopeCanvas.height !== h * dpr) { scopeCanvas.width = w * dpr; scopeCanvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#080d15'; ctx.fillRect(0, 0, w, h);
+
+    const trackH = h / 4, colors = ['#f87171', '#38bdf8', '#facc15', '#34d399'], tWin = 1 / state.hZoom, tStart = state.panT, m = calc();
+    ctx.strokeStyle = 'rgba(51,65,85,0.35)'; ctx.lineWidth = 1;
+    for (let x = 0; x <= 12; x++) { const gx = (x / 12) * w; ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+    for (let ch = 0; ch < 4; ch++) {
+      const yTop = ch * trackH;
+      ctx.strokeStyle = 'rgba(71,85,105,0.55)'; ctx.beginPath(); ctx.moveTo(0, yTop); ctx.lineTo(w, yTop); ctx.stroke();
+      ctx.fillStyle = colors[ch]; ctx.fillRect(2, yTop + trackH * 0.42, 14, 15);
+      ctx.fillStyle = '#0b0f17'; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.fillText(String(ch + 1), 6, yTop + trackH * 0.42 + 11);
+      if (state.chVis[ch]) drawSignalTrack(ch, state.probes[ch], yTop, trackH, w, tStart, tWin, m, colors[ch]);
+    }
+    ctx.fillStyle = '#94a3b8'; ctx.font = '9px ui-monospace, monospace';
+    ['0.0 s', '0.1 s', '0.2 s', '0.3 s', '0.4 s', '0.5 s', '0.6 s'].forEach((lbl, idx) => ctx.fillText(lbl, Math.min(w - 34, idx * (w / 6.1) + 4), h - 3));
+
+    const rel = ((state.phase - tStart) % 1 + 1) % 1;
+    if (rel <= tWin) {
+      const cx = (rel / tWin) * w;
+      const gBeam = ctx.createLinearGradient(cx - 10, 0, cx + 10, 0);
+      gBeam.addColorStop(0, 'rgba(56,189,248,0)'); gBeam.addColorStop(0.5, 'rgba(56,189,248,0.22)'); gBeam.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = gBeam; ctx.fillRect(cx - 10, 0, 20, h);
+      ctx.strokeStyle = 'rgba(248,250,252,0.86)'; ctx.lineWidth = 1.3; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+
+  const wrapEl = document.getElementById('schematicWrap');
+  document.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('pointerenter', e => {
+      const [h, b] = el.dataset.tip.split('|'); compTip.innerHTML = `<b>${h}</b>${b}`;
+      const wr = wrapEl.getBoundingClientRect();
+      compTip.style.left = Math.min(wr.width - 240, Math.max(8, e.clientX - wr.left + 12)) + 'px';
+      compTip.style.top = Math.min(wr.height - 90, Math.max(8, e.clientY - wr.top + 12)) + 'px';
+      compTip.style.display = 'block';
+    });
+    el.addEventListener('pointerleave', () => { compTip.style.display = 'none'; });
+  });
+
+  function bindSlider(id, prop, valId, fmt) { document.getElementById(id).addEventListener('input', e => { state[prop] = parseFloat(e.target.value); document.getElementById(valId).textContent = fmt(state[prop]); updateUIAndTelemetry(); }); }
+  bindSlider('slCx',   'cxUf',   'valCx',   v => v.toFixed(2) + ' µF');
+  bindSlider('slIdis', 'iDisMa', 'valIdis', v => v.toFixed(1) + ' mA');
+  bindSlider('slTdet', 'tDetMs', 'valTdet', v => v.toFixed(0) + ' ms');
+  bindSlider('slVac',  'vac',    'valVac',  v => v.toFixed(0) + ' VAC');
+
+  const PRESETS = {
+    green: { cxUf: 1.36, iDisMa: 3.5, tDetMs: 35, vac: 230, fault: 'normal' },
+    large: { cxUf: 2.20, iDisMa: 3.5, tDetMs: 35, vac: 230, fault: 'normal' },
+    v120:  { cxUf: 1.36, iDisMa: 3.5, tDetMs: 35, vac: 120, fault: 'normal' }
+  };
+  function syncSliders() {
+    document.getElementById('slCx').value = state.cxUf; document.getElementById('valCx').textContent = state.cxUf.toFixed(2) + ' µF';
+    document.getElementById('slIdis').value = state.iDisMa; document.getElementById('valIdis').textContent = state.iDisMa.toFixed(1) + ' mA';
+    document.getElementById('slTdet').value = state.tDetMs; document.getElementById('valTdet').textContent = state.tDetMs.toFixed(0) + ' ms';
+    document.getElementById('slVac').value = state.vac; document.getElementById('valVac').textContent = state.vac.toFixed(0) + ' VAC';
+    document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b.dataset.fault === state.fault && state.fault === 'normal'); b.classList.toggle('fault-active', b.dataset.fault === state.fault && state.fault !== 'normal'); });
+  }
+  document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+    Object.assign(state, PRESETS[btn.dataset.preset]); syncSliders(); updateUIAndTelemetry();
+  }));
+  document.querySelectorAll('[data-fault]').forEach(btn => btn.addEventListener('click', () => { state.fault = btn.dataset.fault; syncSliders(); updateUIAndTelemetry(); }));
+  document.getElementById('btnConv').addEventListener('click', () => { state.flowMode='conv'; document.getElementById('btnConv').classList.add('active'); document.getElementById('btnElec').classList.remove('active'); });
+  document.getElementById('btnElec').addEventListener('click', () => { state.flowMode='elec'; document.getElementById('btnElec').classList.add('active'); document.getElementById('btnConv').classList.remove('active'); });
+  document.querySelectorAll('.spd-btn').forEach(btn => btn.addEventListener('click', () => { state.speed=parseFloat(btn.dataset.spd); document.querySelectorAll('.spd-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }));
+  document.getElementById('btnBadges').addEventListener('click', e => { state.showBadges=!state.showBadges; document.getElementById('netBadgesLayer').style.display=state.showBadges?'inline':'none'; e.currentTarget.classList.toggle('active',state.showBadges); });
+
+  function exitAllModes(){state.viewMode='default';mainGrid.className='main-grid';document.getElementById('btnExpandSplit').textContent='⛶ Expand Circuit';document.getElementById('btnExpandScope').textContent='⛶ Expand Scope';if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});drawScope();}
+  document.getElementById('btnExpandSplit').addEventListener('click',()=>{if(state.viewMode==='split')exitAllModes();else{state.viewMode='split';document.getElementById('btnExpandSplit').textContent='✕ Exit Fullscreen';document.documentElement.requestFullscreen?.().catch(()=>{});drawScope();}});
+  document.getElementById('btnExpandScope').addEventListener('click',()=>{if(state.viewMode==='scope')exitAllModes();else{state.viewMode='scope';mainGrid.className='main-grid mode-scope-only';document.getElementById('btnExpandScope').textContent='✕ Exit Scope';drawScope();}});
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.viewMode!=='default')exitAllModes();});
+
+  function setPaused(p){state.paused=!!p;const b=document.getElementById('btnScopeRun');b.textContent=state.paused?'PAUSED':'RUN';b.classList.toggle('active',!state.paused);}
+  function resetSim(){Object.assign(state,PRESETS.green,{phase:0,hZoom:1,vZoom:1,panT:0,speed:1,flowMode:'conv',singleArm:false});syncSliders();setPaused(false);document.getElementById('lblHZoom').textContent='1.0×';document.getElementById('lblVZoom').textContent='1.0×';updateUIAndTelemetry();}
+  window.setPaused=setPaused;window.resetSim=resetSim;
+
+  document.getElementById('btnScopeRun').addEventListener('click',()=>{state.singleArm=false;setPaused(!state.paused);});
+  document.getElementById('btnScopeSingle').addEventListener('click',()=>{state.phase=0;state.singleArm=true;setPaused(false);});
+  document.getElementById('btnScopeTrig').addEventListener('click',e=>{state.trigEdge=state.trigEdge==='rise'?'fall':'rise';e.currentTarget.textContent=state.trigEdge==='rise'?'TRIG: ↗ CH3':'TRIG: ↘ CH3';});
+  document.getElementById('btnScopeAuto').addEventListener('click',()=>{state.hZoom=1;state.vZoom=1;state.panT=0;document.getElementById('lblHZoom').textContent='1.0×';document.getElementById('lblVZoom').textContent='1.0×';});
+  document.getElementById('btnScopeReset').addEventListener('click',resetSim);
+  document.getElementById('btnHIn').addEventListener('click',()=>{state.hZoom=Math.min(10,state.hZoom*1.5);document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';});
+  document.getElementById('btnHOut').addEventListener('click',()=>{state.hZoom=Math.max(0.5,state.hZoom/1.5);document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';});
+  document.getElementById('btnVIn').addEventListener('click',()=>{state.vZoom=Math.min(4,state.vZoom*1.25);document.getElementById('lblVZoom').textContent=state.vZoom.toFixed(1)+'×';});
+  document.getElementById('btnVOut').addEventListener('click',()=>{state.vZoom=Math.max(0.5,state.vZoom/1.25);document.getElementById('lblVZoom').textContent=state.vZoom.toFixed(1)+'×';});
+  [1,2,3,4].forEach((n,idx)=>document.getElementById(`btnCh${n}Tog`).addEventListener('click',e=>{state.chVis[idx]=!state.chVis[idx];e.currentTarget.classList.toggle('active',state.chVis[idx]);}));
+
+  scopeCanvas.addEventListener('wheel',e=>{e.preventDefault();state.hZoom=Math.max(0.5,Math.min(10,state.hZoom*(e.deltaY<0?1.15:1/1.15)));document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';},{passive:false});
+  scopeCanvas.addEventListener('pointerdown',e=>{const r=scopeCanvas.getBoundingClientRect();if(e.shiftKey&&state.hZoom>1){state.draggingPan=true;state.panStartX=e.clientX;state.panStartT=state.panT;}else{state.scrubbing=true;state.phase=((state.panT+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))/state.hZoom)%1+1)%1;updateUIAndTelemetry();}});
+  window.addEventListener('pointermove',e=>{const r=scopeCanvas.getBoundingClientRect();if(state.draggingPan){const dx=(e.clientX-state.panStartX)/Math.max(1,r.width);state.panT=((state.panStartT-dx/state.hZoom)%1+1)%1;}else if(state.scrubbing){state.phase=((state.panT+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))/state.hZoom)%1+1)%1;updateUIAndTelemetry();}});
+  window.addEventListener('pointerup',()=>{state.scrubbing=false;state.draggingPan=false;});
+
+  document.querySelectorAll('.probe-node').forEach(node=>node.addEventListener('click',e=>{
+    e.stopPropagation();const ch=parseInt(node.dataset.ch,10)-1,wr=wrapEl.getBoundingClientRect();
+    probeMenu.innerHTML=`<div class="probe-menu-hdr">Assign CH${ch+1} Probe</div>`+Object.keys(SIGNALS).map(k=>`<button class="probe-opt" data-sig="${k}">${SIGNALS[k].name}</button>`).join('');
+    probeMenu.style.left=Math.min(wr.width-185,Math.max(8,e.clientX-wr.left))+'px';
+    probeMenu.style.top=Math.min(wr.height-160,Math.max(8,e.clientY-wr.top))+'px';
+    probeMenu.style.display='flex';
+    probeMenu.querySelectorAll('.probe-opt').forEach(opt=>opt.addEventListener('click',()=>{state.probes[ch]=opt.dataset.sig;probeMenu.style.display='none';updateUIAndTelemetry();}));
+  }));
+  document.addEventListener('click',()=>{probeMenu.style.display='none';});
+  new ResizeObserver(()=>drawScope()).observe(document.getElementById('scopeWrap'));
+
+  let lastTs=performance.now(),lastRep=0;
+  function tick(ts){
+    const dt=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;
+    if(!state.paused&&!state.scrubbing){
+      const next=state.phase+dt*0.14*state.speed;
+      if(state.singleArm&&next>=1){state.phase=0.999;state.singleArm=false;setPaused(true);}else state.phase=next%1;
+      document.getElementById('hdrCursor').textContent=`t = ${(state.phase*T_TOTAL*1000).toFixed(0)} ms`;
+      const cur=sampleAt(state.phase);
+      for(let i=0;i<4;i++){const k=state.probes[i];document.getElementById(`footVal${i+1}`).textContent=SIGNALS[k].fmt(cur[k]);}
+      if(ts-lastRep>=85){lastRep=ts;reportTelemetry();}
+    } else {
+      document.getElementById('hdrCursor').textContent=`t = ${(state.phase*T_TOTAL*1000).toFixed(0)} ms`;
+      const cur=sampleAt(state.phase);
+      for(let i=0;i<4;i++){const k=state.probes[i];document.getElementById(`footVal${i+1}`).textContent=SIGNALS[k].fmt(cur[k]);}
+    }
+    renderParticles();drawScope();requestAnimationFrame(tick);
+  }
+  updateUIAndTelemetry();requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

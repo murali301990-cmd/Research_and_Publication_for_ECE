@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>045. Ferrite Bead + Bypass Capacitor Pi-Filter</title>
+<style>
+  :root{--bg-canvas:#0b0f17;--bg-panel:#131a26;--bg-card:#0f1622;--border-hairline:#1e293b;--text-primary:#e2e8f0;--text-muted:#94a3b8;--text-dim:#64748b;--accent-cyan:#38bdf8;--ch1:#f87171;--ch2:#38bdf8;--ch3:#facc15;--ch4:#34d399;--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-sans);font-size:12px;user-select:none}
+  .app-shell{display:flex;flex-direction:column;width:100%;height:100%;background-image:linear-gradient(to right,rgba(30,41,59,0.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,0.25) 1px,transparent 1px);background-size:24px 24px}
+  .top-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(15,22,34,0.95);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:10px}
+  .title-block{display:flex;flex-direction:column;min-width:0}.title-main{font-size:13px;font-weight:700;letter-spacing:0.4px;color:#f8fafc}.title-sub{font-size:10px;color:var(--text-muted)}
+  .header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}
+  .branch-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:10px;color:var(--text-primary)}.branch-dot{width:7px;height:7px;border-radius:50%}
+  .cursor-pill{padding:2px 8px;border-radius:4px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:var(--accent-cyan);font-family:var(--font-mono);font-size:10px;font-weight:600}
+  .status-pill{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border:1px solid transparent}
+  .status-ok{background:rgba(34,197,94,0.15);color:#4ade80;border-color:rgba(34,197,94,0.4)}.status-warn{background:rgba(245,158,11,0.15);color:#fbbf24;border-color:rgba(245,158,11,0.4)}.status-err{background:rgba(239,68,68,0.18);color:#f87171;border-color:rgba(239,68,68,0.45)}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}.main-grid.mode-scope-only{grid-template-columns:1fr}.main-grid.mode-scope-only .left-col{display:none}
+  .left-col{display:grid;grid-template-rows:minmax(0,50%) minmax(0,26%) minmax(0,24%);gap:8px;min-height:0}.right-col{display:flex;flex-direction:column;min-height:0}
+  .panel{background:var(--bg-panel);border:1px solid var(--border-hairline);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:rgba(15,22,34,0.9);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:6px}.panel-title{font-size:10px;font-weight:700;letter-spacing:0.7px;color:var(--accent-cyan);text-transform:uppercase}.hdr-actions{display:flex;align-items:center;gap:5px}
+  .schematic-wrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#121c2c 0%,#0b1019 100%)}.schematic-wrap svg{width:100%;height:100%;display:block}
+  .probe-hint{position:absolute;bottom:4px;left:8px;font-size:9px;color:var(--text-dim);pointer-events:none}
+  .ip-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow-y:auto}
+  .sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.slider-row{display:flex;flex-direction:column;gap:2px}.slider-top{display:flex;justify-content:space-between;align-items:center;font-size:10px}.slider-lbl{color:var(--text-muted)}.slider-val{font-family:var(--font-mono);font-weight:600;color:#f8fafc}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#1e293b;border-radius:2px;outline:none}input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent-cyan);cursor:pointer;border:1.5px solid #0b0f17}
+  .controls-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:3px;border-top:1px solid rgba(30,41,59,0.7)}.ctrl-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.ctrl-tag{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-right:2px}
+  .seg-btn{background:#0f172a;color:var(--text-muted);border:1px solid var(--border-hairline);border-radius:3px;padding:2px 6px;font-size:9.5px;font-family:var(--font-mono);cursor:pointer}.seg-btn.active{background:rgba(56,189,248,0.18);color:var(--accent-cyan);border-color:var(--accent-cyan)}.seg-btn.fault-active{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:#ef4444}
+  .op-body{flex:1;min-height:0;padding:6px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:5px}.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.kpi-box{background:var(--bg-card);border:1px solid var(--border-hairline);border-radius:4px;padding:4px 7px}.kpi-lbl{font-size:9px;color:var(--text-dim);text-transform:uppercase}.kpi-val{font-family:var(--font-mono);font-size:11.5px;font-weight:700;color:#f8fafc;margin-top:1px}.kpi-sub{font-size:9px;color:var(--text-muted)}
+  .bar-row{display:flex;align-items:center;gap:8px}.bar-lbl{font-family:var(--font-mono);font-size:8.8px;color:#94a3b8;white-space:nowrap}.bar-track{flex:1;height:8px;background:#0b1220;border:1px solid #263246;border-radius:4px;overflow:hidden}.bar-fill{height:100%;background:linear-gradient(90deg,#34d399 0%,#38bdf8 60%,#facc15 100%);transition:width 0.15s}
+  .osc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#12161f;padding:6px 10px;border-radius:6px;border:1px solid #2a3241}.osc-btn{display:inline-flex;align-items:center;gap:6px;background:#1e2433;color:#cbd5e1;border:1px solid #334155;padding:6px 12px;border-radius:4px;font-family:monospace;font-size:12px;cursor:pointer}.osc-btn.active{background:#0f291e;color:#10b981;border-color:#10b981}.osc-btn-sm{padding:3px 8px;font-size:10.5px}
+  .scope-canvas-wrap{flex:1;min-height:0;position:relative;background:#080d15;cursor:crosshair}#scopeCanvas{width:100%;height:100%;display:block}
+  .scope-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px 10px;background:#0d1420;border-top:1px solid var(--border-hairline);flex-shrink:0}.ch-readout{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:#111927;border:1px solid var(--border-hairline);border-radius:4px;font-family:var(--font-mono);font-size:10px}.ch-tag{font-weight:700}.ch-num{color:#f8fafc;font-weight:600}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block"><div class="title-main">045. FERRITE BEAD + BYPASS CAPACITOR PI-FILTER</div><div class="title-sub">Point-of-Load Analog/RF Rail Decoupling Using Lossy Ferrite Impedance and Multi-Decade MLCC Bypassing Without High-Q Ringing</div></div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>V_noise <span id="hdrNoise">120mV</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>V_clean <span id="hdrClean">1.8mV</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>IL <span id="hdrIl">&gt;42 dB</span></span>
+      <span class="status-pill status-ok" id="hdrStatus">RF RAIL CLEAN</span>
+    </div>
+  </header>
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">POINT-OF-LOAD FERRITE BEAD PI-FILTER TOPOLOGY</span><div class="hdr-actions"><button class="osc-btn osc-btn-sm active" id="btnBadges">👁 Net Badges</button><button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button></div></div>
+        <div class="schematic-wrap">
+          <svg viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <pattern id="dotGrid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="#1e293b" /></pattern>
+            <rect width="760" height="390" fill="url(#dotGrid)" opacity="0.6" />
+            <text x="58" y="138" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="7.8" font-weight="700">+3.3 V</text><text x="58" y="150" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="6.9">Digital</text>
+            <line x1="58" y1="158" x2="626" y2="158" stroke="#38bdf8" stroke-width="2.4" />
+            <line x1="58" y1="292" x2="626" y2="292" stroke="#64748b" stroke-width="2.2" />
+            <!-- C_in & C_bulk -->
+            <line x1="126" y1="158" x2="126" y2="216" stroke="#f87171" stroke-width="2" /><line x1="112" y1="216" x2="140" y2="216" stroke="#f87171" stroke-width="2.4" /><line x1="112" y1="224" x2="140" y2="224" stroke="#f87171" stroke-width="2.4" /><line x1="126" y1="224" x2="126" y2="292" stroke="#f87171" stroke-width="2" /><text x="126" y="307" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="7">C_in 10µF</text>
+            <line x1="194" y1="158" x2="194" y2="216" stroke="#facc15" stroke-width="2" /><line x1="180" y1="216" x2="208" y2="216" stroke="#facc15" stroke-width="2.4" /><line x1="180" y1="224" x2="208" y2="224" stroke="#facc15" stroke-width="2.4" /><line x1="194" y1="224" x2="194" y2="292" stroke="#facc15" stroke-width="2" /><text x="194" y="307" text-anchor="middle" fill="#fde047" font-family="monospace" font-size="7">C_bulk 22µF</text>
+            <!-- FB1 SMD Ferrite Bead -->
+            <rect x="266" y="144" width="76" height="28" rx="4" fill="#1e293b" stroke="#facc15" stroke-width="2" />
+            <path d="M 274,158 A 7.5,6 0 0,1 289,158 A 7.5,6 0 0,1 304,158 A 7.5,6 0 0,1 319,158 A 7.5,6 0 0,1 334,158" fill="none" stroke="#fde047" stroke-width="2" />
+            <text x="304" y="132" text-anchor="middle" fill="#fde047" font-family="monospace" font-size="8" font-weight="700">FB1 <tspan id="svgFb">120Ω@100M</tspan></text>
+            <text x="304" y="186" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="6.8">DCR 35 mΩ · I_sat ≥ 3×I_DC</text>
+            <!-- Multi-Decade MLCCs (10µF / 100nF / 1nF) -->
+            <line x1="418" y1="158" x2="418" y2="216" stroke="#38bdf8" stroke-width="2" /><line x1="406" y1="216" x2="430" y2="216" stroke="#38bdf8" stroke-width="2.3" /><line x1="406" y1="224" x2="430" y2="224" stroke="#38bdf8" stroke-width="2.3" /><line x1="418" y1="224" x2="418" y2="292" stroke="#38bdf8" stroke-width="2" /><text x="418" y="307" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="6.9">10µF</text>
+            <line x1="472" y1="158" x2="472" y2="216" stroke="#38bdf8" stroke-width="2" /><line x1="460" y1="216" x2="484" y2="216" stroke="#38bdf8" stroke-width="2.3" /><line x1="460" y1="224" x2="484" y2="224" stroke="#38bdf8" stroke-width="2.3" /><line x1="472" y1="224" x2="472" y2="292" stroke="#38bdf8" stroke-width="2" /><text x="472" y="307" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="6.9">100nF</text>
+            <line x1="526" y1="158" x2="526" y2="216" stroke="#38bdf8" stroke-width="2" /><line x1="514" y1="216" x2="538" y2="216" stroke="#38bdf8" stroke-width="2.3" /><line x1="514" y1="224" x2="538" y2="224" stroke="#38bdf8" stroke-width="2.3" /><line x1="526" y1="224" x2="526" y2="292" stroke="#38bdf8" stroke-width="2" /><text x="526" y="307" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="6.9">1nF C0G</text>
+            <!-- Analog / RF IC Load -->
+            <rect x="626" y="148" width="96" height="154" rx="6" fill="#0f172a" stroke="#34d399" stroke-width="1.8" />
+            <text x="674" y="218" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="8.2" font-weight="700">ANALOG / RF</text><text x="674" y="232" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="7.1">PLL / ADC</text>
+            <g id="netBadgesLayer"><rect x="380" y="36" width="248" height="22" rx="4" fill="#0f172a" stroke="#34d399" stroke-width="1.2" /><text x="504" y="50" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="8.2" font-weight="700" id="badgeClean">Clean Rail: 3.284 V (&lt; 1.8 mVpp)</text></g>
+            <g id="particleLayer"></g>
+            <g><circle cx="194" cy="158" r="8" fill="#0b0f17" stroke="#f87171" stroke-width="2.4" /><text x="194" y="161.5" text-anchor="middle" fill="#f87171" font-family="monospace" font-size="8.5" font-weight="700">1</text><text x="194" y="140" text-anchor="middle" fill="#f87171" font-family="monospace" font-size="7.2" font-weight="700">CH1 Noisy</text></g>
+            <g><circle cx="576" cy="158" r="8" fill="#0b0f17" stroke="#38bdf8" stroke-width="2.4" /><text x="576" y="161.5" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="8.5" font-weight="700">2</text><text x="576" y="140" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="7.2" font-weight="700">CH2 Clean</text></g>
+            <g><circle cx="576" cy="292" r="8" fill="#0b0f17" stroke="#34d399" stroke-width="2.4" /><text x="576" y="295.5" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="8.5" font-weight="700">4</text><text x="576" y="312" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="7.2" font-weight="700">CH4 Z(f)</text></g>
+          </svg>
+          <div class="probe-hint">CH4 plots Z_FB(f) = R(f) + jX(f) showing resistive lossy domain dominating above 15 MHz</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">I/P — INPUTS &amp; FLOW CONTROLS</span><div class="hdr-actions"><button class="seg-btn active" data-preset="nominal">120Ω PLL</button><button class="seg-btn" data-preset="rf">600Ω RF VCO</button></div></div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Bead Z @100MHz</span><span class="slider-val" id="valFb">120 Ω</span></div><input type="range" id="slFb" min="30" max="600" step="10" value="120" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Load Current I_DC</span><span class="slider-val" id="valIdc">450 mA</span></div><input type="range" id="slIdc" min="50" max="1500" step="25" value="450" /></div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group"><span class="ctrl-tag">FLOW:</span><button class="seg-btn active" id="btnConv">Conv (+→-)</button><button class="seg-btn" id="btnElec">Elec (-→+)</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">MODE:</span><button class="seg-btn active" data-fault="normal">FB + C_bulk</button><button class="seg-btn" data-fault="nodamp">No C_bulk (Ring!)</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">O/P — NOISE ATTENUATION &amp; DCR DROP</span><span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted)">ΔV_DC = I_DC · DCR | I_sat ≥ 3·I_DC</span></div>
+        <div class="op-body">
+          <div class="kpi-grid">
+            <div class="kpi-box"><span class="kpi-lbl">Input Noise</span><span class="kpi-val">120 mVpp</span><span class="kpi-sub">1.5+80 MHz</span></div>
+            <div class="kpi-box"><span class="kpi-lbl">Clean Output</span><span class="kpi-val" id="kpiClean">1.8 mVpp</span><span class="kpi-sub">&gt;36 dB drop</span></div>
+            <div class="kpi-box"><span class="kpi-lbl">DCR Drop</span><span class="kpi-val" id="kpiDcr">15.8 mV</span><span class="kpi-sub">35 mΩ bead</span></div>
+            <div class="kpi-box"><span class="kpi-lbl">Stopband IL</span><span class="kpi-val" id="kpiIl">42 dB</span><span class="kpi-sub">30–500 MHz</span></div>
+          </div>
+          <div class="bar-row"><span class="bar-lbl">DERATING (I_DC/I_sat):</span><div class="bar-track"><div class="bar-fill" id="derFill" style="width:23%"></div></div><span class="bar-lbl" id="derLbl">0.45 / 2.0 A</span></div>
+        </div>
+      </div>
+    </section>
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr"><span class="panel-title">4-CHANNEL SCOPE &amp; FERRITE IMPEDANCE Z(f)</span><div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div></div>
+        <div class="osc-toolbar"><button class="osc-btn active" id="btnScopeRun">RUN</button><button class="osc-btn" id="btnScopeReset">RESET</button><button class="osc-btn active" id="btnCh1Tog" style="color:var(--ch1)">CH1</button><button class="osc-btn active" id="btnCh2Tog" style="color:var(--ch2)">CH2</button><button class="osc-btn active" id="btnCh3Tog" style="color:var(--ch3)">CH3</button><button class="osc-btn active" id="btnCh4Tog" style="color:var(--ch4)">CH4</button></div>
+        <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
+        <div class="scope-footer"><div class="ch-readout"><span class="ch-tag" style="color:var(--ch1)">CH1 Noisy</span><span class="ch-num">120 mVpp</span></div><div class="ch-readout"><span class="ch-tag" style="color:var(--ch2)">CH2 Clean</span><span class="ch-num" id="footVal2">1.8 mVpp</span></div><div class="ch-readout"><span class="ch-tag" style="color:var(--ch3)">CH3 Step</span><span class="ch-num" id="footVal3">8 mV</span></div><div class="ch-readout"><span class="ch-tag" style="color:var(--ch4)">CH4 IL</span><span class="ch-num" id="footVal4">&gt;42 dB</span></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+(() => {
+  'use strict';
+  const TITLE='045. Ferrite Bead + Bypass Capacitor Pi-Filter';
+  const state={fb:120,idc:450,flowMode:'conv',fault:'normal',paused:false,phase:0,viewMode:'default',chVis:[true,true,true,true]};
+  let m={};
+  function compute(){const clean=Math.max(0.4,120/(state.fb/1.8)),dcr=state.idc*0.035,il=Math.round(22+20*Math.log10(state.fb/12));m={clean,dcr,il};}
+  const particleLayer=document.getElementById('particleLayer'),scopeCanvas=document.getElementById('scopeCanvas'),ctx=scopeCanvas.getContext('2d'),mainGrid=document.getElementById('mainGrid');
+  function __fpPA(pts,f,d){let tot=0;for(let i=1;i<pts.length;i++)tot+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);let tg=((f%1)+1)%1*tot;for(let i=1;i<pts.length;i++){const dx=pts[i][0]-pts[i-1][0],dy=pts[i][1]-pts[i-1][1],sg=Math.hypot(dx,dy);if(tg<=sg||i===pts.length-1){const t=sg?tg/sg:0,ux=sg?dx/sg:1,uy=sg?dy/sg:0;let deg=Math.atan2(uy,ux)*180/Math.PI;if(d<0)deg+=180;return{x:pts[i-1][0]+dx*t,y:pts[i-1][1]+dy*t,deg};}tg-=sg;}return{x:pts[0][0],y:pts[0][1],deg:0};}
+  function __fpBr(pts,col,d,n,off){let o='';for(let i=0;i<n;i++){const p=__fpPA(pts,i/n+off,d);o+=`<g class="flow-pointer" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})"><circle r="10" fill="${col}" opacity="0.28"/><g transform="rotate(${p.deg.toFixed(1)})"><circle r="5" fill="${col}" stroke="#0b0f17" stroke-width="1.4"/><path d="M -3,-3.5 L 4.5,0 L -3,3.5" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/><circle r="1.8" fill="#fff"/></g></g>`;}return o;}
+  function update(){compute();document.getElementById('hdrClean').textContent=`${m.clean.toFixed(1)}mV`;document.getElementById('hdrIl').textContent=`>${m.il} dB`;document.getElementById('svgFb').textContent=`${state.fb}Ω@100M`;document.getElementById('kpiClean').textContent=`${m.clean.toFixed(1)} mVpp`;document.getElementById('kpiDcr').textContent=`${m.dcr.toFixed(1)} mV`;document.getElementById('kpiIl').textContent=`${m.il} dB`;document.getElementById('derFill').style.width=`${Math.min(100,state.idc/2000*100).toFixed(0)}%`;document.getElementById('derLbl').textContent=`${(state.idc/1000).toFixed(2)} / 2.0 A`;document.getElementById('footVal2').textContent=`${m.clean.toFixed(1)} mVpp`;document.getElementById('footVal4').textContent=`>${m.il} dB`;document.getElementById('badgeClean').textContent=`Clean Rail: ${(3.3-m.dcr/1000).toFixed(3)} V (< ${m.clean.toFixed(1)} mVpp)`;const st=document.getElementById('hdrStatus');st.textContent=state.fault==='nodamp'?'HIGH-Q RINGING!':'RF RAIL CLEAN';st.className='status-pill '+(state.fault==='nodamp'?'status-warn':'status-ok');window.wb?.report?.({title:TITLE,params:{'FB1 @100MHz':`${state.fb} Ω`,'I_DC / DCR Drop':`${state.idc} mA / ${m.dcr.toFixed(1)} mV`,'Clean Ripple':`${m.clean.toFixed(1)} mVpp`,'Stopband IL':`>${m.il} dB`},equations:['Z_{FB}(f) = R_{FB}(f) + j X_{FB}(f)','I_{sat} \\geq 3 \\cdot I_{DC}'],steps:[`• Interview (Lossy Core): Unlike an inductor, a ferrite bead turns resistive (R_FB > X_FB) above ~15 MHz, burning noise as heat without high-Q LC peaking.`,`• Interview (DC Derating): Keep I_DC < 1/3 of rated current so DC bias does not collapse ferrite permeability.`,`• Related Topologies: Multi-Stage Pi Filter (#46), Capacitance Multiplier (#49), Gate Ferrite Bead Damper (#39).`]});}
+  function drawScope(){
+    const dpr=window.devicePixelRatio||1,r=scopeCanvas.parentElement.getBoundingClientRect(),w=Math.max(100,Math.floor(r.width)),h=Math.max(100,Math.floor(r.height));
+    if(scopeCanvas.width!==w*dpr||scopeCanvas.height!==h*dpr){scopeCanvas.width=w*dpr;scopeCanvas.height=h*dpr;}
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.strokeStyle='rgba(30,41,59,0.7)';for(let c=1;c<10;c++){ctx.beginPath();ctx.moveTo(w/10*c,0);ctx.lineTo(w/10*c,h);ctx.stroke();}for(let rr=1;rr<8;rr++){ctx.beginPath();ctx.moveTo(0,h/8*rr);ctx.lineTo(w,h/8*rr);ctx.stroke();}
+    const tH=h/4;
+    if(state.chVis[0]){ctx.fillStyle='#f87171';ctx.font='700 10px ui-monospace,monospace';ctx.fillText('CH1: V_rail_noisy (+3.3V, 120 mVpp + 80 MHz spikes)',8,14);ctx.strokeStyle='#f87171';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=300;i++){const x=i/300,sp=Math.sin(x*140)*Math.exp(-((x*8)%1)*8)*0.25,py=tH*0.5-(Math.sin(x*16*Math.PI)*0.18+sp)*tH;if(i===0)ctx.moveTo(x*w,py);else ctx.lineTo(x*w,py);}ctx.stroke();}
+    if(state.chVis[1]){ctx.fillStyle='#38bdf8';ctx.font='700 10px ui-monospace,monospace';ctx.fillText(`CH2: V_analog_clean (${m.clean.toFixed(1)} mVpp)`,8,tH+14);ctx.strokeStyle='#38bdf8';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=260;i++){const x=i/260,py=tH*1.5+(Math.sin(i*0.9)*0.02)*tH;if(i===0)ctx.moveTo(x*w,py);else ctx.lineTo(x*w,py);}ctx.stroke();}
+    if(state.chVis[2]){ctx.fillStyle='#facc15';ctx.font='700 10px ui-monospace,monospace';ctx.fillText('CH3: Load-Step Damping (Dashed = No C_bulk)',8,tH*2+14);const d=state.fault==='nodamp'?0.18:0.9;ctx.strokeStyle='#facc15';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=260;i++){const x=i/260,dt=Math.max(0,x-0.28),py=tH*2.6-(x>0.28?Math.exp(-dt*12*d)*Math.sin(dt*34)*0.28:0)*tH;if(i===0)ctx.moveTo(x*w,py);else ctx.lineTo(x*w,py);}ctx.stroke();}
+    if(state.chVis[3]){ctx.fillStyle='#34d399';ctx.font='700 10px ui-monospace,monospace';ctx.fillText('CH4: Z_FB(f) = R(f) + jX(f) (100 kHz – 1 GHz)',8,tH*3+14);ctx.strokeStyle='#34d399';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=160;i++){const x=i/160,py=tH*3.85-Math.pow(x,0.65)*Math.exp(-Math.max(0,x-0.7)*2)*tH*0.62;if(i===0)ctx.moveTo(x*w,py);else ctx.lineTo(x*w,py);}ctx.stroke();ctx.strokeStyle='#38bdf8';ctx.lineWidth=1.5;ctx.beginPath();for(let i=0;i<=160;i++){const x=i/160,py=tH*3.85-Math.sin(x*Math.PI)*tH*0.42;if(i===0)ctx.moveTo(x*w,py);else ctx.lineTo(x*w,py);}ctx.stroke();}
+  }
+  document.getElementById('slFb').addEventListener('input',e=>{state.fb=parseFloat(e.target.value);document.getElementById('valFb').textContent=state.fb+' Ω';update();});
+  document.getElementById('slIdc').addEventListener('input',e=>{state.idc=parseFloat(e.target.value);document.getElementById('valIdc').textContent=state.idc+' mA';update();});
+  document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-preset]').forEach(x=>x.classList.remove('active'));b.classList.add('active');state.fb=b.dataset.preset==='rf'?600:120;document.getElementById('slFb').value=state.fb;document.getElementById('valFb').textContent=state.fb+' Ω';update();}));
+  document.querySelectorAll('[data-fault]').forEach(b=>b.addEventListener('click',()=>{state.fault=b.dataset.fault;document.querySelectorAll('[data-fault]').forEach(x=>x.classList.remove('active','fault-active'));b.classList.add(state.fault==='normal'?'active':'fault-active');update();}));
+  document.getElementById('btnConv').addEventListener('click',()=>{state.flowMode='conv';document.getElementById('btnConv').classList.add('active');document.getElementById('btnElec').classList.remove('active');});
+  document.getElementById('btnElec').addEventListener('click',()=>{state.flowMode='elec';document.getElementById('btnElec').classList.add('active');document.getElementById('btnConv').classList.remove('active');});
+  document.getElementById('btnBadges').addEventListener('click',e=>{document.getElementById('netBadgesLayer').style.display=e.currentTarget.classList.toggle('active')?'inline':'none';});
+  document.getElementById('btnExpandScope').addEventListener('click',()=>{mainGrid.classList.toggle('mode-scope-only');drawScope();});
+  function setPaused(p){state.paused=!!p;const b=document.getElementById('btnScopeRun');b.textContent=state.paused?'PAUSED':'RUN';b.classList.toggle('active',!state.paused);}
+  function resetSim(){state.fb=120;state.idc=450;state.fault='normal';state.flowMode='conv';state.phase=0;setPaused(false);document.getElementById('slFb').value=120;document.getElementById('valFb').textContent='120 Ω';document.getElementById('slIdc').value=450;document.getElementById('valIdc').textContent='450 mA';update();}
+  window.setPaused=setPaused;window.resetSim=resetSim;
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'){mainGrid.classList.remove('mode-scope-only');if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});drawScope();}});
+  document.getElementById('btnScopeRun').addEventListener('click',()=>setPaused(!state.paused));
+  document.getElementById('btnScopeReset').addEventListener('click',resetSim);
+  [1,2,3,4].forEach((n,i)=>document.getElementById(`btnCh${n}Tog`).addEventListener('click',e=>{state.chVis[i]=!state.chVis[i];e.currentTarget.classList.toggle('active',state.chVis[i]);}));
+  new ResizeObserver(()=>drawScope()).observe(document.getElementById('scopeWrap'));
+  let last=performance.now();function tick(ts){const dt=Math.min(0.05,(ts-last)/1000);last=ts;if(!state.paused)state.phase=(state.phase+dt*0.2)%1;const d=state.flowMode==='conv'?1:-1;particleLayer.innerHTML=__fpBr([[58,158],[626,158]],'#38bdf8',d,4,state.phase*4*d)+__fpBr([[194,158],[194,292],[418,292],[418,158]],'#facc15',d,3,state.phase*5*d);drawScope();requestAnimationFrame(tick);}
+  update();requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

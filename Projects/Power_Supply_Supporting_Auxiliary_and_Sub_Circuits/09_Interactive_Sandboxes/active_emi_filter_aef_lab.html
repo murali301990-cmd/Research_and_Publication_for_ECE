@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>048. Active EMI Filter (AEF) Cancellation Circuit</title>
+<style>
+  :root{
+    --bg-canvas:#0b0f17; --bg-panel:#131a26; --bg-card:#0f1622;
+    --border-hairline:#1e293b; --border-bright:#334155;
+    --text-primary:#e2e8f0; --text-muted:#94a3b8; --text-dim:#64748b;
+    --accent-cyan:#38bdf8; --ch1:#f87171; --ch2:#38bdf8; --ch3:#facc15; --ch4:#34d399;
+    --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --font-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-sans);font-size:12px;user-select:none}
+  .app-shell{display:flex;flex-direction:column;width:100%;height:100%;background-image:linear-gradient(to right,rgba(30,41,59,0.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,0.25) 1px,transparent 1px);background-size:24px 24px}
+  .top-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(15,22,34,0.95);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:10px}
+  .title-block{display:flex;flex-direction:column;min-width:0}
+  .title-main{font-size:13px;font-weight:700;letter-spacing:0.4px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .title-sub{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}
+  .branch-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:10px;color:var(--text-primary)}
+  .branch-dot{width:7px;height:7px;border-radius:50%}
+  .cursor-pill{padding:2px 8px;border-radius:4px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:var(--accent-cyan);font-family:var(--font-mono);font-size:10px;font-weight:600}
+  .status-pill{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border:1px solid transparent}
+  .status-ok{background:rgba(34,197,94,0.15);color:#4ade80;border-color:rgba(34,197,94,0.4)}
+  .status-warn{background:rgba(245,158,11,0.15);color:#fbbf24;border-color:rgba(245,158,11,0.4)}
+  .status-err{background:rgba(239,68,68,0.18);color:#f87171;border-color:rgba(239,68,68,0.45)}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}
+  .main-grid.mode-scope-only{grid-template-columns:1fr}
+  .main-grid.mode-scope-only .left-col{display:none}
+  .left-col{display:grid;grid-template-rows:minmax(0,50%) minmax(0,26%) minmax(0,24%);gap:8px;min-height:0}
+  .right-col{display:flex;flex-direction:column;min-height:0}
+  .panel{background:var(--bg-panel);border:1px solid var(--border-hairline);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:rgba(15,22,34,0.9);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:6px}
+  .panel-title{font-size:10px;font-weight:700;letter-spacing:0.7px;color:var(--accent-cyan);text-transform:uppercase}
+  .hdr-actions{display:flex;align-items:center;gap:5px}
+  .schematic-wrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#121c2c 0%,#0b1019 100%)}
+  .schematic-wrap svg{width:100%;height:100%;display:block}
+  .probe-hint{position:absolute;bottom:4px;left:8px;font-size:9px;color:var(--text-dim);pointer-events:none}
+  .probe-node,.comp-click{cursor:pointer}
+  .probe-node:hover,.comp-click:hover{filter:brightness(1.25)}
+  .ip-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow-y:auto}
+  .sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+  .slider-row{display:flex;flex-direction:column;gap:2px}
+  .slider-top{display:flex;justify-content:space-between;align-items:center;font-size:10px}
+  .slider-lbl{color:var(--text-muted);font-weight:500}
+  .slider-val{font-family:var(--font-mono);font-weight:600;color:#f8fafc}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#1e293b;border-radius:2px;outline:none}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent-cyan);cursor:pointer;border:1.5px solid #0b0f17}
+  .controls-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:3px;border-top:1px solid rgba(30,41,59,0.7)}
+  .ctrl-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .ctrl-tag{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-right:2px}
+  .seg-btn{background:#0f172a;color:var(--text-muted);border:1px solid var(--border-hairline);border-radius:3px;padding:2px 6px;font-size:9.5px;font-family:var(--font-mono);cursor:pointer}
+  .seg-btn.active{background:rgba(56,189,248,0.18);color:var(--accent-cyan);border-color:var(--accent-cyan)}
+  .seg-btn.fault-active{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:#ef4444}
+  .op-body{flex:1;min-height:0;padding:6px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .kpi-box{background:var(--bg-card);border:1px solid var(--border-hairline);border-radius:4px;padding:4px 7px;display:flex;flex-direction:column;justify-content:center}
+  .kpi-lbl{font-size:9px;color:var(--text-dim);text-transform:uppercase}
+  .kpi-val{font-family:var(--font-mono);font-size:11.5px;font-weight:700;color:#f8fafc;margin-top:1px}
+  .kpi-sub{font-size:9px;color:var(--text-muted)}
+  .bar-row{display:flex;align-items:center;gap:8px}
+  .bar-lbl{font-family:var(--font-mono);font-size:8.8px;color:#94a3b8;white-space:nowrap}
+  .bar-track{flex:1;height:8px;background:#0b1220;border:1px solid #263246;border-radius:4px;overflow:hidden}
+  .bar-fill{height:100%;background:linear-gradient(90deg,#f87171 0%,#facc15 45%,#34d399 100%);transition:width 0.15s}
+  .check-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .chk-badge{font-family:var(--font-mono);font-size:9.3px;padding:2px 7px;border-radius:3px;border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.1);color:#4ade80}
+  .chk-badge.warn{border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.12);color:#fbbf24}
+  .chk-badge.fail{border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#f87171}
+  .comp-tip{position:absolute;z-index:60;background:#0f172a;border:1px solid #38bdf8;border-radius:5px;padding:6px 9px;box-shadow:0 8px 24px rgba(0,0,0,0.7);display:none;max-width:225px;font-size:9.5px;line-height:1.35;color:#e2e8f0;pointer-events:none}
+  .comp-tip b{color:#7dd3fc;display:block;margin-bottom:2px;font-family:var(--font-mono)}
+  .osc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#12161f;padding:6px 10px;border-radius:6px;border:1px solid #2a3241}
+  .osc-btn{display:inline-flex;align-items:center;gap:6px;background:#1e2433;color:#cbd5e1;border:1px solid #334155;padding:6px 12px;border-radius:4px;font-family:monospace;font-size:12px;cursor:pointer}
+  .osc-btn.active{background:#0f291e;color:#10b981;border-color:#10b981}
+  .osc-btn-sm{padding:3px 8px;font-size:10.5px}
+  .scope-canvas-wrap{flex:1;min-height:0;position:relative;background:#080d15;cursor:crosshair}
+  #scopeCanvas{width:100%;height:100%;display:block}
+  .scope-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px 10px;background:#0d1420;border-top:1px solid var(--border-hairline);flex-shrink:0}
+  .ch-readout{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:#111927;border:1px solid var(--border-hairline);border-radius:4px;font-family:var(--font-mono);font-size:10px}
+  .ch-tag{font-weight:700}.ch-num{color:#f8fafc;font-weight:600}
+  .probe-menu{position:absolute;z-index:50;background:#0f172a;border:1px solid var(--accent-cyan);border-radius:5px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.65);display:none;flex-direction:column;gap:4px;min-width:165px}
+  .probe-menu-hdr{font-size:9.5px;font-weight:700;color:var(--accent-cyan);border-bottom:1px solid var(--border-hairline);padding-bottom:3px}
+  .probe-opt{background:#131c2b;color:var(--text-primary);border:1px solid var(--border-hairline);border-radius:3px;padding:3px 6px;font-size:10px;text-align:left;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block">
+      <div class="title-main">048. ACTIVE EMI FILTER (AEF) CANCELLATION CIRCUIT</div>
+      <div class="title-sub">Closed-Loop Sense-Amplify-Inject Anti-Phase Noise Cancellation Replacing Bulky Passive Common-Mode Chokes &amp; Y-Caps</div>
+    </div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>|A(s)| <span id="hdrGain">30 dB</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>V_res <span id="hdrVres">62 mVpp</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>CISPR <span id="hdrCispr">+13 dB</span></span>
+      <span class="cursor-pill" id="hdrCursor">t = 0.0 µs</span>
+      <span class="status-pill status-ok" id="hdrStatus">CISPR 32 PASS</span>
+    </div>
+  </header>
+
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">AEF SENSE-AMPLIFY-INJECT TOPOLOGY</span>
+          <div class="hdr-actions">
+            <button class="osc-btn osc-btn-sm active" id="btnBadges">👁 Net Badges</button>
+            <button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button>
+          </div>
+        </div>
+        <div class="schematic-wrap" id="schematicWrap">
+          <svg id="circuitSvg" viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <radialGradient id="glowAmp" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="glowSw" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#f87171" stop-opacity="0.38" />
+                <stop offset="100%" stop-color="#f87171" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <circle id="haloAmp" cx="385" cy="222" r="46" fill="url(#glowAmp)" opacity="0.45" />
+            <circle id="haloSw" cx="610" cy="175" r="48" fill="url(#glowSw)" opacity="0.35" />
+
+            <!-- Main Power & PE Wires -->
+            <g stroke="#64748b" stroke-width="2.4" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <!-- L line -->
+              <path d="M 96 116 L 195 116" /><path d="M 265 116 L 560 116" />
+              <!-- N line -->
+              <path d="M 96 164 L 195 164" /><path d="M 265 164 L 560 164" />
+              <!-- PE / Chassis Ground Rail -->
+              <path d="M 96 280 L 615 280 L 615 256" />
+              <!-- Sense taps to A(s) -->
+              <path d="M 302 116 L 302 208 L 352 208" />
+              <path d="M 326 164 L 326 234 L 352 234" />
+              <!-- A(s) output injection taps to L and N -->
+              <path d="M 418 221 L 465 221 L 465 116" />
+              <path d="M 465 221 L 492 221 L 492 164" />
+              <!-- TVS clamp to PE -->
+              <path d="M 526 221 L 526 280" />
+              <path d="M 492 221 L 526 221" />
+              <!-- C_par from converter to PE -->
+              <path d="M 615 220 L 615 232" />
+            </g>
+
+            <!-- Guide Flow Paths -->
+            <path d="M 105 104 L 545 104" stroke="#38bdf8" stroke-width="2" fill="none" opacity="0.28" />
+            <path d="M 615 280 L 385 280 L 385 245" stroke="#facc15" stroke-width="2" fill="none" stroke-dasharray="6,5" opacity="0.28" />
+
+            <!-- LISN / Grid block -->
+            <g class="comp-click" data-tip="LISN / Grid (50 Ω / 50 µH)|Measures conducted common-mode EMI across 150 kHz – 30 MHz (CISPR 32 Class B).">
+              <rect x="34" y="96" width="62" height="196" rx="5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8" />
+              <text x="65" y="138" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="700">LISN</text>
+              <text x="65" y="152" text-anchor="middle" fill="#94a3b8" font-size="8.5">/ Grid</text>
+              <text x="86" y="114" text-anchor="end" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="9">L</text>
+              <text x="86" y="162" text-anchor="end" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="9">N</text>
+              <text x="86" y="276" text-anchor="end" fill="#34d399" font-family="ui-monospace, monospace" font-size="9">PE</text>
+            </g>
+
+            <!-- L_aux Compact Auxiliary CMC -->
+            <g class="comp-click" data-tip="L_aux (Compact Auxiliary CMC)|Handles >10 MHz CM noise above amplifier GBW — 75–80% smaller than a passive multi-mH CMC.">
+              <rect x="195" y="102" width="70" height="76" rx="4" fill="rgba(15,23,42,0.55)" stroke="#334155" stroke-dasharray="4,3" />
+              <path d="M 195 116 C 202 103, 212 103, 218 116 C 225 103, 235 103, 241 116 C 248 103, 258 103, 265 116" stroke="#38bdf8" stroke-width="2.4" fill="none" />
+              <path d="M 195 164 C 202 177, 212 177, 218 164 C 225 177, 235 177, 241 164 C 248 177, 258 177, 265 164" stroke="#38bdf8" stroke-width="2.4" fill="none" />
+              <line x1="202" y1="136" x2="258" y2="136" stroke="#94a3b8" stroke-width="1.6" />
+              <line x1="202" y1="143" x2="258" y2="143" stroke="#94a3b8" stroke-width="1.6" />
+              <text x="230" y="96" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" id="lblLaux">L_aux 470 µH</text>
+              <text x="230" y="191" text-anchor="middle" fill="#94a3b8" font-size="8.2">80% smaller core</text>
+            </g>
+
+            <!-- Sense capacitors -->
+            <g class="comp-click" data-tip="C_sense1 / C_sense2 (470 pF)|Sense common-mode voltage noise between L/N and amplifier input (small Y-class rated).">
+              <rect x="293" y="182" width="18" height="10" fill="#0f172a" />
+              <line x1="293" y1="184" x2="311" y2="184" stroke="#facc15" stroke-width="2.2" />
+              <line x1="293" y1="191" x2="311" y2="191" stroke="#facc15" stroke-width="2.2" />
+              <rect x="317" y="194" width="18" height="10" fill="#0f172a" />
+              <line x1="317" y1="196" x2="335" y2="196" stroke="#facc15" stroke-width="2.2" />
+              <line x1="317" y1="203" x2="335" y2="203" stroke="#facc15" stroke-width="2.2" />
+              <text x="308" y="253" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="8.3">C_sense 470pF</text>
+            </g>
+
+            <!-- Wideband Inverting Amplifier A(s) -->
+            <g class="comp-click" data-tip="Wideband Inverting Amp A(s)|180° phase-inverted gain stage (±12 V rails) creating anti-phase cancellation current I_inj = −I_CM.">
+              <polygon points="352,193 352,249 418,221" fill="#0f172a" stroke="#38bdf8" stroke-width="2.4" />
+              <text x="374" y="224" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="11" font-weight="700">A(s)</text>
+              <text x="360" y="211" fill="#f87171" font-size="11" font-weight="700">−</text>
+              <text x="360" y="238" fill="#34d399" font-size="10" font-weight="700">+</text>
+              <text x="385" y="185" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="9" font-weight="700" id="lblGain">30 dB · ±12V</text>
+            </g>
+
+            <!-- Injection capacitors -->
+            <g class="comp-click" data-tip="C_inj1 / C_inj2 (Injection Caps)|Couples anti-phase cancellation current onto L &amp; N rails before the LISN.">
+              <rect x="456" y="182" width="18" height="10" fill="#0f172a" />
+              <line x1="456" y1="184" x2="474" y2="184" stroke="#34d399" stroke-width="2.4" />
+              <line x1="456" y1="191" x2="474" y2="191" stroke="#34d399" stroke-width="2.4" />
+              <rect x="483" y="182" width="18" height="10" fill="#0f172a" />
+              <line x1="483" y1="184" x2="501" y2="184" stroke="#34d399" stroke-width="2.4" />
+              <line x1="483" y1="191" x2="501" y2="191" stroke="#34d399" stroke-width="2.4" />
+              <text x="480" y="253" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="8.3" id="lblCinj">C_inj 1.0 nF</text>
+            </g>
+
+            <!-- TVS Surge Protection -->
+            <g class="comp-click" data-tip="TVS Protection Clamp|Clamps lightning/surge transients on the amplifier output to prevent semiconductor damage.">
+              <polygon points="518,238 534,238 526,250" fill="#1e293b" stroke="#f87171" stroke-width="1.6" />
+              <polygon points="518,262 534,262 526,250" fill="#1e293b" stroke="#f87171" stroke-width="1.6" />
+              <line x1="516" y1="250" x2="536" y2="250" stroke="#f87171" stroke-width="2" />
+              <text x="541" y="253" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8">TVS</text>
+            </g>
+
+            <!-- Switching Converter Stage -->
+            <g class="comp-click" data-tip="HF Switching Converter Stage|Generates common-mode dV/dt noise current injected through heatsink parasitic C_par = 150 pF.">
+              <rect x="560" y="96" width="136" height="124" rx="6" fill="#0f172a" stroke="#f87171" stroke-width="2" />
+              <text x="628" y="132" text-anchor="middle" fill="#f8fafc" font-size="10.5" font-weight="700">HF Switching</text>
+              <text x="628" y="147" text-anchor="middle" fill="#e2e8f0" font-size="10">Converter</text>
+              <text x="628" y="168" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" id="lblFsw">f_sw = 400 kHz</text>
+              <text x="628" y="185" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.5">CM Source: 2.4 Vpp</text>
+            </g>
+
+            <!-- C_par parasitic to PE -->
+            <g class="comp-click" data-tip="C_par = 150 pF|MOSFET drain-to-heatsink parasitic capacitance driving CM displacement current into chassis PE.">
+              <line x1="600" y1="232" x2="630" y2="232" stroke="#f87171" stroke-width="2.4" />
+              <line x1="600" y1="244" x2="630" y2="244" stroke="#f87171" stroke-width="2.4" />
+              <line x1="615" y1="244" x2="615" y2="256" stroke="#64748b" stroke-width="2.4" />
+              <text x="636" y="242" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="9">C_par 150pF</text>
+            </g>
+
+            <!-- Chassis PE symbol -->
+            <g stroke="#34d399" stroke-width="2" fill="none">
+              <line x1="126" y1="280" x2="126" y2="294" /><line x1="112" y1="294" x2="140" y2="294" />
+              <line x1="117" y1="300" x2="135" y2="300" /><line x1="122" y1="306" x2="130" y2="306" />
+              <text x="148" y="299" fill="#34d399" font-family="ui-monospace, monospace" font-size="9">PE / Chassis</text>
+            </g>
+
+            <!-- Junction Dots -->
+            <g fill="#f8fafc">
+              <circle cx="302" cy="116" r="3.2" /><circle cx="326" cy="164" r="3.2" />
+              <circle cx="465" cy="116" r="3.2" /><circle cx="492" cy="164" r="3.2" />
+              <circle cx="492" cy="221" r="3.2" /><circle cx="526" cy="221" r="3.2" />
+              <circle cx="526" cy="280" r="3.2" /><circle cx="615" cy="280" r="3.2" />
+            </g>
+
+            <!-- Formula Bar -->
+            <g transform="translate(24,332)">
+              <rect x="0" y="0" width="712" height="38" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
+              <text x="14" y="15" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">AEF CANCELLATION LAW:</text>
+              <text x="165" y="15" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.5">Attenuation_dB = 20·log₁₀(1 + |G_loop(s)|)  |  I_inj = −I_CM (180° inverted)</text>
+              <text x="14" y="30" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="9" id="insetSummary">Active loop dominates 150 kHz – 5 MHz; compact L_aux attenuates &gt;10 MHz above amplifier GBW.</text>
+            </g>
+
+            <!-- Fault Banner -->
+            <g id="faultBanner" style="display:none">
+              <rect x="210" y="30" width="340" height="24" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.6" />
+              <text x="380" y="46" text-anchor="middle" fill="#fecaca" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" id="faultBannerText">FAULT ACTIVE</text>
+            </g>
+
+            <!-- Net Badges -->
+            <g id="netBadgesLayer">
+              <rect x="122" y="74" width="84" height="17" rx="3" fill="#0f172a" stroke="#facc15" stroke-width="1" />
+              <text x="164" y="86" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="8.8" font-weight="700" id="nbVres">V_res 62 mV</text>
+              <rect x="515" y="74" width="88" height="17" rx="3" fill="#0f172a" stroke="#f87171" stroke-width="1" />
+              <text x="559" y="86" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8.8" font-weight="700">Raw 2.4 Vpp</text>
+            </g>
+
+            <g id="particlesLayer"></g>
+
+            <!-- Probes -->
+            <g class="probe-node" data-ch="1" transform="translate(534,116)">
+              <circle r="10" fill="rgba(248,113,113,0.22)" stroke="#f87171" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#f87171" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">1</text>
+            </g>
+            <g class="probe-node" data-ch="2" transform="translate(442,221)">
+              <circle r="10" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">2</text>
+            </g>
+            <g class="probe-node" data-ch="3" transform="translate(150,116)">
+              <circle r="10" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#facc15" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">3</text>
+            </g>
+            <g class="probe-node" data-ch="4" transform="translate(615,280)">
+              <circle r="10" fill="rgba(52,211,153,0.22)" stroke="#34d399" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">4</text>
+            </g>
+          </svg>
+          <div class="probe-hint">Click numbered probe (1–4) to reassign channel · Hover parts for sizing tips</div>
+          <div class="probe-menu" id="probeMenu"></div>
+          <div class="comp-tip" id="compTip"></div>
+        </div>
+      </div>
+
+      <!-- I/P Controls -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">I/P — INPUTS &amp; FLOW CONTROLS</span>
+          <div class="hdr-actions">
+            <span class="ctrl-tag">Flow:</span>
+            <button class="seg-btn active" id="btnConv">Conv (+→−)</button>
+            <button class="seg-btn" id="btnElec">Elec (−→+)</button>
+          </div>
+        </div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Loop Gain |A(s)|</span><span class="slider-val" id="valGain">30 dB</span></div>
+              <input type="range" id="slGain" min="0" max="40" step="1" value="30" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Aux CMC L_aux</span><span class="slider-val" id="valLaux">470 µH</span></div>
+              <input type="range" id="slLaux" min="100" max="2000" step="10" value="470" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Injection Cap C_inj</span><span class="slider-val" id="valCinj">1.0 nF</span></div>
+              <input type="range" id="slCinj" min="0.22" max="4.7" step="0.02" value="1.0" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Switching Freq f_sw</span><span class="slider-val" id="valFsw">400 kHz</span></div>
+              <input type="range" id="slFsw" min="150" max="1000" step="10" value="400" />
+            </div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group">
+              <span class="ctrl-tag">Presets</span>
+              <button class="seg-btn active" data-preset="nominal">AEF ON (30 dB)</button>
+              <button class="seg-btn" data-preset="gan">GaN 800 kHz</button>
+              <button class="seg-btn" data-preset="off">AEF OFF (0 dB)</button>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-tag">Fault</span>
+              <button class="seg-btn active" data-fault="normal">Normal</button>
+              <button class="seg-btn" data-fault="ampopen">A(s) Open</button>
+              <button class="seg-btn" data-fault="tvsshort">TVS Short</button>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-tag">Spd</span>
+              <button class="seg-btn spd-btn" data-spd="0.5">0.5×</button>
+              <button class="seg-btn spd-btn active" data-spd="1">1×</button>
+              <button class="seg-btn spd-btn" data-spd="2">2×</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- O/P Readouts -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">O/P — LIVE OUTPUTS &amp; CISPR 32 MARGIN</span>
+          <span class="chk-badge" id="chkCispr">CISPR 32 PASS</span>
+        </div>
+        <div class="op-body">
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-lbl">CM Atten</div><div class="kpi-val" id="kpiAtt">31.5 dB</div><div class="kpi-sub">Active loop</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">V_CM Residual</div><div class="kpi-val" id="kpiVres">63 mVpp</div><div class="kpi-sub">vs 2.4 V raw</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">I_inj Peak</div><div class="kpi-val" id="kpiIinj">180 mA</div><div class="kpi-sub">180° anti-phase</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">CISPR Margin</div><div class="kpi-val" id="kpiMargin">+13.2 dB</div><div class="kpi-sub">150k–30MHz</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-lbl">CMC Volume Savings</span>
+            <div class="bar-track"><div class="bar-fill" id="barVol" style="width:76%"></div></div>
+            <span class="bar-lbl" id="barVolLbl">76%</span>
+          </div>
+          <div class="check-strip">
+            <span class="chk-badge" id="chkLoop">Loop: Stable (PM &gt; 52°)</span>
+            <span class="chk-badge" id="chkLeak">Y-Cap Leak: &lt; 0.12 mA</span>
+            <span class="chk-badge" id="chkHf">HF (&gt;10 MHz): L_aux</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr">
+          <span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; CISPR 32 SPECTRUM</span>
+          <div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div>
+        </div>
+        <div class="osc-toolbar">
+          <button class="osc-btn active" id="btnScopeRun">RUN</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeSingle">SINGLE</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeTrig">TRIG: ↗ CH1</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeAuto">AUTO</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeReset">RESET</button>
+          <button class="osc-btn osc-btn-sm" id="btnHOut">H−</button>
+          <span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblHZoom">1.0×</span>
+          <button class="osc-btn osc-btn-sm" id="btnHIn">H+</button>
+          <button class="osc-btn osc-btn-sm" id="btnVOut">V−</button>
+          <span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblVZoom">1.0×</span>
+          <button class="osc-btn osc-btn-sm" id="btnVIn">V+</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh1Tog" style="color:#f87171">CH1</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh2Tog" style="color:#38bdf8">CH2</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh3Tog" style="color:#facc15">CH3</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh4Tog" style="color:#34d399">CH4</button>
+        </div>
+        <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
+        <div class="scope-footer">
+          <div class="ch-readout"><span class="ch-tag" style="color:#f87171" id="footTag1">CH1 V_raw</span><span class="ch-num" id="footVal1">0.00 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#38bdf8" id="footTag2">CH2 I_inj</span><span class="ch-num" id="footVal2">0 mA</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#facc15" id="footTag3">CH3 V_res</span><span class="ch-num" id="footVal3">0 mV</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#34d399" id="footTag4">CH4 Margin</span><span class="ch-num" id="footVal4">+13.2 dB</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const V_RAW = 2.4, T_TOTAL = 10.0; // µs
+  const SIGNALS = {
+    V_raw: { name: 'V_CM_raw',      unit: 'V',  fmt: v => v.toFixed(2) + ' V' },
+    I_inj: { name: 'I_inj_anti',    unit: 'mA', fmt: v => v.toFixed(0) + ' mA' },
+    V_res: { name: 'V_CM_residual', unit: 'mV', fmt: v => v.toFixed(0) + ' mV' },
+    EMI:   { name: 'CISPR_Margin',  unit: 'dB', fmt: v => (v>=0?'+':'') + v.toFixed(1) + ' dB' }
+  };
+  const state = {
+    gain: 30, laux: 470, cinj: 1.0, fsw: 400, fault: 'normal',
+    flowMode: 'conv', speed: 1, showBadges: true, viewMode: 'default',
+    paused: false, phase: 0, hZoom: 1, vZoom: 1, panT: 0,
+    trigEdge: 'rise', singleArm: false, scrubbing: false, draggingPan: false,
+    chVis: [true, true, true, true],
+    probes: ['V_raw', 'I_inj', 'V_res', 'EMI']
+  };
+
+  function calc() {
+    const effGainDb = state.fault === 'normal' ? state.gain : 0;
+    const gLin = Math.pow(10, effGainDb / 20);
+    const cinjScale = Math.min(1.25, Math.sqrt(state.cinj / 1.0));
+    const lauxBonus = 6 * Math.log10(Math.max(1, state.laux / 250));
+    const attDb = state.fault !== 'normal' ? lauxBonus : 20 * Math.log10(1 + gLin * cinjScale * 0.9) + lauxBonus * 0.45;
+    const vResMv = (V_RAW * 1000) / Math.pow(10, attDb / 20);
+    const iInjMa = state.fault === 'normal' ? 185 * (1 - Math.exp(-state.gain / 18)) * cinjScale : (state.fault === 'tvsshort' ? 420 : 0);
+    const marginDb = attDb - 18.0; // relative to CISPR 32 Class B limit
+    const volSave = Math.max(0, Math.min(82, 85 - (state.laux / 2000) * 60 - (state.gain < 10 ? 50 : 0)));
+    return { effGainDb, attDb, vResMv, iInjMa, marginDb, volSave };
+  }
+
+  function sqRing(ph, cycles) {
+    const c = (ph * cycles) % 1;
+    const base = c < 0.5 ? 1 : -1;
+    const te = c < 0.5 ? c : c - 0.5;
+    const ring = Math.exp(-te * 36) * Math.sin(te * Math.PI * 30) * 0.55;
+    return base + ring * (c < 0.5 ? 1 : -1);
+  }
+
+  function sampleAt(ph) {
+    const m = calc();
+    const cyc = Math.max(2, Math.round(state.fsw / 100));
+    const raw = sqRing(ph, cyc) * (V_RAW * 0.5);
+    const activeFactor = state.fault === 'normal' ? (1 - Math.exp(-state.gain / 16)) : 0;
+    const iinj = -raw / (V_RAW * 0.5) * m.iInjMa * (activeFactor || 0.001);
+    const res = raw * 1000 / Math.pow(10, m.attDb / 20);
+    return { V_raw: raw, I_inj: iinj, V_res: res, EMI: m.marginDb };
+  }
+
+  function reportTelemetry() {
+    const m = calc(), cur = sampleAt(state.phase);
+    window.wb?.report({
+      title: '048. Active EMI Filter (AEF) Cancellation Circuit',
+      params: {
+        'Gain |A(s)|': m.effGainDb.toFixed(0) + ' dB',
+        'L_aux (Aux CMC)': state.laux.toFixed(0) + ' µH',
+        'C_inj (Injection)': state.cinj.toFixed(2) + ' nF',
+        'f_sw (Converter)': state.fsw.toFixed(0) + ' kHz',
+        '🔴 CH1 V_CM_raw(t)': cur.V_raw.toFixed(2) + ' V',
+        '🔵 CH2 I_inj(t)': cur.I_inj.toFixed(0) + ' mA',
+        '🟡 CH3 V_CM_res(t)': cur.V_res.toFixed(0) + ' mV',
+        '🟡 Residual V_pp': m.vResMv.toFixed(0) + ' mVpp',
+        '🟢 Attenuation': m.attDb.toFixed(1) + ' dB',
+        '🟢 CISPR Margin': (m.marginDb>=0?'+':'') + m.marginDb.toFixed(1) + ' dB',
+        'CMC Volume Saved': m.volSave.toFixed(0) + '%',
+        '@ Cursor t': (state.phase * T_TOTAL).toFixed(2) + ' µs'
+      },
+      equations: [
+        '\\text{Atten}_{dB} = 20\\log_{10}(1 + |G_{loop}(s)|)',
+        `\\Rightarrow \\text{Atten} = ${m.attDb.toFixed(1)}\\,\\text{dB}\\;\\;(V_{res} = ${m.vResMv.toFixed(0)}\\,\\text{mV}_{pp})`,
+        'I_{inj}(s) = -I_{CM,noise}(s)',
+        `\\Rightarrow I_{inj,pk} \\approx ${m.iInjMa.toFixed(0)}\\,\\text{mA}\\;(180^\\circ\\text{ anti-phase})`,
+        'f_{cm,aux} = \\frac{1}{2\\pi\\sqrt{L_{aux} C_{inj}}}',
+        `\\Rightarrow L_{aux} = ${state.laux}\\,\\mu\\text{H}\\text{ suppresses } >10\\,\\text{MHz}`
+      ],
+      steps: [
+        `• Step 1 (CM Noise Sense): C_sense1/2 (470 pF) sample ${V_RAW.toFixed(1)} Vpp switching noise at f_sw = ${state.fsw} kHz.`,
+        `• Step 2 (Anti-Phase Injection): Wideband A(s) (${m.effGainDb} dB) drives ${m.iInjMa.toFixed(0)} mA 180° inverted through C_inj = ${state.cinj.toFixed(2)} nF.`,
+        `• Step 3 (LISN Cancellation): Residual CM voltage drops to ${m.vResMv.toFixed(0)} mVpp (${m.attDb.toFixed(1)} dB reduction).`,
+        `• Step 4 (CISPR 32 Class B): Margin is ${m.marginDb>=0?'+':''}${m.marginDb.toFixed(1)} dB across 150 kHz – 30 MHz with ${m.volSave.toFixed(0)}% smaller choke.`,
+        '• Interview (Why Hybrid AEF + L_aux?): Op-amp gain rolls off above 5–10 MHz, so a tiny passive L_aux CMC handles HF bands above GBW.',
+        '• Interview (Safety / Surge): TVS clamp protects ±12 V amplifier output during IEC 61000-4-5 surges without blowing A(s).',
+        '• Interview (Touch Leakage): Active cancellation lets designers shrink Y-capacitors well below the 0.25–0.5 mA safety touch-current limit.',
+        '• Related: 45. Common-Mode Choke + X/Y Filter · 51. Transformer Faraday Shield · 52. Y-Capacitor Return Path.'
+      ]
+    });
+  }
+
+  function updateUIAndTelemetry() {
+    const m = calc();
+    document.getElementById('hdrGain').textContent = m.effGainDb + ' dB';
+    document.getElementById('hdrVres').textContent = m.vResMv.toFixed(0) + ' mVpp';
+    document.getElementById('hdrCispr').textContent = (m.marginDb>=0?'+':'') + m.marginDb.toFixed(1) + ' dB';
+    document.getElementById('lblLaux').textContent = 'L_aux ' + state.laux + ' µH';
+    document.getElementById('lblGain').textContent = m.effGainDb + ' dB · ±12V';
+    document.getElementById('lblCinj').textContent = 'C_inj ' + state.cinj.toFixed(2) + ' nF';
+    document.getElementById('lblFsw').textContent = 'f_sw = ' + state.fsw + ' kHz';
+    document.getElementById('nbVres').textContent = 'V_res ' + m.vResMv.toFixed(0) + ' mV';
+    document.getElementById('kpiAtt').textContent = m.attDb.toFixed(1) + ' dB';
+    document.getElementById('kpiVres').textContent = m.vResMv.toFixed(0) + ' mVpp';
+    document.getElementById('kpiIinj').textContent = m.iInjMa.toFixed(0) + ' mA';
+    document.getElementById('kpiMargin').textContent = (m.marginDb>=0?'+':'') + m.marginDb.toFixed(1) + ' dB';
+    document.getElementById('barVol').style.width = m.volSave.toFixed(0) + '%';
+    document.getElementById('barVolLbl').textContent = m.volSave.toFixed(0) + '%';
+    document.getElementById('haloAmp').setAttribute('opacity', state.fault === 'normal' && state.gain > 5 ? '0.48' : '0.06');
+
+    const hdrSt = document.getElementById('hdrStatus');
+    const chkC = document.getElementById('chkCispr');
+    const fb = document.getElementById('faultBanner');
+    if (state.fault !== 'normal') {
+      hdrSt.className = 'status-pill status-err'; hdrSt.textContent = state.fault === 'ampopen' ? 'AEF AMP OPEN' : 'TVS CLAMP SHORT';
+      chkC.className = 'chk-badge fail'; chkC.textContent = 'CISPR 32 FAIL';
+      fb.style.display = 'inline'; document.getElementById('faultBannerText').textContent = state.fault === 'ampopen' ? 'FAULT: A(s) OPEN — NO CANCELLATION' : 'FAULT: TVS SHORT — INJECTION CLAMPED';
+    } else if (m.marginDb < 0) {
+      hdrSt.className = 'status-pill status-warn'; hdrSt.textContent = 'EMI OVER LIMIT';
+      chkC.className = 'chk-badge warn'; chkC.textContent = 'EXCEEDS LIMIT';
+      fb.style.display = 'none';
+    } else {
+      hdrSt.className = 'status-pill status-ok'; hdrSt.textContent = 'CISPR 32 PASS';
+      chkC.className = 'chk-badge'; chkC.textContent = 'CISPR 32 PASS';
+      fb.style.display = 'none';
+    }
+    reportTelemetry();
+  }
+
+  const PATHS = {
+    pwr:  { color: '#38bdf8', pts: [[96,116],[560,116]], n: 3, pill: true },
+    anti: { color: '#facc15', pts: [[615,244],[615,280],[526,280],[465,221],[465,116]], n: 2, pill: true }
+  };
+  const pLayer = document.getElementById('particlesLayer');
+  function ptOn(pts, t) {
+    let total = 0; const segs = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const dx = pts[i+1][0] - pts[i][0], dy = pts[i+1][1] - pts[i][1], L = Math.hypot(dx, dy);
+      segs.push({ x0: pts[i][0], y0: pts[i][1], dx, dy, L }); total += L;
+    }
+    let d = ((t % 1) + 1) % 1 * total;
+    for (const s of segs) {
+      if (d <= s.L || s === segs[segs.length - 1]) {
+        const f = s.L ? d / s.L : 0;
+        return { x: s.x0 + s.dx * f, y: s.y0 + s.dy * f, ang: Math.atan2(s.dy, s.dx) * 180 / Math.PI };
+      }
+      d -= s.L;
+    }
+    return { x: pts[0][0], y: pts[0][1], ang: 0 };
+  }
+  function renderParticles() {
+    const dir = state.flowMode === 'elec' ? -1 : 1;
+    let html = '';
+    for (const key of ['pwr', 'anti']) {
+      if (key === 'anti' && (state.fault !== 'normal' || state.gain === 0)) continue;
+      const cfg = PATHS[key];
+      const lbl = key === 'pwr' ? '50/60Hz' : '−I_CM';
+      for (let i = 0; i < cfg.n; i++) {
+        const t = state.phase * (key === 'pwr' ? 1.0 : 1.9) * dir + i / cfg.n;
+        const p = ptOn(cfg.pts, t), rot = p.ang + (dir < 0 ? 180 : 0);
+        html += `<g class="flow-pointer" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">`;
+        html += `<circle r="11" fill="${cfg.color}" opacity="0.22" />`;
+        html += `<circle r="5.5" fill="${cfg.color}" stroke="#0b0f17" stroke-width="1.5" />`;
+        html += `<circle cx="-1.5" cy="-1.5" r="1.8" fill="#ffffff" opacity="0.85" />`;
+        html += `<polygon points="9,0 3,-3.6 3,3.6" fill="#ffffff" stroke="${cfg.color}" stroke-width="0.9" transform="rotate(${rot.toFixed(1)})" />`;
+        if (cfg.pill && i === 0) {
+          html += `<rect x="-22" y="-23" width="44" height="13" rx="3" fill="rgba(11,15,23,0.92)" stroke="${cfg.color}" stroke-width="1" />`;
+          html += `<text y="-13.5" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="8.2" font-weight="700">${lbl}</text>`;
+        }
+        html += `</g>`;
+      }
+    }
+    pLayer.innerHTML = html;
+  }
+
+  const scopeCanvas = document.getElementById('scopeCanvas'), ctx = scopeCanvas.getContext('2d');
+  const mainGrid = document.getElementById('mainGrid'), compTip = document.getElementById('compTip'), probeMenu = document.getElementById('probeMenu');
+  function drawScope() {
+    const r = document.getElementById('scopeWrap').getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.max(200, Math.floor(r.width)), h = Math.max(180, Math.floor(r.height));
+    if (scopeCanvas.width !== w * dpr || scopeCanvas.height !== h * dpr) { scopeCanvas.width = w * dpr; scopeCanvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#080d15'; ctx.fillRect(0, 0, w, h);
+
+    const trackH = h / 4, colors = ['#f87171', '#38bdf8', '#facc15', '#34d399'], tWin = 1 / state.hZoom, tStart = state.panT, m = calc();
+    ctx.strokeStyle = 'rgba(51,65,85,0.35)'; ctx.lineWidth = 1;
+    for (let x = 0; x <= 10; x++) { const gx = (x / 10) * w; ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+    for (let ch = 0; ch < 4; ch++) {
+      const yTop = ch * trackH;
+      ctx.strokeStyle = 'rgba(71,85,105,0.55)'; ctx.beginPath(); ctx.moveTo(0, yTop); ctx.lineTo(w, yTop); ctx.stroke();
+      ctx.fillStyle = colors[ch]; ctx.fillRect(2, yTop + trackH * 0.42, 14, 15);
+      ctx.fillStyle = '#0b0f17'; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.fillText(String(ch + 1), 6, yTop + trackH * 0.42 + 11);
+    }
+
+    const titles = [
+      `CH1: V_CM_raw (Uncompensated ${V_RAW.toFixed(1)} Vpp @ ${state.fsw} kHz)`,
+      `CH2: I_inj_anti (180° Inverted · ${m.iInjMa.toFixed(0)} mA pk)`,
+      `CH3: V_CM_residual at LISN (${m.vResMv.toFixed(0)} mVpp · ${m.attDb.toFixed(1)} dB canceled)`,
+      `CH4: CISPR 32 Class B Spectrum (150 kHz – 30 MHz) · Red Dashed: AEF OFF`
+    ];
+    titles.forEach((t, ch) => { ctx.fillStyle = colors[ch]; ctx.font = '600 10px ui-monospace, monospace'; ctx.fillText(t, 22, ch * trackH + 14); });
+
+    const N = 260;
+    for (let ch = 0; ch < 3; ch++) {
+      if (!state.chVis[ch]) continue;
+      const sk = state.probes[ch], yTop = ch * trackH;
+      ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const v = sampleAt((tStart + (i / N) * tWin) % 1)[sk];
+        const norm = sk === 'V_raw' ? v / 2.2 : sk === 'I_inj' ? v / 280 : v / 1300;
+        const py = Math.max(yTop + 16, Math.min(yTop + trackH - 4, yTop + trackH * 0.56 - norm * trackH * 0.42 * state.vZoom));
+        if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
+      }
+      ctx.stroke();
+    }
+
+    // CH4 CISPR 32 Spectrum
+    if (state.chVis[3]) {
+      const y4 = trackH * 3;
+      const yLim = y4 + trackH * 0.34;
+      ctx.strokeStyle = 'rgba(248,113,113,0.75)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, yLim); ctx.lineTo(w, yLim); ctx.stroke();
+      ctx.fillStyle = '#fca5a5'; ctx.font = '8.8px ui-monospace, monospace'; ctx.fillText('CISPR 32 Class B Limit', w - 122, yLim - 3);
+      // AEF OFF dashed
+      ctx.strokeStyle = 'rgba(248,113,113,0.6)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let i = 0; i <= 180; i++) {
+        const f = 150 * Math.pow(200, i / 180);
+        const rawDb = 66 - 16 * Math.log10(f / 150) + Math.exp(-Math.pow((Math.log10(f / state.fsw)) * 6, 2)) * 12;
+        const py = Math.max(y4 + 16, Math.min(y4 + trackH - 12, y4 + trackH * 0.85 - ((rawDb - 18) / 72) * trackH * 0.7));
+        if (i === 0) ctx.moveTo((i / 180) * w, py); else ctx.lineTo((i / 180) * w, py);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+      // AEF ON solid
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2; ctx.beginPath();
+      for (let i = 0; i <= 180; i++) {
+        const f = 150 * Math.pow(200, i / 180);
+        const roll = f > 4000 ? 18 * Math.log10(f / 4000) : 0;
+        const effAtt = Math.max(6 * Math.log10(Math.max(1, state.laux / 250)), m.attDb - roll);
+        const onDb = 66 - 16 * Math.log10(f / 150) - effAtt * 0.88 + 3 * Math.sin(i * 0.35);
+        const py = Math.max(y4 + 16, Math.min(y4 + trackH - 12, y4 + trackH * 0.85 - ((onDb - 18) / 72) * trackH * 0.7));
+        if (i === 0) ctx.moveTo((i / 180) * w, py); else ctx.lineTo((i / 180) * w, py);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#94a3b8'; ctx.font = '9px ui-monospace, monospace';
+      ctx.fillText('150 kHz', 6, y4 + trackH - 3); ctx.fillText('1 MHz', w * 0.35, y4 + trackH - 3);
+      ctx.fillText('10 MHz', w * 0.72, y4 + trackH - 3); ctx.fillText('30 MHz', w - 40, y4 + trackH - 3);
+    }
+
+    const rel = ((state.phase - tStart) % 1 + 1) % 1;
+    if (rel <= tWin) {
+      const cx = (rel / tWin) * w;
+      const gBeam = ctx.createLinearGradient(cx - 10, 0, cx + 10, 0);
+      gBeam.addColorStop(0, 'rgba(56,189,248,0)'); gBeam.addColorStop(0.5, 'rgba(56,189,248,0.22)'); gBeam.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = gBeam; ctx.fillRect(cx - 10, 0, 20, trackH * 3);
+      ctx.strokeStyle = 'rgba(248,250,252,0.86)'; ctx.lineWidth = 1.3; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, trackH * 3); ctx.stroke(); ctx.setLineDash([]);
+      const cur = sampleAt(state.phase);
+      for (let ch = 0; ch < 3; ch++) {
+        if (!state.chVis[ch]) continue;
+        const sk = state.probes[ch], yTop = ch * trackH, v = cur[sk];
+        const norm = sk === 'V_raw' ? v / 2.2 : sk === 'I_inj' ? v / 280 : v / 1300;
+        const py = Math.max(yTop + 16, Math.min(yTop + trackH - 6, yTop + trackH * 0.56 - norm * trackH * 0.42 * state.vZoom));
+        ctx.strokeStyle = colors[ch]; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(cx, py, 9, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.fillStyle = colors[ch]; ctx.beginPath(); ctx.arc(cx, py, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
+        const lx = cx + 10 + 68 > w ? cx - 76 : cx + 10, ly = Math.max(yTop + 16, Math.min(yTop + trackH - 6, py + 3));
+        ctx.fillStyle = 'rgba(15,23,42,0.94)'; ctx.strokeStyle = colors[ch]; ctx.lineWidth = 1.2;
+        ctx.fillRect(lx, ly - 10, 66, 15); ctx.strokeRect(lx, ly - 10, 66, 15);
+        ctx.fillStyle = '#f8fafc'; ctx.font = '700 9px ui-monospace, monospace'; ctx.fillText(SIGNALS[sk].fmt(v), lx + 4, ly + 1);
+      }
+    }
+  }
+
+  const wrapEl = document.getElementById('schematicWrap');
+  document.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('pointerenter', e => {
+      const [h, b] = el.dataset.tip.split('|'); compTip.innerHTML = `<b>${h}</b>${b}`;
+      const wr = wrapEl.getBoundingClientRect();
+      compTip.style.left = Math.min(wr.width - 230, Math.max(8, e.clientX - wr.left + 12)) + 'px';
+      compTip.style.top = Math.min(wr.height - 90, Math.max(8, e.clientY - wr.top + 12)) + 'px';
+      compTip.style.display = 'block';
+    });
+    el.addEventListener('pointerleave', () => { compTip.style.display = 'none'; });
+  });
+
+  function bindSlider(id, prop, valId, fmt) { document.getElementById(id).addEventListener('input', e => { state[prop] = parseFloat(e.target.value); document.getElementById(valId).textContent = fmt(state[prop]); updateUIAndTelemetry(); }); }
+  bindSlider('slGain', 'gain', 'valGain', v => v.toFixed(0) + ' dB');
+  bindSlider('slLaux', 'laux', 'valLaux', v => v.toFixed(0) + ' µH');
+  bindSlider('slCinj', 'cinj', 'valCinj', v => v.toFixed(2) + ' nF');
+  bindSlider('slFsw',  'fsw',  'valFsw',  v => v.toFixed(0) + ' kHz');
+
+  const PRESETS = {
+    nominal: { gain: 30, laux: 470, cinj: 1.0, fsw: 400, fault: 'normal' },
+    gan:     { gain: 32, laux: 220, cinj: 1.5, fsw: 800, fault: 'normal' },
+    off:     { gain: 0,  laux: 470, cinj: 1.0, fsw: 400, fault: 'normal' }
+  };
+  document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+    Object.assign(state, PRESETS[btn.dataset.preset]);
+    document.getElementById('slGain').value=state.gain; document.getElementById('valGain').textContent=state.gain+' dB';
+    document.getElementById('slLaux').value=state.laux; document.getElementById('valLaux').textContent=state.laux+' µH';
+    document.getElementById('slCinj').value=state.cinj; document.getElementById('valCinj').textContent=state.cinj.toFixed(2)+' nF';
+    document.getElementById('slFsw').value=state.fsw; document.getElementById('valFsw').textContent=state.fsw+' kHz';
+    document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b.dataset.fault === 'normal'); b.classList.remove('fault-active'); });
+    updateUIAndTelemetry();
+  }));
+  document.querySelectorAll('[data-fault]').forEach(btn => btn.addEventListener('click', () => { state.fault = btn.dataset.fault; document.querySelectorAll('[data-fault]').forEach(b => b.classList.remove('active','fault-active')); btn.classList.add(state.fault==='normal'?'active':'fault-active'); updateUIAndTelemetry(); }));
+  document.getElementById('btnConv').addEventListener('click', () => { state.flowMode='conv'; document.getElementById('btnConv').classList.add('active'); document.getElementById('btnElec').classList.remove('active'); });
+  document.getElementById('btnElec').addEventListener('click', () => { state.flowMode='elec'; document.getElementById('btnElec').classList.add('active'); document.getElementById('btnConv').classList.remove('active'); });
+  document.querySelectorAll('.spd-btn').forEach(btn => btn.addEventListener('click', () => { state.speed=parseFloat(btn.dataset.spd); document.querySelectorAll('.spd-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }));
+  document.getElementById('btnBadges').addEventListener('click', e => { state.showBadges=!state.showBadges; document.getElementById('netBadgesLayer').style.display=state.showBadges?'inline':'none'; e.currentTarget.classList.toggle('active',state.showBadges); });
+
+  function exitAllModes(){state.viewMode='default';mainGrid.className='main-grid';document.getElementById('btnExpandSplit').textContent='⛶ Expand Circuit';document.getElementById('btnExpandScope').textContent='⛶ Expand Scope';if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});drawScope();}
+  document.getElementById('btnExpandSplit').addEventListener('click',()=>{if(state.viewMode==='split')exitAllModes();else{state.viewMode='split';document.getElementById('btnExpandSplit').textContent='✕ Exit Fullscreen';document.documentElement.requestFullscreen?.().catch(()=>{});drawScope();}});
+  document.getElementById('btnExpandScope').addEventListener('click',()=>{if(state.viewMode==='scope')exitAllModes();else{state.viewMode='scope';mainGrid.className='main-grid mode-scope-only';document.getElementById('btnExpandScope').textContent='✕ Exit Scope';drawScope();}});
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.viewMode!=='default')exitAllModes();});
+
+  function setPaused(p){state.paused=!!p;const b=document.getElementById('btnScopeRun');b.textContent=state.paused?'PAUSED':'RUN';b.classList.toggle('active',!state.paused);}
+  function resetSim(){Object.assign(state,PRESETS.nominal,{phase:0,hZoom:1,vZoom:1,panT:0,speed:1,flowMode:'conv',singleArm:false});setPaused(false);document.getElementById('lblHZoom').textContent='1.0×';document.getElementById('lblVZoom').textContent='1.0×';updateUIAndTelemetry();}
+  window.setPaused=setPaused;window.resetSim=resetSim;
+
+  document.getElementById('btnScopeRun').addEventListener('click',()=>{state.singleArm=false;setPaused(!state.paused);});
+  document.getElementById('btnScopeSingle').addEventListener('click',()=>{state.phase=0;state.singleArm=true;setPaused(false);});
+  document.getElementById('btnScopeTrig').addEventListener('click',e=>{state.trigEdge=state.trigEdge==='rise'?'fall':'rise';e.currentTarget.textContent=state.trigEdge==='rise'?'TRIG: ↗ CH1':'TRIG: ↘ CH1';});
+  document.getElementById('btnScopeAuto').addEventListener('click',()=>{state.hZoom=1;state.vZoom=1;state.panT=0;document.getElementById('lblHZoom').textContent='1.0×';document.getElementById('lblVZoom').textContent='1.0×';});
+  document.getElementById('btnScopeReset').addEventListener('click',resetSim);
+  document.getElementById('btnHIn').addEventListener('click',()=>{state.hZoom=Math.min(10,state.hZoom*1.5);document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';});
+  document.getElementById('btnHOut').addEventListener('click',()=>{state.hZoom=Math.max(0.5,state.hZoom/1.5);document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';});
+  document.getElementById('btnVIn').addEventListener('click',()=>{state.vZoom=Math.min(4,state.vZoom*1.25);document.getElementById('lblVZoom').textContent=state.vZoom.toFixed(1)+'×';});
+  document.getElementById('btnVOut').addEventListener('click',()=>{state.vZoom=Math.max(0.5,state.vZoom/1.25);document.getElementById('lblVZoom').textContent=state.vZoom.toFixed(1)+'×';});
+  [1,2,3,4].forEach((n,idx)=>document.getElementById(`btnCh${n}Tog`).addEventListener('click',e=>{state.chVis[idx]=!state.chVis[idx];e.currentTarget.classList.toggle('active',state.chVis[idx]);}));
+
+  scopeCanvas.addEventListener('wheel',e=>{e.preventDefault();state.hZoom=Math.max(0.5,Math.min(10,state.hZoom*(e.deltaY<0?1.15:1/1.15)));document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';},{passive:false});
+  scopeCanvas.addEventListener('pointerdown',e=>{const r=scopeCanvas.getBoundingClientRect();if(e.shiftKey&&state.hZoom>1){state.draggingPan=true;state.panStartX=e.clientX;state.panStartT=state.panT;}else{state.scrubbing=true;state.phase=((state.panT+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))/state.hZoom)%1+1)%1;updateUIAndTelemetry();}});
+  window.addEventListener('pointermove',e=>{const r=scopeCanvas.getBoundingClientRect();if(state.draggingPan){const dx=(e.clientX-state.panStartX)/Math.max(1,r.width);state.panT=((state.panStartT-dx/state.hZoom)%1+1)%1;}else if(state.scrubbing){state.phase=((state.panT+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))/state.hZoom)%1+1)%1;updateUIAndTelemetry();}});
+  window.addEventListener('pointerup',()=>{state.scrubbing=false;state.draggingPan=false;});
+
+  document.querySelectorAll('.probe-node').forEach(node=>node.addEventListener('click',e=>{
+    e.stopPropagation();const ch=parseInt(node.dataset.ch,10)-1,wr=wrapEl.getBoundingClientRect();
+    probeMenu.innerHTML=`<div class="probe-menu-hdr">Assign CH${ch+1} Probe</div>`+Object.keys(SIGNALS).map(k=>`<button class="probe-opt" data-sig="${k}">${SIGNALS[k].name} (${SIGNALS[k].unit})</button>`).join('');
+    probeMenu.style.left=Math.min(wr.width-175,Math.max(8,e.clientX-wr.left))+'px';
+    probeMenu.style.top=Math.min(wr.height-160,Math.max(8,e.clientY-wr.top))+'px';
+    probeMenu.style.display='flex';
+    probeMenu.querySelectorAll('.probe-opt').forEach(opt=>opt.addEventListener('click',()=>{state.probes[ch]=opt.dataset.sig;probeMenu.style.display='none';updateUIAndTelemetry();}));
+  }));
+  document.addEventListener('click',()=>{probeMenu.style.display='none';});
+  new ResizeObserver(()=>drawScope()).observe(document.getElementById('scopeWrap'));
+
+  let lastTs=performance.now(),lastRep=0;
+  function tick(ts){
+    const dt=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;
+    if(!state.paused&&!state.scrubbing){
+      const next=state.phase+dt*0.16*state.speed;
+      if(state.singleArm&&next>=1){state.phase=0.999;state.singleArm=false;setPaused(true);}else state.phase=next%1;
+      document.getElementById('hdrCursor').textContent=`t = ${(state.phase*T_TOTAL).toFixed(2)} µs`;
+      const cur=sampleAt(state.phase);
+      for(let i=0;i<4;i++) document.getElementById(`footVal${i+1}`).textContent=SIGNALS[state.probes[i]].fmt(cur[state.probes[i]]);
+      if(ts-lastRep>=85){lastRep=ts;reportTelemetry();}
+    }
+    renderParticles();drawScope();requestAnimationFrame(tick);
+  }
+  updateUIAndTelemetry();requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

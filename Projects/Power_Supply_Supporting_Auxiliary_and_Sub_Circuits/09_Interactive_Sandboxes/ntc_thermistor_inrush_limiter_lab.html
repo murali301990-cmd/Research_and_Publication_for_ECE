@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>051. NTC Thermistor Inrush Current Limiter</title>
+<style>
+  :root{
+    --bg-canvas:#0b0f17; --bg-panel:#131a26; --bg-card:#0f1622;
+    --border-hairline:#1e293b; --border-bright:#334155;
+    --text-primary:#e2e8f0; --text-muted:#94a3b8; --text-dim:#64748b;
+    --accent-cyan:#38bdf8; --ch1:#f87171; --ch2:#38bdf8; --ch3:#facc15; --ch4:#34d399;
+    --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --font-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-sans);font-size:12px;user-select:none}
+  .app-shell{display:flex;flex-direction:column;width:100%;height:100%;background-image:linear-gradient(to right,rgba(30,41,59,0.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,0.25) 1px,transparent 1px);background-size:24px 24px}
+  .top-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(15,22,34,0.95);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:10px}
+  .title-block{display:flex;flex-direction:column;min-width:0}
+  .title-main{font-size:13px;font-weight:700;letter-spacing:0.4px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .title-sub{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}
+  .branch-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:10px;color:var(--text-primary)}
+  .branch-dot{width:7px;height:7px;border-radius:50%}
+  .cursor-pill{padding:2px 8px;border-radius:4px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:var(--accent-cyan);font-family:var(--font-mono);font-size:10px;font-weight:600}
+  .status-pill{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border:1px solid transparent}
+  .status-ok{background:rgba(34,197,94,0.15);color:#4ade80;border-color:rgba(34,197,94,0.4)}
+  .status-warn{background:rgba(245,158,11,0.15);color:#fbbf24;border-color:rgba(245,158,11,0.4)}
+  .status-err{background:rgba(239,68,68,0.18);color:#f87171;border-color:rgba(239,68,68,0.45)}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}
+  .main-grid.mode-scope-only{grid-template-columns:1fr}
+  .main-grid.mode-scope-only .left-col{display:none}
+  .left-col{display:grid;grid-template-rows:minmax(0,50%) minmax(0,26%) minmax(0,24%);gap:8px;min-height:0}
+  .right-col{display:flex;flex-direction:column;min-height:0}
+  .panel{background:var(--bg-panel);border:1px solid var(--border-hairline);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:rgba(15,22,34,0.9);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:6px}
+  .panel-title{font-size:10px;font-weight:700;letter-spacing:0.7px;color:var(--accent-cyan);text-transform:uppercase}
+  .hdr-actions{display:flex;align-items:center;gap:5px}
+  .schematic-wrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#121c2c 0%,#0b1019 100%)}
+  .schematic-wrap svg{width:100%;height:100%;display:block}
+  .probe-hint{position:absolute;bottom:4px;left:8px;font-size:9px;color:var(--text-dim);pointer-events:none}
+  .probe-node,.comp-click{cursor:pointer}
+  .probe-node:hover,.comp-click:hover{filter:brightness(1.25)}
+  .ip-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow-y:auto}
+  .sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+  .slider-row{display:flex;flex-direction:column;gap:2px}
+  .slider-top{display:flex;justify-content:space-between;align-items:center;font-size:10px}
+  .slider-lbl{color:var(--text-muted);font-weight:500}
+  .slider-val{font-family:var(--font-mono);font-weight:600;color:#f8fafc}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#1e293b;border-radius:2px;outline:none}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent-cyan);cursor:pointer;border:1.5px solid #0b0f17}
+  .controls-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:3px;border-top:1px solid rgba(30,41,59,0.7)}
+  .ctrl-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .ctrl-tag{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-right:2px}
+  .seg-btn{background:#0f172a;color:var(--text-muted);border:1px solid var(--border-hairline);border-radius:3px;padding:2px 6px;font-size:9.5px;font-family:var(--font-mono);cursor:pointer}
+  .seg-btn.active{background:rgba(56,189,248,0.18);color:var(--accent-cyan);border-color:var(--accent-cyan)}
+  .seg-btn.fault-active{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:#ef4444}
+  .op-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+  .seq-strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+  .seq-step{padding:2px 6px;border-radius:3px;border:1px solid #1e293b;background:#0b1220;font-family:var(--font-mono);font-size:8.6px;color:#64748b;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .seq-step.on{border-color:#38bdf8;background:rgba(56,189,248,0.16);color:#7dd3fc;font-weight:700}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .kpi-box{background:var(--bg-card);border:1px solid var(--border-hairline);border-radius:4px;padding:3px 7px;display:flex;flex-direction:column;justify-content:center}
+  .kpi-lbl{font-size:8.8px;color:var(--text-dim);text-transform:uppercase}
+  .kpi-val{font-family:var(--font-mono);font-size:11.2px;font-weight:700;color:#f8fafc;margin-top:1px}
+  .kpi-sub{font-size:8.8px;color:var(--text-muted)}
+  .bar-row{display:flex;align-items:center;gap:8px}
+  .bar-lbl{font-family:var(--font-mono);font-size:8.6px;color:#94a3b8;white-space:nowrap}
+  .bar-track{flex:1;height:7px;background:#0b1220;border:1px solid #263246;border-radius:4px;overflow:hidden}
+  .bar-fill{height:100%;background:linear-gradient(90deg,#34d399 0%,#facc15 65%,#f87171 100%);transition:width 0.15s}
+  .check-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .chk-badge{font-family:var(--font-mono);font-size:9px;padding:2px 6px;border-radius:3px;border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.1);color:#4ade80}
+  .chk-badge.warn{border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.12);color:#fbbf24}
+  .chk-badge.fail{border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#f87171}
+  .comp-tip{position:absolute;z-index:60;background:#0f172a;border:1px solid #38bdf8;border-radius:5px;padding:6px 9px;box-shadow:0 8px 24px rgba(0,0,0,0.7);display:none;max-width:225px;font-size:9.5px;line-height:1.35;color:#e2e8f0;pointer-events:none}
+  .comp-tip b{color:#7dd3fc;display:block;margin-bottom:2px;font-family:var(--font-mono)}
+  .osc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#12161f;padding:6px 10px;border-radius:6px;border:1px solid #2a3241}
+  .osc-btn{display:inline-flex;align-items:center;gap:6px;background:#1e2433;color:#cbd5e1;border:1px solid #334155;padding:6px 12px;border-radius:4px;font-family:monospace;font-size:12px;cursor:pointer}
+  .osc-btn.active{background:#0f291e;color:#10b981;border-color:#10b981}
+  .osc-btn-sm{padding:3px 8px;font-size:10.5px}
+  .scope-canvas-wrap{flex:1;min-height:0;position:relative;background:#080d15;cursor:crosshair}
+  #scopeCanvas{width:100%;height:100%;display:block}
+  .scope-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px 10px;background:#0d1420;border-top:1px solid var(--border-hairline);flex-shrink:0}
+  .ch-readout{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:#111927;border:1px solid var(--border-hairline);border-radius:4px;font-family:var(--font-mono);font-size:10px}
+  .ch-tag{font-weight:700}.ch-num{color:#f8fafc;font-weight:600}
+  .probe-menu{position:absolute;z-index:50;background:#0f172a;border:1px solid var(--accent-cyan);border-radius:5px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.65);display:none;flex-direction:column;gap:4px;min-width:165px}
+  .probe-menu-hdr{font-size:9.5px;font-weight:700;color:var(--accent-cyan);border-bottom:1px solid var(--border-hairline);padding-bottom:3px}
+  .probe-opt{background:#131c2b;color:var(--text-primary);border:1px solid var(--border-hairline);border-radius:3px;padding:3px 6px;font-size:10px;text-align:left;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block">
+      <div class="title-main">051. NTC THERMISTOR INRUSH CURRENT LIMITER</div>
+      <div class="title-sub">Negative Temperature Coefficient Disc Resistor Limiting Bulk Capacitor Charging Surges at AC/DC Power-Up</div>
+    </div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>I_pk <span id="hdrIpk">28.0 A</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>V_bus <span id="hdrVbus">+325 V</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>R_hot <span id="hdrRhot">0.38 Ω</span></span>
+      <span class="cursor-pill" id="hdrCursor">t = 0.0 ms</span>
+      <span class="status-pill status-ok" id="hdrStatus">SURGE LIMITED</span>
+    </div>
+  </header>
+
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">NTC INRUSH LIMITER &amp; BYPASS TOPOLOGY</span>
+          <div class="hdr-actions">
+            <button class="osc-btn osc-btn-sm active" id="btnBadges">👁 Net Badges</button>
+            <button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button>
+          </div>
+        </div>
+        <div class="schematic-wrap" id="schematicWrap">
+          <svg id="circuitSvg" viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <radialGradient id="glowNtcCool" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#facc15" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#facc15" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="glowNtcHot" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ef4444" stop-opacity="0.62" />
+                <stop offset="100%" stop-color="#ef4444" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <!-- Dynamic NTC Thermal Halo -->
+            <circle id="haloNtc" cx="358" cy="184" r="56" fill="url(#glowNtcCool)" opacity="0.35" />
+
+            <!-- Main Structural Wires -->
+            <g stroke="#64748b" stroke-width="2.4" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <!-- AC Mains to Fuse to Bridge -->
+              <path d="M 74 162 L 74 134 L 112 134" />
+              <path d="M 156 134 L 222 134 L 222 146" />
+              <path d="M 74 226 L 74 252 L 222 252 L 222 238" />
+              <!-- Bridge + to R_NTC to C_bulk to Load -->
+              <path d="M 272 192 L 326 192" />
+              <path d="M 390 192 L 502 192 L 620 192" />
+              <!-- Bridge - return rail -->
+              <path d="M 172 192 L 154 192 L 154 294 L 620 294" />
+              <!-- C_bulk vertical -->
+              <path d="M 502 192 L 502 236" />
+              <path d="M 502 250 L 502 294" />
+              <!-- Load vertical -->
+              <path d="M 620 192 L 620 218" />
+              <path d="M 620 268 L 620 294" />
+              <!-- Optional K_bypass parallel branch -->
+              <path id="bypassBranch" d="M 308 192 L 308 228 L 340 228 M 376 228 L 408 228 L 408 192" stroke="#475569" stroke-width="2" />
+            </g>
+
+            <!-- Flow Guide Lines -->
+            <path d="M 276 184 L 494 184 L 494 286" stroke="#38bdf8" stroke-width="2" fill="none" opacity="0.25" />
+            <path d="M 502 184 L 628 184 L 628 294" stroke="#facc15" stroke-width="2" fill="none" stroke-dasharray="6,5" opacity="0.25" />
+
+            <!-- AC Mains Source -->
+            <g class="comp-click" data-tip="AC Mains Input (230 VAC, 50 Hz)|Peak line voltage V_pk = √2 · V_RMS = 325 V. Worst-case surge happens if switched on at 90° peak.">
+              <circle cx="74" cy="194" r="30" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2" />
+              <path d="M 58 194 Q 66 178 74 194 T 90 194" stroke="#38bdf8" stroke-width="2.2" fill="none" />
+              <text x="74" y="150" text-anchor="middle" fill="#e2e8f0" font-size="9.5" font-weight="700">AC Mains</text>
+              <text x="74" y="241" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8.6" id="lblVac">230 VAC · 325 Vpk</text>
+            </g>
+
+            <!-- Fuse F1 -->
+            <g class="comp-click" data-tip="F1 = 6.3 A Time-Lag Fuse|Protects AC mains against shorted bridge rectifier or bulk capacitor faults without nuisance tripping on damped inrush.">
+              <rect x="112" y="124" width="44" height="20" rx="3" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.8" />
+              <path d="M 118 134 Q 126 126 134 134 T 150 134" stroke="#cbd5e1" stroke-width="1.8" fill="none" />
+              <text x="134" y="117" text-anchor="middle" fill="#e2e8f0" font-size="9" font-weight="700">F1 · 6.3 A</text>
+            </g>
+
+            <!-- Bridge Rectifier D1-D4 -->
+            <g class="comp-click" data-tip="D1–D4 Bridge Rectifier|Full-wave rectifies AC line. Without NTC, peak surge >195 A exceeds I_FSM surge rating of standard diodes!">
+              <polygon points="222,144 272,192 222,240 172,192" fill="#0f172a" stroke="#94a3b8" stroke-width="2.2" />
+              <line x1="196" y1="168" x2="210" y2="154" stroke="#cbd5e1" stroke-width="1.5" />
+              <line x1="234" y1="154" x2="248" y2="168" stroke="#cbd5e1" stroke-width="1.5" />
+              <line x1="196" y1="216" x2="210" y2="230" stroke="#cbd5e1" stroke-width="1.5" />
+              <line x1="234" y1="230" x2="248" y2="216" stroke="#cbd5e1" stroke-width="1.5" />
+              <text x="222" y="196" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">D1–D4</text>
+              <text x="222" y="135" text-anchor="middle" fill="#94a3b8" font-size="8.8" font-weight="700">Bridge</text>
+            </g>
+
+            <!-- R_NTC Disc Thermistor -->
+            <g class="comp-click" data-tip="R_NTC (Negative Temperature Coefficient Disc)|Cold high resistance limits peak charging surge; self-heating drops R(T) to ~0.35 Ω. Allow 60–90 s cool-down before hot restart!">
+              <rect id="ntcBox" x="326" y="179" width="64" height="26" rx="3" fill="#0f172a" stroke="#facc15" stroke-width="2.4" />
+              <line x1="334" y1="212" x2="384" y2="171" stroke="#facc15" stroke-width="2" />
+              <line x1="322" y1="212" x2="334" y2="212" stroke="#facc15" stroke-width="2" />
+              <text x="394" y="173" fill="#fde047" font-family="ui-monospace, monospace" font-size="8.5" font-weight="700">−t°</text>
+              <text x="358" y="196" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="10" font-weight="700" id="lblRntcBox">10.0 Ω</text>
+              <text x="358" y="150" text-anchor="middle" fill="#fde047" font-size="10" font-weight="700">R_NTC Disc</text>
+              <text x="358" y="163" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.4" id="lblNtcMeta">B = 3950 K · 35 J max</text>
+            </g>
+
+            <!-- K_bypass NO Relay Contact -->
+            <g class="comp-click" data-tip="K_bypass (Optional NO Bypass Relay / Triac)|Closes after V_bus > 90% (~60 ms) to short-circuit hot R_NTC, eliminating steady-state I²R loss &amp; allowing rapid cool-down.">
+              <circle cx="340" cy="228" r="3" fill="#94a3b8" />
+              <circle cx="376" cy="228" r="3" fill="#94a3b8" />
+              <line id="relayArm" x1="340" y1="228" x2="371" y2="215" stroke="#34d399" stroke-width="2.4" />
+              <text x="358" y="246" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.4" id="lblRelay">K_bypass (Open)</text>
+            </g>
+
+            <!-- Bulk Capacitor C_bulk -->
+            <g class="comp-click" data-tip="C_bulk (DC Bus Bulk Electrolytic)|Stores E_cap = ½·C_bulk·V_pk² Joules at power-up. Same energy is dissipated as heat in the limiting resistor during charging!">
+              <line x1="484" y1="236" x2="520" y2="236" stroke="#38bdf8" stroke-width="3" />
+              <path d="M 484 252 Q 502 242 520 252" stroke="#38bdf8" stroke-width="2.8" fill="none" />
+              <text x="515" y="228" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="9">+</text>
+              <text x="480" y="244" text-anchor="end" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="9.2" font-weight="700" id="lblCbulk">470 µF</text>
+              <text x="480" y="256" text-anchor="end" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.2">450 V Bulk</text>
+            </g>
+
+            <!-- DC-DC / Inverter Load -->
+            <g class="comp-click" data-tip="DC-DC / Inverter Load Stage|Stays off or light-loaded during soft-charge until V_bus reaches regulation (~50 ms).">
+              <rect x="588" y="218" width="64" height="50" rx="5" fill="#0f172a" stroke="#34d399" stroke-width="2" />
+              <text x="620" y="241" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="9" font-weight="700">DC-DC /</text>
+              <text x="620" y="254" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="9" font-weight="700">Inverter</text>
+              <text x="664" y="244" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.4">I_load</text>
+            </g>
+
+            <!-- LIVE R_NTC(T) Exponential Curve Inset (Top Right) -->
+            <g transform="translate(502,26)">
+              <rect x="0" y="0" width="234" height="114" rx="5" fill="#0d1524" stroke="#334155" stroke-width="1.4" />
+              <text x="117" y="16" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">R_NTC(T) Exponential Curve</text>
+              <!-- Axes -->
+              <line x1="28" y1="92" x2="218" y2="92" stroke="#475569" stroke-width="1.2" />
+              <line x1="28" y1="26" x2="28" y2="92" stroke="#475569" stroke-width="1.2" />
+              <path id="ntcCurvePath" d="" stroke="#facc15" stroke-width="2.2" fill="none" />
+              <circle id="ntcCurveDot" cx="38" cy="34" r="5" fill="#facc15" stroke="#ffffff" stroke-width="1.4" />
+              <text x="34" y="34" fill="#fde047" font-family="ui-monospace, monospace" font-size="8" id="lblCurveStart">10Ω@25°C</text>
+              <text x="160" y="83" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8" id="lblCurveEnd">0.38Ω@112°C</text>
+              <text x="123" y="106" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8">Temperature (°C): 25°C → 130°C</text>
+            </g>
+
+            <!-- Formula Bar -->
+            <g transform="translate(24,330)">
+              <rect x="0" y="0" width="712" height="40" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
+              <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">INRUSH PHYSICS:</text>
+              <text x="122" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.5">I_pk = V_pk / (R_NTC(T₀) + ESR + R_line)  |  E_surge = ½ · C_bulk · V_pk²  |  R(T) = R₂₅·e^(B(1/T − 1/T₀))</text>
+              <text x="14" y="31" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="8.9" id="insetSummary">Hot-restart warning: R_NTC remains low (&lt;0.5 Ω) until allowed 60–90 s cool-down or bypassed by K_bypass.</text>
+            </g>
+
+            <!-- Fault Banner -->
+            <g id="faultBanner" style="display:none">
+              <rect x="115" y="28" width="350" height="24" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.6" />
+              <text x="290" y="44" text-anchor="middle" fill="#fecaca" font-family="ui-monospace, monospace" font-size="10" font-weight="700" id="faultBannerText">FAULT ACTIVE</text>
+            </g>
+
+            <!-- Net Badges -->
+            <g id="netBadgesLayer">
+              <rect x="314" y="102" width="94" height="17" rx="3" fill="#0f172a" stroke="#facc15" stroke-width="1" />
+              <text x="361" y="114" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="8.6" font-weight="700" id="nbTemp">T = 25°C · 10.0Ω</text>
+              <rect x="456" y="158" width="90" height="17" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="1" />
+              <text x="501" y="170" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8.6" font-weight="700" id="nbVbus">V_bus 0 V</text>
+            </g>
+
+            <g id="particlesLayer"></g>
+
+            <!-- Interactive Probes -->
+            <g class="probe-node" data-ch="1" transform="translate(154,244)">
+              <circle r="10" fill="rgba(248,113,113,0.22)" stroke="#f87171" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#f87171" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">1</text>
+            </g>
+            <g class="probe-node" data-ch="2" transform="translate(502,192)">
+              <circle r="10" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">2</text>
+            </g>
+            <g class="probe-node" data-ch="3" transform="translate(422,192)">
+              <circle r="10" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#facc15" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">3</text>
+            </g>
+            <g class="probe-node" data-ch="4" transform="translate(560,294)">
+              <circle r="10" fill="rgba(52,211,153,0.22)" stroke="#34d399" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">4</text>
+            </g>
+          </svg>
+          <div class="probe-hint">Click numbered probe (1–4) to reassign channel · Hover parts for sizing tips</div>
+          <div class="probe-menu" id="probeMenu"></div>
+          <div class="comp-tip" id="compTip"></div>
+        </div>
+      </div>
+
+      <!-- I/P Controls -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">I/P — INPUTS &amp; FLOW CONTROLS</span>
+          <div class="hdr-actions">
+            <span class="ctrl-tag">Flow:</span>
+            <button class="seg-btn active" id="btnConv">Conv (+→−)</button>
+            <button class="seg-btn" id="btnElec">Elec (−→+)</button>
+          </div>
+        </div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Cold Resistance R₂₅</span><span class="slider-val" id="valR25">10.0 Ω</span></div>
+              <input type="range" id="slR25" min="2" max="33" step="0.5" value="10" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Bulk Cap C_bulk</span><span class="slider-val" id="valCbulk">470 µF</span></div>
+              <input type="range" id="slCbulk" min="100" max="1000" step="10" value="470" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">AC Mains V_RMS</span><span class="slider-val" id="valVac">230 VAC</span></div>
+              <input type="range" id="slVac" min="100" max="265" step="5" value="230" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Initial Temp T₀</span><span class="slider-val" id="valT0">25 °C</span></div>
+              <input type="range" id="slT0" min="25" max="115" step="1" value="25" />
+            </div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group">
+              <span class="ctrl-tag">Presets</span>
+              <button class="seg-btn active" data-preset="cold">Cold Start (25°C)</button>
+              <button class="seg-btn" data-preset="hot">Hot Restart (105°C)</button>
+              <button class="seg-btn" data-preset="us">120 VAC</button>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-tag">Mode</span>
+              <button class="seg-btn active" data-mode="normal">Pure NTC</button>
+              <button class="seg-btn" data-mode="bypass">K_bypass @60ms</button>
+              <button class="seg-btn" data-mode="short">No NTC (Short)</button>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-tag">Spd</span>
+              <button class="seg-btn spd-btn" data-spd="0.5">0.5×</button>
+              <button class="seg-btn spd-btn active" data-spd="1">1×</button>
+              <button class="seg-btn spd-btn" data-spd="2">2×</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- O/P Readouts -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">O/P — SURGE ENERGY &amp; SEQUENCE MONITOR</span>
+          <span class="chk-badge" id="chkEnergy">ENERGY SAFE</span>
+        </div>
+        <div class="op-body">
+          <div class="seq-strip">
+            <div class="seq-step on" id="seq1">1. COLD LIMITING (0–15 ms)</div>
+            <div class="seq-step" id="seq2">2. SELF-HEATING (15–60 ms)</div>
+            <div class="seq-step" id="seq3">3. STEADY / BYPASS (&gt;60 ms)</div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-lbl">I_inrush Peak</div><div class="kpi-val" id="kpiIpk">28.0 A</div><div class="kpi-sub" id="kpiIunlim">vs 195 A no NTC</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Surge Energy</div><div class="kpi-val" id="kpiE">24.8 J</div><div class="kpi-sub">35 J disc rating</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">R_hot (End)</div><div class="kpi-val" id="kpiRhot">0.38 Ω</div><div class="kpi-sub" id="kpiThot">T = 112 °C</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">P_steady</div><div class="kpi-val" id="kpiPst">2.80 W</div><div class="kpi-sub" id="kpiBypNote">No bypass</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-lbl">Surge Energy vs 35 J Rating</span>
+            <div class="bar-track"><div class="bar-fill" id="barE" style="width:71%"></div></div>
+            <span class="bar-lbl" id="barELbl">71%</span>
+          </div>
+          <div class="check-strip">
+            <span class="chk-badge" id="chkFuse">F1 (6.3A): No nuisance trip</span>
+            <span class="chk-badge" id="chkHot">Restart: Safe (Cold)</span>
+            <span class="chk-badge" id="chkLoss">I²R Loss: Active</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr">
+          <span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; THERMAL ANALYZER (0–150 ms)</span>
+          <div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div>
+        </div>
+        <div class="osc-toolbar">
+          <button class="osc-btn active" id="btnScopeRun">RUN</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeSingle">SINGLE</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeTrig">TRIG: ↗ CH1</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeAuto">AUTO</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeReset">RESET</button>
+          <button class="osc-btn osc-btn-sm" id="btnHOut">H−</button>
+          <span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblHZoom">1.0×</span>
+          <button class="osc-btn osc-btn-sm" id="btnHIn">H+</button>
+          <button class="osc-btn osc-btn-sm" id="btnVOut">V−</button>
+          <span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblVZoom">1.0×</span>
+          <button class="osc-btn osc-btn-sm" id="btnVIn">V+</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh1Tog" style="color:#f87171">CH1</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh2Tog" style="color:#38bdf8">CH2</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh3Tog" style="color:#facc15">CH3</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh4Tog" style="color:#34d399">CH4</button>
+        </div>
+        <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
+        <div class="scope-footer">
+          <div class="ch-readout"><span class="ch-tag" style="color:#f87171" id="footTag1">CH1 I_in</span><span class="ch-num" id="footVal1">0.0 A</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#38bdf8" id="footTag2">CH2 V_bus</span><span class="ch-num" id="footVal2">0 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#facc15" id="footTag3">CH3 R_NTC</span><span class="ch-num" id="footVal3">10.0 Ω</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#34d399" id="footTag4">CH4 Energy</span><span class="ch-num" id="footVal4">0.0 J</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const B_BETA = 3950, R_ESR = 1.67, E_MAX_RATING = 35.0, T_TOTAL = 150.0; // ms
+  const SIGNALS = {
+    I_in:  { name: 'I_inrush',    unit: 'A',  fmt: v => v.toFixed(1) + ' A' },
+    V_bus: { name: 'V_bus_bulk',  unit: 'V',  fmt: v => v.toFixed(0) + ' V' },
+    R_ntc: { name: 'R_NTC(t)',    unit: 'Ω',  fmt: v => v.toFixed(2) + ' Ω' },
+    E_j:   { name: 'E_pulse',     unit: 'J',  fmt: v => v.toFixed(1) + ' J' }
+  };
+  const state = {
+    r25: 10.0, cbulk: 470, vac: 230, t0: 25, mode: 'normal',
+    flowMode: 'conv', speed: 1, showBadges: true, viewMode: 'default',
+    paused: false, phase: 0, hZoom: 1, vZoom: 1, panT: 0,
+    trigEdge: 'rise', singleArm: false, scrubbing: false, draggingPan: false,
+    chVis: [true, true, true, true],
+    probes: ['I_in', 'V_bus', 'R_ntc', 'E_j']
+  };
+
+  function rOfT(r25, tempC) {
+    return r25 * Math.exp(B_BETA * (1 / (tempC + 273.15) - 1 / 298.15));
+  }
+
+  function calc() {
+    const vpk = state.vac * Math.SQRT2;
+    const rInit = state.mode === 'short' ? 0 : rOfT(state.r25, state.t0);
+    const iPk = vpk / (rInit + R_ESR);
+    const iNoNtc = vpk / R_ESR;
+    const cF = state.cbulk * 1e-6;
+    const eSurge = 0.5 * cF * vpk * vpk;
+    const tHot = state.mode === 'short' ? state.t0 : Math.min(130, state.t0 + eSurge * 3.5);
+    const rHot = state.mode === 'short' ? 0 : rOfT(state.r25, tHot);
+    const iLoadRms = 2.7; // A steady-state
+    const pSteady = state.mode === 'bypass' || state.mode === 'short' ? 0.0 : iLoadRms * iLoadRms * rHot;
+    const tauMs = Math.max(2.0, (rInit + R_ESR) * cF * 1000);
+    return { vpk, rInit, iPk, iNoNtc, eSurge, tHot, rHot, pSteady, tauMs };
+  }
+
+  function sampleAt(ph) {
+    const m = calc();
+    const tMs = ph * T_TOTAL;
+    const tStart = 8.0; // surge begins at 8 ms
+    if (tMs < tStart) {
+      return { I_in: 0, I_no: 0, V_bus: 0, R_ntc: m.rInit, T_body: state.t0, E_j: 0, P_st: 0 };
+    }
+    const dt = tMs - tStart;
+    const chargeFrac = 1 - Math.exp(-dt / Math.max(4, m.tauMs * 2.2));
+    const iWave = m.iPk * (1 - Math.exp(-dt / 1.5)) * Math.exp(-dt / Math.max(6, m.tauMs * 2.5));
+    const iNoWave = m.iNoNtc * (1 - Math.exp(-dt / 0.8)) * Math.exp(-dt / 3.8);
+    const vBus = m.vpk * chargeFrac;
+    const eJ = m.eSurge * Math.min(1, 1 - Math.exp(-dt / Math.max(8, m.tauMs * 2.8)));
+    const heatFrac = 1 - Math.exp(-dt / 38.0);
+    const tBody = state.mode === 'short' ? state.t0 : state.t0 + (m.tHot - state.t0) * heatFrac;
+    const rNtc = state.mode === 'short' ? 0 : rOfT(state.r25, tBody);
+    const bypassed = state.mode === 'bypass' && tMs >= 60.0;
+    const pSt = bypassed || state.mode === 'short' ? 0 : m.pSteady * (0.3 + 0.7 * heatFrac);
+    return { I_in: iWave, I_no: iNoWave, V_bus: vBus, R_ntc: rNtc, T_body: tBody, E_j: eJ, P_st: pSt, bypassed };
+  }
+
+  function drawCurveInset() {
+    const pathEl = document.getElementById('ntcCurvePath');
+    const rMax = Math.max(10, state.r25 * 1.05);
+    let d = '';
+    for (let i = 0; i <= 50; i++) {
+      const T = 25 + (i / 50) * 105; // 25..130 °C
+      const R = rOfT(state.r25, T);
+      const x = 28 + (i / 50) * 190;
+      const y = 92 - Math.min(1, R / rMax) * 62;
+      d += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1) + ' ';
+    }
+    pathEl.setAttribute('d', d);
+    const m = calc();
+    document.getElementById('lblCurveStart').textContent = `${state.r25.toFixed(1)}Ω@25°C`;
+    document.getElementById('lblCurveEnd').textContent = `${m.rHot.toFixed(2)}Ω@${m.tHot.toFixed(0)}°C`;
+  }
+
+  function reportTelemetry() {
+    const m = calc(), cur = sampleAt(state.phase);
+    window.wb?.report({
+      title: '051. NTC Thermistor Inrush Current Limiter',
+      params: {
+        'V_AC (Mains)': state.vac.toFixed(0) + ' VAC (' + m.vpk.toFixed(0) + ' Vpk)',
+        'R_25 (Cold NTC)': state.r25.toFixed(1) + ' Ω',
+        'C_bulk (Filter)': state.cbulk.toFixed(0) + ' µF',
+        'T₀ (Initial Temp)': state.t0.toFixed(0) + ' °C',
+        '🔴 I_inrush_pk': m.iPk.toFixed(1) + ' A',
+        '🔴 No-NTC Spike': m.iNoNtc.toFixed(0) + ' A',
+        '🔵 CH2 V_bus(t)': cur.V_bus.toFixed(0) + ' V',
+        '🟡 CH3 R_NTC(t)': cur.R_ntc.toFixed(2) + ' Ω',
+        '🟡 T_body(t)': cur.T_body.toFixed(0) + ' °C',
+        '🟢 E_surge (Total)': m.eSurge.toFixed(1) + ' J',
+        '🟢 P_steady': m.pSteady.toFixed(2) + ' W',
+        '@ Cursor t': (state.phase * T_TOTAL).toFixed(1) + ' ms'
+      },
+      equations: [
+        'I_{inrush,pk} = \\frac{V_{pk}}{R_{NTC}(T_0) + ESR}',
+        `\\Rightarrow I_{pk} = \\frac{${m.vpk.toFixed(0)}}{${m.rInit.toFixed(2)} + ${R_ESR}} = ${m.iPk.toFixed(1)}\\,\\text{A}`,
+        'E_{surge} = \\frac{1}{2} C_{bulk} V_{pk}^2',
+        `\\Rightarrow E_{surge} = 0.5(${state.cbulk}\\,\\mu\\text{F})(${m.vpk.toFixed(0)}\\,\\text{V})^2 = ${m.eSurge.toFixed(1)}\\,\\text{J}`,
+        'R(T) = R_{25} \\exp\\!\\left(B\\left(\\frac{1}{T} - \\frac{1}{298.15}\\right)\\right)'
+      ],
+      steps: [
+        `• Step 1 (Cold Limiting): At T₀ = ${state.t0}°C, R_NTC = ${m.rInit.toFixed(2)} Ω clamps peak charging surge to ${m.iPk.toFixed(1)} A (vs ${m.iNoNtc.toFixed(0)} A un-limited).`,
+        `• Step 2 (Capacitor Charge): C_bulk = ${state.cbulk} µF charges smoothly to +${m.vpk.toFixed(0)} V DC with τ ≈ ${(m.tauMs*2.2).toFixed(1)} ms.`,
+        `• Step 3 (Self-Heating): Absorbing ${m.eSurge.toFixed(1)} J heats disc to ~${m.tHot.toFixed(0)}°C, dropping resistance to ${m.rHot.toFixed(2)} Ω.`,
+        `• Step 4 (Steady-State Loss): Continuous dissipation is ${m.pSteady.toFixed(2)} W (${state.mode === 'bypass' ? 'eliminated at 60 ms by K_bypass!' : 'use bypass relay for high power'}).`,
+        '• Interview (Hot-Restart Hazard): Brief AC brownout leaves NTC hot (<0.5 Ω); re-applying mains before 60–90 s cool-down causes massive inrush!',
+        '• Interview (Energy Conservation): E_R = E_cap = ½·C·V² independent of R_NTC value — raising R₂₅ lowers peak current, NOT total Joule energy.',
+        '• Interview (Why Bypass Relay?): Above ~200–300 W, shorting the hot NTC cuts I²R heat loss and lets the thermistor cool down immediately for hot restarts.',
+        '• Related: 54. NTC + Electromagnetic Bypass Relay · 55. NTC + SCR/Triac Bypass · Inrush Current Limiting Standards.'
+      ]
+    });
+  }
+
+  function updateUIAndTelemetry() {
+    const m = calc();
+    document.getElementById('hdrIpk').textContent = m.iPk.toFixed(1) + ' A';
+    document.getElementById('hdrVbus').textContent = '+' + m.vpk.toFixed(0) + ' V';
+    document.getElementById('hdrRhot').textContent = m.rHot.toFixed(2) + ' Ω';
+    document.getElementById('lblVac').textContent = `${state.vac} VAC · ${m.vpk.toFixed(0)} Vpk`;
+    document.getElementById('lblCbulk').textContent = state.cbulk + ' µF';
+    document.getElementById('lblRntcBox').textContent = state.mode === 'short' ? 'SHORT' : m.rInit.toFixed(1) + ' Ω';
+    document.getElementById('kpiIpk').textContent = m.iPk.toFixed(1) + ' A';
+    document.getElementById('kpiIunlim').textContent = `vs ${m.iNoNtc.toFixed(0)} A no NTC`;
+    document.getElementById('kpiE').textContent = m.eSurge.toFixed(1) + ' J';
+    document.getElementById('kpiRhot').textContent = m.rHot.toFixed(2) + ' Ω';
+    document.getElementById('kpiThot').textContent = `T = ${m.tHot.toFixed(0)} °C`;
+    document.getElementById('kpiPst').textContent = m.pSteady.toFixed(2) + ' W';
+    document.getElementById('kpiBypNote').textContent = state.mode === 'bypass' ? 'Bypassed @ 60ms' : 'No bypass';
+    const ePct = Math.min(100, (m.eSurge / E_MAX_RATING) * 100);
+    document.getElementById('barE').style.width = ePct.toFixed(0) + '%';
+    document.getElementById('barELbl').textContent = ePct.toFixed(0) + '%';
+
+    const hdrSt = document.getElementById('hdrStatus'), chkE = document.getElementById('chkEnergy'), fb = document.getElementById('faultBanner');
+    const chkHot = document.getElementById('chkHot');
+    if (state.mode === 'short') {
+      hdrSt.className = 'status-pill status-err'; hdrSt.textContent = 'INRUSH DANGER';
+      chkE.className = 'chk-badge fail'; chkE.textContent = 'NO LIMITING!';
+      fb.style.display = 'inline'; document.getElementById('faultBannerText').textContent = `FAULT: NO NTC — ${m.iNoNtc.toFixed(0)} A CATASTROPHIC SPIKE!`;
+    } else if (m.eSurge > E_MAX_RATING) {
+      hdrSt.className = 'status-pill status-err'; hdrSt.textContent = 'ENERGY OVERLOAD';
+      chkE.className = 'chk-badge fail'; chkE.textContent = 'E > 35 J RATING';
+      fb.style.display = 'inline'; document.getElementById('faultBannerText').textContent = `SURGE ENERGY ${m.eSurge.toFixed(1)} J EXCEEDS 35 J DISC!`;
+    } else if (state.t0 > 60) {
+      hdrSt.className = 'status-pill status-warn'; hdrSt.textContent = 'HOT RESTART RISK';
+      chkE.className = 'chk-badge warn'; chkE.textContent = 'HOT NTC';
+      chkHot.className = 'chk-badge warn'; chkHot.textContent = `Restart: HOT (${state.t0}°C)!`;
+      fb.style.display = 'none';
+    } else {
+      hdrSt.className = 'status-pill status-ok'; hdrSt.textContent = 'SURGE LIMITED';
+      chkE.className = 'chk-badge'; chkE.textContent = 'ENERGY SAFE';
+      chkHot.className = 'chk-badge'; chkHot.textContent = 'Restart: Safe (Cold)';
+      fb.style.display = 'none';
+    }
+    document.getElementById('chkLoss').textContent = state.mode === 'bypass' ? 'I²R Loss: 0 W (Bypass)' : `I²R Loss: ${m.pSteady.toFixed(2)} W`;
+    document.getElementById('chkFuse').className = 'chk-badge' + (m.iPk > 80 ? ' fail' : m.iPk > 45 ? ' warn' : '');
+    document.getElementById('chkFuse').textContent = m.iPk > 80 ? 'F1 (6.3A): BLOW RISK!' : 'F1 (6.3A): Safe';
+    drawCurveInset();
+    reportTelemetry();
+  }
+
+  const PATHS = {
+    chg:  { color: '#38bdf8', pts: [[272,192],[502,192],[502,294],[154,294],[154,192]], n: 3, pill: true },
+    load: { color: '#facc15', pts: [[502,192],[620,192],[620,294],[502,294]], n: 2, pill: false }
+  };
+  const pLayer = document.getElementById('particlesLayer');
+  function ptOn(pts, t) {
+    let total = 0; const segs = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const dx = pts[i+1][0] - pts[i][0], dy = pts[i+1][1] - pts[i][1], L = Math.hypot(dx, dy);
+      segs.push({ x0: pts[i][0], y0: pts[i][1], dx, dy, L }); total += L;
+    }
+    let d = ((t % 1) + 1) % 1 * total;
+    for (const s of segs) {
+      if (d <= s.L || s === segs[segs.length - 1]) { const f = s.L ? d / s.L : 0; return { x: s.x0 + s.dx * f, y: s.y0 + s.dy * f, ang: Math.atan2(s.dy, s.dx) * 180 / Math.PI }; }
+      d -= s.L;
+    }
+    return { x: pts[0][0], y: pts[0][1], ang: 0 };
+  }
+  function renderParticles() {
+    const dir = state.flowMode === 'elec' ? -1 : 1;
+    const cur = sampleAt(state.phase), m = calc();
+    // Update live NTC dot on exponential curve inset
+    const xDot = 28 + Math.min(1, Math.max(0, (cur.T_body - 25) / 105)) * 190;
+    const yDot = 92 - Math.min(1, cur.R_ntc / Math.max(10, state.r25 * 1.05)) * 62;
+    const dot = document.getElementById('ntcCurveDot');
+    dot.setAttribute('cx', xDot.toFixed(1)); dot.setAttribute('cy', yDot.toFixed(1));
+    // Thermal glow color shift
+    const halo = document.getElementById('haloNtc');
+    halo.setAttribute('fill', cur.T_body > 75 ? 'url(#glowNtcHot)' : 'url(#glowNtcCool)');
+    halo.setAttribute('opacity', Math.min(0.85, 0.2 + ((cur.T_body - 25) / 105) * 0.65).toFixed(2));
+    // Relay visual
+    const arm = document.getElementById('relayArm');
+    arm.setAttribute('x2', cur.bypassed ? '376' : '371');
+    arm.setAttribute('y2', cur.bypassed ? '228' : '215');
+    document.getElementById('lblRelay').textContent = cur.bypassed ? 'K_bypass (CLOSED)' : 'K_bypass (Open)';
+    document.getElementById('nbTemp').textContent = `T = ${cur.T_body.toFixed(0)}°C · ${cur.R_ntc.toFixed(2)}Ω`;
+    document.getElementById('nbVbus').textContent = `V_bus ${cur.V_bus.toFixed(0)} V`;
+    // Active sequence step highlight
+    const tMs = state.phase * T_TOTAL;
+    document.getElementById('seq1').classList.toggle('on', tMs < 15);
+    document.getElementById('seq2').classList.toggle('on', tMs >= 15 && tMs < 60);
+    document.getElementById('seq3').classList.toggle('on', tMs >= 60);
+
+    let html = '';
+    for (const key of ['chg', 'load']) {
+      const cfg = PATHS[key], lbl = key === 'chg' ? `${cur.I_in.toFixed(1)} A` : '';
+      for (let i = 0; i < cfg.n; i++) {
+        const t = state.phase * (key === 'chg' ? 2.0 : 1.0) * dir + i / cfg.n;
+        const p = ptOn(cfg.pts, t), rot = p.ang + (dir < 0 ? 180 : 0);
+        html += `<g class="flow-pointer" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">`;
+        html += `<circle r="11" fill="${cfg.color}" opacity="0.22" /><circle r="5.5" fill="${cfg.color}" stroke="#0b0f17" stroke-width="1.5" />`;
+        html += `<circle cx="-1.5" cy="-1.5" r="1.8" fill="#ffffff" opacity="0.85" />`;
+        html += `<polygon points="9,0 3,-3.6 3,3.6" fill="#ffffff" stroke="${cfg.color}" stroke-width="0.9" transform="rotate(${rot.toFixed(1)})" />`;
+        if (cfg.pill && i === 0) {
+          html += `<rect x="-22" y="-23" width="44" height="13" rx="3" fill="rgba(11,15,23,0.92)" stroke="${cfg.color}" stroke-width="1" />`;
+          html += `<text y="-13.5" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="8.2" font-weight="700">${lbl}</text>`;
+        }
+        html += `</g>`;
+      }
+    }
+    pLayer.innerHTML = html;
+  }
+
+  const scopeCanvas = document.getElementById('scopeCanvas'), ctx = scopeCanvas.getContext('2d');
+  const mainGrid = document.getElementById('mainGrid'), compTip = document.getElementById('compTip'), probeMenu = document.getElementById('probeMenu');
+  function drawScope() {
+    const r = document.getElementById('scopeWrap').getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const w = Math.max(200, Math.floor(r.width)), h = Math.max(180, Math.floor(r.height));
+    if (scopeCanvas.width !== w * dpr || scopeCanvas.height !== h * dpr) { scopeCanvas.width = w * dpr; scopeCanvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#080d15'; ctx.fillRect(0, 0, w, h);
+
+    const trackH = h / 4, colors = ['#f87171', '#38bdf8', '#facc15', '#34d399'], tWin = 1 / state.hZoom, tStart = state.panT, m = calc();
+    ctx.strokeStyle = 'rgba(51,65,85,0.35)'; ctx.lineWidth = 1;
+    for (let x = 0; x <= 10; x++) { const gx = (x / 10) * w; ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+    for (let ch = 0; ch < 4; ch++) {
+      const yTop = ch * trackH;
+      ctx.strokeStyle = 'rgba(71,85,105,0.55)'; ctx.beginPath(); ctx.moveTo(0, yTop); ctx.lineTo(w, yTop); ctx.stroke();
+      ctx.fillStyle = colors[ch]; ctx.fillRect(2, yTop + trackH * 0.42, 14, 15);
+      ctx.fillStyle = '#0b0f17'; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.fillText(String(ch + 1), 6, yTop + trackH * 0.42 + 11);
+    }
+
+    const titles = [
+      `CH1: I_inrush (${m.iPk.toFixed(1)} A pk · Red Dashed: No NTC ${m.iNoNtc.toFixed(0)} A)`,
+      `CH2: V_bus_bulk (0 → +${m.vpk.toFixed(0)} V DC Soft Charge)`,
+      `CH3: R_NTC(t) (${m.rInit.toFixed(1)}→${m.rHot.toFixed(2)} Ω) & T_body (${state.t0}→${m.tHot.toFixed(0)}°C)`,
+      `CH4: E_pulse (${m.eSurge.toFixed(1)} J vs 35 J limit) & P_steady`
+    ];
+    titles.forEach((t, ch) => { ctx.fillStyle = colors[ch]; ctx.font = '600 10px ui-monospace, monospace'; ctx.fillText(t, 22, ch * trackH + 14); });
+
+    const N = 260;
+    // CH1 Inrush + No-NTC dashed
+    if (state.chVis[0]) {
+      const y1 = 0;
+      ctx.strokeStyle = 'rgba(248,113,113,0.45)'; ctx.lineWidth = 1.3; ctx.setLineDash([5, 4]); ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const v = Math.min(200, sampleAt((tStart + (i / N) * tWin) % 1).I_no);
+        const py = y1 + trackH * 0.86 - (v / 200) * trackH * 0.66 * state.vZoom;
+        if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = '#f87171'; ctx.lineWidth = 2.1; ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const v = Math.min(200, sampleAt((tStart + (i / N) * tWin) % 1).I_in);
+        const py = Math.max(16, y1 + trackH * 0.86 - (v / Math.max(60, m.iPk * 1.4)) * trackH * 0.66 * state.vZoom);
+        if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
+      }
+      ctx.stroke();
+    }
+    // CH2 V_bus
+    if (state.chVis[1]) {
+      const y2 = trackH;
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.1; ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const v = sampleAt((tStart + (i / N) * tWin) % 1).V_bus;
+        const py = Math.max(y2 + 16, y2 + trackH * 0.86 - (v / Math.max(380, m.vpk * 1.15)) * trackH * 0.66 * state.vZoom);
+        if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
+      }
+      ctx.stroke();
+    }
+    // CH3 R_NTC & T_body dual curves
+    if (state.chVis[2]) {
+      const y3 = trackH * 2;
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.1; ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const v = sampleAt((tStart + (i / N) * tWin) % 1).R_ntc;
+        const py = Math.max(y3 + 16, y3 + trackH * 0.86 - (v / Math.max(10.5, state.r25 * 1.05)) * trackH * 0.64);
+        if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(253,224,71,0.55)'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 3]); ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const T = sampleAt((tStart + (i / N) * tWin) % 1).T_body;
+        const py = Math.max(y3 + 16, y3 + trackH * 0.86 - ((T - 20) / 120) * trackH * 0.64);
+        if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    // CH4 Energy vs 35J Limit + P_steady
+    if (state.chVis[3]) {
+      const y4 = trackH * 3;
+      const yLim = y4 + trackH * 0.86 - (E_MAX_RATING / 45) * trackH * 0.66;
+      ctx.strokeStyle = 'rgba(248,113,113,0.65)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, yLim); ctx.lineTo(w, yLim); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#fca5a5'; ctx.font = '8.5px ui-monospace, monospace'; ctx.fillText('35 J Disc Rating', w - 92, yLim - 3);
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2; ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const E = sampleAt((tStart + (i / N) * tWin) % 1).E_j;
+        const py = Math.max(y4 + 16, y4 + trackH * 0.86 - (E / 45) * trackH * 0.66);
+        if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(110,231,183,0.6)'; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const P = sampleAt((tStart + (i / N) * tWin) % 1).P_st;
+        const py = Math.max(y4 + 16, y4 + trackH * 0.86 - (P / 12) * trackH * 0.66);
+        if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#94a3b8'; ctx.font = '9px ui-monospace, monospace';
+      ['0 ms', '50 ms', '100 ms', '150 ms'].forEach((t, idx) => ctx.fillText(t, Math.min(w - 38, idx * (w / 3.05) + 4), y4 + trackH - 3));
+    }
+
+    // Glowing sweep beam + tracking rings across all 4 channels
+    const rel = ((state.phase - tStart) % 1 + 1) % 1;
+    if (rel <= tWin) {
+      const cx = (rel / tWin) * w;
+      const gBeam = ctx.createLinearGradient(cx - 10, 0, cx + 10, 0);
+      gBeam.addColorStop(0, 'rgba(56,189,248,0)'); gBeam.addColorStop(0.5, 'rgba(56,189,248,0.22)'); gBeam.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = gBeam; ctx.fillRect(cx - 10, 0, 20, h);
+      ctx.strokeStyle = 'rgba(248,250,252,0.86)'; ctx.lineWidth = 1.3; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke(); ctx.setLineDash([]);
+      const cur = sampleAt(state.phase);
+      const yArr = [
+        Math.max(16, trackH * 0.86 - (Math.min(200, cur.I_in) / Math.max(60, m.iPk * 1.4)) * trackH * 0.66 * state.vZoom),
+        Math.max(trackH + 16, trackH * 1.86 - (cur.V_bus / Math.max(380, m.vpk * 1.15)) * trackH * 0.66 * state.vZoom),
+        Math.max(trackH * 2 + 16, trackH * 2.86 - (cur.R_ntc / Math.max(10.5, state.r25 * 1.05)) * trackH * 0.64),
+        Math.max(trackH * 3 + 16, trackH * 3.86 - (cur.E_j / 45) * trackH * 0.66)
+      ];
+      const lbls = [cur.I_in.toFixed(1)+' A', cur.V_bus.toFixed(0)+' V', cur.R_ntc.toFixed(2)+' Ω', cur.E_j.toFixed(1)+' J'];
+      for (let ch = 0; ch < 4; ch++) {
+        if (!state.chVis[ch]) continue;
+        const py = Math.min((ch + 1) * trackH - 6, yArr[ch]);
+        ctx.strokeStyle = colors[ch]; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(cx, py, 9, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.fillStyle = colors[ch]; ctx.beginPath(); ctx.arc(cx, py, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
+        const lx = cx + 10 + 62 > w ? cx - 70 : cx + 10, ly = Math.max(ch * trackH + 16, Math.min((ch + 1) * trackH - 6, py + 3));
+        ctx.fillStyle = 'rgba(15,23,42,0.94)'; ctx.strokeStyle = colors[ch]; ctx.lineWidth = 1.2;
+        ctx.fillRect(lx, ly - 10, 60, 15); ctx.strokeRect(lx, ly - 10, 60, 15);
+        ctx.fillStyle = '#f8fafc'; ctx.font = '700 9px ui-monospace, monospace'; ctx.fillText(lbls[ch], lx + 4, ly + 1);
+      }
+    }
+  }
+
+  const wrapEl = document.getElementById('schematicWrap');
+  document.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('pointerenter', e => {
+      const [h, b] = el.dataset.tip.split('|'); compTip.innerHTML = `<b>${h}</b>${b}`;
+      const wr = wrapEl.getBoundingClientRect();
+      compTip.style.left = Math.min(wr.width - 230, Math.max(8, e.clientX - wr.left + 12)) + 'px';
+      compTip.style.top = Math.min(wr.height - 90, Math.max(8, e.clientY - wr.top + 12)) + 'px';
+      compTip.style.display = 'block';
+    });
+    el.addEventListener('pointerleave', () => { compTip.style.display = 'none'; });
+  });
+
+  function bindSlider(id, prop, valId, fmt) { document.getElementById(id).addEventListener('input', e => { state[prop] = parseFloat(e.target.value); document.getElementById(valId).textContent = fmt(state[prop]); updateUIAndTelemetry(); }); }
+  bindSlider('slR25',   'r25',   'valR25',   v => v.toFixed(1) + ' Ω');
+  bindSlider('slCbulk', 'cbulk', 'valCbulk', v => v.toFixed(0) + ' µF');
+  bindSlider('slVac',   'vac',   'valVac',   v => v.toFixed(0) + ' VAC');
+  bindSlider('slT0',    't0',    'valT0',    v => v.toFixed(0) + ' °C');
+
+  const PRESETS = {
+    cold: { r25: 10.0, cbulk: 470, vac: 230, t0: 25,  mode: 'normal' },
+    hot:  { r25: 10.0, cbulk: 470, vac: 230, t0: 105, mode: 'normal' },
+    us:   { r25: 5.0,  cbulk: 470, vac: 120, t0: 25,  mode: 'normal' }
+  };
+  document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+    Object.assign(state, PRESETS[btn.dataset.preset]);
+    document.getElementById('slR25').value=state.r25; document.getElementById('valR25').textContent=state.r25.toFixed(1)+' Ω';
+    document.getElementById('slCbulk').value=state.cbulk; document.getElementById('valCbulk').textContent=state.cbulk+' µF';
+    document.getElementById('slVac').value=state.vac; document.getElementById('valVac').textContent=state.vac+' VAC';
+    document.getElementById('slT0').value=state.t0; document.getElementById('valT0').textContent=state.t0+' °C';
+    document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('active', b.dataset.mode === 'normal'); b.classList.remove('fault-active'); });
+    updateUIAndTelemetry();
+  }));
+  document.querySelectorAll('[data-mode]').forEach(btn => btn.addEventListener('click', () => {
+    state.mode = btn.dataset.mode;
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active', 'fault-active'));
+    btn.classList.add(state.mode === 'short' ? 'fault-active' : 'active');
+    updateUIAndTelemetry();
+  }));
+  document.getElementById('btnConv').addEventListener('click', () => { state.flowMode='conv'; document.getElementById('btnConv').classList.add('active'); document.getElementById('btnElec').classList.remove('active'); });
+  document.getElementById('btnElec').addEventListener('click', () => { state.flowMode='elec'; document.getElementById('btnElec').classList.add('active'); document.getElementById('btnConv').classList.remove('active'); });
+  document.querySelectorAll('.spd-btn').forEach(btn => btn.addEventListener('click', () => { state.speed=parseFloat(btn.dataset.spd); document.querySelectorAll('.spd-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }));
+  document.getElementById('btnBadges').addEventListener('click', e => { state.showBadges=!state.showBadges; document.getElementById('netBadgesLayer').style.display=state.showBadges?'inline':'none'; e.currentTarget.classList.toggle('active',state.showBadges); });
+
+  function exitAllModes(){state.viewMode='default';mainGrid.className='main-grid';document.getElementById('btnExpandSplit').textContent='⛶ Expand Circuit';document.getElementById('btnExpandScope').textContent='⛶ Expand Scope';if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});drawScope();}
+  document.getElementById('btnExpandSplit').addEventListener('click',()=>{if(state.viewMode==='split')exitAllModes();else{state.viewMode='split';document.getElementById('btnExpandSplit').textContent='✕ Exit Fullscreen';document.documentElement.requestFullscreen?.().catch(()=>{});drawScope();}});
+  document.getElementById('btnExpandScope').addEventListener('click',()=>{if(state.viewMode==='scope')exitAllModes();else{state.viewMode='scope';mainGrid.className='main-grid mode-scope-only';document.getElementById('btnExpandScope').textContent='✕ Exit Scope';drawScope();}});
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.viewMode!=='default')exitAllModes();});
+
+  function setPaused(p){state.paused=!!p;const b=document.getElementById('btnScopeRun');b.textContent=state.paused?'PAUSED':'RUN';b.classList.toggle('active',!state.paused);}
+  function resetSim(){Object.assign(state,PRESETS.cold,{phase:0,hZoom:1,vZoom:1,panT:0,speed:1,flowMode:'conv',singleArm:false});setPaused(false);document.getElementById('lblHZoom').textContent='1.0×';document.getElementById('lblVZoom').textContent='1.0×';updateUIAndTelemetry();}
+  window.setPaused=setPaused;window.resetSim=resetSim;
+
+  document.getElementById('btnScopeRun').addEventListener('click',()=>{state.singleArm=false;setPaused(!state.paused);});
+  document.getElementById('btnScopeSingle').addEventListener('click',()=>{state.phase=0;state.singleArm=true;setPaused(false);});
+  document.getElementById('btnScopeTrig').addEventListener('click',e=>{state.trigEdge=state.trigEdge==='rise'?'fall':'rise';e.currentTarget.textContent=state.trigEdge==='rise'?'TRIG: ↗ CH1':'TRIG: ↘ CH1';});
+  document.getElementById('btnScopeAuto').addEventListener('click',()=>{state.hZoom=1;state.vZoom=1;state.panT=0;document.getElementById('lblHZoom').textContent='1.0×';document.getElementById('lblVZoom').textContent='1.0×';});
+  document.getElementById('btnScopeReset').addEventListener('click',resetSim);
+  document.getElementById('btnHIn').addEventListener('click',()=>{state.hZoom=Math.min(10,state.hZoom*1.5);document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';});
+  document.getElementById('btnHOut').addEventListener('click',()=>{state.hZoom=Math.max(0.5,state.hZoom/1.5);document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';});
+  document.getElementById('btnVIn').addEventListener('click',()=>{state.vZoom=Math.min(4,state.vZoom*1.25);document.getElementById('lblVZoom').textContent=state.vZoom.toFixed(1)+'×';});
+  document.getElementById('btnVOut').addEventListener('click',()=>{state.vZoom=Math.max(0.5,state.vZoom/1.25);document.getElementById('lblVZoom').textContent=state.vZoom.toFixed(1)+'×';});
+  [1,2,3,4].forEach((n,idx)=>document.getElementById(`btnCh${n}Tog`).addEventListener('click',e=>{state.chVis[idx]=!state.chVis[idx];e.currentTarget.classList.toggle('active',state.chVis[idx]);}));
+
+  scopeCanvas.addEventListener('wheel',e=>{e.preventDefault();state.hZoom=Math.max(0.5,Math.min(10,state.hZoom*(e.deltaY<0?1.15:1/1.15)));document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';},{passive:false});
+  scopeCanvas.addEventListener('pointerdown',e=>{const r=scopeCanvas.getBoundingClientRect();if(e.shiftKey&&state.hZoom>1){state.draggingPan=true;state.panStartX=e.clientX;state.panStartT=state.panT;}else{state.scrubbing=true;state.phase=((state.panT+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))/state.hZoom)%1+1)%1;updateUIAndTelemetry();}});
+  window.addEventListener('pointermove',e=>{const r=scopeCanvas.getBoundingClientRect();if(state.draggingPan){const dx=(e.clientX-state.panStartX)/Math.max(1,r.width);state.panT=((state.panStartT-dx/state.hZoom)%1+1)%1;}else if(state.scrubbing){state.phase=((state.panT+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))/state.hZoom)%1+1)%1;updateUIAndTelemetry();}});
+  window.addEventListener('pointerup',()=>{state.scrubbing=false;state.draggingPan=false;});
+
+  document.querySelectorAll('.probe-node').forEach(node=>node.addEventListener('click',e=>{
+    e.stopPropagation();const ch=parseInt(node.dataset.ch,10)-1,wr=wrapEl.getBoundingClientRect();
+    probeMenu.innerHTML=`<div class="probe-menu-hdr">Assign CH${ch+1} Probe</div>`+Object.keys(SIGNALS).map(k=>`<button class="probe-opt" data-sig="${k}">${SIGNALS[k].name} (${SIGNALS[k].unit})</button>`).join('');
+    probeMenu.style.left=Math.min(wr.width-175,Math.max(8,e.clientX-wr.left))+'px';
+    probeMenu.style.top=Math.min(wr.height-160,Math.max(8,e.clientY-wr.top))+'px';
+    probeMenu.style.display='flex';
+    probeMenu.querySelectorAll('.probe-opt').forEach(opt=>opt.addEventListener('click',()=>{state.probes[ch]=opt.dataset.sig;probeMenu.style.display='none';updateUIAndTelemetry();}));
+  }));
+  document.addEventListener('click',()=>{probeMenu.style.display='none';});
+  new ResizeObserver(()=>drawScope()).observe(document.getElementById('scopeWrap'));
+
+  let lastTs=performance.now(),lastRep=0;
+  function tick(ts){
+    const dt=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;
+    if(!state.paused&&!state.scrubbing){
+      const next=state.phase+dt*0.14*state.speed;
+      if(state.singleArm&&next>=1){state.phase=0.999;state.singleArm=false;setPaused(true);}else state.phase=next%1;
+      document.getElementById('hdrCursor').textContent=`t = ${(state.phase*T_TOTAL).toFixed(1)} ms`;
+      const cur=sampleAt(state.phase);
+      for(let i=0;i<4;i++) document.getElementById(`footVal${i+1}`).textContent=SIGNALS[state.probes[i]].fmt(cur[state.probes[i]]);
+      if(ts-lastRep>=85){lastRep=ts;reportTelemetry();}
+    }
+    renderParticles();drawScope();requestAnimationFrame(tick);
+  }
+  updateUIAndTelemetry();requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -95,7 +95,7 @@ const waitFor = (port, tries = 200) =>
     const attempt = (n) => {
       const sock = net.connect(port, "127.0.0.1");
       sock.once("connect", () => (sock.end(), resolve()));
-      sock.once("error", () => (n <= 0 ? reject(new Error("The workbench server did not start.")) : setTimeout(() => attempt(n - 1), 150)));
+      sock.once("error", () => (n <= 0 ? reject(new Error("The workbench server did not start.")) : setTimeout(() => attempt(n - 1), 50)));
     };
     attempt(tries);
   });
@@ -122,10 +122,13 @@ async function start() {
     height: 900,
     minWidth: 960,
     minHeight: 640,
+    show: false,
+    backgroundColor: "#0f172a",
     title: "ECE & Math Workbench",
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
+  win.once("ready-to-show", () => win.show());
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (e, url) => {
     if (new URL(url).origin === origin) return;

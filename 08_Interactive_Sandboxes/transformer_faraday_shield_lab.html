@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>049. Transformer Faraday Shield / Copper Foil Screen</title>
+<style>
+  :root{
+    --bg-canvas:#0b0f17; --bg-panel:#131a26; --bg-card:#0f1622;
+    --border-hairline:#1e293b; --border-bright:#334155;
+    --text-primary:#e2e8f0; --text-muted:#94a3b8; --text-dim:#64748b;
+    --accent-cyan:#38bdf8; --ch1:#f87171; --ch2:#38bdf8; --ch3:#facc15; --ch4:#34d399;
+    --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --font-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-sans);font-size:12px;user-select:none}
+  .app-shell{display:flex;flex-direction:column;width:100%;height:100%;background-image:linear-gradient(to right,rgba(30,41,59,0.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,0.25) 1px,transparent 1px);background-size:24px 24px}
+  .top-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(15,22,34,0.95);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:10px}
+  .title-block{display:flex;flex-direction:column;min-width:0}
+  .title-main{font-size:13px;font-weight:700;letter-spacing:0.4px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .title-sub{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}
+  .branch-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:10px;color:var(--text-primary)}
+  .branch-dot{width:7px;height:7px;border-radius:50%}
+  .cursor-pill{padding:2px 8px;border-radius:4px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:var(--accent-cyan);font-family:var(--font-mono);font-size:10px;font-weight:600}
+  .status-pill{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border:1px solid transparent}
+  .status-ok{background:rgba(34,197,94,0.15);color:#4ade80;border-color:rgba(34,197,94,0.4)}
+  .status-warn{background:rgba(245,158,11,0.15);color:#fbbf24;border-color:rgba(245,158,11,0.4)}
+  .status-err{background:rgba(239,68,68,0.18);color:#f87171;border-color:rgba(239,68,68,0.45)}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}
+  .main-grid.mode-scope-only{grid-template-columns:1fr}
+  .main-grid.mode-scope-only .left-col{display:none}
+  .left-col{display:grid;grid-template-rows:minmax(0,50%) minmax(0,26%) minmax(0,24%);gap:8px;min-height:0}
+  .right-col{display:flex;flex-direction:column;min-height:0}
+  .panel{background:var(--bg-panel);border:1px solid var(--border-hairline);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:rgba(15,22,34,0.9);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:6px}
+  .panel-title{font-size:10px;font-weight:700;letter-spacing:0.7px;color:var(--accent-cyan);text-transform:uppercase}
+  .hdr-actions{display:flex;align-items:center;gap:5px}
+  .schematic-wrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#121c2c 0%,#0b1019 100%)}
+  .schematic-wrap svg{width:100%;height:100%;display:block}
+  .probe-hint{position:absolute;bottom:4px;left:8px;font-size:9px;color:var(--text-dim);pointer-events:none}
+  .probe-node,.comp-click{cursor:pointer}
+  .probe-node:hover,.comp-click:hover{filter:brightness(1.25)}
+  .ip-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow-y:auto}
+  .sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+  .slider-row{display:flex;flex-direction:column;gap:2px}
+  .slider-top{display:flex;justify-content:space-between;align-items:center;font-size:10px}
+  .slider-lbl{color:var(--text-muted);font-weight:500}
+  .slider-val{font-family:var(--font-mono);font-weight:600;color:#f8fafc}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#1e293b;border-radius:2px;outline:none}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent-cyan);cursor:pointer;border:1.5px solid #0b0f17}
+  .controls-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:3px;border-top:1px solid rgba(30,41,59,0.7)}
+  .ctrl-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .ctrl-tag{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-right:2px}
+  .seg-btn{background:#0f172a;color:var(--text-muted);border:1px solid var(--border-hairline);border-radius:3px;padding:2px 6px;font-size:9.5px;font-family:var(--font-mono);cursor:pointer}
+  .seg-btn.active{background:rgba(56,189,248,0.18);color:var(--accent-cyan);border-color:var(--accent-cyan)}
+  .seg-btn.fault-active{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:#ef4444}
+  .op-body{flex:1;min-height:0;padding:6px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:5px}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .kpi-box{background:var(--bg-card);border:1px solid var(--border-hairline);border-radius:4px;padding:4px 7px;display:flex;flex-direction:column;justify-content:center}
+  .kpi-lbl{font-size:9px;color:var(--text-dim);text-transform:uppercase}
+  .kpi-val{font-family:var(--font-mono);font-size:11.5px;font-weight:700;color:#f8fafc;margin-top:1px}
+  .kpi-sub{font-size:9px;color:var(--text-muted)}
+  .bar-row{display:flex;align-items:center;gap:8px}
+  .bar-lbl{font-family:var(--font-mono);font-size:8.8px;color:#94a3b8;white-space:nowrap}
+  .bar-track{flex:1;height:8px;background:#0b1220;border:1px solid #263246;border-radius:4px;overflow:hidden}
+  .bar-fill{height:100%;background:linear-gradient(90deg,#f87171 0%,#facc15 50%,#34d399 100%);transition:width 0.15s}
+  .check-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .chk-badge{font-family:var(--font-mono);font-size:9.3px;padding:2px 7px;border-radius:3px;border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.1);color:#4ade80}
+  .chk-badge.warn{border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.12);color:#fbbf24}
+  .chk-badge.fail{border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#f87171}
+  .comp-tip{position:absolute;z-index:60;background:#0f172a;border:1px solid #38bdf8;border-radius:5px;padding:6px 9px;box-shadow:0 8px 24px rgba(0,0,0,0.7);display:none;max-width:225px;font-size:9.5px;line-height:1.35;color:#e2e8f0;pointer-events:none}
+  .comp-tip b{color:#7dd3fc;display:block;margin-bottom:2px;font-family:var(--font-mono)}
+  .osc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#12161f;padding:6px 10px;border-radius:6px;border:1px solid #2a3241}
+  .osc-btn{display:inline-flex;align-items:center;gap:6px;background:#1e2433;color:#cbd5e1;border:1px solid #334155;padding:6px 12px;border-radius:4px;font-family:monospace;font-size:12px;cursor:pointer}
+  .osc-btn.active{background:#0f291e;color:#10b981;border-color:#10b981}
+  .osc-btn-sm{padding:3px 8px;font-size:10.5px}
+  .scope-canvas-wrap{flex:1;min-height:0;position:relative;background:#080d15;cursor:crosshair}
+  #scopeCanvas{width:100%;height:100%;display:block}
+  .scope-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px 10px;background:#0d1420;border-top:1px solid var(--border-hairline);flex-shrink:0}
+  .ch-readout{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:#111927;border:1px solid var(--border-hairline);border-radius:4px;font-family:var(--font-mono);font-size:10px}
+  .ch-tag{font-weight:700}.ch-num{color:#f8fafc;font-weight:600}
+  .probe-menu{position:absolute;z-index:50;background:#0f172a;border:1px solid var(--accent-cyan);border-radius:5px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.65);display:none;flex-direction:column;gap:4px;min-width:165px}
+  .probe-menu-hdr{font-size:9.5px;font-weight:700;color:var(--accent-cyan);border-bottom:1px solid var(--border-hairline);padding-bottom:3px}
+  .probe-opt{background:#131c2b;color:var(--text-primary);border:1px solid var(--border-hairline);border-radius:3px;padding:3px 6px;font-size:10px;text-align:left;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block">
+      <div class="title-main">049. TRANSFORMER FARADAY SHIELD / COPPER FOIL SCREEN</div>
+      <div class="title-sub">Electrostatic Inter-Winding Copper Foil Screening Interrupting Primary-to-Secondary dV/dt Common-Mode Displacement Currents</div>
+    </div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>I_sh <span id="hdrIsh">4.12 A</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>I_CM <span id="hdrIcm">128 mA</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>CISPR <span id="hdrCispr">+15 dB</span></span>
+      <span class="cursor-pill" id="hdrCursor">t = 0.0 µs</span>
+      <span class="status-pill status-ok" id="hdrStatus">SHIELDED PASS</span>
+    </div>
+  </header>
+
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">FARADAY SHIELD &amp; INTER-WINDING ELECTROSTATICS</span>
+          <div class="hdr-actions">
+            <button class="osc-btn osc-btn-sm active" id="btnBadges">👁 Net Badges</button>
+            <button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button>
+          </div>
+        </div>
+        <div class="schematic-wrap" id="schematicWrap">
+          <svg id="circuitSvg" viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <linearGradient id="copperFoil" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#92400e" />
+                <stop offset="45%" stop-color="#f59e0b" />
+                <stop offset="100%" stop-color="#b45309" />
+              </linearGradient>
+              <radialGradient id="glowShield" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <circle id="haloSh" cx="350" cy="176" r="64" fill="url(#glowShield)" opacity="0.35" />
+
+            <!-- Structural Wires -->
+            <g stroke="#64748b" stroke-width="2.4" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <!-- Primary side -->
+              <path d="M 78 112 L 280 112" />
+              <path d="M 155 112 L 155 144" />
+              <path d="M 155 198 L 155 248 L 78 248" />
+              <path d="M 155 170 L 222 170 L 222 224 L 280 224" />
+              <!-- Copper Shield drain wire to Quiet PGND -->
+              <path id="shieldWire" d="M 350 242 L 350 278 L 155 278 L 155 248" stroke="#facc15" stroke-width="2.6" />
+              <!-- Secondary side -->
+              <path d="M 418 116 L 510 116" />
+              <path d="M 540 116 L 615 116 L 615 224 L 418 224" />
+              <!-- SGND / PE path -->
+              <path d="M 565 224 L 565 266" />
+              <!-- Equivalent parasitic divider (bottom right) -->
+              <path d="M 350 278 L 410 278" stroke="#475569" stroke-dasharray="4,3" />
+            </g>
+
+            <!-- Transformer Ferrite Core -->
+            <g class="comp-click" data-tip="Transformer Core &amp; Magnetic Coupling|Magnetic flux couples freely through ultra-thin copper foil (thickness &lt;&lt; skin depth δ) with minimal eddy loss.">
+              <rect x="292" y="96" width="114" height="148" rx="6" fill="rgba(30,41,59,0.55)" stroke="#64748b" stroke-width="2" />
+              <rect x="306" y="110" width="86" height="120" rx="3" fill="#0b1019" stroke="#334155" stroke-width="1.2" />
+              <!-- Flux coupling arrows -->
+              <path d="M 300 148 Q 350 132 400 148" stroke="#38bdf8" stroke-width="2" fill="none" stroke-dasharray="4,3" />
+              <path d="M 300 180 Q 350 164 400 180" stroke="#38bdf8" stroke-width="2" fill="none" stroke-dasharray="4,3" />
+            </g>
+
+            <!-- Primary Winding N_pri -->
+            <path d="M 280 112 C 296 122, 296 134, 280 144 C 296 154, 296 166, 280 176 C 296 186, 296 198, 280 208 L 280 224" stroke="#f87171" stroke-width="2.6" fill="none" />
+            <text x="268" y="168" text-anchor="end" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="10" font-weight="700">N_pri</text>
+
+            <!-- Secondary Winding N_sec -->
+            <path d="M 418 116 C 402 126, 402 138, 418 148 C 402 158, 402 170, 418 180 C 402 190, 402 202, 418 212 L 418 224" stroke="#34d399" stroke-width="2.6" fill="none" />
+            <text x="432" y="168" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="10" font-weight="700">N_sec</text>
+
+            <!-- Copper Foil Faraday Shield -->
+            <g class="comp-click" data-tip="Copper Foil Faraday Shield (Single-Turn Open Seam)|Intercepts capacitive dV/dt displacement current and shunts it back to quiet PGND. Must have an insulated overlap seam — never a shorted turn!">
+              <rect id="foilRect" x="342" y="90" width="16" height="156" rx="3" fill="url(#copperFoil)" stroke="#fde68a" stroke-width="1.4" />
+              <text x="350" y="83" text-anchor="middle" fill="#fde047" font-size="9.5" font-weight="700">Faraday Foil</text>
+            </g>
+
+            <!-- Insulated Overlap Seam Callout -->
+            <g transform="translate(445,38)">
+              <circle cx="0" cy="24" r="24" fill="#0d1524" stroke="#f59e0b" stroke-width="1.8" />
+              <path d="M -14 26 L 6 20 L 14 22 L -4 29 Z" fill="#d97706" stroke="#fde68a" stroke-width="0.9" />
+              <path d="M -10 18 L 10 12 L 16 15 L -2 21 Z" fill="#b45309" stroke="#fde68a" stroke-width="0.9" />
+              <line x1="32" y1="18" x2="178" y2="18" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3,2" />
+              <text x="34" y="14" fill="#fde047" font-family="ui-monospace, monospace" font-size="9" font-weight="700">Insulated Overlap Seam</text>
+              <text x="34" y="29" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.4">(No shorted turn! Tape barrier)</text>
+            </g>
+
+            <!-- Primary MOSFET Q1 -->
+            <g class="comp-click" data-tip="Primary Switch Q1 (+400 V, 50 V/ns)|High dV/dt at the drain generates displacement current I = C_p-sh · dV/dt across the winding gap.">
+              <circle cx="155" cy="170" r="22" fill="#0f172a" stroke="#f87171" stroke-width="2" />
+              <text x="155" y="174" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="10" font-weight="700">Q1</text>
+              <text x="115" y="164" text-anchor="end" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8.8" id="lblVbus">+400 V</text>
+              <text x="115" y="177" text-anchor="end" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.5" id="lblDvdt">50 V/ns</text>
+            </g>
+
+            <!-- Secondary Diode D_sec -->
+            <g class="comp-click" data-tip="Secondary Rectifier &amp; SGND|Quiet secondary DC output ground. Without shield, the full C_p-sh·dV/dt current (4.25 A at 85 pF, 50 V/ns) escapes through LISN / chassis.">
+              <polygon points="510,107 510,125 536,116" fill="#1e293b" stroke="#34d399" stroke-width="1.8" />
+              <line x1="536" y1="107" x2="536" y2="125" stroke="#34d399" stroke-width="2.2" />
+              <text x="523" y="99" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="8.5">D_sec</text>
+              <rect x="600" y="146" width="30" height="46" rx="3" fill="#0f172a" stroke="#34d399" stroke-width="1.8" />
+              <text x="615" y="172" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="8.5" font-weight="700">LOAD</text>
+            </g>
+
+            <!-- Equivalent Parasitic Capacitive Divider -->
+            <g class="comp-click" data-tip="Equivalent C_p-sh &amp; C_sh-s Model|C_p-sh intercepts displacement current and returns it to PGND before it reaches C_sh-s / secondary.">
+              <rect x="412" y="255" width="128" height="48" rx="4" fill="#0d1524" stroke="#334155" stroke-width="1.2" />
+              <text x="476" y="271" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="8.8" font-weight="700">Parasitic Model</text>
+              <text x="476" y="284" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="8.5" id="lblCpsh">C_p-sh = 85 pF</text>
+              <text x="476" y="296" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.2">I_sh = C_p-sh · dV/dt</text>
+            </g>
+
+            <!-- Grounds -->
+            <g stroke="#94a3b8" stroke-width="2" fill="none">
+              <line x1="78" y1="248" x2="78" y2="262" /><line x1="65" y1="262" x2="91" y2="262" /><line x1="70" y1="268" x2="86" y2="268" /><line x1="74" y1="274" x2="82" y2="274" />
+              <text x="78" y="290" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="8.8">PGND (Quiet)</text>
+              <line x1="565" y1="266" x2="565" y2="280" /><line x1="552" y1="280" x2="578" y2="280" /><line x1="557" y1="286" x2="573" y2="286" /><line x1="561" y1="292" x2="569" y2="292" />
+              <text x="565" y="308" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.8">SGND / PE</text>
+            </g>
+
+            <text x="255" y="292" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="8.6" font-weight="700">Low-L Drain Wire → Quiet PGND</text>
+
+            <!-- Formula bar -->
+            <g transform="translate(24,332)">
+              <rect x="0" y="0" width="712" height="38" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
+              <text x="14" y="15" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">FARADAY SHIELD LAW:</text>
+              <text x="150" y="15" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.5">I_CM,bypass = C_p-sh · (dV/dt) → PGND  |  Always tie shield to QUIET PGND (never Drain!)</text>
+              <text x="14" y="30" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="9" id="insetSummary">Shielded: 97% displacement current intercepted → 128 mA residual crosses isolation barrier.</text>
+            </g>
+
+            <!-- Fault Banner -->
+            <g id="faultBanner" style="display:none">
+              <rect x="190" y="28" width="380" height="24" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.6" />
+              <text x="380" y="44" text-anchor="middle" fill="#fecaca" font-family="ui-monospace, monospace" font-size="10" font-weight="700" id="faultBannerText">FAULT ACTIVE</text>
+            </g>
+
+            <!-- Net Badges -->
+            <g id="netBadgesLayer">
+              <rect x="172" y="84" width="90" height="17" rx="3" fill="#0f172a" stroke="#f87171" stroke-width="1" />
+              <text x="217" y="96" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8.8" font-weight="700" id="nbDvdt">50 V/ns sw</text>
+              <rect x="448" y="198" width="90" height="17" rx="3" fill="#0f172a" stroke="#facc15" stroke-width="1" />
+              <text x="493" y="210" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="8.8" font-weight="700" id="nbIcm">I_CM 128 mA</text>
+            </g>
+
+            <g id="particlesLayer"></g>
+
+            <!-- Probes -->
+            <g class="probe-node" data-ch="1" transform="translate(155,112)">
+              <circle r="10" fill="rgba(248,113,113,0.22)" stroke="#f87171" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#f87171" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">1</text>
+            </g>
+            <g class="probe-node" data-ch="2" transform="translate(252,278)">
+              <circle r="10" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">2</text>
+            </g>
+            <g class="probe-node" data-ch="3" transform="translate(565,246)">
+              <circle r="10" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#facc15" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">3</text>
+            </g>
+            <g class="probe-node" data-ch="4" transform="translate(476,224)">
+              <circle r="10" fill="rgba(52,211,153,0.22)" stroke="#34d399" stroke-width="2" />
+              <text y="3.5" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">4</text>
+            </g>
+          </svg>
+          <div class="probe-hint">Click numbered probe (1–4) to reassign channel · Hover parts for sizing tips</div>
+          <div class="probe-menu" id="probeMenu"></div>
+          <div class="comp-tip" id="compTip"></div>
+        </div>
+      </div>
+
+      <!-- I/P Controls -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">I/P — INPUTS &amp; FLOW CONTROLS</span>
+          <div class="hdr-actions">
+            <span class="ctrl-tag">Flow:</span>
+            <button class="seg-btn active" id="btnConv">Conv (+→−)</button>
+            <button class="seg-btn" id="btnElec">Elec (−→+)</button>
+          </div>
+        </div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Primary dV/dt</span><span class="slider-val" id="valDvdt">50 V/ns</span></div>
+              <input type="range" id="slDvdt" min="10" max="120" step="2" value="50" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Shield Cap C_p-sh</span><span class="slider-val" id="valCpsh">85 pF</span></div>
+              <input type="range" id="slCpsh" min="20" max="200" step="5" value="85" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Bus Voltage V_bus</span><span class="slider-val" id="valVbus">400 V</span></div>
+              <input type="range" id="slVbus" min="100" max="600" step="10" value="400" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top"><span class="slider-lbl">Foil Coverage</span><span class="slider-val" id="valCov">97 %</span></div>
+              <input type="range" id="slCov" min="0" max="100" step="1" value="97" />
+            </div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group">
+              <span class="ctrl-tag">Presets</span>
+              <button class="seg-btn active" data-preset="nominal">Foil (97%)</button>
+              <button class="seg-btn" data-preset="unsh">Unshielded (0%)</button>
+              <button class="seg-btn" data-preset="sic">SiC 100 V/ns</button>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-tag">Fault</span>
+              <button class="seg-btn active" data-fault="normal">Normal</button>
+              <button class="seg-btn" data-fault="open">Shield Open</button>
+              <button class="seg-btn" data-fault="drain">Tied to Drain</button>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-tag">Spd</span>
+              <button class="seg-btn spd-btn" data-spd="0.5">0.5×</button>
+              <button class="seg-btn spd-btn active" data-spd="1">1×</button>
+              <button class="seg-btn spd-btn" data-spd="2">2×</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- O/P Readouts -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">O/P — LIVE OUTPUTS &amp; INTERCEPTION</span>
+          <span class="chk-badge" id="chkCispr">CISPR 32 PASS</span>
+        </div>
+        <div class="op-body">
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-lbl">I_shield Ret</div><div class="kpi-val" id="kpiIsh">4.12 A</div><div class="kpi-sub">to Quiet PGND</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">I_CM Sec/LISN</div><div class="kpi-val" id="kpiIcm">128 mA</div><div class="kpi-sub">vs unshielded</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">CM Suppression</div><div class="kpi-val" id="kpiSup">30.5 dB</div><div class="kpi-sub">150k–15MHz</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">CISPR Margin</div><div class="kpi-val" id="kpiMargin">+14.5 dB</div><div class="kpi-sub">Class B QP</div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-lbl">Interception Efficiency</span>
+            <div class="bar-track"><div class="bar-fill" id="barCov" style="width:97%"></div></div>
+            <span class="bar-lbl" id="barCovLbl">97%</span>
+          </div>
+          <div class="check-strip">
+            <span class="chk-badge" id="chkSeam">Seam: Insulated Open</span>
+            <span class="chk-badge" id="chkTie">Tie: Quiet PGND ✓</span>
+            <span class="chk-badge" id="chkFlux">Magnetic Flux: Pass</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr">
+          <span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; CISPR 32 SPECTRUM</span>
+          <div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div>
+        </div>
+        <div class="osc-toolbar">
+          <button class="osc-btn active" id="btnScopeRun">RUN</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeSingle">SINGLE</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeTrig">TRIG: ↗ CH1</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeAuto">AUTO</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeReset">RESET</button>
+          <button class="osc-btn osc-btn-sm" id="btnHOut">H−</button>
+          <span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblHZoom">1.0×</span>
+          <button class="osc-btn osc-btn-sm" id="btnHIn">H+</button>
+          <button class="osc-btn osc-btn-sm" id="btnVOut">V−</button>
+          <span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblVZoom">1.0×</span>
+          <button class="osc-btn osc-btn-sm" id="btnVIn">V+</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh1Tog" style="color:#f87171">CH1</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh2Tog" style="color:#38bdf8">CH2</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh3Tog" style="color:#facc15">CH3</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh4Tog" style="color:#34d399">CH4</button>
+        </div>
+        <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
+        <div class="scope-footer">
+          <div class="ch-readout"><span class="ch-tag" style="color:#f87171" id="footTag1">CH1 V_sw</span><span class="ch-num" id="footVal1">0 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#38bdf8" id="footTag2">CH2 I_sh</span><span class="ch-num" id="footVal2">0 mA</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#facc15" id="footTag3">CH3 I_CM</span><span class="ch-num" id="footVal3">0 mA</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#34d399" id="footTag4">CH4 Margin</span><span class="ch-num" id="footVal4">+14.5 dB</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const T_TOTAL = 6.0; // µs
+  const SIGNALS = {
+    V_sw: { name: 'V_sw_pri',      unit: 'V',  fmt: v => v.toFixed(0) + ' V' },
+    I_sh: { name: 'I_shield_ret',  unit: 'A',  fmt: v => v.toFixed(2) + ' A' },
+    I_cm: { name: 'I_CM_sec',      unit: 'mA', fmt: v => v.toFixed(0) + ' mA' },
+    EMI:  { name: 'CISPR_Margin',  unit: 'dB', fmt: v => (v>=0?'+':'') + v.toFixed(1) + ' dB' }
+  };
+  const state = {
+    dvdt: 50, cpsh: 85, vbus: 400, cov: 97, fault: 'normal',
+    flowMode: 'conv', speed: 1, showBadges: true, viewMode: 'default',
+    paused: false, phase: 0, hZoom: 1, vZoom: 1, panT: 0,
+    trigEdge: 'rise', singleArm: false, scrubbing: false, draggingPan: false,
+    chVis: [true, true, true, true],
+    probes: ['V_sw', 'I_sh', 'I_cm', 'EMI']
+  };
+
+  function calc() {
+    const iDispMax = (state.cpsh * 1e-12) * (state.dvdt * 1e9); // A, I = C·dV/dt
+    const effCov = state.fault === 'open' ? 0 : state.fault === 'drain' ? -0.15 : state.cov / 100;
+    const iSh = Math.max(0, iDispMax * Math.max(0, effCov));
+    const leakFrac = state.fault === 'drain' ? 1.18 : (1 - Math.max(0, effCov));
+    const iCmMa = Math.max(12, iDispMax * 1000 * leakFrac);
+    const supDb = state.fault === 'drain' ? -2.0 : state.fault === 'open' ? 0 : Math.min(34, -20 * Math.log10(Math.max(0.02, leakFrac)));
+    const marginDb = supDb - 15.5;
+    return { fsSh: Math.max(0.2, iDispMax * 1.57), fsCm: Math.max(100, iDispMax * 1140), iDispMax, iSh, iCmMa, supDb, marginDb, effCovPct: Math.max(0, Math.round(effCov * 100)) };
+  }
+
+  function trapAndSpike(ph) {
+    const cyc = (ph * 3) % 1;
+    let v = 0, dv = 0;
+    if (cyc < 0.05) { v = cyc / 0.05; dv = 1; }
+    else if (cyc < 0.48) { v = 1; dv = 0; }
+    else if (cyc < 0.53) { v = 1 - (cyc - 0.48) / 0.05; dv = -1; }
+    else { v = 0; dv = 0; }
+    const te = cyc < 0.5 ? cyc : cyc - 0.5;
+    const spike = Math.exp(-te * 42) * Math.sin(te * Math.PI * 28) * (cyc < 0.5 ? 1 : -1);
+    return { v: v * state.vbus, spike };
+  }
+
+  function sampleAt(ph) {
+    const m = calc();
+    const s = trapAndSpike(ph);
+    return { V_sw: s.v, I_sh: s.spike * m.iSh * 1.15, I_cm: s.spike * m.iCmMa * 1.15, I_unsh: s.spike * m.iDispMax * 1000, EMI: m.marginDb };
+  }
+
+  function reportTelemetry() {
+    const m = calc(), cur = sampleAt(state.phase);
+    window.wb?.report({
+      title: '049. Transformer Faraday Shield / Copper Foil Screen',
+      params: {
+        'V_bus (Primary)': state.vbus.toFixed(0) + ' V',
+        'dV/dt (Q1 Drain)': state.dvdt.toFixed(0) + ' V/ns',
+        'C_p-sh (Foil Cap)': state.cpsh.toFixed(0) + ' pF',
+        'Coverage': m.effCovPct + ' %',
+        '🔴 CH1 V_sw(t)': cur.V_sw.toFixed(0) + ' V',
+        '🔵 CH2 I_shield_pk': m.iSh.toFixed(2) + ' A',
+        '🟡 CH3 I_CM_sec': m.iCmMa.toFixed(0) + ' mA',
+        '🟢 CM Suppression': m.supDb.toFixed(1) + ' dB',
+        '🟢 CISPR Margin': (m.marginDb>=0?'+':'') + m.marginDb.toFixed(1) + ' dB',
+        '@ Cursor t': (state.phase * T_TOTAL).toFixed(2) + ' µs'
+      },
+      equations: [
+        'I_{CM,bypass} = C_{p\\text{-}sh} \\cdot \\frac{dV}{dt}',
+        `\\Rightarrow I = ${state.cpsh}\\,\\text{pF} \\cdot ${state.dvdt}\\,\\text{V/ns} \\to ${m.iDispMax.toFixed(2)}\\,\\text{A},\\; I_{sh,pk} = ${m.iSh.toFixed(2)}\\,\\text{A to PGND}`,
+        '\\text{Atten}_{CM} = -20\\log_{10}(1 - \\text{Cov})',
+        `\\Rightarrow \\text{Atten} = ${m.supDb.toFixed(1)}\\,\\text{dB}\\;\\;(I_{CM} = ${m.iCmMa.toFixed(0)}\\,\\text{mA})`,
+        't_{foil} \\ll \\delta_{skin}\\;\\;\\text{(Open overlap seam, zero shorted turn)}'
+      ],
+      steps: [
+        `• Step 1 (Displacement Source): Q1 switches ${state.vbus} V at ${state.dvdt} V/ns across C_p-sh = ${state.cpsh} pF.`,
+        `• Step 2 (Shield Interception): Copper foil diverts ${m.iSh.toFixed(2)} A spikes straight to quiet PGND via low-L drain wire.`,
+        `• Step 3 (Secondary CM Current): Crossing current drops to ${m.iCmMa.toFixed(0)} mA (${m.supDb.toFixed(1)} dB attenuation vs unshielded).`,
+        `• Step 4 (EMI Compliance): CISPR 32 Class B margin is ${m.marginDb>=0?'+':''}${m.marginDb.toFixed(1)} dB across 150 kHz – 30 MHz.`,
+        '• Interview (Why Quiet PGND?): Tying the shield to the switching Drain turns it into an active antenna, worsening CM EMI!',
+        '• Interview (Overlap Seam): The foil must be insulated where ends overlap — a closed loop creates a shorted 1-turn winding that burns up the transformer.',
+        '• Interview (Magnetic Field): Thin copper foil (25–50 µm << skin depth) passes switching magnetic flux unimpeded while blocking E-fields.',
+        '• Related: 52. Y-Capacitor Return Path · 45. Common-Mode Choke + X/Y Filter · Balance/Cancel Winding Techniques.'
+      ]
+    });
+  }
+
+  function updateUIAndTelemetry() {
+    const m = calc();
+    document.getElementById('hdrIsh').textContent = m.iSh.toFixed(2) + ' A';
+    document.getElementById('hdrIcm').textContent = m.iCmMa.toFixed(0) + ' mA';
+    document.getElementById('insetSummary').textContent = `${m.iSh > 0 ? 'Shielded' : 'No working shield'}: ${m.iSh.toFixed(2)} A of ${m.iDispMax.toFixed(2)} A returns to PGND → ${m.iCmMa.toFixed(0)} mA crosses the isolation barrier.`;
+    document.getElementById('hdrCispr').textContent = (m.marginDb>=0?'+':'') + m.marginDb.toFixed(1) + ' dB';
+    document.getElementById('lblVbus').textContent = '+' + state.vbus + ' V';
+    document.getElementById('lblDvdt').textContent = state.dvdt + ' V/ns';
+    document.getElementById('lblCpsh').textContent = 'C_p-sh = ' + state.cpsh + ' pF';
+    document.getElementById('nbDvdt').textContent = state.dvdt + ' V/ns sw';
+    document.getElementById('nbIcm').textContent = 'I_CM ' + m.iCmMa.toFixed(0) + ' mA';
+    document.getElementById('kpiIsh').textContent = m.iSh.toFixed(2) + ' A';
+    document.getElementById('kpiIcm').textContent = m.iCmMa.toFixed(0) + ' mA';
+    document.getElementById('kpiSup').textContent = m.supDb.toFixed(1) + ' dB';
+    document.getElementById('kpiMargin').textContent = (m.marginDb>=0?'+':'') + m.marginDb.toFixed(1) + ' dB';
+    document.getElementById('barCov').style.width = m.effCovPct + '%';
+    document.getElementById('barCovLbl').textContent = m.effCovPct + '%';
+    document.getElementById('foilRect').setAttribute('opacity', state.fault === 'open' || state.cov === 0 ? '0.2' : '1');
+    document.getElementById('shieldWire').setAttribute('stroke', state.fault === 'drain' ? '#ef4444' : state.fault === 'open' ? '#475569' : '#facc15');
+    document.getElementById('chkTie').textContent = state.fault === 'drain' ? 'Tie: DRAIN (BAD!)' : state.fault === 'open' ? 'Tie: FLOATING!' : 'Tie: Quiet PGND ✓';
+    document.getElementById('chkTie').className = 'chk-badge' + (state.fault === 'normal' ? '' : ' fail');
+
+    const hdrSt = document.getElementById('hdrStatus'), chkC = document.getElementById('chkCispr'), fb = document.getElementById('faultBanner');
+    if (state.fault !== 'normal') {
+      hdrSt.className = 'status-pill status-err'; hdrSt.textContent = state.fault === 'open' ? 'SHIELD OPEN' : 'WRONG TIE: DRAIN';
+      chkC.className = 'chk-badge fail'; chkC.textContent = 'CISPR 32 FAIL';
+      fb.style.display = 'inline'; document.getElementById('faultBannerText').textContent = state.fault === 'open' ? 'FAULT: SHIELD FLOATING — NO CM BYPASS' : 'FAULT: SHIELD TIED TO DRAIN — NOISE AMPLIFIED!';
+    } else if (m.marginDb < 0) {
+      hdrSt.className = 'status-pill status-warn'; hdrSt.textContent = 'EMI OVER LIMIT';
+      chkC.className = 'chk-badge warn'; chkC.textContent = 'LOW MARGIN'; fb.style.display = 'none';
+    } else {
+      hdrSt.className = 'status-pill status-ok'; hdrSt.textContent = 'SHIELDED PASS';
+      chkC.className = 'chk-badge'; chkC.textContent = 'CISPR 32 PASS'; fb.style.display = 'none';
+    }
+    reportTelemetry();
+  }
+
+  const PATHS = {
+    sh:  { color: '#facc15', pts: [[350,150],[350,278],[155,278],[155,248]], n: 3, pill: true },
+    sec: { color: '#34d399', pts: [[418,116],[615,116],[615,224],[418,224]], n: 2, pill: false }
+  };
+  const pLayer = document.getElementById('particlesLayer');
+  function ptOn(pts, t) {
+    let total = 0; const segs = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const dx = pts[i+1][0] - pts[i][0], dy = pts[i+1][1] - pts[i][1], L = Math.hypot(dx, dy);
+      segs.push({ x0: pts[i][0], y0: pts[i][1], dx, dy, L }); total += L;
+    }
+    let d = ((t % 1) + 1) % 1 * total;
+    for (const s of segs) {
+      if (d <= s.L || s === segs[segs.length - 1]) { const f = s.L ? d / s.L : 0; return { x: s.x0 + s.dx * f, y: s.y0 + s.dy * f, ang: Math.atan2(s.dy, s.dx) * 180 / Math.PI }; }
+      d -= s.L;
+    }
+    return { x: pts[0][0], y: pts[0][1], ang: 0 };
+  }
+  function renderParticles() {
+    const dir = state.flowMode === 'elec' ? -1 : 1; let html = '';
+    for (const key of ['sh', 'sec']) {
+      if (key === 'sh' && (state.fault === 'open' || state.cov === 0)) continue;
+      const cfg = PATHS[key], lbl = key === 'sh' ? 'I_sh' : '';
+      for (let i = 0; i < cfg.n; i++) {
+        const t = state.phase * (key === 'sh' ? 2.1 : 1.1) * dir + i / cfg.n;
+        const p = ptOn(cfg.pts, t), rot = p.ang + (dir < 0 ? 180 : 0);
+        html += `<g class="flow-pointer" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">`;
+        html += `<circle r="11" fill="${cfg.color}" opacity="0.22" /><circle r="5.5" fill="${cfg.color}" stroke="#0b0f17" stroke-width="1.5" />`;
+        html += `<circle cx="-1.5" cy="-1.5" r="1.8" fill="#ffffff" opacity="0.85" />`;
+        html += `<polygon points="9,0 3,-3.6 3,3.6" fill="#ffffff" stroke="${cfg.color}" stroke-width="0.9" transform="rotate(${rot.toFixed(1)})" />`;
+        if (cfg.pill && i === 0) {
+          html += `<rect x="-20" y="-23" width="40" height="13" rx="3" fill="rgba(11,15,23,0.92)" stroke="${cfg.color}" stroke-width="1" />`;
+          html += `<text y="-13.5" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="8.2" font-weight="700">${lbl}</text>`;
+        }
+        html += `</g>`;
+      }
+    }
+    pLayer.innerHTML = html;
+  }
+
+  const scopeCanvas = document.getElementById('scopeCanvas'), ctx = scopeCanvas.getContext('2d');
+  const mainGrid = document.getElementById('mainGrid'), compTip = document.getElementById('compTip'), probeMenu = document.getElementById('probeMenu');
+  function drawScope() {
+    const r = document.getElementById('scopeWrap').getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const w = Math.max(200, Math.floor(r.width)), h = Math.max(180, Math.floor(r.height));
+    if (scopeCanvas.width !== w * dpr || scopeCanvas.height !== h * dpr) { scopeCanvas.width = w * dpr; scopeCanvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#080d15'; ctx.fillRect(0, 0, w, h);
+
+    const trackH = h / 4, colors = ['#f87171', '#38bdf8', '#facc15', '#34d399'], tWin = 1 / state.hZoom, tStart = state.panT, m = calc();
+    ctx.strokeStyle = 'rgba(51,65,85,0.35)'; ctx.lineWidth = 1;
+    for (let x = 0; x <= 10; x++) { const gx = (x / 10) * w; ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+    for (let ch = 0; ch < 4; ch++) {
+      const yTop = ch * trackH;
+      ctx.strokeStyle = 'rgba(71,85,105,0.55)'; ctx.beginPath(); ctx.moveTo(0, yTop); ctx.lineTo(w, yTop); ctx.stroke();
+      ctx.fillStyle = colors[ch]; ctx.fillRect(2, yTop + trackH * 0.42, 14, 15);
+      ctx.fillStyle = '#0b0f17'; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.fillText(String(ch + 1), 6, yTop + trackH * 0.42 + 11);
+    }
+
+    const titles = [
+      `CH1: V_sw_pri (Primary Drain: 0 → +${state.vbus} V @ ${state.dvdt} V/ns)`,
+      `CH2: I_shield_ret (Intercepted Foil Current: ±${m.iSh.toFixed(2)} A → PGND)`,
+      `CH3: I_CM_sec / LISN (${m.iCmMa.toFixed(0)} mA pk · Red Dashed: Unshielded)`,
+      `CH4: Conducted CM EMI (CISPR 32 Class B, 150 kHz – 30 MHz)`
+    ];
+    titles.forEach((t, ch) => { ctx.fillStyle = colors[ch]; ctx.font = '600 10px ui-monospace, monospace'; ctx.fillText(t, 22, ch * trackH + 14); });
+
+    const N = 260;
+    for (let ch = 0; ch < 3; ch++) {
+      if (!state.chVis[ch]) continue;
+      const sk = state.probes[ch], yTop = ch * trackH;
+      if (ch === 2) {
+        ctx.strokeStyle = 'rgba(248,113,113,0.6)'; ctx.lineWidth = 1.3; ctx.setLineDash([5, 4]); ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const v = sampleAt((tStart + (i / N) * tWin) % 1).I_unsh;
+          const py = Math.max(yTop + 16, Math.min(yTop + trackH - 4, yTop + trackH * 0.56 - (v / calc().fsCm) * trackH * 0.42 * state.vZoom));
+          if (i === 0) ctx.moveTo((i / N) * w, py); else ctx.lineTo((i / N) * w, py);
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const v = sampleAt((tStart + (i / N) * tWin) % 1)[sk];
+        const py = sk === 'V_sw'
+          ? yTop + trackH * 0.82 - (v / Math.max(400, state.vbus * 1.15)) * trackH * 0.62 * state.vZoom
+          : sk === 'I_sh'
+            ? yTop + trackH * 0.56 - (v / calc().fsSh) * trackH * 0.42 * state.vZoom
+            : yTop + trackH * 0.56 - (v / calc().fsCm) * trackH * 0.42 * state.vZoom;
+        const cy = Math.max(yTop + 16, Math.min(yTop + trackH - 4, py));
+        if (i === 0) ctx.moveTo((i / N) * w, cy); else ctx.lineTo((i / N) * w, cy);
+      }
+      ctx.stroke();
+    }
+
+    if (state.chVis[3]) {
+      const y4 = trackH * 3, yLim = y4 + trackH * 0.36;
+      ctx.strokeStyle = 'rgba(248,113,113,0.75)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, yLim); ctx.lineTo(w, yLim); ctx.stroke();
+      ctx.fillStyle = '#fca5a5'; ctx.font = '8.8px ui-monospace, monospace'; ctx.fillText('CISPR 32 Class B Limit', w - 122, yLim - 3);
+      // Unshielded dashed
+      ctx.strokeStyle = 'rgba(248,113,113,0.6)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let i = 0; i <= 180; i++) {
+        const f = 150 * Math.pow(200, i / 180);
+        const uDb = 66 - 14 * Math.log10(f / 150) + 4 * Math.sin(i * 0.25);
+        const py = Math.max(y4 + 16, Math.min(y4 + trackH - 12, y4 + trackH * 0.85 - ((uDb - 18) / 72) * trackH * 0.7));
+        if (i === 0) ctx.moveTo((i / 180) * w, py); else ctx.lineTo((i / 180) * w, py);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+      // Shielded solid
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2; ctx.beginPath();
+      for (let i = 0; i <= 180; i++) {
+        const f = 150 * Math.pow(200, i / 180);
+        const sDb = 66 - 14 * Math.log10(f / 150) - m.supDb * 0.82 + 3 * Math.sin(i * 0.28);
+        const py = Math.max(y4 + 16, Math.min(y4 + trackH - 12, y4 + trackH * 0.85 - ((sDb - 18) / 72) * trackH * 0.7));
+        if (i === 0) ctx.moveTo((i / 180) * w, py); else ctx.lineTo((i / 180) * w, py);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#94a3b8'; ctx.font = '9px ui-monospace, monospace';
+      ctx.fillText('150 kHz', 6, y4 + trackH - 3); ctx.fillText('1 MHz', w * 0.35, y4 + trackH - 3);
+      ctx.fillText('10 MHz', w * 0.72, y4 + trackH - 3); ctx.fillText('30 MHz', w - 40, y4 + trackH - 3);
+    }
+
+    const rel = ((state.phase - tStart) % 1 + 1) % 1;
+    if (rel <= tWin) {
+      const cx = (rel / tWin) * w;
+      const gBeam = ctx.createLinearGradient(cx - 10, 0, cx + 10, 0);
+      gBeam.addColorStop(0, 'rgba(56,189,248,0)'); gBeam.addColorStop(0.5, 'rgba(56,189,248,0.22)'); gBeam.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = gBeam; ctx.fillRect(cx - 10, 0, 20, trackH * 3);
+      ctx.strokeStyle = 'rgba(248,250,252,0.86)'; ctx.lineWidth = 1.3; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, trackH * 3); ctx.stroke(); ctx.setLineDash([]);
+      const cur = sampleAt(state.phase);
+      for (let ch = 0; ch < 3; ch++) {
+        if (!state.chVis[ch]) continue;
+        const sk = state.probes[ch], yTop = ch * trackH, v = cur[sk];
+        const py = Math.max(yTop + 16, Math.min(yTop + trackH - 6,
+          sk === 'V_sw' ? yTop + trackH * 0.82 - (v / Math.max(400, state.vbus * 1.15)) * trackH * 0.62 * state.vZoom
+          : sk === 'I_sh' ? yTop + trackH * 0.56 - (v / calc().fsSh) * trackH * 0.42 * state.vZoom
+          : yTop + trackH * 0.56 - (v / calc().fsCm) * trackH * 0.42 * state.vZoom));
+        ctx.strokeStyle = colors[ch]; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(cx, py, 9, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.fillStyle = colors[ch]; ctx.beginPath(); ctx.arc(cx, py, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
+        const lx = cx + 10 + 68 > w ? cx - 76 : cx + 10, ly = Math.max(yTop + 16, Math.min(yTop + trackH - 6, py + 3));
+        ctx.fillStyle = 'rgba(15,23,42,0.94)'; ctx.strokeStyle = colors[ch]; ctx.lineWidth = 1.2;
+        ctx.fillRect(lx, ly - 10, 66, 15); ctx.strokeRect(lx, ly - 10, 66, 15);
+        ctx.fillStyle = '#f8fafc'; ctx.font = '700 9px ui-monospace, monospace'; ctx.fillText(SIGNALS[sk].fmt(v), lx + 4, ly + 1);
+      }
+    }
+  }
+
+  const wrapEl = document.getElementById('schematicWrap');
+  document.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('pointerenter', e => {
+      const [h, b] = el.dataset.tip.split('|'); compTip.innerHTML = `<b>${h}</b>${b}`;
+      const wr = wrapEl.getBoundingClientRect();
+      compTip.style.left = Math.min(wr.width - 230, Math.max(8, e.clientX - wr.left + 12)) + 'px';
+      compTip.style.top = Math.min(wr.height - 90, Math.max(8, e.clientY - wr.top + 12)) + 'px';
+      compTip.style.display = 'block';
+    });
+    el.addEventListener('pointerleave', () => { compTip.style.display = 'none'; });
+  });
+
+  function bindSlider(id, prop, valId, fmt) { document.getElementById(id).addEventListener('input', e => { state[prop] = parseFloat(e.target.value); document.getElementById(valId).textContent = fmt(state[prop]); updateUIAndTelemetry(); }); }
+  bindSlider('slDvdt', 'dvdt', 'valDvdt', v => v.toFixed(0) + ' V/ns');
+  bindSlider('slCpsh', 'cpsh', 'valCpsh', v => v.toFixed(0) + ' pF');
+  bindSlider('slVbus', 'vbus', 'valVbus', v => v.toFixed(0) + ' V');
+  bindSlider('slCov',  'cov',  'valCov',  v => v.toFixed(0) + ' %');
+
+  const PRESETS = {
+    nominal: { dvdt: 50,  cpsh: 85, vbus: 400, cov: 97, fault: 'normal' },
+    unsh:    { dvdt: 50,  cpsh: 85, vbus: 400, cov: 0,  fault: 'normal' },
+    sic:     { dvdt: 100, cpsh: 95, vbus: 500, cov: 97, fault: 'normal' }
+  };
+  document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+    Object.assign(state, PRESETS[btn.dataset.preset]);
+    document.getElementById('slDvdt').value=state.dvdt; document.getElementById('valDvdt').textContent=state.dvdt+' V/ns';
+    document.getElementById('slCpsh').value=state.cpsh; document.getElementById('valCpsh').textContent=state.cpsh+' pF';
+    document.getElementById('slVbus').value=state.vbus; document.getElementById('valVbus').textContent=state.vbus+' V';
+    document.getElementById('slCov').value=state.cov;   document.getElementById('valCov').textContent=state.cov+' %';
+    document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b.dataset.fault === 'normal'); b.classList.remove('fault-active'); });
+    updateUIAndTelemetry();
+  }));
+  document.querySelectorAll('[data-fault]').forEach(btn => btn.addEventListener('click', () => { state.fault = btn.dataset.fault; document.querySelectorAll('[data-fault]').forEach(b => b.classList.remove('active','fault-active')); btn.classList.add(state.fault==='normal'?'active':'fault-active'); updateUIAndTelemetry(); }));
+  document.getElementById('btnConv').addEventListener('click', () => { state.flowMode='conv'; document.getElementById('btnConv').classList.add('active'); document.getElementById('btnElec').classList.remove('active'); });
+  document.getElementById('btnElec').addEventListener('click', () => { state.flowMode='elec'; document.getElementById('btnElec').classList.add('active'); document.getElementById('btnConv').classList.remove('active'); });
+  document.querySelectorAll('.spd-btn').forEach(btn => btn.addEventListener('click', () => { state.speed=parseFloat(btn.dataset.spd); document.querySelectorAll('.spd-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }));
+  document.getElementById('btnBadges').addEventListener('click', e => { state.showBadges=!state.showBadges; document.getElementById('netBadgesLayer').style.display=state.showBadges?'inline':'none'; e.currentTarget.classList.toggle('active',state.showBadges); });
+
+  function exitAllModes(){state.viewMode='default';mainGrid.className='main-grid';document.getElementById('btnExpandSplit').textContent='⛶ Expand Circuit';document.getElementById('btnExpandScope').textContent='⛶ Expand Scope';if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});drawScope();}
+  document.getElementById('btnExpandSplit').addEventListener('click',()=>{if(state.viewMode==='split')exitAllModes();else{state.viewMode='split';document.getElementById('btnExpandSplit').textContent='✕ Exit Fullscreen';document.documentElement.requestFullscreen?.().catch(()=>{});drawScope();}});
+  document.getElementById('btnExpandScope').addEventListener('click',()=>{if(state.viewMode==='scope')exitAllModes();else{state.viewMode='scope';mainGrid.className='main-grid mode-scope-only';document.getElementById('btnExpandScope').textContent='✕ Exit Scope';drawScope();}});
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.viewMode!=='default')exitAllModes();});
+
+  function setPaused(p){state.paused=!!p;const b=document.getElementById('btnScopeRun');b.textContent=state.paused?'PAUSED':'RUN';b.classList.toggle('active',!state.paused);}
+  function resetSim(){Object.assign(state,PRESETS.nominal,{phase:0,hZoom:1,vZoom:1,panT:0,speed:1,flowMode:'conv',singleArm:false});setPaused(false);document.getElementById('lblHZoom').textContent='1.0×';document.getElementById('lblVZoom').textContent='1.0×';updateUIAndTelemetry();}
+  window.setPaused=setPaused;window.resetSim=resetSim;
+
+  document.getElementById('btnScopeRun').addEventListener('click',()=>{state.singleArm=false;setPaused(!state.paused);});
+  document.getElementById('btnScopeSingle').addEventListener('click',()=>{state.phase=0;state.singleArm=true;setPaused(false);});
+  document.getElementById('btnScopeTrig').addEventListener('click',e=>{state.trigEdge=state.trigEdge==='rise'?'fall':'rise';e.currentTarget.textContent=state.trigEdge==='rise'?'TRIG: ↗ CH1':'TRIG: ↘ CH1';});
+  document.getElementById('btnScopeAuto').addEventListener('click',()=>{state.hZoom=1;state.vZoom=1;state.panT=0;document.getElementById('lblHZoom').textContent='1.0×';document.getElementById('lblVZoom').textContent='1.0×';});
+  document.getElementById('btnScopeReset').addEventListener('click',resetSim);
+  document.getElementById('btnHIn').addEventListener('click',()=>{state.hZoom=Math.min(10,state.hZoom*1.5);document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';});
+  document.getElementById('btnHOut').addEventListener('click',()=>{state.hZoom=Math.max(0.5,state.hZoom/1.5);document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';});
+  document.getElementById('btnVIn').addEventListener('click',()=>{state.vZoom=Math.min(4,state.vZoom*1.25);document.getElementById('lblVZoom').textContent=state.vZoom.toFixed(1)+'×';});
+  document.getElementById('btnVOut').addEventListener('click',()=>{state.vZoom=Math.max(0.5,state.vZoom/1.25);document.getElementById('lblVZoom').textContent=state.vZoom.toFixed(1)+'×';});
+  [1,2,3,4].forEach((n,idx)=>document.getElementById(`btnCh${n}Tog`).addEventListener('click',e=>{state.chVis[idx]=!state.chVis[idx];e.currentTarget.classList.toggle('active',state.chVis[idx]);}));
+
+  scopeCanvas.addEventListener('wheel',e=>{e.preventDefault();state.hZoom=Math.max(0.5,Math.min(10,state.hZoom*(e.deltaY<0?1.15:1/1.15)));document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';},{passive:false});
+  scopeCanvas.addEventListener('pointerdown',e=>{const r=scopeCanvas.getBoundingClientRect();if(e.shiftKey&&state.hZoom>1){state.draggingPan=true;state.panStartX=e.clientX;state.panStartT=state.panT;}else{state.scrubbing=true;state.phase=((state.panT+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))/state.hZoom)%1+1)%1;updateUIAndTelemetry();}});
+  window.addEventListener('pointermove',e=>{const r=scopeCanvas.getBoundingClientRect();if(state.draggingPan){const dx=(e.clientX-state.panStartX)/Math.max(1,r.width);state.panT=((state.panStartT-dx/state.hZoom)%1+1)%1;}else if(state.scrubbing){state.phase=((state.panT+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))/state.hZoom)%1+1)%1;updateUIAndTelemetry();}});
+  window.addEventListener('pointerup',()=>{state.scrubbing=false;state.draggingPan=false;});
+
+  document.querySelectorAll('.probe-node').forEach(node=>node.addEventListener('click',e=>{
+    e.stopPropagation();const ch=parseInt(node.dataset.ch,10)-1,wr=wrapEl.getBoundingClientRect();
+    probeMenu.innerHTML=`<div class="probe-menu-hdr">Assign CH${ch+1} Probe</div>`+Object.keys(SIGNALS).map(k=>`<button class="probe-opt" data-sig="${k}">${SIGNALS[k].name} (${SIGNALS[k].unit})</button>`).join('');
+    probeMenu.style.left=Math.min(wr.width-175,Math.max(8,e.clientX-wr.left))+'px';
+    probeMenu.style.top=Math.min(wr.height-160,Math.max(8,e.clientY-wr.top))+'px';
+    probeMenu.style.display='flex';
+    probeMenu.querySelectorAll('.probe-opt').forEach(opt=>opt.addEventListener('click',()=>{state.probes[ch]=opt.dataset.sig;probeMenu.style.display='none';updateUIAndTelemetry();}));
+  }));
+  document.addEventListener('click',()=>{probeMenu.style.display='none';});
+  new ResizeObserver(()=>drawScope()).observe(document.getElementById('scopeWrap'));
+
+  let lastTs=performance.now(),lastRep=0;
+  function tick(ts){
+    const dt=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;
+    if(!state.paused&&!state.scrubbing){
+      const next=state.phase+dt*0.16*state.speed;
+      if(state.singleArm&&next>=1){state.phase=0.999;state.singleArm=false;setPaused(true);}else state.phase=next%1;
+      document.getElementById('hdrCursor').textContent=`t = ${(state.phase*T_TOTAL).toFixed(2)} µs`;
+      const cur=sampleAt(state.phase);
+      for(let i=0;i<4;i++) document.getElementById(`footVal${i+1}`).textContent=SIGNALS[state.probes[i]].fmt(cur[state.probes[i]]);
+      if(ts-lastRep>=85){lastRep=ts;reportTelemetry();}
+    }
+    renderParticles();drawScope();requestAnimationFrame(tick);
+  }
+  updateUIAndTelemetry();requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>100. Synchronization (SYNC) Clock Injection Network</title>
+<style>
+  :root{--bg-canvas:#0b0f17;--bg-panel:#131a26;--bg-card:#0f1622;--border-hairline:#1e293b;--text-primary:#e2e8f0;--text-muted:#94a3b8;--text-dim:#64748b;--accent-cyan:#38bdf8;--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-sans);font-size:12px;user-select:none}
+  .app-shell{display:flex;flex-direction:column;width:100%;height:100%;background-image:linear-gradient(to right,rgba(30,41,59,0.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,0.25) 1px,transparent 1px);background-size:24px 24px}
+  .top-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(15,22,34,0.95);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:10px}.title-block{display:flex;flex-direction:column;min-width:0}.title-main{font-size:13px;font-weight:700;letter-spacing:0.4px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.title-sub{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}.branch-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:10px}.branch-dot{width:7px;height:7px;border-radius:50%}.cursor-pill{padding:2px 8px;border-radius:4px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:var(--accent-cyan);font-family:var(--font-mono);font-size:10px;font-weight:600}
+  .status-pill{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border:1px solid transparent}.status-ok{background:rgba(34,197,94,0.15);color:#4ade80;border-color:rgba(34,197,94,0.4)}.status-warn{background:rgba(245,158,11,0.15);color:#fbbf24;border-color:rgba(245,158,11,0.4)}.status-err{background:rgba(239,68,68,0.18);color:#f87171;border-color:rgba(239,68,68,0.45)}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}.main-grid.mode-scope-only{grid-template-columns:1fr}.main-grid.mode-scope-only .left-col{display:none}.left-col{display:grid;grid-template-rows:minmax(0,52%) minmax(0,26%) minmax(0,22%);gap:8px;min-height:0}.right-col{display:flex;flex-direction:column;min-height:0}
+  .panel{background:var(--bg-panel);border:1px solid var(--border-hairline);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}.panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:rgba(15,22,34,0.9);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:6px}.panel-title{font-size:10px;font-weight:700;letter-spacing:0.7px;color:var(--accent-cyan);text-transform:uppercase}.hdr-actions{display:flex;align-items:center;gap:5px}
+  .schematic-wrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#121c2c 0%,#0b1019 100%)}.schematic-wrap svg{width:100%;height:100%;display:block}.probe-hint{position:absolute;bottom:4px;left:8px;font-size:9px;color:var(--text-dim);pointer-events:none}.probe-node,.comp-click{cursor:pointer}.probe-node:hover,.comp-click:hover{filter:brightness(1.25)}
+  .ip-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow-y:auto}.sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.slider-row{display:flex;flex-direction:column;gap:2px}.slider-top{display:flex;justify-content:space-between;align-items:center;font-size:10px}.slider-lbl{color:var(--text-muted)}.slider-val{font-family:var(--font-mono);font-weight:600;color:#f8fafc}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#1e293b;border-radius:2px;outline:none}input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent-cyan);cursor:pointer;border:1.5px solid #0b0f17}
+  .controls-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:3px;border-top:1px solid rgba(30,41,59,0.7)}.ctrl-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.ctrl-tag{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-right:2px}
+  .seg-btn{background:#0f172a;color:var(--text-muted);border:1px solid var(--border-hairline);border-radius:3px;padding:2px 6px;font-size:9.5px;font-family:var(--font-mono);cursor:pointer}.seg-btn.active{background:rgba(56,189,248,0.18);color:var(--accent-cyan);border-color:var(--accent-cyan)}.seg-btn.fault-active{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:#ef4444}
+  .op-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}.seq-strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}.seq-step{padding:2px 6px;border-radius:3px;border:1px solid #1e293b;background:#0b1220;font-family:var(--font-mono);font-size:8.6px;color:#64748b;text-align:center}.seq-step.on{border-color:#38bdf8;background:rgba(56,189,248,0.16);color:#7dd3fc;font-weight:700}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.kpi-box{background:var(--bg-card);border:1px solid var(--border-hairline);border-radius:4px;padding:3px 7px}.kpi-lbl{font-size:8.6px;color:var(--text-dim);text-transform:uppercase}.kpi-val{font-family:var(--font-mono);font-size:11px;font-weight:700;color:#f8fafc;margin-top:1px}.kpi-sub{font-size:8.5px;color:var(--text-muted)}
+  .bar-row{display:flex;align-items:center;gap:8px}.bar-lbl{font-family:var(--font-mono);font-size:8.6px;color:#94a3b8;white-space:nowrap}.bar-track{flex:1;height:7px;background:#0b1220;border:1px solid #263246;border-radius:4px;overflow:hidden}.bar-fill{height:100%;background:linear-gradient(90deg,#34d399 0%,#38bdf8 60%,#facc15 100%);transition:width 0.15s}
+  .check-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.chk-badge{font-family:var(--font-mono);font-size:9px;padding:2px 6px;border-radius:3px;border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.1);color:#4ade80}.chk-badge.warn{border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.12);color:#fbbf24}.chk-badge.fail{border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#f87171}
+  .comp-tip{position:absolute;z-index:60;background:#0f172a;border:1px solid #38bdf8;border-radius:5px;padding:6px 9px;box-shadow:0 8px 24px rgba(0,0,0,0.7);display:none;max-width:265px;font-size:9.5px;line-height:1.35;color:#e2e8f0;pointer-events:none}.comp-tip b{color:#7dd3fc;display:block;margin-bottom:2px;font-family:var(--font-mono)}
+  .osc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#12161f;padding:6px 10px;border-radius:6px;border:1px solid #2a3241}.osc-btn{display:inline-flex;align-items:center;gap:6px;background:#1e2433;color:#cbd5e1;border:1px solid #334155;padding:6px 12px;border-radius:4px;font-family:monospace;font-size:12px;cursor:pointer}.osc-btn.active{background:#0f291e;color:#10b981;border-color:#10b981}.osc-btn-sm{padding:3px 8px;font-size:10.5px}
+  .scope-canvas-wrap{flex:1;min-height:0;position:relative;background:#080d15;cursor:crosshair}#scopeCanvas{width:100%;height:100%;display:block}
+  .scope-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px 10px;background:#0d1420;border-top:1px solid var(--border-hairline);flex-shrink:0}.ch-readout{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:#111927;border:1px solid var(--border-hairline);border-radius:4px;font-family:var(--font-mono);font-size:10px}.ch-tag{font-weight:700}.ch-num{color:#f8fafc;font-weight:600}
+  .probe-menu{position:absolute;z-index:50;background:#0f172a;border:1px solid var(--accent-cyan);border-radius:5px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.65);display:none;flex-direction:column;gap:4px;min-width:195px}.probe-menu-hdr{font-size:9.5px;font-weight:700;color:var(--accent-cyan);border-bottom:1px solid var(--border-hairline);padding-bottom:3px}.probe-opt{background:#131c2b;color:var(--text-primary);border:1px solid var(--border-hairline);border-radius:3px;padding:3px 6px;font-size:10px;text-align:left;cursor:pointer}.probe-opt:hover{border-color:#38bdf8;background:#17243a}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block">
+      <div class="title-main">100. SYNCHRONIZATION (SYNC) CLOCK INJECTION NETWORK</div>
+      <div class="title-sub">AC-Coupled Differentiator + BAT54S Clamp &amp; 0°/180° Phase-Interleaved PLL (400 kHz / 360 kHz = 1.11×, 68 mV vs 280 mV Beat Ripple)</div>
+    </div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>f_sync <span id="hdrFsync">400 kHz</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>τ_diff <span id="hdrTau">2.20 µs</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>Ripple <span id="hdrRip">68 mV</span></span>
+      <span class="cursor-pill" id="hdrCursor">t = 0.00 µs</span>
+      <span class="status-pill status-ok" id="hdrStatus">PLL LOCKED 0°/180°</span>
+    </div>
+  </header>
+
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">R_DAMP + C_SYNC DIFFERENTIATOR, BAT54S CLAMP &amp; 180° PHASE SPLITTER</span><div class="hdr-actions"><button class="osc-btn osc-btn-sm active" id="btnBadges">👁 Net Badges</button><button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button></div></div>
+        <div class="schematic-wrap" id="schematicWrap">
+          <svg id="circuitSvg" viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <g stroke="#64748b" stroke-width="2.2" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M 118 168 L 154 168" stroke="#f87171" stroke-width="2.4"/>
+              <path d="M 192 168 L 222 168" stroke="#38bdf8" stroke-width="2.4"/>
+              <path d="M 236 168 L 368 168" stroke="#38bdf8" stroke-width="2.4"/>
+              <!-- R_bias to SGND -->
+              <path d="M 268 168 L 268 206"/><path d="M 268 238 L 268 272"/>
+              <!-- BAT54S dual clamp -->
+              <path d="M 320 120 L 320 150"/><path d="M 320 184 L 320 272"/>
+              <path d="M 320 150 L 320 184"/>
+              <!-- Splitter outputs -->
+              <path d="M 466 136 L 528 136 L 528 106 L 560 106" stroke="#facc15" stroke-width="2.3"/>
+              <path d="M 466 202 L 528 202 L 528 228 L 560 228" stroke="#facc15" stroke-width="2.3"/>
+              <!-- Common Input Ripple Bus -->
+              <path d="M 670 106 L 700 106 L 700 228 L 670 228" stroke="#34d399" stroke-width="2.3"/>
+              <path d="M 700 168 L 728 168" stroke="#34d399" stroke-width="2.3"/>
+            </g>
+            <!-- Static guide chevrons -->
+            <g opacity="0.35" stroke="#38bdf8" stroke-width="1.3" fill="none">
+              <path d="M 134 163 L 140 168 L 134 173"/><path d="M 290 163 L 296 168 L 290 173"/>
+              <path d="M 494 131 L 500 136 L 494 141" stroke="#facc15"/><path d="M 494 197 L 500 202 L 494 207" stroke="#facc15"/>
+            </g>
+            <!-- Master Clock U1 -->
+            <g class="comp-click" data-tip="Master Clock U1 (3.30 V CMOS, t_rise = 5 ns)|Rule: set f_sync = 1.10×–1.30× f_free_run (400 vs 360 kHz = 1.11×) so external edge always resets oscillator ramp BEFORE self-termination!">
+              <rect x="34" y="138" width="84" height="60" rx="5" fill="#0d1524" stroke="#f87171" stroke-width="2"/>
+              <text x="76" y="160" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="6.8" font-weight="700">MASTER CLK</text>
+              <text x="76" y="174" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="6.2" id="lblFclk">400 kHz</text>
+              <text x="76" y="187" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.6">3.30 V CMOS</text>
+              <g id="clkLostX" style="display:none"><line x1="38" y1="142" x2="114" y2="194" stroke="#ef4444" stroke-width="2.6"/><line x1="114" y1="142" x2="38" y2="194" stroke="#ef4444" stroke-width="2.6"/></g>
+            </g>
+            <!-- R_damp + C_sync + R_bias -->
+            <g class="comp-click" data-tip="R_damp = 33.0 Ω · C_sync = 220 pF (C0G) · R_bias = 10.0 kΩ|τ_diff = 2.20 µs differentiates square wave into +3.3 V rising trigger pulses. AC-coupling prevents DC lockup if master clock fails high or low!">
+              <rect x="154" y="159" width="38" height="18" rx="2" fill="#0f172a" stroke="#f87171" stroke-width="1.8"/>
+              <text x="173" y="151" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="6.1">R_damp 33Ω</text>
+              <line x1="222" y1="152" x2="222" y2="184" stroke="#38bdf8" stroke-width="2.6"/>
+              <line x1="236" y1="152" x2="236" y2="184" stroke="#38bdf8" stroke-width="2.6"/>
+              <text x="229" y="143" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.2" id="lblCsync">220 pF</text>
+              <rect x="259" y="206" width="18" height="32" rx="2" fill="#0f172a" stroke="#94a3b8" stroke-width="1.7"/>
+              <text x="252" y="225" text-anchor="end" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="6" id="lblRbias">R_b 10k</text>
+            </g>
+            <!-- BAT54S Dual Schottky Clamp -->
+            <g class="comp-click" data-tip="BAT54S Dual Schottky Clamp (−0.30 V / +3.30 V)|Upper diode clamps +spike to +3.3 V rail; lower diode clamps falling-edge −3.3 V undershoot safely to −0.30 V so SYNC pin ESD never faults!">
+              <text x="320" y="112" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6">+3.3 V</text>
+              <polygon points="310,148 330,148 320,130" fill="#0f172a" stroke="#facc15" stroke-width="1.7"/>
+              <line x1="310" y1="130" x2="330" y2="130" stroke="#facc15" stroke-width="1.8"/>
+              <polygon points="310,214 330,214 320,196" fill="#0f172a" stroke="#facc15" stroke-width="1.7"/>
+              <line x1="310" y1="196" x2="330" y2="196" stroke="#facc15" stroke-width="1.8"/>
+              <text x="336" y="182" fill="#fde047" font-family="ui-monospace, monospace" font-size="5.9">BAT54S</text>
+              <g id="clampOpenX" style="display:none"><line x1="306" y1="188" x2="334" y2="220" stroke="#ef4444" stroke-width="2.5"/><line x1="334" y1="188" x2="306" y2="220" stroke="#ef4444" stroke-width="2.5"/></g>
+            </g>
+            <!-- U2/U3 PLL & 180° Phase Splitter -->
+            <rect x="368" y="116" width="98" height="106" rx="6" fill="#0d1524" stroke="#38bdf8" stroke-width="2"/>
+            <text x="417" y="140" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.8" font-weight="700">U2 / U3 PLL</text>
+            <text x="417" y="155" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="5.8">V_th = +1.60 V</text>
+            <text x="417" y="170" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="5.9">0° / 180°</text>
+            <text x="417" y="184" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.6">Phase Splitter</text>
+            <text x="417" y="206" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="5.7" id="lblFree">f_free: 360k</text>
+            <!-- Buck 1 & Buck 2 -->
+            <rect x="560" y="78" width="110" height="56" rx="5" fill="#0d1524" stroke="#34d399" stroke-width="1.8"/>
+            <text x="615" y="102" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="6.8" font-weight="700">BUCK 1 (0°)</text>
+            <text x="615" y="118" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.7">L1 = 4.7 µH</text>
+            <rect x="560" y="200" width="110" height="56" rx="5" fill="#0d1524" stroke="#34d399" stroke-width="1.8"/>
+            <text x="615" y="224" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="6.8" font-weight="700">BUCK 2 (180°)</text>
+            <text x="615" y="240" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.7" id="lblDelay">Δt = 1.25 µs</text>
+            <text x="728" y="159" text-anchor="end" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="6.2" font-weight="700">C_in Bus</text>
+            <!-- Grounds -->
+            <g stroke="#64748b" stroke-width="2"><line x1="256" y1="272" x2="280" y2="272"/><line x1="308" y1="272" x2="332" y2="272"/></g>
+            <text x="294" y="289" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.1">SGND</text>
+            <!-- Inset math bar -->
+            <g transform="translate(24,332)">
+              <rect x="0" y="0" width="712" height="44" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2"/>
+              <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="8.4" font-weight="700">SYNC PLL MATH:</text>
+              <text x="106" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="8.1" id="insetTop">τ_diff = R_bias·C_sync = 10k·220pF = 2.20 µs  |  f_sync / f_free = 400 / 360 = 1.11× (1.10–1.30× rule!)</text>
+              <text x="14" y="33" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.2" id="insetBot">Interleaved ripple: 68 mV_pp @ 800 kHz (fixed 900 kHz OCR typo!) vs 280 mV_pp unsynced 6 kHz beat (−75.7%!)</text>
+            </g>
+            <g id="faultBanner" style="display:none"><rect x="155" y="14" width="450" height="22" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.6"/><text x="380" y="29" text-anchor="middle" fill="#fecaca" font-family="ui-monospace, monospace" font-size="8.8" font-weight="700" id="faultTxt">MASTER CLOCK LOST: SAFE FALLBACK TO 360 kHz FREE-RUN!</text></g>
+            <g id="netBadgesLayer">
+              <rect x="278" y="128" width="66" height="16" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="0.9"/><text x="311" y="139" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.1" font-weight="700" id="nbSync">SYNC: 0.0 V</text>
+              <rect x="615" y="160" width="76" height="16" rx="3" fill="#0f172a" stroke="#34d399" stroke-width="0.9"/><text x="653" y="171" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="6.1" font-weight="700" id="nbFrip">2×f: 800 kHz</text>
+            </g>
+            <g id="particlesLayer"></g>
+            <g class="probe-node" data-ch="1" transform="translate(136,168)"><circle r="10" fill="rgba(248,113,113,0.22)" stroke="#f87171" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#f87171" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">1</text></g>
+            <g class="probe-node" data-ch="2" transform="translate(346,168)"><circle r="10" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">2</text></g>
+            <g class="probe-node" data-ch="3" transform="translate(498,136)"><circle r="10" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#facc15" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">3</text></g>
+            <g class="probe-node" data-ch="4" transform="translate(700,148)"><circle r="10" fill="rgba(52,211,153,0.22)" stroke="#34d399" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">4</text></g>
+          </svg>
+          <div class="probe-hint">Click probe (1–4) to reassign · Hover U1, C_sync, BAT54S for AC-coupled fail-safe &amp; 1.1–1.3× lock rules</div>
+          <div class="probe-menu" id="probeMenu"></div><div class="comp-tip" id="compTip"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">I/P — MASTER CLOCK, DIFFERENTIATOR &amp; FREE-RUN</span><div class="hdr-actions"><span class="ctrl-tag">Flow:</span><button class="seg-btn active" id="btnConv">Conv (+→−)</button><button class="seg-btn" id="btnElec">Elec (−→+)</button></div></div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Master f_sync (kHz)</span><span class="slider-val" id="valFsync">400 kHz</span></div><input type="range" id="slFsync" min="250" max="600" step="5" value="400" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Free-Run f_free (kHz)</span><span class="slider-val" id="valFfree">360 kHz</span></div><input type="range" id="slFfree" min="250" max="500" step="5" value="360" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">C_sync (pF C0G)</span><span class="slider-val" id="valCs">220 pF</span></div><input type="range" id="slCs" min="47" max="470" step="5" value="220" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">R_bias (kΩ)</span><span class="slider-val" id="valRb">10.0 kΩ</span></div><input type="range" id="slRb" min="2.2" max="22" step="0.2" value="10" /></div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group"><span class="ctrl-tag">Presets</span><button class="seg-btn active" data-preset="400">400 kHz Lock</button><button class="seg-btn" data-preset="250">250 kHz Ref</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">Fault</span><button class="seg-btn active" data-fault="normal">PLL Locked</button><button class="seg-btn" data-fault="loss">CLK Lost</button><button class="seg-btn" data-fault="noclamp">Clamp Open</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">Spd</span><button class="seg-btn spd-btn" data-spd="0.5">0.5×</button><button class="seg-btn spd-btn active" data-spd="1">1×</button><button class="seg-btn spd-btn" data-spd="2">2×</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">O/P — SYNC RATIO, DIFFERENTIATOR &amp; RIPPLE REDUCTION</span><span class="chk-badge" id="chkOk">1.11× LOCK PASS</span></div>
+        <div class="op-body">
+          <div class="seq-strip"><div class="seq-step on" id="seq1">1. EDGE DIFF (3.3V)</div><div class="seq-step" id="seq2">2. BAT54S CLAMP</div><div class="seq-step" id="seq3">3. 0°/180° INTERLEAVE</div></div>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-lbl">Sync Ratio</div><div class="kpi-val" id="kpiRatio">1.11×</div><div class="kpi-sub">Rule 1.1–1.3×</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Diff τ_diff</div><div class="kpi-val" id="kpiTau">2.20 µs</div><div class="kpi-sub" id="kpiTsync">T = 2.50 µs</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">180° Delay</div><div class="kpi-val" id="kpiDly">1.25 µs</div><div class="kpi-sub" id="kpi2f">2×f = 800 kHz</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Input Ripple</div><div class="kpi-val" id="kpiRip">68 mV</div><div class="kpi-sub">vs 280 mV beat</div></div>
+          </div>
+          <div class="bar-row"><span class="bar-lbl">Input Bus Ripple Cancellation (vs 280 mV Unsynced Beat)</span><div class="bar-track"><div class="bar-fill" id="barRip" style="width:76%"></div></div><span class="bar-lbl" id="barRipLbl">75.7% cut</span></div>
+          <div class="check-strip"><span class="chk-badge" id="chkBeat">f_beat = 0 Hz</span><span class="chk-badge" id="chkNeg">V_neg = −0.30 V</span><span class="chk-badge">AC-Coupled Fail-Safe</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr"><span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; BEAT-FREQUENCY ANALYZER</span><div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div></div>
+        <div class="osc-toolbar">
+          <button class="osc-btn active" id="btnScopeRun">RUN</button><button class="osc-btn osc-btn-sm" id="btnScopeSingle">SINGLE</button><button class="osc-btn osc-btn-sm" id="btnScopeReset">RESET</button>
+          <button class="osc-btn osc-btn-sm" id="btnHOut">H−</button><span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblHZoom">1.0×</span><button class="osc-btn osc-btn-sm" id="btnHIn">H+</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh1Tog" style="color:#f87171">CH1</button><button class="osc-btn osc-btn-sm active" id="btnCh2Tog" style="color:#38bdf8">CH2</button><button class="osc-btn osc-btn-sm active" id="btnCh3Tog" style="color:#facc15">CH3</button><button class="osc-btn osc-btn-sm active" id="btnCh4Tog" style="color:#34d399">CH4</button>
+        </div>
+        <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
+        <div class="scope-footer">
+          <div class="ch-readout"><span class="ch-tag" style="color:#f87171" id="footTag1">CH1 CLK</span><span class="ch-num" id="footVal1">3.30 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#38bdf8" id="footTag2">CH2 SYNC</span><span class="ch-num" id="footVal2">3.30 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#facc15" id="footTag3">CH3 SW1</span><span class="ch-num" id="footVal3">0° ON</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#34d399" id="footTag4">CH4 ΔV_in</span><span class="ch-num" id="footVal4">0 mV</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const V_CLK = 3.30, V_TH = 1.60, T_WIN = 10.0;
+  const SIGNALS = {
+    clk:  { name: 'V_CLK_master (3.3V CMOS, V)',       short: 'CLK',   fmt: v => v.toFixed(2) + ' V' },
+    sync: { name: 'V_SYNC_pin (AC Differentiated, V)', short: 'SYNC',  fmt: v => v.toFixed(2) + ' V' },
+    sw:   { name: 'V_SW1 / V_SW2 (0° / 180° Phase)',   short: 'SW1',   fmt: v => v > 0.5 ? 'HIGH' : 'LOW' },
+    rip:  { name: 'V_in_ripple (mV pk-pk)',            short: 'ΔV_in', fmt: v => (v >= 0 ? '+' : '') + v.toFixed(0) + ' mV' }
+  };
+  const state = { fSyncKhz: 400, fFreeKhz: 360, cSyncPf: 220, rBiasK: 10.0, fault: 'normal', flowMode: 'conv', speed: 1, showBadges: true, viewMode: 'default', paused: false, phase: 0, hZoom: 1, panT: 0, singleArm: false, scrubbing: false, chVis: [true, true, true, true], probes: ['clk', 'sync', 'sw', 'rip'] };
+
+  function calc() {
+    const tSyncUs = 1000 / state.fSyncKhz;
+    const tHalfUs = tSyncUs / 2;
+    const tauUs = state.rBiasK * 1e3 * state.cSyncPf * 1e-12 * 1e6;
+    const ratio = state.fSyncKhz / state.fFreeKhz;
+    const lockOk = state.fault !== 'loss' && ratio >= 1.05 && ratio <= 1.35;
+    const fActive = state.fault === 'loss' ? state.fFreeKhz : state.fSyncKhz;
+    const ripMv = lockOk ? 68 : 280;
+    const cutPct = lockOk ? 75.7 : 0;
+    return { tSyncUs, tHalfUs, tauUs, ratio, lockOk, fActive, f2x: fActive * 2, ripMv, cutPct, vNeg: state.fault === 'noclamp' ? -3.30 : -0.30 };
+  }
+
+  function sampleAt(ph) {
+    const m = calc(), t = ph * T_WIN;
+    const pSync = m.tSyncUs, pAct = 1000 / m.fActive;
+    const uClk = ((t % pSync) + pSync) % pSync;
+    const clk = state.fault === 'loss' ? 3.30 : (uClk < pSync * 0.5 ? 3.30 : 0.0);
+    let sync = 0;
+    if (state.fault !== 'loss') {
+      if (uClk < pSync * 0.5) sync = V_CLK * Math.exp(-uClk / m.tauUs);
+      else sync = -V_CLK * Math.exp(-(uClk - pSync * 0.5) / m.tauUs);
+      if (state.fault !== 'noclamp') sync = Math.max(-0.30, Math.min(3.30, sync));
+    }
+    const uAct = ((t % pAct) + pAct) % pAct;
+    const sw1 = uAct < pAct * 0.35 ? 1 : 0;
+    const sw2 = (((t + pAct * 0.5) % pAct) + pAct) % pAct < pAct * 0.35 ? 1 : 0;
+    const rip = m.lockOk
+      ? 34 * Math.sin(2 * Math.PI * (2 * t / pAct))
+      : 140 * Math.sin(2 * Math.PI * (t / pAct)) * (0.45 + 0.55 * Math.cos(2 * Math.PI * 0.09 * t));
+    const stage = uClk < pSync * 0.18 ? 1 : (uClk < pSync * 0.5 ? 2 : 3);
+    return { clk, sync, sw: sw1, sw2, rip, t, stage };
+  }
+
+  function reportTelemetry() {
+    const m = calc(), c = sampleAt(state.phase);
+    window.wb?.report({
+      title: '100. Synchronization (SYNC) Clock Injection Network',
+      params: {
+        'Master f_sync / f_free': `${state.fSyncKhz} / ${state.fFreeKhz} kHz (${m.ratio.toFixed(2)}×)`,
+        'C_sync / R_bias': `${state.cSyncPf} pF / ${state.rBiasK.toFixed(1)} kΩ`,
+        'τ_diff (R_bias·C_sync)': m.tauUs.toFixed(2) + ' µs',
+        '🔴 V_CLK [CH1] (U1 → C_sync)': c.clk.toFixed(2) + ' V',
+        '🔵 V_SYNC [CH2] (Pin → SGND)': c.sync.toFixed(2) + ' V',
+        '🟡 V_SW1 [CH3] (0° / 180°)': c.sw > 0.5 ? 'SW1 HIGH' : (c.sw2 > 0.5 ? 'SW2 HIGH' : 'DEAD'),
+        '🟢 ΔV_in [CH4] (Input Bus)': c.rip.toFixed(0) + ' mV',
+        'Ripple Freq (2×f_sync)': `${m.f2x.toFixed(0)} kHz (${m.ripMv} mV_pp)`,
+        '@ Cursor t': c.t.toFixed(2) + ' µs'
+      },
+      equations: [
+        '\\tau_{diff} = R_{bias} C_{sync} = ' + m.tauUs.toFixed(2) + '\\,\\mu\\text{s}',
+        '\\frac{f_{sync}}{f_{free}} = \\frac{' + state.fSyncKhz + '}{' + state.fFreeKhz + '} = ' + m.ratio.toFixed(2) + '\\times',
+        '\\Delta t_{180^\\circ} = \\frac{T_{sync}}{2} = ' + m.tHalfUs.toFixed(2) + '\\,\\mu\\text{s}',
+        'f_{ripple} = 2 f_{sync} = ' + m.f2x.toFixed(0) + '\\,\\text{kHz}\\;(68\\text{ vs }280\\,\\text{mV}_{pp})'
+      ],
+      steps: [
+        '• Interview: Set f_sync = 1.10×–1.30× f_free_run so the external trigger always resets the oscillator ramp cleanly before self-termination.',
+        '• Interview: ALWAYS AC-couple SYNC via C_sync (220 pF C0G) + BAT54S clamp (−0.30 V / +3.30 V): if the master clock stalls high/low, the converter smoothly reverts to f_free without shutting down!',
+        `• Interview: Audit fix — 180° interleaving two 400 kHz converters doubles input ripple frequency to 2 × 400 = 800 kHz (correcting slide text's 900 kHz OCR typo), cutting ripple by 75.7%.`,
+        '• Interview: Increase slope compensation when syncing peak current-mode converters above free-running frequency.',
+        '• Related: 97. Line Feed-Forward · 44. Differential-Mode LC Filter · 90. Slope Compensation.'
+      ]
+    });
+  }
+
+  function updateUI() {
+    const m = calc();
+    document.getElementById('lblFclk').textContent = `${state.fSyncKhz} kHz`;
+    document.getElementById('lblCsync').textContent = `${state.cSyncPf} pF`;
+    document.getElementById('lblRbias').textContent = `R_b ${state.rBiasK.toFixed(1)}k`;
+    document.getElementById('lblFree').textContent = `f_free: ${state.fFreeKhz}k`;
+    document.getElementById('lblDelay').textContent = `Δt = ${m.tHalfUs.toFixed(2)} µs`;
+    document.getElementById('clkLostX').style.display = state.fault === 'loss' ? 'inline' : 'none';
+    document.getElementById('clampOpenX').style.display = state.fault === 'noclamp' ? 'inline' : 'none';
+    document.getElementById('hdrFsync').textContent = state.fault === 'loss' ? 'LOST' : `${state.fSyncKhz} kHz`;
+    document.getElementById('hdrTau').textContent = `${m.tauUs.toFixed(2)} µs`;
+    document.getElementById('hdrRip').textContent = `${m.ripMv} mV`;
+    document.getElementById('kpiRatio').textContent = `${m.ratio.toFixed(2)}×`;
+    document.getElementById('kpiTau').textContent = `${m.tauUs.toFixed(2)} µs`;
+    document.getElementById('kpiTsync').textContent = `T = ${m.tSyncUs.toFixed(2)} µs`;
+    document.getElementById('kpiDly').textContent = `${m.tHalfUs.toFixed(2)} µs`;
+    document.getElementById('kpi2f').textContent = `2×f = ${m.f2x.toFixed(0)} kHz`;
+    document.getElementById('kpiRip').textContent = `${m.ripMv} mV`;
+    document.getElementById('barRip').style.width = m.cutPct.toFixed(0) + '%';
+    document.getElementById('barRipLbl').textContent = `${m.cutPct.toFixed(1)}% cut`;
+    document.getElementById('nbFrip').textContent = `2×f: ${m.f2x.toFixed(0)} kHz`;
+    document.getElementById('insetTop').textContent = `τ_diff = ${state.rBiasK.toFixed(1)}k·${state.cSyncPf}pF = ${m.tauUs.toFixed(2)} µs  |  f_sync / f_free = ${state.fSyncKhz} / ${state.fFreeKhz} = ${m.ratio.toFixed(2)}× (1.10–1.30× rule!)`;
+    document.getElementById('insetBot').textContent = `Interleaved ripple: ${m.ripMv} mV_pp @ ${m.f2x.toFixed(0)} kHz vs 280 mV_pp unsynced 6 kHz beat (−${m.cutPct.toFixed(1)}%!)`;
+    const fb = document.getElementById('faultBanner'), ft = document.getElementById('faultTxt'), hs = document.getElementById('hdrStatus'), co = document.getElementById('chkOk'), cb = document.getElementById('chkBeat'), cn = document.getElementById('chkNeg');
+    cb.textContent = m.lockOk ? 'f_beat = 0 Hz' : '6 kHz BEAT ACTIVE'; cb.className = m.lockOk ? 'chk-badge' : 'chk-badge warn';
+    cn.textContent = `V_neg = ${m.vNeg.toFixed(2)} V`; cn.className = state.fault === 'noclamp' ? 'chk-badge fail' : 'chk-badge';
+    if (state.fault === 'loss') { fb.style.display = 'inline'; ft.textContent = `MASTER CLOCK LOST: AC-COUPLING FALLBACK TO ${state.fFreeKhz} kHz FREE-RUN!`; hs.className = 'status-pill status-warn'; hs.textContent = 'FREE-RUN SAFE'; co.className = 'chk-badge warn'; co.textContent = 'CLK LOST'; }
+    else if (state.fault === 'noclamp') { fb.style.display = 'inline'; ft.textContent = 'BAT54S OPEN: −3.30 V UNDERSHOOT STRESSES SYNC PIN ESD!'; hs.className = 'status-pill status-err'; hs.textContent = 'UNDERSHOOT FAULT'; co.className = 'chk-badge fail'; co.textContent = 'CLAMP OPEN'; }
+    else if (!m.lockOk) { fb.style.display = 'inline'; ft.textContent = `RATIO ${m.ratio.toFixed(2)}× OUTSIDE 1.10–1.30× LOCK WINDOW — BEAT EMI!`; hs.className = 'status-pill status-warn'; hs.textContent = 'UNLOCK RISK'; co.className = 'chk-badge warn'; co.textContent = 'RATIO OUT'; }
+    else { fb.style.display = 'none'; hs.className = 'status-pill status-ok'; hs.textContent = 'PLL LOCKED 0°/180°'; co.className = 'chk-badge'; co.textContent = `${m.ratio.toFixed(2)}× LOCK PASS`; }
+    for (let i = 0; i < 4; i++) document.getElementById(`footTag${i + 1}`).textContent = `CH${i + 1} ${SIGNALS[state.probes[i]].short}`;
+    reportTelemetry();
+  }
+
+  const pLayer = document.getElementById('particlesLayer');
+  function ptArrow(x, y, ang, c, lbl) {
+    return `<g class="flow-pointer" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="11" fill="${c}" opacity="0.28"/><circle r="5.3" fill="${c}" stroke="#0b0f17" stroke-width="1.5"/><path d="M -3,-3.8 L 5,0 L -3,3.8" fill="none" stroke="#fff" stroke-width="1.5" transform="rotate(${ang})"/><circle r="1.6" fill="#fff"/><rect x="-26" y="-22" width="52" height="12" rx="3" fill="#0f172a" stroke="${c}" stroke-width="1.3"/><text y="-13" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="7.2" font-weight="700">${lbl}</text></g>`;
+  }
+  function renderParticles() {
+    const dir = state.flowMode === 'elec' ? -1 : 1, c = sampleAt(state.phase), u = ((state.phase * 4 * dir) % 1 + 1) % 1;
+    document.getElementById('nbSync').textContent = `SYNC: ${c.sync.toFixed(2)} V`;
+    [1, 2, 3].forEach(s => document.getElementById(`seq${s}`).classList.toggle('on', c.stage === s));
+    let html = '';
+    if (state.fault !== 'loss') html += ptArrow(126 + u * 230, 168, dir < 0 ? 180 : 0, '#38bdf8', `${c.sync.toFixed(1)}V`);
+    if (c.sw > 0.5) html += ptArrow(474 + u * 74, 136, dir < 0 ? 180 : 0, '#facc15', '0° ON');
+    if (c.sw2 > 0.5) html += ptArrow(474 + u * 74, 202, dir < 0 ? 180 : 0, '#facc15', '180° ON');
+    pLayer.innerHTML = html;
+  }
+
+  const scopeCanvas = document.getElementById('scopeCanvas'), ctx = scopeCanvas.getContext('2d'), mainGrid = document.getElementById('mainGrid'), compTip = document.getElementById('compTip'), probeMenu = document.getElementById('probeMenu'), wrapEl = document.getElementById('schematicWrap');
+  function drawScope() {
+    const r = document.getElementById('scopeWrap').getBoundingClientRect(), dpr = window.devicePixelRatio || 1, w = Math.max(200, Math.floor(r.width)), h = Math.max(180, Math.floor(r.height));
+    if (scopeCanvas.width !== w * dpr || scopeCanvas.height !== h * dpr) { scopeCanvas.width = w * dpr; scopeCanvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#080d15'; ctx.fillRect(0, 0, w, h);
+    const m = calc(), trackH = h / 4, colors = ['#f87171', '#38bdf8', '#facc15', '#34d399'], tWin = 1 / state.hZoom, tStart = state.panT, N = 400, cur = sampleAt(state.phase), rel = ((state.phase - tStart) % 1 + 1) % 1, cx = rel <= tWin ? (rel / tWin) * w : -100;
+    ctx.strokeStyle = 'rgba(51,65,85,0.32)'; ctx.lineWidth = 1; for (let x = 0; x <= 8; x++) { const gx = (x / 8) * w; ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+    for (let ch = 0; ch < 4; ch++) {
+      const yTop = ch * trackH, k = state.probes[ch]; ctx.strokeStyle = 'rgba(71,85,105,0.55)'; ctx.beginPath(); ctx.moveTo(0, yTop); ctx.lineTo(w, yTop); ctx.stroke();
+      ctx.fillStyle = colors[ch]; ctx.fillRect(2, yTop + trackH * 0.42, 14, 15); ctx.fillStyle = '#0b0f17'; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.fillText(String(ch + 1), 6, yTop + trackH * 0.42 + 11);
+      if (!state.chVis[ch]) continue; ctx.fillStyle = colors[ch]; ctx.font = '600 9.3px ui-monospace, monospace';
+      let curPy = yTop + trackH * 0.5; const yB = yTop + trackH * 0.88, yMid = yTop + trackH * 0.56;
+      if (k === 'clk') {
+        ctx.fillText(`CH${ch + 1}: V_CLK_master (${state.fSyncKhz} kHz CMOS, T = ${m.tSyncUs.toFixed(2)} µs)`, 22, yTop + 13);
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).clk; const py = yB - (v / 4.0) * trackH * 0.64; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (cur.clk / 4.0) * trackH * 0.64;
+      } else if (k === 'sync') {
+        ctx.fillText(`CH${ch + 1}: V_SYNC_pin (+3.3V spike / ${m.vNeg.toFixed(2)}V clamp · V_th = +1.60 V)`, 22, yTop + 13);
+        const yTh = yMid - (V_TH / 3.8) * trackH * 0.34; ctx.strokeStyle = 'rgba(250,204,21,0.32)'; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(0, yTh); ctx.lineTo(w, yTh); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).sync; const py = yMid - (v / 3.8) * trackH * 0.34; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yMid - (cur.sync / 3.8) * trackH * 0.34;
+      } else if (k === 'sw') {
+        ctx.fillText(`CH${ch + 1}: V_SW1 (0°, yellow) & V_SW2 (180°, cyan) — Δt = ${m.tHalfUs.toFixed(2)} µs`, 22, yTop + 13);
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.9; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).sw; const py = yB - 18 - v * trackH * 0.25; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.9; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).sw2; const py = yB - v * trackH * 0.25; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - 18 - cur.sw * trackH * 0.25;
+      } else {
+        ctx.fillText(`CH${ch + 1}: V_in_ripple (${m.ripMv} mV_pp @ ${m.f2x.toFixed(0)} kHz vs dashed 280 mV beat)`, 22, yTop + 13);
+        ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(248,113,113,0.45)'; ctx.lineWidth = 1.4; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const t = (((tStart + (i / N) * tWin) % 1 + 1) % 1) * T_WIN; const v = 140 * Math.sin(2 * Math.PI * (t / 2.6)) * (0.45 + 0.55 * Math.cos(2 * Math.PI * 0.09 * t)); const py = yMid - (v / 160) * trackH * 0.34; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).rip; const py = yMid - (v / 160) * trackH * 0.34; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yMid - (cur.rip / 160) * trackH * 0.34;
+      }
+      if (cx >= 0) { ctx.beginPath(); ctx.arc(cx, curPy, 7, 0, Math.PI * 2); ctx.fillStyle = colors[ch] + '38'; ctx.fill(); ctx.beginPath(); ctx.arc(cx, curPy, 4, 0, Math.PI * 2); ctx.fillStyle = colors[ch]; ctx.fill(); }
+    }
+    if (cx >= 0) { const g = ctx.createLinearGradient(cx - 10, 0, cx + 10, 0); g.addColorStop(0, 'rgba(56,189,248,0)'); g.addColorStop(0.5, 'rgba(56,189,248,0.22)'); g.addColorStop(1, 'rgba(56,189,248,0)'); ctx.fillStyle = g; ctx.fillRect(cx - 10, 0, 20, h); ctx.strokeStyle = 'rgba(248,250,252,0.85)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke(); ctx.setLineDash([]); }
+  }
+
+  document.querySelectorAll('[data-tip]').forEach(el => { el.addEventListener('pointerenter', e => { const [h, b] = el.dataset.tip.split('|'); compTip.innerHTML = `<b>${h}</b>${b}`; const wr = wrapEl.getBoundingClientRect(); compTip.style.left = Math.min(wr.width - 265, Math.max(8, e.clientX - wr.left + 12)) + 'px'; compTip.style.top = Math.min(wr.height - 95, Math.max(8, e.clientY - wr.top + 12)) + 'px'; compTip.style.display = 'block'; }); el.addEventListener('pointerleave', () => { compTip.style.display = 'none'; }); });
+  const bind = (id, p, v, f) => document.getElementById(id).addEventListener('input', e => { state[p] = parseFloat(e.target.value); document.getElementById(v).textContent = f(state[p]); updateUI(); });
+  bind('slFsync', 'fSyncKhz', 'valFsync', v => v.toFixed(0) + ' kHz');
+  bind('slFfree', 'fFreeKhz', 'valFfree', v => v.toFixed(0) + ' kHz');
+  bind('slCs', 'cSyncPf', 'valCs', v => v.toFixed(0) + ' pF');
+  bind('slRb', 'rBiasK', 'valRb', v => v.toFixed(1) + ' kΩ');
+  document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => { document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active')); btn.classList.add('active'); if (btn.dataset.preset === '400') { state.fSyncKhz = 400; state.fFreeKhz = 360; } else { state.fSyncKhz = 250; state.fFreeKhz = 220; } document.getElementById('slFsync').value = state.fSyncKhz; document.getElementById('valFsync').textContent = state.fSyncKhz + ' kHz'; document.getElementById('slFfree').value = state.fFreeKhz; document.getElementById('valFfree').textContent = state.fFreeKhz + ' kHz'; updateUI(); }));
+  document.querySelectorAll('[data-fault]').forEach(btn => btn.addEventListener('click', () => { state.fault = btn.dataset.fault; document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b === btn && state.fault === 'normal'); b.classList.toggle('fault-active', b === btn && state.fault !== 'normal'); }); updateUI(); }));
+  document.getElementById('btnConv').addEventListener('click', () => { state.flowMode = 'conv'; document.getElementById('btnConv').classList.add('active'); document.getElementById('btnElec').classList.remove('active'); });
+  document.getElementById('btnElec').addEventListener('click', () => { state.flowMode = 'elec'; document.getElementById('btnElec').classList.add('active'); document.getElementById('btnConv').classList.remove('active'); });
+  document.querySelectorAll('.spd-btn').forEach(btn => btn.addEventListener('click', () => { state.speed = parseFloat(btn.dataset.spd); document.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }));
+  document.getElementById('btnBadges').addEventListener('click', e => { state.showBadges = !state.showBadges; document.getElementById('netBadgesLayer').style.display = state.showBadges ? 'inline' : 'none'; e.currentTarget.classList.toggle('active', state.showBadges); });
+  function exitAll() { state.viewMode = 'default'; mainGrid.className = 'main-grid'; document.getElementById('btnExpandSplit').textContent = '⛶ Expand Circuit'; document.getElementById('btnExpandScope').textContent = '⛶ Expand Scope'; if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); drawScope(); }
+  document.getElementById('btnExpandSplit').addEventListener('click', () => { if (state.viewMode === 'split') exitAll(); else { state.viewMode = 'split'; document.getElementById('btnExpandSplit').textContent = '✕ Exit Fullscreen'; document.documentElement.requestFullscreen?.().catch(() => {}); drawScope(); } });
+  document.getElementById('btnExpandScope').addEventListener('click', () => { if (state.viewMode === 'scope') exitAll(); else { state.viewMode = 'scope'; mainGrid.className = 'main-grid mode-scope-only'; document.getElementById('btnExpandScope').textContent = '✕ Exit Scope'; drawScope(); } });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && state.viewMode !== 'default') exitAll(); });
+  function setPaused(p) { state.paused = !!p; const b = document.getElementById('btnScopeRun'); b.textContent = state.paused ? 'PAUSED' : 'RUN'; b.classList.toggle('active', !state.paused); }
+  function resetSim() {
+    state.fSyncKhz = 400; state.fFreeKhz = 360; state.cSyncPf = 220; state.rBiasK = 10.0; state.fault = 'normal'; state.phase = 0; state.hZoom = 1; state.panT = 0; state.singleArm = false; state.speed = 1; state.flowMode = 'conv'; state.probes = ['clk', 'sync', 'sw', 'rip']; state.chVis = [true, true, true, true];
+    document.getElementById('slFsync').value = 400; document.getElementById('valFsync').textContent = '400 kHz';
+    document.getElementById('slFfree').value = 360; document.getElementById('valFfree').textContent = '360 kHz';
+    document.getElementById('slCs').value = 220; document.getElementById('valCs').textContent = '220 pF';
+    document.getElementById('slRb').value = 10; document.getElementById('valRb').textContent = '10.0 kΩ';
+    document.getElementById('lblHZoom').textContent = '1.0×';
+    document.getElementById('btnConv').classList.add('active'); document.getElementById('btnElec').classList.remove('active');
+    document.querySelectorAll('.spd-btn').forEach(b => b.classList.toggle('active', b.dataset.spd === '1'));
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === '400'));
+    document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b.dataset.fault === 'normal'); b.classList.remove('fault-active'); });
+    [1, 2, 3, 4].forEach(n => document.getElementById(`btnCh${n}Tog`).classList.add('active'));
+    setPaused(false); updateUI();
+  }
+  window.setPaused = setPaused; window.resetSim = resetSim;
+  document.getElementById('btnScopeRun').addEventListener('click', () => { state.singleArm = false; setPaused(!state.paused); });
+  document.getElementById('btnScopeSingle').addEventListener('click', () => { state.phase = 0; state.singleArm = true; setPaused(false); });
+  document.getElementById('btnScopeReset').addEventListener('click', resetSim);
+  document.getElementById('btnHIn').addEventListener('click', () => { state.hZoom = Math.min(10, state.hZoom * 1.5); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; });
+  document.getElementById('btnHOut').addEventListener('click', () => { state.hZoom = Math.max(0.5, state.hZoom / 1.5); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; });
+  [1, 2, 3, 4].forEach((n, idx) => document.getElementById(`btnCh${n}Tog`).addEventListener('click', e => { state.chVis[idx] = !state.chVis[idx]; e.currentTarget.classList.toggle('active', state.chVis[idx]); }));
+  scopeCanvas.addEventListener('pointerdown', e => { const r = scopeCanvas.getBoundingClientRect(); state.scrubbing = true; state.phase = ((state.panT + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) / state.hZoom) % 1 + 1) % 1; updateUI(); });
+  window.addEventListener('pointermove', e => { if (state.scrubbing) { const r = scopeCanvas.getBoundingClientRect(); state.phase = ((state.panT + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) / state.hZoom) % 1 + 1) % 1; updateUI(); } });
+  window.addEventListener('pointerup', () => { state.scrubbing = false; });
+  scopeCanvas.addEventListener('wheel', e => { e.preventDefault(); state.hZoom = Math.max(0.5, Math.min(10, state.hZoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; }, { passive: false });
+  document.querySelectorAll('.probe-node').forEach(node => node.addEventListener('click', e => { e.stopPropagation(); const ch = parseInt(node.dataset.ch, 10) - 1, wr = wrapEl.getBoundingClientRect(); probeMenu.innerHTML = `<div class="probe-menu-hdr">Assign CH${ch + 1} Probe</div>` + Object.keys(SIGNALS).map(k => `<button class="probe-opt" data-sig="${k}">${SIGNALS[k].name}</button>`).join(''); probeMenu.style.left = Math.min(wr.width - 195, Math.max(8, e.clientX - wr.left)) + 'px'; probeMenu.style.top = Math.min(wr.height - 150, Math.max(8, e.clientY - wr.top)) + 'px'; probeMenu.style.display = 'flex'; probeMenu.querySelectorAll('.probe-opt').forEach(opt => opt.addEventListener('click', () => { state.probes[ch] = opt.dataset.sig; probeMenu.style.display = 'none'; updateUI(); })); }));
+  document.addEventListener('click', () => { probeMenu.style.display = 'none'; });
+  new ResizeObserver(() => drawScope()).observe(document.getElementById('scopeWrap'));
+  let lastTs = performance.now(), lastRep = 0;
+  function tick(ts) { const dt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts; if (!state.paused && !state.scrubbing) { const next = state.phase + dt * 0.14 * state.speed; if (state.singleArm && next >= 1) { state.phase = 0.999; state.singleArm = false; setPaused(true); } else state.phase = next % 1; if (ts - lastRep >= 85) { lastRep = ts; reportTelemetry(); } } const c = sampleAt(state.phase); document.getElementById('hdrCursor').textContent = `t = ${c.t.toFixed(2)} µs`; for (let i = 0; i < 4; i++) document.getElementById(`footVal${i + 1}`).textContent = SIGNALS[state.probes[i]].fmt(c[state.probes[i]]); renderParticles(); drawScope(); requestAnimationFrame(tick); }
+  updateUI(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

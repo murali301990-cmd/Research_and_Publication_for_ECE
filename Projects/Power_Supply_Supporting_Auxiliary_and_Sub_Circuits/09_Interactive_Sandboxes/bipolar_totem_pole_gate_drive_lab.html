@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>030. Bipolar Totem-Pole Gate Drive Booster</title>
+<style>
+  :root{
+    --bg-canvas:#0b0f17; --bg-panel:#131a26; --bg-card:#0f1622;
+    --border-hairline:#1e293b; --border-bright:#334155;
+    --text-primary:#e2e8f0; --text-muted:#94a3b8; --text-dim:#64748b;
+    --accent-cyan:#38bdf8; --ch1:#f87171; --ch2:#38bdf8; --ch3:#facc15; --ch4:#34d399;
+    --font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --font-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-sans);font-size:12px;user-select:none}
+  .app-shell{display:flex;flex-direction:column;width:100%;height:100%;background-image:linear-gradient(to right,rgba(30,41,59,0.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,0.25) 1px,transparent 1px);background-size:24px 24px}
+  .top-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(15,22,34,0.95);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:10px}
+  .title-block{display:flex;flex-direction:column;min-width:0}
+  .title-main{font-size:13px;font-weight:700;letter-spacing:0.4px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .title-sub{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}
+  .branch-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:10px;color:var(--text-primary)}
+  .branch-dot{width:7px;height:7px;border-radius:50%}
+  .cursor-pill{padding:2px 8px;border-radius:4px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:var(--accent-cyan);font-family:var(--font-mono);font-size:10px;font-weight:600}
+  .status-pill{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border:1px solid transparent}
+  .status-ok{background:rgba(34,197,94,0.15);color:#4ade80;border-color:rgba(34,197,94,0.4)}
+  .status-warn{background:rgba(245,158,11,0.15);color:#fbbf24;border-color:rgba(245,158,11,0.4)}
+  .status-err{background:rgba(239,68,68,0.18);color:#f87171;border-color:rgba(239,68,68,0.45)}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}
+  .main-grid.mode-scope-only{grid-template-columns:1fr}
+  .main-grid.mode-scope-only .left-col{display:none}
+  .left-col{display:grid;grid-template-rows:minmax(0,52%) minmax(0,28%) minmax(0,20%);gap:8px;min-height:0}
+  .right-col{display:flex;flex-direction:column;min-height:0}
+  .panel{background:var(--bg-panel);border:1px solid var(--border-hairline);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:rgba(15,22,34,0.9);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:6px}
+  .panel-title{font-size:10px;font-weight:700;letter-spacing:0.7px;color:var(--accent-cyan);text-transform:uppercase}
+  .hdr-actions{display:flex;align-items:center;gap:5px}
+  .schematic-wrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#121c2c 0%,#0b1019 100%)}
+  .schematic-wrap svg{width:100%;height:100%;display:block}
+  .probe-hint{position:absolute;bottom:4px;left:8px;font-size:9px;color:var(--text-dim);pointer-events:none}
+  .probe-node,.comp-click{cursor:pointer}
+  .probe-node:hover,.comp-click:hover{filter:brightness(1.22)}
+  .ip-body{flex:1;min-height:0;padding:6px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:5px;overflow-y:auto}
+  .sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}
+  .slider-row{display:flex;flex-direction:column;gap:2px}
+  .slider-top{display:flex;justify-content:space-between;align-items:center;font-size:10px}
+  .slider-lbl{color:var(--text-muted);font-weight:500}
+  .slider-val{font-family:var(--font-mono);font-weight:600;color:#f8fafc}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#1e293b;border-radius:2px;outline:none}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent-cyan);cursor:pointer;border:1.5px solid #0b0f17}
+  .controls-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:3px;border-top:1px solid rgba(30,41,59,0.7)}
+  .ctrl-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .ctrl-tag{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-right:2px}
+  .seg-btn{background:#0f172a;color:var(--text-muted);border:1px solid var(--border-hairline);border-radius:3px;padding:2px 6px;font-size:9.5px;font-family:var(--font-mono);cursor:pointer}
+  .seg-btn.active{background:rgba(56,189,248,0.18);color:var(--accent-cyan);border-color:var(--accent-cyan)}
+  .seg-btn.fault-active{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:#ef4444}
+  .op-body{flex:1;min-height:0;padding:6px 10px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .kpi-box{background:var(--bg-card);border:1px solid var(--border-hairline);border-radius:4px;padding:4px 7px;display:flex;flex-direction:column;justify-content:center}
+  .kpi-lbl{font-size:9px;color:var(--text-dim);text-transform:uppercase}
+  .kpi-val{font-family:var(--font-mono);font-size:11.5px;font-weight:700;color:#f8fafc;margin-top:1px}
+  .kpi-sub{font-size:9px;color:var(--text-muted)}
+  .check-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .chk-badge{font-family:var(--font-mono);font-size:9.5px;padding:2px 7px;border-radius:3px;border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.1);color:#4ade80}
+  .chk-badge.warn{border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.12);color:#fbbf24}
+  .chk-badge.fail{border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#f87171}
+  .osc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#12161f;padding:6px 10px;border-radius:6px;border:1px solid #2a3241}
+  .osc-btn{display:inline-flex;align-items:center;gap:6px;background:#1e2433;color:#cbd5e1;border:1px solid #334155;padding:6px 12px;border-radius:4px;font-family:monospace;font-size:12px;cursor:pointer}
+  .osc-btn.active{background:#0f291e;color:#10b981;border-color:#10b981}
+  .osc-btn-sm{padding:3px 8px;font-size:10.5px}
+  .scope-canvas-wrap{flex:1;min-height:0;position:relative;background:#080d15;cursor:crosshair}
+  #scopeCanvas{width:100%;height:100%;display:block}
+  .scope-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px 10px;background:#0d1420;border-top:1px solid var(--border-hairline);flex-shrink:0}
+  .ch-readout{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:#111927;border:1px solid var(--border-hairline);border-radius:4px;font-family:var(--font-mono);font-size:10px}
+  .ch-tag{font-weight:700}.ch-num{color:#f8fafc;font-weight:600}
+  .probe-menu{position:absolute;z-index:50;background:#0f172a;border:1px solid var(--accent-cyan);border-radius:5px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.65);display:none;flex-direction:column;gap:4px;min-width:168px}
+  .probe-menu-hdr{font-size:9.5px;font-weight:700;color:var(--accent-cyan);border-bottom:1px solid var(--border-hairline);padding-bottom:3px}
+  .probe-opt{background:#131c2b;color:var(--text-primary);border:1px solid var(--border-hairline);border-radius:3px;padding:3px 6px;font-size:10px;text-align:left;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block">
+      <div class="title-main">030. BIPOLAR TOTEM-POLE GATE DRIVE BOOSTER</div>
+      <div class="title-sub">High-Current Complementary NPN/PNP Emitter-Follower Buffer for Rapid MOSFET/IGBT Gate Charging</div>
+    </div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>t_rise <span id="hdrTrise">22 ns</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>I_G,pk <span id="hdrIgpk">±4.8 A</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>E_sw <span id="hdrEsw">-72%</span></span>
+      <span class="cursor-pill" id="hdrCursor">t = 0 ns</span>
+      <span class="status-pill status-ok" id="hdrStatus">TOTEM-POLE BOOSTED</span>
+    </div>
+  </header>
+
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">COMPLEMENTARY BIPOLAR TOTEM-POLE BOOSTER</span>
+          <div class="hdr-actions">
+            <button class="osc-btn osc-btn-sm active" id="btnBadges">👁 Net Badges</button>
+            <button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button>
+          </div>
+        </div>
+        <div class="schematic-wrap" id="schematicWrap">
+          <svg id="circuitSvg" viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <radialGradient id="glowQ1" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.55" />
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="glowQ2" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#facc15" stop-opacity="0.55" />
+                <stop offset="100%" stop-color="#facc15" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="glowRg" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#f87171" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#f87171" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <pattern id="dotGrid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="#1e293b" /></pattern>
+            <rect width="760" height="390" fill="url(#dotGrid)" opacity="0.6" />
+
+            <!-- Dynamic Halos behind active BJTs & gate resistor -->
+            <circle id="haloQ1" cx="272" cy="138" r="38" fill="url(#glowQ1)" opacity="0.2" />
+            <circle id="haloQ2" cx="272" cy="262" r="38" fill="url(#glowQ2)" opacity="0.2" />
+            <circle id="haloRg" cx="380" cy="200" r="32" fill="url(#glowRg)" opacity="0.1" />
+
+            <!-- Net Badges (clean open space top-right of C_bypass / left of inductor) -->
+            <g id="netBadgesLayer">
+              <rect x="434" y="24" width="162" height="20" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2" />
+              <text x="515" y="37" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-size="8.4" font-weight="700" id="badgeSource">I_src: +4.84 A (Q1 NPN)</text>
+              <rect x="434" y="48" width="162" height="20" rx="4" fill="#0f172a" stroke="#facc15" stroke-width="1.2" />
+              <text x="515" y="61" text-anchor="middle" fill="#fde047" font-family="monospace" font-size="8.4" font-weight="700" id="badgeSink">I_snk: -4.84 A (Q2 PNP)</text>
+            </g>
+
+            <!-- +V_CC Rail & C_bypass (MLCC + 100 nF) -->
+            <line x1="268" y1="32" x2="292" y2="32" stroke="#38bdf8" stroke-width="2.6" />
+            <text x="280" y="22" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="10.2" font-weight="700">+V_CC (<tspan id="svgVcc">15 V</tspan>)</text>
+            <line x1="280" y1="32" x2="280" y2="114" stroke="#38bdf8" stroke-width="2.4" />
+            <circle cx="280" cy="56" r="3.6" fill="#38bdf8" />
+            <!-- Bypass Cap Branch (280,56) -> (348,56) -> cap -> GND -->
+            <g id="cbypBranch" class="comp-click" data-comp="C_bypass">
+              <line x1="280" y1="56" x2="348" y2="56" stroke="#38bdf8" stroke-width="2" />
+              <line x1="348" y1="56" x2="348" y2="76" stroke="#38bdf8" stroke-width="2" />
+              <line x1="336" y1="76" x2="360" y2="76" stroke="#38bdf8" stroke-width="2.6" />
+              <line x1="336" y1="84" x2="360" y2="84" stroke="#38bdf8" stroke-width="2.6" />
+              <line x1="348" y1="84" x2="348" y2="104" stroke="#64748b" stroke-width="2" />
+              <line x1="336" y1="104" x2="360" y2="104" stroke="#64748b" stroke-width="2" />
+              <line x1="340" y1="109" x2="356" y2="109" stroke="#64748b" stroke-width="1.8" />
+              <line x1="344" y1="114" x2="352" y2="114" stroke="#64748b" stroke-width="1.5" />
+              <text x="366" y="75" fill="#7dd3fc" font-family="monospace" font-size="8.4" font-weight="700">C_bypass</text>
+              <text x="366" y="87" fill="#94a3b8" font-family="monospace" font-size="7.4">10 µF + 100 nF</text>
+            </g>
+
+            <!-- PWM Input Terminal -> R_B = 100 Ohm -> Base Bus (x=196) -->
+            <circle cx="52" cy="200" r="4.5" fill="#0b0f17" stroke="#f87171" stroke-width="2.2" />
+            <text x="46" y="176" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="8.2" font-weight="700">V_PWM_in</text>
+            <text x="46" y="188" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="7.2">0 → <tspan id="svgVinPwm">15 V</tspan></text>
+            <line x1="56" y1="200" x2="112" y2="200" stroke="#f87171" stroke-width="2.2" />
+            <g class="comp-click" data-comp="R_B">
+              <polyline points="112,200 118,191 126,209 134,191 142,209 150,191 158,209 164,200" fill="none" stroke="#e2e8f0" stroke-width="2.2" stroke-linejoin="round" />
+              <text x="138" y="182" text-anchor="middle" fill="#e2e8f0" font-family="monospace" font-size="8.5" font-weight="700">R_B = <tspan id="svgRb">100 Ω</tspan></text>
+            </g>
+            <line x1="164" y1="200" x2="196" y2="200" stroke="#e2e8f0" stroke-width="2.2" />
+
+            <!-- Common Base Bus (x=196, y=138..262) -->
+            <circle cx="196" cy="200" r="3.4" fill="#e2e8f0" />
+            <text x="188" y="194" text-anchor="end" fill="#94a3b8" font-family="monospace" font-size="7.8" font-weight="700">B</text>
+            <line x1="196" y1="138" x2="196" y2="262" stroke="#e2e8f0" stroke-width="2.2" />
+            <!-- Base wire to Q1 (NPN) and Q2 (PNP) -->
+            <line x1="196" y1="138" x2="264" y2="138" stroke="#e2e8f0" stroke-width="2.2" />
+            <line x1="196" y1="262" x2="264" y2="262" stroke="#e2e8f0" stroke-width="2.2" />
+
+            <!-- Protection Diodes D1 & D2 (B-E Reverse-Breakdown Clamp, x=224, midpoint tied cleanly to E at 280,200) -->
+            <g id="diodesLayer" class="comp-click" data-comp="D1_D2">
+              <circle cx="224" cy="138" r="3" fill="#94a3b8" />
+              <circle cx="224" cy="262" r="3" fill="#94a3b8" />
+              <!-- D1: cathode UP to Q1 base (y=158), anode DOWN toward E midpoint (y=186) -->
+              <line x1="224" y1="138" x2="224" y2="158" stroke="#94a3b8" stroke-width="1.8" />
+              <line x1="215" y1="158" x2="233" y2="158" stroke="#e2e8f0" stroke-width="2.2" />
+              <polygon points="224,158 216,172 232,172" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.6" />
+              <line x1="224" y1="172" x2="224" y2="228" stroke="#94a3b8" stroke-width="1.8" />
+              <!-- D2: anode UP toward E midpoint (y=228), cathode DOWN to Q2 base (y=242) -->
+              <polygon points="224,242 216,228 232,228" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.6" />
+              <line x1="215" y1="242" x2="233" y2="242" stroke="#e2e8f0" stroke-width="2.2" />
+              <line x1="224" y1="242" x2="224" y2="262" stroke="#94a3b8" stroke-width="1.8" />
+              <!-- Tie from midpoint (224,200) cleanly to Common Emitter E (280,200) -->
+              <circle cx="224" cy="200" r="3" fill="#94a3b8" />
+              <line x1="224" y1="200" x2="280" y2="200" stroke="#94a3b8" stroke-width="1.8" />
+              <text x="208" y="168" text-anchor="end" fill="#cbd5e1" font-family="monospace" font-size="7.8" font-weight="700">D1</text>
+              <text x="208" y="239" text-anchor="end" fill="#cbd5e1" font-family="monospace" font-size="7.8" font-weight="700">D2</text>
+              <text x="150" y="250" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="7.2">D1/D2 Clamp</text>
+            </g>
+
+            <!-- Q1 NPN Emitter Follower (ZTX851) centered at (272,138) -->
+            <g class="comp-click" data-comp="Q1">
+              <circle cx="272" cy="138" r="24" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8" />
+              <line x1="264" y1="122" x2="264" y2="154" stroke="#e2e8f0" stroke-width="2.8" />
+              <!-- Collector (up-right to 280,114) -->
+              <line x1="264" y1="128" x2="280" y2="114" stroke="#38bdf8" stroke-width="2.2" />
+              <!-- Emitter (down-right to 280,162) with outward NPN arrow -->
+              <line x1="264" y1="148" x2="280" y2="162" stroke="#38bdf8" stroke-width="2.2" />
+              <polygon points="280,162 271,159 276,153" fill="#38bdf8" />
+              <text x="304" y="129" fill="#7dd3fc" font-family="monospace" font-size="9.5" font-weight="700">Q1 (NPN)</text>
+              <text x="304" y="141" fill="#94a3b8" font-family="monospace" font-size="7.4">ZTX851 Source</text>
+              <text x="304" y="152" fill="#38bdf8" font-family="monospace" font-size="7.2">β_F = 120</text>
+            </g>
+
+            <!-- Common Emitter Node E (connects Q1 Emitter 280,162 and Q2 Emitter 280,238) -->
+            <line x1="280" y1="162" x2="280" y2="238" stroke="#e2e8f0" stroke-width="2.6" />
+            <circle cx="280" cy="200" r="4.6" fill="#facc15" stroke="#0b0f17" stroke-width="1.4" />
+            <text x="292" y="191" fill="#fde047" font-family="monospace" font-size="9" font-weight="700">E</text>
+
+            <!-- Q2 PNP Emitter Follower (ZTX951) centered at (272,262) -->
+            <g class="comp-click" data-comp="Q2">
+              <circle cx="272" cy="262" r="24" fill="#0f172a" stroke="#facc15" stroke-width="1.8" />
+              <line x1="264" y1="246" x2="264" y2="278" stroke="#e2e8f0" stroke-width="2.8" />
+              <!-- Emitter (up-right to 280,238) with inward PNP arrow toward base bar -->
+              <line x1="264" y1="252" x2="280" y2="238" stroke="#facc15" stroke-width="2.2" />
+              <polygon points="266,250 275,248 271,241" fill="#facc15" />
+              <!-- Collector (down-right to 280,286 -> GND bus 280,348) -->
+              <line x1="264" y1="272" x2="280" y2="286" stroke="#facc15" stroke-width="2.2" />
+              <text x="304" y="258" fill="#fde047" font-family="monospace" font-size="9.5" font-weight="700">Q2 (PNP)</text>
+              <text x="304" y="270" fill="#94a3b8" font-family="monospace" font-size="7.4">ZTX951 Sink</text>
+              <text x="304" y="281" fill="#facc15" font-family="monospace" font-size="7.2">No Shoot-Thru</text>
+            </g>
+            <line x1="280" y1="286" x2="280" y2="348" stroke="#facc15" stroke-width="2.4" />
+
+            <!-- Emitter Output -> R_G = 2.2 Ohm -> Q_main Gate Bar (576, 200) -->
+            <line x1="280" y1="200" x2="352" y2="200" stroke="#e2e8f0" stroke-width="2.6" />
+            <g class="comp-click" data-comp="R_G">
+              <polyline points="352,200 359,190 368,210 377,190 386,210 395,190 403,210 408,200" fill="none" stroke="#f87171" stroke-width="2.5" stroke-linejoin="round" />
+              <text x="380" y="180" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="9" font-weight="700">R_G = <tspan id="svgRg">2.2 Ω</tspan></text>
+            </g>
+            <line x1="408" y1="200" x2="576" y2="200" stroke="#38bdf8" stroke-width="2.6" />
+
+            <!-- Explicit C_gs / C_iss (Gate node 536,200 down to GND bus 536,348) -->
+            <g class="comp-click" data-comp="C_iss">
+              <circle cx="536" cy="200" r="3.4" fill="#38bdf8" />
+              <line x1="536" y1="200" x2="536" y2="246" stroke="#38bdf8" stroke-width="1.8" />
+              <line x1="523" y1="246" x2="549" y2="246" stroke="#38bdf8" stroke-width="2.4" />
+              <line x1="523" y1="254" x2="549" y2="254" stroke="#38bdf8" stroke-width="2.4" />
+              <line x1="536" y1="254" x2="536" y2="348" stroke="#64748b" stroke-width="1.8" />
+              <text x="514" y="253" text-anchor="end" fill="#7dd3fc" font-family="monospace" font-size="8.2" font-weight="700">C_gs</text>
+              <text x="514" y="265" text-anchor="end" fill="#94a3b8" font-family="monospace" font-size="7.2"><tspan id="svgCiss">8.5 nF</tspan></text>
+            </g>
+
+            <!-- High-Voltage Power Bus +400V & Inductive Load Coil -->
+            <line x1="608" y1="32" x2="632" y2="32" stroke="#34d399" stroke-width="2.6" />
+            <text x="620" y="22" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="10.2" font-weight="700">+<tspan id="svgVbus">400 V</tspan></text>
+            <line x1="620" y1="32" x2="620" y2="66" stroke="#34d399" stroke-width="2.4" />
+            <!-- Inductive Load Coil (4 arcs) -->
+            <path d="M 620,66 A 10,8 0 0,1 620,82 A 10,8 0 0,1 620,98 A 10,8 0 0,1 620,114 A 10,8 0 0,1 620,130" fill="none" stroke="#34d399" stroke-width="2.4" />
+            <text x="638" y="96" fill="#6ee7b7" font-family="monospace" font-size="8.2" font-weight="700">Inductive</text>
+            <text x="638" y="107" fill="#94a3b8" font-family="monospace" font-size="7.4">Load / SW</text>
+            <line x1="620" y1="130" x2="620" y2="178" stroke="#34d399" stroke-width="2.4" />
+
+            <!-- Q_main Power MOSFET (3-segment enhancement channel + body diode, gate bar centered at y=200) -->
+            <g class="comp-click" data-comp="Q_main">
+              <line x1="576" y1="176" x2="576" y2="224" stroke="#e2e8f0" stroke-width="2.4" />
+              <line x1="584" y1="173" x2="584" y2="185" stroke="#e2e8f0" stroke-width="2.6" />
+              <line x1="584" y1="194" x2="584" y2="206" stroke="#e2e8f0" stroke-width="2.6" />
+              <line x1="584" y1="215" x2="584" y2="227" stroke="#e2e8f0" stroke-width="2.6" />
+              <line x1="584" y1="178" x2="620" y2="178" stroke="#e2e8f0" stroke-width="2.2" />
+              <line x1="584" y1="200" x2="620" y2="200" stroke="#e2e8f0" stroke-width="2.2" />
+              <polygon points="586,200 595,196 595,204" fill="#e2e8f0" />
+              <line x1="584" y1="222" x2="620" y2="222" stroke="#e2e8f0" stroke-width="2.2" />
+              <!-- Internal Body Diode -->
+              <line x1="620" y1="178" x2="640" y2="178" stroke="#94a3b8" stroke-width="1.4" />
+              <line x1="620" y1="222" x2="640" y2="222" stroke="#94a3b8" stroke-width="1.4" />
+              <line x1="640" y1="178" x2="640" y2="222" stroke="#94a3b8" stroke-width="1.4" />
+              <polygon points="640,194 634,206 646,206" fill="#0f172a" stroke="#94a3b8" stroke-width="1.4" />
+              <line x1="634" y1="194" x2="646" y2="194" stroke="#94a3b8" stroke-width="1.6" />
+              <text x="656" y="196" fill="#f8fafc" font-family="monospace" font-size="9.5" font-weight="700">Q_main</text>
+              <text x="656" y="208" fill="#94a3b8" font-family="monospace" font-size="7.3">MOSFET/IGBT</text>
+              <text x="656" y="219" fill="#34d399" font-family="monospace" font-size="7.2">C_iss <tspan id="svgCiss2">8.5nF</tspan></text>
+            </g>
+            <line x1="620" y1="200" x2="620" y2="348" stroke="#64748b" stroke-width="2.4" />
+
+            <!-- Ground Bus (y=348, connects Q2 collector + C_gs + Q_main source) -->
+            <line x1="250" y1="348" x2="650" y2="348" stroke="#64748b" stroke-width="2.4" />
+            <circle cx="280" cy="348" r="3.6" fill="#64748b" />
+            <circle cx="536" cy="348" r="3.6" fill="#64748b" />
+            <circle cx="620" cy="348" r="3.6" fill="#64748b" />
+            <!-- GND / V_EE symbol -->
+            <line x1="266" y1="356" x2="294" y2="356" stroke="#64748b" stroke-width="2" />
+            <line x1="272" y1="362" x2="288" y2="362" stroke="#64748b" stroke-width="1.7" />
+            <text x="280" y="376" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="8.2" font-weight="700">GND / V_EE</text>
+            <!-- Power GND symbol -->
+            <line x1="606" y1="356" x2="634" y2="356" stroke="#64748b" stroke-width="2" />
+            <line x1="612" y1="362" x2="628" y2="362" stroke="#64748b" stroke-width="1.7" />
+
+            <!-- Drain Switching Node Tap for Probe CH4 -->
+            <circle cx="620" cy="152" r="4.2" fill="#34d399" />
+            <line x1="620" y1="152" x2="660" y2="152" stroke="#34d399" stroke-width="2" />
+
+            <!-- High-Visibility Current Flow Pointers Layer -->
+            <g id="particleLayer"></g>
+
+            <!-- 4 Reassignable Scope Probes (ALL directly tapped onto real nodes/wires) -->
+            <g class="probe-node" id="probeCH1" data-ch="1">
+              <circle cx="84" cy="200" r="8" fill="#0b0f17" stroke="#f87171" stroke-width="2.4" />
+              <text x="84" y="203.5" text-anchor="middle" fill="#f87171" font-family="monospace" font-size="8.5" font-weight="700">1</text>
+              <text x="88" y="222" text-anchor="middle" fill="#f87171" font-family="monospace" font-size="8.1" font-weight="700" id="lblProbe1">CH1 V_PWM_in</text>
+            </g>
+            <g class="probe-node" id="probeCH2" data-ch="2">
+              <circle cx="468" cy="200" r="8" fill="#0b0f17" stroke="#38bdf8" stroke-width="2.4" />
+              <text x="468" y="203.5" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="8.5" font-weight="700">2</text>
+              <text x="468" y="222" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="8.1" font-weight="700" id="lblProbe2">CH2 V_GS_main</text>
+            </g>
+            <g class="probe-node" id="probeCH3" data-ch="3">
+              <circle cx="322" cy="200" r="8" fill="#0b0f17" stroke="#facc15" stroke-width="2.4" />
+              <text x="322" y="203.5" text-anchor="middle" fill="#facc15" font-family="monospace" font-size="8.5" font-weight="700">3</text>
+              <text x="322" y="222" text-anchor="middle" fill="#facc15" font-family="monospace" font-size="8.1" font-weight="700" id="lblProbe3">CH3 I_G_boost</text>
+            </g>
+            <g class="probe-node" id="probeCH4" data-ch="4">
+              <circle cx="660" cy="152" r="8" fill="#0b0f17" stroke="#34d399" stroke-width="2.4" />
+              <text x="660" y="155.5" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="8.5" font-weight="700">4</text>
+              <text x="673" y="155.5" text-anchor="start" fill="#34d399" font-family="monospace" font-size="8.1" font-weight="700" id="lblProbe4">CH4 V_DS_main</text>
+            </g>
+          </svg>
+          <div class="probe-hint">Dashed CH2 = Unbuffered controller drive (180 ns) · Click probes (1–4) to reassign</div>
+          <div class="probe-menu" id="probeMenu"></div>
+        </div>
+      </div>
+
+      <!-- I/P -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">I/P — INPUTS &amp; FLOW CONTROLS</span>
+          <div class="hdr-actions">
+            <span class="ctrl-tag">PRESETS:</span>
+            <button class="seg-btn active" data-preset="nominal">15V 4.8A Boost</button>
+            <button class="seg-btn" data-preset="fastmos">12V Fast MOS</button>
+            <button class="seg-btn" data-preset="igbt">Heavy IGBT</button>
+          </div>
+        </div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Driver Supply +V_CC</span><span class="slider-val" id="valVcc">15.0 V</span></div><input type="range" id="slVcc" min="8" max="20" step="0.5" value="15" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Gate Resistor R_G</span><span class="slider-val" id="valRg">2.2 Ω</span></div><input type="range" id="slRg" min="1.0" max="22.0" step="0.2" value="2.2" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Input Cap C_iss</span><span class="slider-val" id="valCiss">8.5 nF</span></div><input type="range" id="slCiss" min="1.0" max="20.0" step="0.5" value="8.5" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Base Resistor R_B</span><span class="slider-val" id="valRb">100 Ω</span></div><input type="range" id="slRb" min="22" max="470" step="2" value="100" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Power Bus +V_bus</span><span class="slider-val" id="valVbus">400 V</span></div><input type="range" id="slVbus" min="48" max="800" step="8" value="400" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Switch Freq f_sw</span><span class="slider-val" id="valFsw">50 kHz</span></div><input type="range" id="slFsw" min="10" max="250" step="5" value="50" /></div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group">
+              <span class="ctrl-tag">FLOW:</span>
+              <button class="seg-btn active" id="btnConv">Conv (+→-)</button>
+              <button class="seg-btn" id="btnElec">Elec (-→+)</button>
+              <span class="ctrl-tag" style="margin-left:5px">SPEED:</span>
+              <button class="seg-btn spd-btn" data-spd="0.25">0.25x</button>
+              <button class="seg-btn spd-btn" data-spd="0.5">0.5x</button>
+              <button class="seg-btn spd-btn active" data-spd="1">1x</button>
+              <button class="seg-btn spd-btn" data-spd="2">2x</button>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-tag">FAULT:</span>
+              <button class="seg-btn active" data-fault="normal">Normal</button>
+              <button class="seg-btn" data-fault="d_open">D1/D2 Open</button>
+              <button class="seg-btn" data-fault="no_cbyp">No C_bypass</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- O/P -->
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">O/P — LIVE OUTPUTS &amp; TARGET CHECKS</span>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted)">I_G,pk = (V_CC − V_BE)/(R_G + R_g,int) | P_drv = Q_g·V_CC·f_sw</span>
+        </div>
+        <div class="op-body">
+          <div class="kpi-grid">
+            <div class="kpi-box"><span class="kpi-lbl">Peak I_G_boost</span><span class="kpi-val" id="kpiIg">±4.84 A</span><span class="kpi-sub" id="kpiI0">I_0 unbuf: ±83 mA</span></div>
+            <div class="kpi-box"><span class="kpi-lbl">Boosted t_rise</span><span class="kpi-val" id="kpiTr">22 ns</span><span class="kpi-sub" id="kpiTrUn">Unbuf: 180 ns</span></div>
+            <div class="kpi-box"><span class="kpi-lbl">V_GS(max)</span><span class="kpi-val" id="kpiVgs">14.3 V</span><span class="kpi-sub">V_CC − V_BE</span></div>
+            <div class="kpi-box"><span class="kpi-lbl">Driver P_drv</span><span class="kpi-val" id="kpiPdrv">1.28 W</span><span class="kpi-sub" id="kpiEsw">E_sw: -72%</span></div>
+          </div>
+          <div class="check-strip">
+            <span class="chk-badge" id="chkCross">✓ 2·V_BE Deadband (No Shoot-Thru)</span>
+            <span class="chk-badge" id="chkClamp">✓ D1/D2 V_EB Clamp OK</span>
+            <span class="chk-badge" id="chkCbyp">✓ C_bypass Low-ESR OK</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr">
+          <span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE (TOTEM-POLE BUFFER SWITCHING DYNAMICS)</span>
+          <div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div>
+        </div>
+        <div class="osc-toolbar">
+          <button class="osc-btn active" id="btnScopeRun">RUN</button>
+          <button class="osc-btn" id="btnScopeSingle">SINGLE</button>
+          <button class="osc-btn" id="btnScopeTrig">TRIG: ↗ CH1</button>
+          <button class="osc-btn" id="btnScopeAuto">AUTO</button>
+          <button class="osc-btn active" id="btnCh1Tog" style="color:var(--ch1)">CH1</button>
+          <button class="osc-btn active" id="btnCh2Tog" style="color:var(--ch2)">CH2</button>
+          <button class="osc-btn active" id="btnCh3Tog" style="color:var(--ch3)">CH3</button>
+          <button class="osc-btn active" id="btnCh4Tog" style="color:var(--ch4)">CH4</button>
+          <button class="osc-btn" id="btnHOut">H-</button>
+          <span style="font-family:monospace;font-size:11px;color:#e2e8f0" id="lblHZoom">1.0×</span>
+          <button class="osc-btn" id="btnHIn">H+</button>
+          <button class="osc-btn" id="btnVOut">V-</button>
+          <span style="font-family:monospace;font-size:11px;color:#e2e8f0" id="lblVZoom">1.0×</span>
+          <button class="osc-btn" id="btnVIn">V+</button>
+          <button class="osc-btn" id="btnScopeReset">RESET VIEW</button>
+        </div>
+        <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
+        <div class="scope-footer">
+          <div class="ch-readout"><span class="ch-tag" style="color:var(--ch1)" id="footLbl1">CH1 V_PWM_in</span><span class="ch-num" id="footVal1">0.0 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:var(--ch2)" id="footLbl2">CH2 V_GS_main</span><span class="ch-num" id="footVal2">0.0 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:var(--ch3)" id="footLbl3">CH3 I_G_boost</span><span class="ch-num" id="footVal3">0.00 A</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:var(--ch4)" id="footLbl4">CH4 V_DS_main</span><span class="ch-num" id="footVal4">400 V</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const TITLE = '030. Bipolar Totem-Pole Gate Drive Booster';
+  const V_BE = 0.72, R_G_INT = 0.75, BETA_F = 120, T_TOTAL = 500.0; // 500 ns (50 ns/div)
+
+  const SIGNALS = {
+    V_PWM_in:  { name: 'V_PWM_in',  unit: 'V', fmt: v => v.toFixed(1)+' V' },
+    V_GS_main: { name: 'V_GS_main', unit: 'V', fmt: v => v.toFixed(1)+' V' },
+    I_G_boost: { name: 'I_G_boost', unit: 'A', fmt: v => (v>=0?'+':'')+v.toFixed(2)+' A' },
+    V_DS_main: { name: 'V_DS_main', unit: 'V', fmt: v => v.toFixed(0)+' V' }
+  };
+
+  const state = {
+    vcc: 15.0, rg: 2.2, ciss: 8.5, rb: 100, vbus: 400, fsw: 50,
+    flowMode: 'conv', speed: 1.0, fault: 'normal',
+    paused: false, singleArm: false, trigEdge: 'rise', phase: 0.0, scrubbing: false,
+    hZoom: 1.0, vZoom: 1.0, panT: 0.0, draggingPan: false, panStartX: 0, panStartT: 0,
+    showBadges: true, viewMode: 'default', chVis: [true, true, true, true],
+    probes: ['V_PWM_in', 'V_GS_main', 'I_G_boost', 'V_DS_main']
+  };
+
+  let metrics = {};
+
+  function computePhysics() {
+    const vgsMax = Math.max(2.0, state.vcc - V_BE);
+    const rEff = state.rg + R_G_INT;
+    const igIdeal = vgsMax / rEff;
+    const ibMax = vgsMax / Math.max(1, state.rb);
+    const igPk = Math.min(igIdeal, BETA_F * ibMax);
+    const ibPk = igPk / BETA_F;
+    const iUnbuf = state.vcc / 180.0; // ~83 mA at 15V
+    // Effective RC time constant including Miller plateau factor
+    const tauBoost = (vgsMax / Math.max(0.2, igPk)) * state.ciss; // Ohm * nF = ns
+    const tRise = Math.max(6, tauBoost * 0.88);
+    // Unbuffered controller drive baseline (~180 ns at 8.5 nF)
+    const tRiseUnbuf = Math.max(tRise * 1.5, 180 * (state.ciss / 8.5));
+    const eswPct = Math.round(Math.max(15, Math.min(92, (1 - tRise / tRiseUnbuf) * 82)));
+    const qg_nC = state.ciss * vgsMax * 1.4; // effective total Qg with Miller charge
+    const pDrv = qg_nC * 1e-9 * state.vcc * (state.fsw * 1e3);
+    const gainMult = igPk / Math.max(0.01, iUnbuf);
+
+    let statusText = 'TOTEM-POLE BOOSTED', statusClass = 'status-ok';
+    if (state.fault === 'd_open') { statusText = 'V_EB STRESS RISK'; statusClass = 'status-warn'; }
+    else if (state.fault === 'no_cbyp') { statusText = 'RAIL DROOP / RING'; statusClass = 'status-warn'; }
+    else if (igIdeal > BETA_F * ibMax * 1.02) { statusText = 'BASE-CURRENT LIMITED'; statusClass = 'status-warn'; }
+
+    metrics = { vgsMax, rEff, igPk, ibPk, iUnbuf, tRise, tRiseUnbuf, eswPct, qg_nC, pDrv, gainMult, statusText, statusClass };
+  }
+
+  function sampleAt(u, unbufferedOnly = false) {
+    const m = metrics;
+    const t = u * T_TOTAL; // 0..500 ns
+    const tOn = 110.0, tOff = 335.0;
+    const tau = Math.max(5.0, m.tRise * 0.72);
+    const tauUn = Math.max(35.0, m.tRiseUnbuf * 0.55);
+
+    let vpwm = 0, vgs = 0, ig = 0, vds = state.vbus;
+    const ringBoost = state.fault === 'no_cbyp' ? 1.0 : 0.14;
+    const dOpenSpike = state.fault === 'd_open' ? 1.0 : 0.0;
+
+    if (t >= tOn && t < tOff) {
+      const dt = t - tOn;
+      vpwm = state.vcc * Math.min(1, dt / 6.0);
+      if (unbufferedOnly) {
+        vgs = state.vcc * (1 - Math.exp(-dt / tauUn));
+      } else {
+        // Boosted V_GS with subtle Miller plateau shelf + optional bypass ringing
+        const expRise = 1 - Math.exp(-dt / tau);
+        const plateau = Math.exp(-Math.pow((dt - tau * 0.75) / (tau * 0.42), 2)) * 1.15;
+        const ring = ringBoost * 1.65 * Math.exp(-dt / (state.fault === 'no_cbyp' ? 42 : 12)) * Math.sin(dt * 0.24);
+        vgs = Math.max(0, Math.min(m.vgsMax * 1.28, m.vgsMax * expRise - plateau * 0.55 + ring));
+        ig = m.igPk * Math.exp(-dt / (tau * 1.15)) + ringBoost * 0.55 * m.igPk * Math.exp(-dt / (state.fault === 'no_cbyp' ? 38 : 11)) * Math.sin(dt * 0.26);
+        vds = state.vbus * Math.exp(-Math.max(0, dt - 4) / Math.max(5, tau * 0.48));
+      }
+    } else if (t >= tOff) {
+      const dt = t - tOff;
+      vpwm = state.vcc * Math.max(0, 1 - dt / 6.0);
+      if (unbufferedOnly) {
+        vgs = state.vcc * Math.exp(-dt / tauUn);
+      } else {
+        const expFall = Math.exp(-dt / (tau * 0.92));
+        const undershoot = (ringBoost * 2.2 + dOpenSpike * 1.9) * Math.exp(-dt / (state.fault === 'no_cbyp' ? 44 : 13)) * Math.sin(dt * 0.23);
+        vgs = Math.max(-4.5, m.vgsMax * expFall - undershoot);
+        ig = -m.igPk * Math.exp(-dt / (tau * 1.05)) - ringBoost * 0.45 * m.igPk * Math.exp(-dt / (state.fault === 'no_cbyp' ? 38 : 11)) * Math.sin(dt * 0.25);
+        vds = state.vbus * (1 - Math.exp(-Math.max(0, dt - 3) / Math.max(5, tau * 0.45)));
+      }
+    }
+    return { V_PWM_in: vpwm, V_GS_main: vgs, I_G_boost: ig, V_DS_main: vds };
+  }
+
+  const mainGrid = document.getElementById('mainGrid');
+  const scopeCanvas = document.getElementById('scopeCanvas');
+  const ctx = scopeCanvas.getContext('2d');
+  const particleLayer = document.getElementById('particleLayer');
+  const probeMenu = document.getElementById('probeMenu');
+
+  const PATHS = {
+    source: [[280,32],[280,114],[264,128],[264,148],[280,162],[280,200],[352,200],[408,200],[536,200],[536,246]],
+    sink:   [[536,246],[536,200],[408,200],[352,200],[280,200],[280,238],[264,252],[264,272],[280,286],[280,348]],
+    input:  [[56,200],[112,200],[164,200],[196,200],[196,138],[264,138]],
+    load:   [[620,32],[620,178],[620,222],[620,348]]
+  };
+
+  function __fpPointAndAngle(pts, frac, dirSign) {
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+    if (total < 1) return { x: pts[0][0], y: pts[0][1], deg: 0, nx: 0, ny: -1 };
+    let target = ((frac % 1) + 1) % 1 * total;
+    for (let i = 1; i < pts.length; i++) {
+      const dx = pts[i][0] - pts[i-1][0], dy = pts[i][1] - pts[i-1][1];
+      const seg = Math.hypot(dx, dy);
+      if (target <= seg || i === pts.length - 1) {
+        const t = seg > 0 ? target / seg : 0;
+        const ux = seg > 0 ? dx / seg : 1, uy = seg > 0 ? dy / seg : 0;
+        let deg = Math.atan2(uy, ux) * 180 / Math.PI;
+        if (dirSign < 0) deg += 180;
+        return { x: pts[i-1][0] + dx * t, y: pts[i-1][1] + dy * t, deg, nx: -uy, ny: ux };
+      }
+      target -= seg;
+    }
+    return { x: pts[0][0], y: pts[0][1], deg: 0, nx: 0, ny: -1 };
+  }
+  function __fpDrawPointer(x, y, deg, col, label, nx, ny) {
+    let s = `<g class="flow-pointer" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">`;
+    s += `<circle r="11" fill="${col}" opacity="0.28"/>`;
+    s += `<g transform="rotate(${deg.toFixed(1)})">`;
+    s += `<circle r="5.5" fill="${col}" stroke="#0b0f17" stroke-width="1.5"/>`;
+    s += `<path d="M -3,-4 L 5,0 L -3,4" fill="none" stroke="#0b0f17" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+    s += `<path d="M -3,-4 L 5,0 L -3,4" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`;
+    s += `<circle r="2" fill="#ffffff"/>`;
+    s += `</g>`;
+    if (label) {
+      const ox = (nx * 16).toFixed(1), oy = (ny * 16).toFixed(1);
+      const tw = Math.max(52, label.length * 6.8 + 12);
+      s += `<g transform="translate(${ox},${oy})">`;
+      s += `<rect x="${(-tw/2).toFixed(1)}" y="-9" width="${tw.toFixed(1)}" height="18" rx="4" fill="#0f172a" fill-opacity="0.94" stroke="${col}" stroke-width="1.5"/>`;
+      s += `<text y="3.5" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace,Consolas,monospace" font-size="10.2" font-weight="700">${label}</text>`;
+      s += `</g>`;
+    }
+    s += `</g>`;
+    return s;
+  }
+  function __fpDrawBranch(pts, col, dirSign, n, offset, label) {
+    let out = '';
+    for (let i = 0; i < 4; i++) {
+      const g = __fpPointAndAngle(pts, (i + 0.5) / 4, dirSign);
+      out += `<g transform="translate(${g.x.toFixed(1)},${g.y.toFixed(1)}) rotate(${g.deg.toFixed(1)})" opacity="0.35">`;
+      out += `<path d="M -4,-4.5 L 4,0 L -4,4.5" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+      out += `</g>`;
+    }
+    for (let i = 0; i < n; i++) {
+      const p = __fpPointAndAngle(pts, i / n + offset, dirSign);
+      out += __fpDrawPointer(p.x, p.y, p.deg, col, i === 0 ? label : '', p.nx, p.ny);
+    }
+    return out;
+  }
+  function __fpDrawGuidesOnly(pts, col, dirSign) {
+    let out = '';
+    for (let i = 0; i < 4; i++) {
+      const g = __fpPointAndAngle(pts, (i + 0.5) / 4, dirSign);
+      out += `<g transform="translate(${g.x.toFixed(1)},${g.y.toFixed(1)}) rotate(${g.deg.toFixed(1)})" opacity="0.35">`;
+      out += `<path d="M -4,-4.5 L 4,0 L -4,4.5" fill="none" stroke="${col}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+      out += `</g>`;
+    }
+    return out;
+  }
+
+  function renderParticles(u) {
+    const s = sampleAt(u), dir = state.flowMode === 'conv' ? 1 : -1;
+    let html = __fpDrawGuidesOnly(PATHS.source, '#38bdf8', dir)
+             + __fpDrawGuidesOnly(PATHS.sink, '#facc15', dir)
+             + __fpDrawGuidesOnly(PATHS.input, '#f87171', dir);
+    if (s.I_G_boost > 0.12) {
+      html += __fpDrawBranch(PATHS.source, '#38bdf8', dir, 4, state.phase * 4.8 * dir, `I_src = +${s.I_G_boost.toFixed(2)} A`);
+    } else if (s.I_G_boost < -0.12) {
+      html += __fpDrawBranch(PATHS.sink, '#facc15', dir, 4, state.phase * 4.8 * dir, `I_snk = ${s.I_G_boost.toFixed(2)} A`);
+    }
+    if (s.V_GS_main > 5.0) {
+      html += __fpDrawBranch(PATHS.load, '#34d399', dir, 3, state.phase * 3.6 * dir, 'Q_main ON');
+    }
+    particleLayer.innerHTML = html;
+  }
+
+  function reportTelemetry() {
+    const m = metrics, cur = sampleAt(state.phase);
+    window.wb?.report?.({
+      title: TITLE,
+      params: {
+        '+V_CC (Driver Rail)': `${state.vcc.toFixed(1)} V`,
+        'R_G (Gate Series)': `${state.rg.toFixed(1)} Ω`,
+        'C_iss (MOSFET Gate)': `${state.ciss.toFixed(1)} nF`,
+        'R_B (Base Drive)': `${state.rb} Ω`,
+        '🔴 V_PWM_in [CH1] (Cur)': `${cur.V_PWM_in.toFixed(1)} V`,
+        '🔵 V_GS_main [CH2] (Max)': `${m.vgsMax.toFixed(2)} V`,
+        '🟡 I_G_boost [CH3] (Pk)': `±${m.igPk.toFixed(2)} A`,
+        '🟢 V_DS_main [CH4] (Cur)': `${cur.V_DS_main.toFixed(0)} V`,
+        '@ Cursor t': `${(state.phase * T_TOTAL).toFixed(0)} ns`,
+        't_rise (Boost / Unbuf)': `${m.tRise.toFixed(0)} / ${m.tRiseUnbuf.toFixed(0)} ns`,
+        'P_drv (Gate Power)': `${m.pDrv.toFixed(2)} W`,
+        'E_sw Savings': `-${m.eswPct}%`
+      },
+      equations: [
+        'I_{G,pk} = \\frac{V_{CC} - V_{BE}}{R_G + R_{g,int}}',
+        BETA_F * m.vgsMax / Math.max(1, state.rb) < m.vgsMax / m.rEff ? `\\Rightarrow \\text{base-current limited: } I_{G,pk} = \\beta \\tfrac{V_{CC}-V_{BE}}{R_B} = ${m.igPk.toFixed(2)}\\,\\text{A}` : `\\Rightarrow I_{G,pk} = \\frac{${state.vcc.toFixed(1)} - ${V_BE}}{${m.rEff.toFixed(2)}\\,\\Omega} = ${m.igPk.toFixed(2)}\\,\\text{A}`,
+        'I_{Q,pk} \\approx \\beta_F \\cdot I_B, \\quad V_{GS,max} = V_{CC} - V_{BE}',
+        `\\Rightarrow V_{GS,max} = ${m.vgsMax.toFixed(2)}\\,\\text{V},\\; I_B = ${(m.ibPk*1e3).toFixed(1)}\\,\\text{mA}`,
+        'P_{drv} = Q_g \\cdot V_{CC} \\cdot f_{sw}',
+        `\\Rightarrow P_{drv} = ${m.qg_nC.toFixed(0)}\\,\\text{nC} \\cdot ${state.vcc.toFixed(1)}\\,\\text{V} \\cdot ${state.fsw}\\,\\text{kHz} = ${(m.pDrv*1000).toFixed(0)}\\,\\text{mW}`
+      ],
+      steps: [
+        `• Interview (Core Purpose): Complementary NPN (Q1)/PNP (Q2) emitter followers boost weak PWM controller drive (±${(m.iUnbuf*1e3).toFixed(0)} mA) to ±${m.igPk.toFixed(2)} A peak, cutting rise time from ${m.tRiseUnbuf.toFixed(0)} ns to ${m.tRise.toFixed(0)} ns.`,
+        `• Interview (Shoot-Through Immunity): Because Q1 and Q2 share common bases and emitters, there is a natural 2·V_BE (~1.4 V) deadband between NPN turn-off and PNP turn-on — eliminating cross-conduction shoot-through without dead-time logic.`,
+        `• Interview (Voltage Drop Trade-Off): Emitter followers incur one V_BE (~0.7 V) drop at both rails, limiting V_GS(max) to V_CC − V_BE (${m.vgsMax.toFixed(1)} V). Higher supply rails or MOSFET totem-poles avoid this loss.`,
+        `• Interview (Bypass & Clamping): Place a low-ESR C_bypass (10 µF + 100 nF) directly at Q1 collector to supply multi-amp pulses without rail droop. D1/D2 prevent reverse V_EB breakdown across fast edges.`,
+        `• Related Topologies: Asymmetric Gate Drive, Active Miller Clamp, Negative Turn-Off Bias Gate Drive, Bootstrap Gate Drive.`,
+        `• Related Concepts: Emitter-Follower Current Gain (β_F), Miller Plateau Charge (Q_gd), Switching Loss (E_on/E_off).`
+      ]
+    });
+  }
+
+  function updateUIAndTelemetry() {
+    computePhysics();
+    const m = metrics, cur = sampleAt(state.phase);
+    document.getElementById('hdrTrise').textContent = `${m.tRise.toFixed(0)} ns`;
+    document.getElementById('hdrIgpk').textContent = `±${m.igPk.toFixed(1)} A`;
+    document.getElementById('hdrEsw').textContent = `-${m.eswPct}%`;
+    document.getElementById('hdrCursor').textContent = `t = ${(state.phase * T_TOTAL).toFixed(0)} ns`;
+    const stEl = document.getElementById('hdrStatus'); stEl.textContent = m.statusText; stEl.className = 'status-pill ' + m.statusClass;
+
+    document.getElementById('svgVcc').textContent = `${state.vcc.toFixed(0)} V`;
+    document.getElementById('svgVinPwm').textContent = `${state.vcc.toFixed(0)} V`;
+    document.getElementById('svgRb').textContent = `${state.rb} Ω`;
+    document.getElementById('svgRg').textContent = `${state.rg.toFixed(1)} Ω`;
+    document.getElementById('svgCiss').textContent = `${state.ciss.toFixed(1)} nF`;
+    document.getElementById('svgCiss2').textContent = `${state.ciss.toFixed(1)}nF`;
+    document.getElementById('svgVbus').textContent = `${state.vbus} V`;
+
+    document.getElementById('badgeSource').textContent = `I_src: +${m.igPk.toFixed(2)} A (Q1 NPN)`;
+    document.getElementById('badgeSink').textContent = `I_snk: -${m.igPk.toFixed(2)} A (Q2 PNP)`;
+    document.getElementById('netBadgesLayer').style.display = state.showBadges ? 'inline' : 'none';
+    document.getElementById('diodesLayer').setAttribute('opacity', state.fault === 'd_open' ? '0.28' : '1');
+    document.getElementById('cbypBranch').setAttribute('opacity', state.fault === 'no_cbyp' ? '0.25' : '1');
+
+    document.getElementById('haloQ1').setAttribute('opacity', cur.I_G_boost > 0.15 ? Math.min(0.85, 0.22 + cur.I_G_boost / m.igPk * 0.6).toFixed(2) : '0.1');
+    document.getElementById('haloQ2').setAttribute('opacity', cur.I_G_boost < -0.15 ? Math.min(0.85, 0.22 + Math.abs(cur.I_G_boost) / m.igPk * 0.6).toFixed(2) : '0.1');
+    document.getElementById('haloRg').setAttribute('opacity', Math.min(0.75, 0.08 + Math.abs(cur.I_G_boost) / Math.max(1, m.igPk) * 0.55).toFixed(2));
+
+    document.getElementById('kpiIg').textContent = `±${m.igPk.toFixed(2)} A`;
+    document.getElementById('kpiI0').textContent = `I_0 unbuf: ±${(m.iUnbuf*1e3).toFixed(0)} mA`;
+    document.getElementById('kpiTr').textContent = `${m.tRise.toFixed(0)} ns`;
+    document.getElementById('kpiTrUn').textContent = `Unbuf: ${m.tRiseUnbuf.toFixed(0)} ns`;
+    document.getElementById('kpiVgs').textContent = `${m.vgsMax.toFixed(1)} V`;
+    document.getElementById('kpiPdrv').textContent = `${m.pDrv.toFixed(2)} W`;
+    document.getElementById('kpiEsw').textContent = `E_sw: -${m.eswPct}%`;
+
+    const cD = document.getElementById('chkClamp'), cC = document.getElementById('chkCbyp');
+    cD.textContent = state.fault === 'd_open' ? '⚠ D1/D2 Open (V_EB Risk!)' : '✓ D1/D2 V_EB Clamp OK';
+    cD.className = 'chk-badge' + (state.fault === 'd_open' ? ' warn' : '');
+    cC.textContent = state.fault === 'no_cbyp' ? '⚠ C_bypass Missing (Ring!)' : '✓ C_bypass Low-ESR OK';
+    cC.className = 'chk-badge' + (state.fault === 'no_cbyp' ? ' warn' : '');
+
+    for (let i = 0; i < 4; i++) {
+      const k = state.probes[i];
+      document.getElementById(`lblProbe${i+1}`).textContent = `CH${i+1} ${SIGNALS[k].name}`;
+      document.getElementById(`footLbl${i+1}`).textContent = `CH${i+1} ${SIGNALS[k].name}`;
+      document.getElementById(`footVal${i+1}`).textContent = SIGNALS[k].fmt(cur[k]);
+    }
+    reportTelemetry();
+  }
+
+  function channelScale(sk) {
+    if (sk === 'V_PWM_in')  return Math.max(12, state.vcc * 1.25);
+    if (sk === 'V_GS_main') return Math.max(12, state.vcc * 1.32);
+    if (sk === 'I_G_boost') return Math.max(2.0, metrics.igPk * 1.45);
+    return Math.max(80, state.vbus * 1.22);
+  }
+
+  function drawScope() {
+    const dpr = window.devicePixelRatio || 1, rect = scopeCanvas.parentElement.getBoundingClientRect();
+    const w = Math.max(100, Math.floor(rect.width)), h = Math.max(100, Math.floor(rect.height));
+    if (scopeCanvas.width !== w * dpr || scopeCanvas.height !== h * dpr) { scopeCanvas.width = w * dpr; scopeCanvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(30,41,59,0.7)'; ctx.lineWidth = 1;
+    for (let c = 1; c < 10; c++) { const x = (w/10)*c; ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+    for (let r = 1; r < 8; r++) { const y = (h/8)*r; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+
+    const trackH = h / 4, colors = ['#f87171', '#38bdf8', '#facc15', '#34d399'];
+    const tWin = 1 / state.hZoom, tStart = state.panT, samples = 480;
+
+    for (let ch = 0; ch < 4; ch++) {
+      const yTop = ch * trackH, sigKey = state.probes[ch];
+      const isBipolar = sigKey === 'I_G_boost';
+      const yBase = isBipolar ? yTop + trackH * 0.54 : yTop + trackH * 0.84;
+      const amp = (isBipolar ? trackH * 0.40 : trackH * 0.64) * state.vZoom;
+      if (ch > 0) { ctx.strokeStyle = 'rgba(51,65,85,0.8)'; ctx.beginPath(); ctx.moveTo(0,yTop); ctx.lineTo(w,yTop); ctx.stroke(); }
+      if (isBipolar) { ctx.strokeStyle = 'rgba(100,116,139,0.35)'; ctx.setLineDash([2,3]); ctx.beginPath(); ctx.moveTo(0,yBase); ctx.lineTo(w,yBase); ctx.stroke(); ctx.setLineDash([]); }
+      ctx.fillStyle = colors[ch]; ctx.font = '700 10px ui-monospace, monospace'; ctx.fillText(`CH${ch+1}: ${SIGNALS[sigKey].name}`, 8, yTop + 14);
+      if (!state.chVis[ch]) continue;
+      const maxScale = channelScale(sigKey);
+
+      // Dashed unbuffered controller drive comparison on CH2 (V_GS_main)
+      if (sigKey === 'V_GS_main') {
+        ctx.strokeStyle = 'rgba(148,163,184,0.55)'; ctx.lineWidth = 1.4; ctx.setLineDash([4,3]); ctx.beginPath();
+        for (let i = 0; i <= samples; i++) {
+          const u = ((tStart + (i/samples)*tWin) % 1 + 1) % 1, val = sampleAt(u, true)[sigKey];
+          const px = (i/samples)*w, py = Math.max(yTop + 6, Math.min(yTop + trackH - 4, yBase - (val/maxScale)*amp));
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+
+      ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const u = ((tStart + (i/samples)*tWin) % 1 + 1) % 1, val = sampleAt(u)[sigKey];
+        const px = (i/samples)*w, py = Math.max(yTop + 6, Math.min(yTop + trackH - 4, yBase - (val/maxScale)*amp));
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    // High-visibility synchronized sweep beam & per-channel tracking rings
+    const rel = ((state.phase - tStart) % 1 + 1) % 1;
+    if (rel <= tWin) {
+      const cx = (rel / tWin) * w;
+      const gBeam = ctx.createLinearGradient(cx - 10, 0, cx + 10, 0);
+      gBeam.addColorStop(0, 'rgba(56,189,248,0)'); gBeam.addColorStop(0.5, 'rgba(56,189,248,0.22)'); gBeam.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = gBeam; ctx.fillRect(cx - 10, 0, 20, h);
+      ctx.strokeStyle = 'rgba(248,250,252,0.88)'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke(); ctx.setLineDash([]);
+      const cur = sampleAt(state.phase);
+      for (let ch = 0; ch < 4; ch++) {
+        if (!state.chVis[ch]) continue;
+        const sk = state.probes[ch], yTop = ch * trackH, isBip = sk === 'I_G_boost';
+        const yBase = isBip ? yTop + trackH * 0.54 : yTop + trackH * 0.84;
+        const amp = (isBip ? trackH * 0.40 : trackH * 0.64) * state.vZoom;
+        const maxScale = channelScale(sk);
+        const py = Math.max(yTop + 6, Math.min(yTop + trackH - 4, yBase - (cur[sk]/maxScale)*amp));
+        ctx.strokeStyle = colors[ch]; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(cx, py, 9, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.fillStyle = colors[ch]; ctx.beginPath(); ctx.arc(cx, py, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.stroke();
+        const lx = cx + 10 + 74 > w ? cx - 82 : cx + 10, ly = Math.max(yTop + 14, Math.min(yTop + trackH - 6, py + 3));
+        ctx.fillStyle = 'rgba(15,23,42,0.94)'; ctx.strokeStyle = colors[ch]; ctx.lineWidth = 1.3;
+        ctx.fillRect(lx, ly - 10, 72, 15); ctx.strokeRect(lx, ly - 10, 72, 15);
+        ctx.fillStyle = '#f8fafc'; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.fillText(SIGNALS[sk].fmt(cur[sk]), lx + 5, ly + 1);
+      }
+    }
+  }
+
+  function bindSlider(id, prop, valId, fmt) { document.getElementById(id).addEventListener('input', e => { state[prop] = parseFloat(e.target.value); document.getElementById(valId).textContent = fmt(state[prop]); updateUIAndTelemetry(); }); }
+  bindSlider('slVcc',  'vcc',  'valVcc',  v => v.toFixed(1)+' V');
+  bindSlider('slRg',   'rg',   'valRg',   v => v.toFixed(1)+' Ω');
+  bindSlider('slCiss', 'ciss', 'valCiss', v => v.toFixed(1)+' nF');
+  bindSlider('slRb',   'rb',   'valRb',   v => v.toFixed(0)+' Ω');
+  bindSlider('slVbus', 'vbus', 'valVbus', v => v.toFixed(0)+' V');
+  bindSlider('slFsw',  'fsw',  'valFsw',  v => v.toFixed(0)+' kHz');
+
+  const PRESETS = {
+    nominal: { vcc: 15.0, rg: 2.2, ciss: 8.5,  rb: 100, vbus: 400, fsw: 50,  fault: 'normal' },
+    fastmos: { vcc: 12.0, rg: 3.3, ciss: 4.5,  rb: 68,  vbus: 100, fsw: 150, fault: 'normal' },
+    igbt:    { vcc: 18.0, rg: 4.7, ciss: 16.0, rb: 47,  vbus: 600, fsw: 20,  fault: 'normal' }
+  };
+  document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+    Object.assign(state, PRESETS[btn.dataset.preset]);
+    document.getElementById('slVcc').value=state.vcc;   document.getElementById('valVcc').textContent=state.vcc.toFixed(1)+' V';
+    document.getElementById('slRg').value=state.rg;     document.getElementById('valRg').textContent=state.rg.toFixed(1)+' Ω';
+    document.getElementById('slCiss').value=state.ciss; document.getElementById('valCiss').textContent=state.ciss.toFixed(1)+' nF';
+    document.getElementById('slRb').value=state.rb;     document.getElementById('valRb').textContent=state.rb.toFixed(0)+' Ω';
+    document.getElementById('slVbus').value=state.vbus; document.getElementById('valVbus').textContent=state.vbus.toFixed(0)+' V';
+    document.getElementById('slFsw').value=state.fsw;   document.getElementById('valFsw').textContent=state.fsw.toFixed(0)+' kHz';
+    document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b.dataset.fault === 'normal'); b.classList.remove('fault-active'); });
+    updateUIAndTelemetry();
+  }));
+  document.querySelectorAll('[data-fault]').forEach(btn => btn.addEventListener('click', () => { state.fault = btn.dataset.fault; document.querySelectorAll('[data-fault]').forEach(b => b.classList.remove('active', 'fault-active')); btn.classList.add(state.fault === 'normal' ? 'active' : 'fault-active'); updateUIAndTelemetry(); }));
+  document.getElementById('btnConv').addEventListener('click', () => { state.flowMode='conv'; document.getElementById('btnConv').classList.add('active'); document.getElementById('btnElec').classList.remove('active'); });
+  document.getElementById('btnElec').addEventListener('click', () => { state.flowMode='elec'; document.getElementById('btnElec').classList.add('active'); document.getElementById('btnConv').classList.remove('active'); });
+  document.querySelectorAll('.spd-btn').forEach(btn => btn.addEventListener('click', () => { state.speed = parseFloat(btn.dataset.spd); document.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }));
+  document.getElementById('btnBadges').addEventListener('click', e => { state.showBadges = !state.showBadges; e.currentTarget.classList.toggle('active', state.showBadges); updateUIAndTelemetry(); });
+
+  function exitAllModes() { state.viewMode = 'default'; mainGrid.className = 'main-grid'; document.getElementById('btnExpandSplit').textContent = '⛶ Expand Circuit'; document.getElementById('btnExpandScope').textContent = '⛶ Expand Scope'; if (document.fullscreenElement) document.exitFullscreen?.().catch(()=>{}); drawScope(); }
+  document.getElementById('btnExpandSplit').addEventListener('click', () => { if (state.viewMode === 'split') exitAllModes(); else { state.viewMode = 'split'; document.getElementById('btnExpandSplit').textContent = '✕ Exit Fullscreen'; document.documentElement.requestFullscreen?.().catch(()=>{}); drawScope(); } });
+  document.getElementById('btnExpandScope').addEventListener('click', () => { if (state.viewMode === 'scope') exitAllModes(); else { state.viewMode = 'scope'; mainGrid.className = 'main-grid mode-scope-only'; document.getElementById('btnExpandScope').textContent = '✕ Exit Scope'; drawScope(); } });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && state.viewMode !== 'default') exitAllModes(); });
+
+  function setPaused(p) { state.paused = !!p; const b = document.getElementById('btnScopeRun'); b.textContent = state.paused ? 'PAUSED' : 'RUN'; b.classList.toggle('active', !state.paused); }
+  function resetSim() { Object.assign(state, PRESETS.nominal, { phase:0, hZoom:1, vZoom:1, panT:0, speed:1, flowMode:'conv', singleArm:false }); setPaused(false); document.getElementById('lblHZoom').textContent='1.0×'; document.getElementById('lblVZoom').textContent='1.0×'; updateUIAndTelemetry(); }
+  window.setPaused = setPaused; window.resetSim = resetSim;
+
+  document.getElementById('btnScopeRun').addEventListener('click', () => { state.singleArm = false; setPaused(!state.paused); });
+  document.getElementById('btnScopeSingle').addEventListener('click', () => { state.phase = 0; state.singleArm = true; setPaused(false); });
+  document.getElementById('btnScopeTrig').addEventListener('click', e => { state.trigEdge = state.trigEdge === 'rise' ? 'fall' : 'rise'; e.currentTarget.textContent = state.trigEdge === 'rise' ? 'TRIG: ↗ CH1' : 'TRIG: ↘ CH1'; });
+  document.getElementById('btnScopeAuto').addEventListener('click', () => { state.hZoom = 1; state.vZoom = 1; state.panT = 0; document.getElementById('lblHZoom').textContent='1.0×'; document.getElementById('lblVZoom').textContent='1.0×'; });
+  document.getElementById('btnScopeReset').addEventListener('click', resetSim);
+  document.getElementById('btnHIn').addEventListener('click', () => { state.hZoom = Math.min(10, state.hZoom*1.5); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1)+'×'; });
+  document.getElementById('btnHOut').addEventListener('click', () => { state.hZoom = Math.max(0.5, state.hZoom/1.5); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1)+'×'; });
+  document.getElementById('btnVIn').addEventListener('click', () => { state.vZoom = Math.min(4, state.vZoom*1.25); document.getElementById('lblVZoom').textContent = state.vZoom.toFixed(1)+'×'; });
+  document.getElementById('btnVOut').addEventListener('click', () => { state.vZoom = Math.max(0.5, state.vZoom/1.25); document.getElementById('lblVZoom').textContent = state.vZoom.toFixed(1)+'×'; });
+  [1,2,3,4].forEach((n, idx) => document.getElementById(`btnCh${n}Tog`).addEventListener('click', e => { state.chVis[idx] = !state.chVis[idx]; e.currentTarget.classList.toggle('active', state.chVis[idx]); }));
+
+  scopeCanvas.addEventListener('wheel', e => { e.preventDefault(); state.hZoom = Math.max(0.5, Math.min(10, state.hZoom*(e.deltaY<0?1.15:1/1.15))); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1)+'×'; }, { passive: false });
+  scopeCanvas.addEventListener('pointerdown', e => { const r = scopeCanvas.getBoundingClientRect(); if (e.shiftKey && state.hZoom > 1) { state.draggingPan = true; state.panStartX = e.clientX; state.panStartT = state.panT; } else { state.scrubbing = true; state.phase = ((state.panT + Math.max(0, Math.min(1, (e.clientX-r.left)/r.width))/state.hZoom) % 1 + 1) % 1; updateUIAndTelemetry(); } });
+  window.addEventListener('pointermove', e => { const r = scopeCanvas.getBoundingClientRect(); if (state.draggingPan) { const dx = (e.clientX - state.panStartX) / Math.max(1, r.width); state.panT = ((state.panStartT - dx / state.hZoom) % 1 + 1) % 1; } else if (state.scrubbing) { state.phase = ((state.panT + Math.max(0, Math.min(1, (e.clientX-r.left)/r.width))/state.hZoom) % 1 + 1) % 1; updateUIAndTelemetry(); } });
+  window.addEventListener('pointerup', () => { state.scrubbing = false; state.draggingPan = false; });
+
+  document.querySelectorAll('.probe-node').forEach(node => node.addEventListener('click', e => {
+    e.stopPropagation();
+    const ch = parseInt(node.dataset.ch, 10) - 1, wrapRect = document.getElementById('schematicWrap').getBoundingClientRect();
+    probeMenu.innerHTML = `<div class="probe-menu-hdr">Assign CH${ch+1} Probe</div>` + Object.keys(SIGNALS).map(k => `<button class="probe-opt" data-sig="${k}">${SIGNALS[k].name} (${SIGNALS[k].unit})</button>`).join('');
+    probeMenu.style.left = Math.min(wrapRect.width - 175, Math.max(8, e.clientX - wrapRect.left)) + 'px';
+    probeMenu.style.top = Math.min(wrapRect.height - 170, Math.max(8, e.clientY - wrapRect.top)) + 'px';
+    probeMenu.style.display = 'flex';
+    probeMenu.querySelectorAll('.probe-opt').forEach(opt => opt.addEventListener('click', () => { state.probes[ch] = opt.dataset.sig; probeMenu.style.display = 'none'; updateUIAndTelemetry(); }));
+  }));
+  document.addEventListener('click', () => { probeMenu.style.display = 'none'; });
+  new ResizeObserver(() => drawScope()).observe(document.getElementById('scopeWrap'));
+
+  let lastTs = performance.now(), lastRep = 0;
+  function tick(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts;
+    if (!state.paused && !state.scrubbing) {
+      const next = state.phase + dt * 0.16 * state.speed;
+      if (state.singleArm && next >= 1) { state.phase = 0.999; state.singleArm = false; setPaused(true); } else state.phase = next % 1;
+      document.getElementById('hdrCursor').textContent = `t = ${(state.phase * T_TOTAL).toFixed(0)} ns`;
+      const cur = sampleAt(state.phase);
+      for (let i = 0; i < 4; i++) document.getElementById(`footVal${i+1}`).textContent = SIGNALS[state.probes[i]].fmt(cur[state.probes[i]]);
+      if (ts - lastRep >= 80) { lastRep = ts; reportTelemetry(); }
+    }
+    renderParticles(state.phase); drawScope(); requestAnimationFrame(tick);
+  }
+  updateUIAndTelemetry(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

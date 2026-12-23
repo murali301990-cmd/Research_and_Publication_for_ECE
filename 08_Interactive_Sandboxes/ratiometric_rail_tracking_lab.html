@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>072. Ratiometric / Simultaneous Rail Tracking Circuit</title>
+<style>
+  :root{--bg-canvas:#0b0f17;--bg-panel:#131a26;--bg-card:#0f1622;--border-hairline:#1e293b;--text-primary:#e2e8f0;--text-muted:#94a3b8;--text-dim:#64748b;--accent-cyan:#38bdf8;--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-sans);font-size:12px;user-select:none}
+  .app-shell{display:flex;flex-direction:column;width:100%;height:100%;background-image:linear-gradient(to right,rgba(30,41,59,0.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,0.25) 1px,transparent 1px);background-size:24px 24px}
+  .top-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(15,22,34,0.95);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:10px}.title-block{display:flex;flex-direction:column;min-width:0}.title-main{font-size:13px;font-weight:700;letter-spacing:0.4px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.title-sub{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}.branch-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:10px}.branch-dot{width:7px;height:7px;border-radius:50%}.cursor-pill{padding:2px 8px;border-radius:4px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:var(--accent-cyan);font-family:var(--font-mono);font-size:10px;font-weight:600}
+  .status-pill{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border:1px solid transparent}.status-ok{background:rgba(34,197,94,0.15);color:#4ade80;border-color:rgba(34,197,94,0.4)}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}.main-grid.mode-scope-only{grid-template-columns:1fr}.main-grid.mode-scope-only .left-col{display:none}.left-col{display:grid;grid-template-rows:minmax(0,51%) minmax(0,25%) minmax(0,24%);gap:8px;min-height:0}.right-col{display:flex;flex-direction:column;min-height:0}
+  .panel{background:var(--bg-panel);border:1px solid var(--border-hairline);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}.panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:rgba(15,22,34,0.9);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:6px}.panel-title{font-size:10px;font-weight:700;letter-spacing:0.7px;color:var(--accent-cyan);text-transform:uppercase}.hdr-actions{display:flex;align-items:center;gap:5px}
+  .schematic-wrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#121c2c 0%,#0b1019 100%)}.schematic-wrap svg{width:100%;height:100%;display:block}.probe-hint{position:absolute;bottom:4px;left:8px;font-size:9px;color:var(--text-dim);pointer-events:none}.probe-node,.comp-click{cursor:pointer}
+  .ip-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow-y:auto}.sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.slider-row{display:flex;flex-direction:column;gap:2px}.slider-top{display:flex;justify-content:space-between;align-items:center;font-size:10px}.slider-lbl{color:var(--text-muted)}.slider-val{font-family:var(--font-mono);font-weight:600;color:#f8fafc}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#1e293b;border-radius:2px;outline:none}input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent-cyan);cursor:pointer;border:1.5px solid #0b0f17}
+  .controls-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:3px;border-top:1px solid rgba(30,41,59,0.7)}.ctrl-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.ctrl-tag{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-right:2px}
+  .seg-btn{background:#0f172a;color:var(--text-muted);border:1px solid var(--border-hairline);border-radius:3px;padding:2px 6px;font-size:9.5px;font-family:var(--font-mono);cursor:pointer}.seg-btn.active{background:rgba(56,189,248,0.18);color:var(--accent-cyan);border-color:var(--accent-cyan)}
+  .op-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}.seq-strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}.seq-step{padding:2px 6px;border-radius:3px;border:1px solid #1e293b;background:#0b1220;font-family:var(--font-mono);font-size:8.6px;color:#64748b;text-align:center}.seq-step.on{border-color:#38bdf8;background:rgba(56,189,248,0.16);color:#7dd3fc;font-weight:700}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.kpi-box{background:var(--bg-card);border:1px solid var(--border-hairline);border-radius:4px;padding:3px 7px}.kpi-lbl{font-size:8.8px;color:var(--text-dim);text-transform:uppercase}.kpi-val{font-family:var(--font-mono);font-size:11.2px;font-weight:700;color:#f8fafc;margin-top:1px}.kpi-sub{font-size:8.8px;color:var(--text-muted)}
+  .bar-row{display:flex;align-items:center;gap:8px}.bar-lbl{font-family:var(--font-mono);font-size:8.6px;color:#94a3b8;white-space:nowrap}.bar-track{flex:1;height:7px;background:#0b1220;border:1px solid #263246;border-radius:4px;overflow:hidden}.bar-fill{height:100%;background:linear-gradient(90deg,#f87171 0%,#facc15 45%,#34d399 100%);transition:width 0.15s}
+  .check-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.chk-badge{font-family:var(--font-mono);font-size:9px;padding:2px 6px;border-radius:3px;border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.1);color:#4ade80}
+  .osc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#12161f;padding:6px 10px;border-radius:6px;border:1px solid #2a3241}.osc-btn{display:inline-flex;align-items:center;gap:6px;background:#1e2433;color:#cbd5e1;border:1px solid #334155;padding:6px 12px;border-radius:4px;font-family:monospace;font-size:12px;cursor:pointer}.osc-btn.active{background:#0f291e;color:#10b981;border-color:#10b981}.osc-btn-sm{padding:3px 8px;font-size:10.5px}
+  .scope-canvas-wrap{flex:1;min-height:0;position:relative;background:#080d15;cursor:crosshair}#scopeCanvas{width:100%;height:100%;display:block}
+  .scope-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px 10px;background:#0d1420;border-top:1px solid var(--border-hairline);flex-shrink:0}.ch-readout{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:#111927;border:1px solid var(--border-hairline);border-radius:4px;font-family:var(--font-mono);font-size:10px}.ch-tag{font-weight:700}.ch-num{color:#f8fafc;font-weight:600}
+  .probe-menu{position:absolute;z-index:50;background:#0f172a;border:1px solid var(--accent-cyan);border-radius:5px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.65);display:none;flex-direction:column;gap:4px;min-width:175px}.probe-menu-hdr{font-size:9.5px;font-weight:700;color:var(--accent-cyan);border-bottom:1px solid var(--border-hairline);padding-bottom:3px}.probe-opt{background:#131c2b;color:var(--text-primary);border:1px solid var(--border-hairline);border-radius:3px;padding:3px 6px;font-size:10px;text-align:left;cursor:pointer}
+  .chk-badge.fail{border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#f87171}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block">
+      <div class="title-main">072. RATIOMETRIC / SIMULTANEOUS RAIL TRACKING CIRCUIT</div>
+      <div class="title-sub">Master-Slave SS/TRK Resistor Divider &amp; Multi-Input Error Amplifier Synchronizing Core and I/O Rails During Power-Up &amp; Down</div>
+    </div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>Master <span id="hdrVm">+3.30 V</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>Slave <span id="hdrVs">+1.20 V</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>ΔV <span id="hdrDv">2.10 V</span></span>
+      <span class="cursor-pill" id="hdrCursor">t = 0.0 ms</span>
+      <span class="status-pill status-ok" id="hdrStatus">RATIOMETRIC TRACK</span>
+    </div>
+  </header>
+
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">DUAL-RAIL MASTER-SLAVE VOLTAGE TRACKING TOPOLOGY</span><div class="hdr-actions"><button class="osc-btn osc-btn-sm active" id="btnBadges">👁 Net Badges</button><button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button></div></div>
+        <div class="schematic-wrap" id="schematicWrap">
+          <svg id="circuitSvg" viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <g stroke="#64748b" stroke-width="2.4" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M 220 96 L 520 96" stroke="#f87171" />
+              <path d="M 332 96 L 332 132" /><path d="M 332 164 L 332 222" /><path d="M 332 254 L 332 276" />
+              <path d="M 332 192 L 386 192 L 386 244" />
+              <path d="M 526 244 L 642 244" stroke="#38bdf8" />
+            </g>
+            <!-- Ground symbol -->
+            <g stroke="#64748b" stroke-width="2"><line x1="320" y1="276" x2="344" y2="276"/><line x1="325" y1="281" x2="339" y2="281"/><line x1="329" y1="286" x2="335" y2="286"/></g>
+            <rect x="86" y="66" width="134" height="60" rx="6" fill="#0d1524" stroke="#f87171" stroke-width="2" />
+            <text x="153" y="92" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8.4" font-weight="700">U1 Master Buck</text>
+            <text x="153" y="108" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="7.4" id="lblVm">+3.30 V I/O</text>
+            <text x="528" y="99" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8.4" font-weight="700">V_out1 Master</text>
+            <rect x="319" y="132" width="26" height="32" rx="2" fill="#0f172a" stroke="#facc15" stroke-width="1.9" />
+            <text x="312" y="151" text-anchor="end" fill="#fde047" font-family="ui-monospace, monospace" font-size="7.4" id="lblRtrk">R_trk1 31.25k</text>
+            <rect x="319" y="222" width="26" height="32" rx="2" fill="#0f172a" stroke="#94a3b8" stroke-width="1.8" />
+            <text x="312" y="241" text-anchor="end" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="7.4">R_trk2 10k</text>
+            <rect x="386" y="212" width="140" height="64" rx="6" fill="#0d1524" stroke="#38bdf8" stroke-width="2" />
+            <text x="456" y="236" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8.4" font-weight="700">U2 Slave Buck</text>
+            <text x="456" y="252" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7.2">min(V_TRK, V_ref=0.80V)</text>
+            <text x="456" y="266" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="7.0" id="lblVs">+1.20 V Core</text>
+            <text x="646" y="247" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8.2" font-weight="700">V_out2 Slave</text>
+            <g transform="translate(24,330)"><rect x="0" y="0" width="712" height="42" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
+              <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.2" font-weight="700">TRACKING MATH:</text>
+              <text x="128" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.0">Ratiometric: R_trk1/R_trk2 = V_m/0.80 − 1   |   Simultaneous: R_trk1/R_trk2 = V_s/0.80 − 1</text>
+              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.8" id="insetSummary">Ratiometric mode: both rails hit 100% together at t = 10.0 ms · |V_IO − V_Core| ≤ 2.10 V safe!</text>
+            </g>
+            <g id="netBadgesLayer"><rect x="30" y="210" width="96" height="18" rx="3" fill="#0f172a" stroke="#34d399" stroke-width="1" /><text x="78" y="222" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="8.2" font-weight="700" id="nbDv">ΔV: 0.00 V</text></g>
+            <g id="particlesLayer"></g>
+            <g class="probe-node" data-ch="1" transform="translate(460,96)"><circle r="10" fill="rgba(248,113,113,0.22)" stroke="#f87171" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#f87171" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">1</text></g>
+            <g class="probe-node" data-ch="2" transform="translate(570,244)"><circle r="10" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">2</text></g>
+            <g class="probe-node" data-ch="3" transform="translate(362,192)"><circle r="10" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#facc15" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">3</text></g>
+            <g class="probe-node" data-ch="4" transform="translate(606,244)"><circle r="10" fill="rgba(52,211,153,0.22)" stroke="#34d399" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">4</text></g>
+          </svg>
+          <div class="probe-hint">Click numbered probe (1–4) to reassign channel · Toggle Ratiometric vs Simultaneous</div>
+          <div class="probe-menu" id="probeMenu"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">I/P — INPUTS &amp; TRACKING CONTROLS</span><div class="hdr-actions"><span class="ctrl-tag">Flow:</span><button class="seg-btn active" id="btnConv">Conv (+→−)</button><button class="seg-btn" id="btnElec">Elec (−→+)</button></div></div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Master Rail V_out1</span><span class="slider-val" id="valVm">3.30 V</span></div><input type="range" id="slVm" min="2.5" max="5.0" step="0.1" value="3.30" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Slave Rail V_out2</span><span class="slider-val" id="valVs">1.20 V</span></div><input type="range" id="slVs" min="0.8" max="2.5" step="0.1" value="1.20" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Ramp Time t_SS</span><span class="slider-val" id="valTss">10.0 ms</span></div><input type="range" id="slTss" min="4" max="20" step="1" value="10" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Speed</span><span class="slider-val" id="valSpd">1×</span></div><input type="range" id="slSpd" min="0.5" max="2" step="0.5" value="1" /></div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group"><span class="ctrl-tag">Mode</span><button class="seg-btn active" id="btnRatio">Ratiometric</button><button class="seg-btn" id="btnSim">Simultaneous</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">Presets</span><button class="seg-btn active" data-preset="fpga">3.3V / 1.2V</button><button class="seg-btn" data-preset="dsp">5.0V / 1.8V</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">O/P — DIFFERENTIAL STRESS &amp; TRACKING ERROR</span><span class="chk-badge" id="chkOk">SAFE &lt;2.10 V</span></div>
+        <div class="op-body">
+          <div class="seq-strip"><div class="seq-step on" id="seq1">1. TRACK RAMP UP</div><div class="seq-step" id="seq2">2. REGULATION HOLD</div><div class="seq-step" id="seq3">3. TRACK RAMP DOWN</div></div>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-lbl">R_trk1/R_trk2</div><div class="kpi-val" id="kpiRat">3.125</div><div class="kpi-sub">1% precision</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">V_TRK Clamp</div><div class="kpi-val">0.80 V</div><div class="kpi-sub">Bandgap ref</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Max ΔV</div><div class="kpi-val" id="kpiDv">2.10 V</div><div class="kpi-sub">Safe limit</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Slave Full @</div><div class="kpi-val" id="kpiSat">10.0 ms</div><div class="kpi-sub">Synced</div></div>
+          </div>
+          <div class="bar-row"><span class="bar-lbl">ESD Differential Stress Margin (vs. 3.30 V unsequenced)</span><div class="bar-track"><div class="bar-fill" style="width:92%"></div></div><span class="bar-lbl">92%</span></div>
+          <div class="check-strip"><span class="chk-badge">0 mA ESD Stress ✓</span><span class="chk-badge">No Floating Rail ✓</span><span class="chk-badge">Power-Down Synced</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr"><span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; RAIL-TRACKING ANALYZER (0–45 ms)</span><div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div></div>
+        <div class="osc-toolbar">
+          <button class="osc-btn active" id="btnScopeRun">RUN</button><button class="osc-btn osc-btn-sm" id="btnScopeSingle">SINGLE</button><button class="osc-btn osc-btn-sm" id="btnScopeReset">RESET</button>
+          <button class="osc-btn osc-btn-sm" id="btnHOut">H−</button><span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblHZoom">1.0×</span><button class="osc-btn osc-btn-sm" id="btnHIn">H+</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh1Tog" style="color:#f87171">CH1</button><button class="osc-btn osc-btn-sm active" id="btnCh2Tog" style="color:#38bdf8">CH2</button><button class="osc-btn osc-btn-sm active" id="btnCh3Tog" style="color:#facc15">CH3</button><button class="osc-btn osc-btn-sm active" id="btnCh4Tog" style="color:#34d399">CH4</button>
+        </div>
+        <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
+        <div class="scope-footer">
+          <div class="ch-readout"><span class="ch-tag" style="color:#f87171" id="footTag1">CH1 Master</span><span class="ch-num" id="footVal1">0.00 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#38bdf8" id="footTag2">CH2 Slave</span><span class="ch-num" id="footVal2">0.00 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#facc15" id="footTag3">CH3 V_TRK</span><span class="ch-num" id="footVal3">0.00 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#34d399" id="footTag4">CH4 ΔV</span><span class="ch-num" id="footVal4">0.00 V</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const T_TOTAL = 45.0, V_REF = 0.80;
+  const SIGNALS = {
+    vM:   { name: 'V_out1_Master', short: 'Master', fmt: v => v.toFixed(2) + ' V' },
+    vS:   { name: 'V_out2_Slave',  short: 'Slave',  fmt: v => v.toFixed(2) + ' V' },
+    vTrk: { name: 'V_TRK_pin',     short: 'V_TRK',  fmt: v => Math.min(1.5, v).toFixed(2) + ' V' },
+    dv:   { name: 'Delta_V_IO',    short: 'ΔV',     fmt: v => v.toFixed(2) + ' V' }
+  };
+  const state = { vM: 3.3, vS: 1.2, tSs: 10, mode: 'ratio', flowMode: 'conv', speed: 1, showBadges: true, viewMode: 'default', paused: false, phase: 0, hZoom: 1, panT: 0, singleArm: false, scrubbing: false, chVis: [true, true, true, true], probes: ['vM', 'vS', 'vTrk', 'dv'] };
+  function sampleAt(ph) {
+    const t = ph * T_TOTAL;
+    const mFrac = t < state.tSs ? t / state.tSs : (t < 25 ? 1 : (t < 35 ? Math.max(0, 1 - (t - 25) / 10) : 0));
+    const vM = state.vM * mFrac;
+    const vS_rat = state.vS * mFrac;
+    const vS_sim = Math.min(state.vS, vM);
+    const vS = state.mode === 'ratio' ? vS_rat : vS_sim;
+    const vTrk_rat = V_REF * mFrac;
+    const vTrk_sim = vM * (V_REF / state.vS);
+    const vTrk = state.mode === 'ratio' ? vTrk_rat : vTrk_sim;
+    const dv = Math.abs(vM - vS);
+    return { vM, vS, vS_rat, vS_sim, vTrk, dv, dvBad: vM, stage: t < state.tSs ? 1 : (t < 25 ? 2 : 3), t };
+  }
+  function reportTelemetry() {
+    const cur = sampleAt(state.phase), ratio = state.mode === 'ratio' ? (state.vM / V_REF - 1) : (state.vS / V_REF - 1);
+    window.wb?.report({
+      title: '072. Ratiometric / Simultaneous Rail Tracking Circuit',
+      params: {
+        'Tracking Mode': state.mode === 'ratio' ? 'Ratiometric' : 'Simultaneous 1:1',
+        'R_trk1/R_trk2 (V_m → TRK)': ratio.toFixed(3),
+        '🔴 V_out1 (U1 → I/O) [CH1]': cur.vM.toFixed(2) + ' V',
+        '🔵 V_out2 (U2 → Core) [CH2]': cur.vS.toFixed(2) + ' V',
+        '🟡 V_TRK (Div → SS/TRK) [CH3]': Math.min(1.5, cur.vTrk).toFixed(2) + ' V',
+        '🟢 |V_IO − V_Core| [CH4]': cur.dv.toFixed(2) + ' V',
+        '@ Cursor t': cur.t.toFixed(1) + ' ms'
+      },
+      equations: [
+        '\\frac{R_{trk1}}{R_{trk2}} = \\frac{V_{target}}{0.80} - 1 = ' + ratio.toFixed(3),
+        'V_{slave} = \\min(V_{TRK},\\;0.80\\,\\text{V}) \\cdot G_{fb}'
+      ],
+      steps: [
+        `• Step 1 (Mode = ${state.mode}): R_trk1 = ${(ratio*10).toFixed(2)} kΩ (with R_trk2 = 10 kΩ) sets slave ramp ratio.`,
+        `• Step 2 (Up/Down Sync): Master & Slave track continuously, capping ΔV at ${(state.vM - state.vS).toFixed(2)} V!`,
+        '• Interview (Simultaneous vs Ratiometric): Simultaneous keeps ΔV = 0 V during early ramp-up; Ratiometric hits 100% together!',
+        '• Related: 73. Multi-Rail Sequencing · 70. Soft-Start Cap Charging · 72. PGOOD Supervisor.'
+      ]
+    });
+  }
+  function updateUI() {
+    const ratio = state.mode === 'ratio' ? (state.vM / V_REF - 1) : (state.vS / V_REF - 1);
+    document.getElementById('hdrVm').textContent = '+' + state.vM.toFixed(2) + ' V'; document.getElementById('hdrVs').textContent = '+' + state.vS.toFixed(2) + ' V'; document.getElementById('hdrDv').textContent = (state.vM - state.vS).toFixed(2) + ' V';
+    document.getElementById('lblVm').textContent = `+${state.vM.toFixed(2)} V I/O`; document.getElementById('lblVs').textContent = `+${state.vS.toFixed(2)} V Core`;
+    document.getElementById('lblRtrk').textContent = `R_trk1 ${(ratio * 10).toFixed(2)}k`;
+    document.getElementById('kpiRat').textContent = ratio.toFixed(3);
+    { const e = document.getElementById('chkOk'), ok = state.vM - state.vS <= 2.1001; e.textContent = ok ? `ΔV ${(state.vM - state.vS).toFixed(2)} V OK` : `ΔV ${(state.vM - state.vS).toFixed(2)} V > 2.10 V`; e.className = 'chk-badge' + (ok ? '' : ' fail'); }
+    document.getElementById('kpiDv').textContent = (state.vM - state.vS).toFixed(2) + ' V';
+    document.getElementById('kpiSat').textContent = state.mode === 'ratio' ? state.tSs.toFixed(1) + ' ms' : (state.tSs * state.vS / state.vM).toFixed(1) + ' ms';
+    document.getElementById('insetSummary').textContent = `${state.mode==='ratio'?'Ratiometric: both rails hit 100% together':'Simultaneous: 1:1 rise, ΔV = 0 V initially'} · |V_IO − V_Core| ≤ ${(state.vM-state.vS).toFixed(2)} V safe!`;
+    document.getElementById('hdrStatus').textContent = state.mode === 'ratio' ? 'RATIOMETRIC TRACK' : 'SIMULTANEOUS 1:1';
+    for (let i = 0; i < 4; i++) document.getElementById(`footTag${i+1}`).textContent = `CH${i+1} ${SIGNALS[state.probes[i]].short}`;
+    reportTelemetry();
+  }
+  const pLayer = document.getElementById('particlesLayer');
+  function ptArrow(x, y, ang, c, lbl) {
+    return `<g class="flow-pointer" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="10" fill="${c}" opacity="0.24"/><circle r="5" fill="${c}" stroke="#0b0f17" stroke-width="1.4"/><polygon points="8.5,0 3,-3.2 3,3.2" fill="#fff" transform="rotate(${ang})"/><rect x="-22" y="-21" width="44" height="12" rx="3" fill="rgba(11,15,23,0.92)" stroke="${c}" stroke-width="0.9"/><text y="-12" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="7.4" font-weight="700">${lbl}</text></g>`;
+  }
+  function renderParticles() {
+    const dir = state.flowMode === 'elec' ? -1 : 1, ang = dir < 0 ? 180 : 0, cur = sampleAt(state.phase);
+    const u = ((state.phase * 2.0 * dir) % 1 + 1) % 1;
+    let html = '';
+    if (cur.vM > 0.05) {
+      html += ptArrow(220 + u * 290, 96, ang, '#f87171', `${cur.vM.toFixed(2)} V`);
+      html += ptArrow(332, 102 + u * 164, dir < 0 ? -90 : 90, '#facc15', `${Math.min(1.5, cur.vTrk).toFixed(2)} V`);
+    }
+    if (cur.vS > 0.05) html += ptArrow(526 + u * 108, 244, ang, '#38bdf8', `${cur.vS.toFixed(2)} V`);
+    pLayer.innerHTML = html;
+  }
+  const scopeCanvas=document.getElementById('scopeCanvas'),ctx=scopeCanvas.getContext('2d'),mainGrid=document.getElementById('mainGrid'),probeMenu=document.getElementById('probeMenu'),wrapEl=document.getElementById('schematicWrap');
+  function drawScope() {
+    const r=document.getElementById('scopeWrap').getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.max(200,Math.floor(r.width)),h=Math.max(180,Math.floor(r.height));
+    if(scopeCanvas.width!==w*dpr||scopeCanvas.height!==h*dpr){scopeCanvas.width=w*dpr;scopeCanvas.height=h*dpr;}
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#080d15';ctx.fillRect(0,0,w,h);
+    const trackH=h/4,colors=['#f87171','#38bdf8','#facc15','#34d399'],tWin=1/state.hZoom,tStart=state.panT,N=260;
+    ctx.strokeStyle='rgba(51,65,85,0.35)';ctx.lineWidth=1;for(let x=0;x<=9;x++){const gx=(x/9)*w;ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,h);ctx.stroke();}
+    const maxOf={vM:state.vM*1.15,vS:state.vS*1.25,vTrk:1.4,dv:state.vM*1.15};
+    const lblOf={vM:`V_out1_Master (+${state.vM.toFixed(2)} V)`,vS:`V_out2_Slave (${state.mode==='ratio'?'Ratiometric':'Simultaneous 1:1'})`,vTrk:'V_TRK_pin (vs. 0.80 V Bandgap Clamp)',dv:'ΔV = |V_IO − V_Core| (vs. Red Dashed Unsequenced!)'};
+    for(let ch=0;ch<4;ch++){
+      const yTop=ch*trackH,yBase=yTop+trackH*0.86,key=state.probes[ch],mx=maxOf[key];
+      ctx.strokeStyle='rgba(71,85,105,0.55)';ctx.beginPath();ctx.moveTo(0,yTop);ctx.lineTo(w,yTop);ctx.stroke();ctx.fillStyle=colors[ch];ctx.fillRect(2,yTop+trackH*0.42,14,15);ctx.fillStyle='#0b0f17';ctx.font='700 9.5px ui-monospace, monospace';ctx.fillText(String(ch+1),6,yTop+trackH*0.42+11);
+      if(!state.chVis[ch])continue;
+      ctx.fillStyle=colors[ch];ctx.font='600 9.6px ui-monospace, monospace';ctx.fillText(`CH${ch+1}: ${lblOf[key]}`,22,yTop+13);
+      if(key==='vS'){ctx.strokeStyle='rgba(56,189,248,0.45)';ctx.setLineDash([4,3]);ctx.beginPath();for(let i=0;i<=N;i++){const alt=sampleAt(((tStart+(i/N)*tWin)%1+1)%1)[state.mode==='ratio'?'vS_sim':'vS_rat'];const py=yBase-(alt/mx)*trackH*0.62;i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();ctx.setLineDash([]);}
+      if(key==='vTrk'){const yc=yBase-(0.80/mx)*trackH*0.62;ctx.strokeStyle='rgba(250,204,21,0.45)';ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(0,yc);ctx.lineTo(w,yc);ctx.stroke();ctx.setLineDash([]);}
+      if(key==='dv'){ctx.strokeStyle='rgba(248,113,113,0.52)';ctx.setLineDash([4,3]);ctx.beginPath();for(let i=0;i<=N;i++){const py=yBase-(sampleAt(((tStart+(i/N)*tWin)%1+1)%1).dvBad/mx)*trackH*0.62;i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();ctx.setLineDash([]);}
+      ctx.strokeStyle=colors[ch];ctx.lineWidth=2.0;ctx.beginPath();for(let i=0;i<=N;i++){const v=Math.min(mx,sampleAt(((tStart+(i/N)*tWin)%1+1)%1)[key]);const py=yBase-(v/mx)*trackH*0.62;i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();
+    }
+    ctx.fillStyle='#94a3b8';ctx.font='9px ui-monospace, monospace';['0 ms','15 ms','30 ms','45 ms'].forEach((l,i)=>ctx.fillText(l,Math.min(w-36,i*(w/3.1)+4),h-3));
+    const rel=((state.phase-tStart)%1+1)%1;if(rel<=tWin){const cx=(rel/tWin)*w,g=ctx.createLinearGradient(cx-10,0,cx+10,0);g.addColorStop(0,'rgba(56,189,248,0)');g.addColorStop(0.5,'rgba(56,189,248,0.22)');g.addColorStop(1,'rgba(56,189,248,0)');ctx.fillStyle=g;ctx.fillRect(cx-10,0,20,h);ctx.strokeStyle='rgba(248,250,252,0.86)';ctx.lineWidth=1.3;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,h);ctx.stroke();ctx.setLineDash([]);}
+  }
+  document.getElementById('btnRatio').addEventListener('click',()=>{state.mode='ratio';document.getElementById('btnRatio').classList.add('active');document.getElementById('btnSim').classList.remove('active');updateUI();});
+  document.getElementById('btnSim').addEventListener('click',()=>{state.mode='sim';document.getElementById('btnSim').classList.add('active');document.getElementById('btnRatio').classList.remove('active');updateUI();});
+  document.getElementById('btnConv').addEventListener('click',()=>{state.flowMode='conv';document.getElementById('btnConv').classList.add('active');document.getElementById('btnElec').classList.remove('active');});
+  document.getElementById('btnElec').addEventListener('click',()=>{state.flowMode='elec';document.getElementById('btnElec').classList.add('active');document.getElementById('btnConv').classList.remove('active');});
+  const bind=(id,p,v,f)=>document.getElementById(id).addEventListener('input',e=>{state[p]=parseFloat(e.target.value);document.getElementById(v).textContent=f(state[p]);updateUI();});
+  bind('slVm','vM','valVm',v=>v.toFixed(2)+' V');bind('slVs','vS','valVs',v=>v.toFixed(2)+' V');bind('slTss','tSs','valTss',v=>v.toFixed(1)+' ms');bind('slSpd','speed','valSpd',v=>v+'×');
+  document.querySelectorAll('[data-preset]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-preset]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(btn.dataset.preset==='dsp'){state.vM=5.0;state.vS=1.8;}else{state.vM=3.3;state.vS=1.2;}document.getElementById('slVm').value=state.vM;document.getElementById('valVm').textContent=state.vM.toFixed(2)+' V';document.getElementById('slVs').value=state.vS;document.getElementById('valVs').textContent=state.vS.toFixed(2)+' V';updateUI();}));
+  document.getElementById('btnBadges').addEventListener('click',e=>{state.showBadges=!state.showBadges;document.getElementById('netBadgesLayer').style.display=state.showBadges?'inline':'none';e.currentTarget.classList.toggle('active',state.showBadges);});
+  function exitAll(){state.viewMode='default';mainGrid.className='main-grid';document.getElementById('btnExpandSplit').textContent='⛶ Expand Circuit';document.getElementById('btnExpandScope').textContent='⛶ Expand Scope';if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});drawScope();}
+  document.getElementById('btnExpandSplit').addEventListener('click',()=>{if(state.viewMode==='split')exitAll();else{state.viewMode='split';document.getElementById('btnExpandSplit').textContent='✕ Exit Fullscreen';document.documentElement.requestFullscreen?.().catch(()=>{});drawScope();}});
+  document.getElementById('btnExpandScope').addEventListener('click',()=>{if(state.viewMode==='scope')exitAll();else{state.viewMode='scope';mainGrid.className='main-grid mode-scope-only';document.getElementById('btnExpandScope').textContent='✕ Exit Scope';drawScope();}});
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.viewMode!=='default')exitAll();});
+  function setPaused(p){state.paused=!!p;const b=document.getElementById('btnScopeRun');b.textContent=state.paused?'PAUSED':'RUN';b.classList.toggle('active',!state.paused);}
+  function resetSim(){state.vM=3.3;state.vS=1.2;state.tSs=10;state.mode='ratio';state.flowMode='conv';state.phase=0;state.hZoom=1;state.panT=0;setPaused(false);updateUI();}
+  window.setPaused=setPaused;window.resetSim=resetSim;
+  document.getElementById('btnScopeRun').addEventListener('click',()=>{state.singleArm=false;setPaused(!state.paused);});
+  document.getElementById('btnScopeSingle').addEventListener('click',()=>{state.phase=0;state.singleArm=true;setPaused(false);});
+  document.getElementById('btnScopeReset').addEventListener('click',resetSim);
+  document.getElementById('btnHIn').addEventListener('click',()=>{state.hZoom=Math.min(10,state.hZoom*1.5);document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';});
+  document.getElementById('btnHOut').addEventListener('click',()=>{state.hZoom=Math.max(0.5,state.hZoom/1.5);document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';});
+  [1,2,3,4].forEach((n,idx)=>document.getElementById(`btnCh${n}Tog`).addEventListener('click',e=>{state.chVis[idx]=!state.chVis[idx];e.currentTarget.classList.toggle('active',state.chVis[idx]);}));
+  scopeCanvas.addEventListener('pointerdown',e=>{const r=scopeCanvas.getBoundingClientRect();state.scrubbing=true;state.phase=((state.panT+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))/state.hZoom)%1+1)%1;updateUI();});
+  window.addEventListener('pointermove',e=>{if(state.scrubbing){const r=scopeCanvas.getBoundingClientRect();state.phase=((state.panT+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))/state.hZoom)%1+1)%1;updateUI();}});
+  window.addEventListener('pointerup',()=>{state.scrubbing=false;});
+  document.querySelectorAll('.probe-node').forEach(node=>node.addEventListener('click',e=>{e.stopPropagation();const ch=parseInt(node.dataset.ch,10)-1,wr=wrapEl.getBoundingClientRect();probeMenu.innerHTML=`<div class="probe-menu-hdr">Assign CH${ch+1} Probe</div>`+Object.keys(SIGNALS).map(k=>`<button class="probe-opt" data-sig="${k}">${SIGNALS[k].name}</button>`).join('');probeMenu.style.left=Math.min(wr.width-185,Math.max(8,e.clientX-wr.left))+'px';probeMenu.style.top=Math.min(wr.height-160,Math.max(8,e.clientY-wr.top))+'px';probeMenu.style.display='flex';probeMenu.querySelectorAll('.probe-opt').forEach(opt=>opt.addEventListener('click',()=>{state.probes[ch]=opt.dataset.sig;probeMenu.style.display='none';updateUI();}));}));
+  document.addEventListener('click',()=>{probeMenu.style.display='none';});
+  new ResizeObserver(()=>drawScope()).observe(document.getElementById('scopeWrap'));
+  let lastTs=performance.now(),lastRep=0;
+  function tick(ts){const dt=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;if(!state.paused&&!state.scrubbing){const next=state.phase+dt*0.14*state.speed;if(state.singleArm&&next>=1){state.phase=0.999;state.singleArm=false;setPaused(true);}else state.phase=next%1;if(ts-lastRep>=85){lastRep=ts;reportTelemetry();}}const c=sampleAt(state.phase);document.getElementById('hdrCursor').textContent=`t = ${c.t.toFixed(1)} ms`;document.getElementById('nbDv').textContent=`ΔV: ${c.dv.toFixed(2)} V`;for(let i=0;i<4;i++){document.getElementById(`footVal${i+1}`).textContent=SIGNALS[state.probes[i]].fmt(c[state.probes[i]]);}[1,2,3].forEach(s=>document.getElementById(`seq${s}`).classList.toggle('on',c.stage===s));renderParticles();drawScope();requestAnimationFrame(tick);}
+  updateUI();requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

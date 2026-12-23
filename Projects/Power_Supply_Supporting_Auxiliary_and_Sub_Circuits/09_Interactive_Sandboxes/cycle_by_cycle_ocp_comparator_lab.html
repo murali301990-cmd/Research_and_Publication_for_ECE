@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>089. Cycle-by-Cycle Peak Current Limit Comparator</title>
+<style>
+  :root{--bg-canvas:#0b0f17;--bg-panel:#131a26;--bg-card:#0f1622;--border-hairline:#1e293b;--text-primary:#e2e8f0;--text-muted:#94a3b8;--text-dim:#64748b;--accent-cyan:#38bdf8;--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-sans);font-size:12px;user-select:none}
+  .app-shell{display:flex;flex-direction:column;width:100%;height:100%;background-image:linear-gradient(to right,rgba(30,41,59,0.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,0.25) 1px,transparent 1px);background-size:24px 24px}
+  .top-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(15,22,34,0.95);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:10px}.title-block{display:flex;flex-direction:column;min-width:0}.title-main{font-size:13px;font-weight:700;letter-spacing:0.4px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.title-sub{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}.branch-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:10px}.branch-dot{width:7px;height:7px;border-radius:50%}.cursor-pill{padding:2px 8px;border-radius:4px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:var(--accent-cyan);font-family:var(--font-mono);font-size:10px;font-weight:600}
+  .status-pill{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border:1px solid transparent}.status-ok{background:rgba(34,197,94,0.15);color:#4ade80;border-color:rgba(34,197,94,0.4)}.status-warn{background:rgba(245,158,11,0.15);color:#fbbf24;border-color:rgba(245,158,11,0.4)}.status-err{background:rgba(239,68,68,0.18);color:#f87171;border-color:rgba(239,68,68,0.45)}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}.main-grid.mode-scope-only{grid-template-columns:1fr}.main-grid.mode-scope-only .left-col{display:none}.left-col{display:grid;grid-template-rows:minmax(0,52%) minmax(0,26%) minmax(0,22%);gap:8px;min-height:0}.right-col{display:flex;flex-direction:column;min-height:0}
+  .panel{background:var(--bg-panel);border:1px solid var(--border-hairline);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}.panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:rgba(15,22,34,0.9);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:6px}.panel-title{font-size:10px;font-weight:700;letter-spacing:0.7px;color:var(--accent-cyan);text-transform:uppercase}.hdr-actions{display:flex;align-items:center;gap:5px}
+  .schematic-wrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#121c2c 0%,#0b1019 100%)}.schematic-wrap svg{width:100%;height:100%;display:block}.probe-hint{position:absolute;bottom:4px;left:8px;font-size:9px;color:var(--text-dim);pointer-events:none}.probe-node,.comp-click{cursor:pointer}.probe-node:hover,.comp-click:hover{filter:brightness(1.25)}
+  .ip-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow-y:auto}.sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.slider-row{display:flex;flex-direction:column;gap:2px}.slider-top{display:flex;justify-content:space-between;align-items:center;font-size:10px}.slider-lbl{color:var(--text-muted)}.slider-val{font-family:var(--font-mono);font-weight:600;color:#f8fafc}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#1e293b;border-radius:2px;outline:none}input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent-cyan);cursor:pointer;border:1.5px solid #0b0f17}
+  .controls-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:3px;border-top:1px solid rgba(30,41,59,0.7)}.ctrl-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.ctrl-tag{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-right:2px}
+  .seg-btn{background:#0f172a;color:var(--text-muted);border:1px solid var(--border-hairline);border-radius:3px;padding:2px 6px;font-size:9.5px;font-family:var(--font-mono);cursor:pointer}.seg-btn.active{background:rgba(56,189,248,0.18);color:var(--accent-cyan);border-color:var(--accent-cyan)}.seg-btn.fault-active{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:#ef4444}
+  .op-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}.seq-strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}.seq-step{padding:2px 6px;border-radius:3px;border:1px solid #1e293b;background:#0b1220;font-family:var(--font-mono);font-size:8.6px;color:#64748b;text-align:center}.seq-step.on{border-color:#38bdf8;background:rgba(56,189,248,0.16);color:#7dd3fc;font-weight:700}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.kpi-box{background:var(--bg-card);border:1px solid var(--border-hairline);border-radius:4px;padding:3px 7px}.kpi-lbl{font-size:8.6px;color:var(--text-dim);text-transform:uppercase}.kpi-val{font-family:var(--font-mono);font-size:11px;font-weight:700;color:#f8fafc;margin-top:1px}.kpi-sub{font-size:8.5px;color:var(--text-muted)}
+  .bar-row{display:flex;align-items:center;gap:8px}.bar-lbl{font-family:var(--font-mono);font-size:8.6px;color:#94a3b8;white-space:nowrap}.bar-track{flex:1;height:7px;background:#0b1220;border:1px solid #263246;border-radius:4px;overflow:hidden}.bar-fill{height:100%;background:linear-gradient(90deg,#34d399 0%,#facc15 70%,#f87171 100%);transition:width 0.15s}
+  .check-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.chk-badge{font-family:var(--font-mono);font-size:9px;padding:2px 6px;border-radius:3px;border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.1);color:#4ade80}.chk-badge.warn{border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.12);color:#fbbf24}.chk-badge.fail{border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#f87171}
+  .comp-tip{position:absolute;z-index:60;background:#0f172a;border:1px solid #38bdf8;border-radius:5px;padding:6px 9px;box-shadow:0 8px 24px rgba(0,0,0,0.7);display:none;max-width:255px;font-size:9.5px;line-height:1.35;color:#e2e8f0;pointer-events:none}.comp-tip b{color:#7dd3fc;display:block;margin-bottom:2px;font-family:var(--font-mono)}
+  .osc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#12161f;padding:6px 10px;border-radius:6px;border:1px solid #2a3241}.osc-btn{display:inline-flex;align-items:center;gap:6px;background:#1e2433;color:#cbd5e1;border:1px solid #334155;padding:6px 12px;border-radius:4px;font-family:monospace;font-size:12px;cursor:pointer}.osc-btn.active{background:#0f291e;color:#10b981;border-color:#10b981}.osc-btn-sm{padding:3px 8px;font-size:10.5px}
+  .scope-canvas-wrap{flex:1;min-height:0;position:relative;background:#080d15;cursor:crosshair}#scopeCanvas{width:100%;height:100%;display:block}
+  .scope-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px 10px;background:#0d1420;border-top:1px solid var(--border-hairline);flex-shrink:0}.ch-readout{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:#111927;border:1px solid var(--border-hairline);border-radius:4px;font-family:var(--font-mono);font-size:10px}.ch-tag{font-weight:700}.ch-num{color:#f8fafc;font-weight:600}
+  .probe-menu{position:absolute;z-index:50;background:#0f172a;border:1px solid var(--accent-cyan);border-radius:5px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.65);display:none;flex-direction:column;gap:4px;min-width:190px}.probe-menu-hdr{font-size:9.5px;font-weight:700;color:var(--accent-cyan);border-bottom:1px solid var(--border-hairline);padding-bottom:3px}.probe-opt{background:#131c2b;color:var(--text-primary);border:1px solid var(--border-hairline);border-radius:3px;padding:3px 6px;font-size:10px;text-align:left;cursor:pointer}.probe-opt:hover{border-color:#38bdf8;background:#17243a}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block">
+      <div class="title-main">089. CYCLE-BY-CYCLE PEAK CURRENT LIMIT COMPARATOR</div>
+      <div class="title-sub">High-Speed Comparator (15 ns) + Reset-Dominant SR Latch Truncating Pulses Before Inductor Core Saturation (48 V → 12 V / 15 A, 200 kHz)</div>
+    </div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>I_lim <span id="hdrIlim">18.0 A</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>I_pk <span id="hdrIpk">18.17 A</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>t_tot <span id="hdrTtot">35 ns</span></span>
+      <span class="cursor-pill" id="hdrCursor">t = 0.0 µs</span>
+      <span class="status-pill status-ok" id="hdrStatus">CLAMPED &lt; I_SAT (22 A)</span>
+    </div>
+  </header>
+
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">FAST COMPARATOR (TLV3501) + RESET-DOMINANT SR LATCH</span>
+          <div class="hdr-actions">
+            <button class="osc-btn osc-btn-sm active" id="btnBadges">👁 Net Badges</button>
+            <button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button>
+          </div>
+        </div>
+        <div class="schematic-wrap" id="schematicWrap">
+          <svg id="circuitSvg" viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <g stroke="#64748b" stroke-width="2.3" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <!-- High-current power path: Q1 Source -> R_cs -> PGND -->
+              <path d="M 104 60 L 104 118" stroke="#f87171" stroke-width="3.2" />
+              <path d="M 104 166 L 104 218" stroke="#f87171" stroke-width="3.2" />
+              <path d="M 104 260 L 104 294" stroke="#f87171" stroke-width="3.2" />
+              <!-- Q1 Source -> R_f -> U1+ -->
+              <path d="M 104 190 L 178 190" stroke="#38bdf8" stroke-width="2" />
+              <path d="M 222 190 L 310 190" stroke="#38bdf8" stroke-width="2" />
+              <!-- C_f to PGND -->
+              <path d="M 262 190 L 262 232" /><path d="M 262 242 L 262 294" />
+              <!-- V_ref divider -> U1- -->
+              <path d="M 244 262 L 244 244" />
+              <path d="M 244 262 L 290 262 L 290 222 L 310 222" />
+              <!-- U1 OCP_TRIP -> U2 SR Latch R input -->
+              <path d="M 392 206 L 460 206" stroke="#facc15" stroke-width="2.2" />
+              <!-- 200 kHz Clock -> U2 S input -->
+              <path d="M 412 248 L 460 248" stroke="#38bdf8" stroke-width="1.8" />
+              <!-- U2 Q -> Gate Driver -> Q1 Gate -->
+              <path d="M 556 226 L 606 226" stroke="#34d399" stroke-width="2.2" />
+              <path d="M 672 226 L 700 226 L 700 84 L 84 84 L 84 142" stroke="#34d399" stroke-width="1.8" />
+            </g>
+
+            <!-- Grounds -->
+            <g stroke="#64748b" stroke-width="2">
+              <line x1="92" y1="294" x2="116" y2="294" /><line x1="97" y1="299" x2="111" y2="299" />
+              <line x1="250" y1="294" x2="274" y2="294" /><line x1="255" y1="299" x2="269" y2="299" />
+            </g>
+            <text x="104" y="313" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.4" font-weight="700">PGND</text>
+            <text x="262" y="313" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.4" font-weight="700">SGND</text>
+            <text x="104" y="48" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="7.2" font-weight="700">L = 10 µH (I_sat 22 A)</text>
+
+            <!-- Q1 Power MOSFET -->
+            <rect x="88" y="118" width="32" height="48" rx="4" fill="#0f172a" stroke="#f87171" stroke-width="2" />
+            <text x="128" y="143" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="7.2" font-weight="700">Q1</text>
+
+            <!-- R_cs Shunt -->
+            <g class="comp-click" data-tip="R_cs = 25.0 mΩ (1%, 2 W Low-Inductance Shunt)|I_lim = V_ref_lim / R_cs = 0.450 V / 25 mΩ = 18.0 A exact!">
+              <rect x="92" y="218" width="24" height="42" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.9" />
+              <text x="84" y="241" text-anchor="end" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.8" id="lblRcs">R_cs 25mΩ</text>
+            </g>
+
+            <!-- R_f / C_f -->
+            <rect x="178" y="180" width="44" height="20" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6" />
+            <text x="200" y="172" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.4">R_f 100Ω</text>
+            <line x1="250" y1="232" x2="274" y2="232" stroke="#38bdf8" stroke-width="2" />
+            <line x1="250" y1="242" x2="274" y2="242" stroke="#38bdf8" stroke-width="2" />
+            <text x="280" y="240" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="5.8">C_f 220pF</text>
+            <text x="244" y="274" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.3" font-weight="700" id="lblVref">V_ref = 0.450 V</text>
+
+            <!-- U1 High-Speed Comparator -->
+            <g class="comp-click" data-tip="U1: TLV3501 High-Speed Comparator (t_prop = 15 ns)|Trips OCP_TRIP HIGH when V_cs ≥ V_ref_lim. Combined with 20 ns driver = 35 ns total shutdown!">
+              <polygon points="310,170 310,242 392,206" fill="#0f172a" stroke="#facc15" stroke-width="2" />
+              <text x="319" y="196" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="8.0">+</text>
+              <text x="319" y="226" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8.6">−</text>
+              <text x="348" y="160" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="7.2" font-weight="700">U1 Fast Comp</text>
+              <text x="340" y="209" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.8" id="lblTp">15 ns</text>
+            </g>
+
+            <!-- U2 Reset-Dominant SR Latch -->
+            <g class="comp-click" data-tip="U2: Reset-Dominant SR Latch|Once OCP_TRIP resets Q LOW, Q1 stays OFF for the rest of the 5 µs cycle (zero double-pulsing!). Reset always overrides clock Set.">
+              <rect x="460" y="190" width="96" height="72" rx="5" fill="#0d1524" stroke="#34d399" stroke-width="2" />
+              <text x="508" y="209" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7.0" font-weight="700">U2 SR Latch</text>
+              <text x="508" y="222" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.8">Reset-Dominant</text>
+              <text x="468" y="210" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.4" font-weight="700">R</text>
+              <text x="468" y="251" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.4" font-weight="700">S</text>
+              <text x="548" y="230" text-anchor="end" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="6.4" font-weight="700">Q</text>
+              <text x="408" y="251" text-anchor="end" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.0">200 kHz CLK</text>
+              <g id="latchOffX" style="display:none"><line x1="464" y1="194" x2="552" y2="258" stroke="#ef4444" stroke-width="2.5"/><line x1="552" y1="194" x2="464" y2="258" stroke="#ef4444" stroke-width="2.5"/></g>
+            </g>
+
+            <!-- Gate Driver -->
+            <rect x="606" y="206" width="66" height="40" rx="4" fill="#0d1524" stroke="#34d399" stroke-width="1.8" />
+            <text x="639" y="224" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="6.6" font-weight="700">Driver</text>
+            <text x="639" y="236" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.6">t_gd = 20 ns</text>
+
+            <!-- Math Inset -->
+            <g transform="translate(24,334)">
+              <rect x="0" y="0" width="712" height="42" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
+              <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="8.6" font-weight="700">PEAK OCP MATH:</text>
+              <text x="116" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="8.4">I_lim = V_ref/R_cs  |  ΔI_os = (V_in/L)·(t_prop+t_gd)  |  I_pk = I_lim + ΔI_os &lt;&lt; I_sat (22 A)</text>
+              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.6" id="insetSummary">I_lim = 18.0 A · ΔI_os = +0.17 A (35 ns total) · I_pk = 18.17 A (3.83 A margin below I_sat = 22 A!)</text>
+            </g>
+
+            <!-- Fault Banner -->
+            <g id="faultBanner" style="display:none">
+              <rect x="175" y="18" width="410" height="22" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.6" />
+              <text x="380" y="33" text-anchor="middle" fill="#fecaca" font-family="ui-monospace, monospace" font-size="9.1" font-weight="700" id="faultBannerText">NO LATCH: DOUBLE-PULSING / CHATTERING!</text>
+            </g>
+
+            <!-- Net Badges -->
+            <g id="netBadgesLayer">
+              <rect x="384" y="168" width="76" height="17" rx="3" fill="#0f172a" stroke="#facc15" stroke-width="0.9" />
+              <text x="422" y="179.5" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.8" font-weight="700" id="nbTrip">TRIP: LOW</text>
+            </g>
+
+            <g id="particlesLayer"></g>
+
+            <!-- Interactive Reassignable Probes (1-4) -->
+            <g class="probe-node" data-ch="1" transform="translate(104,96)"><circle r="10" fill="rgba(248,113,113,0.22)" stroke="#f87171" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#f87171" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">1</text></g>
+            <g class="probe-node" data-ch="2" transform="translate(292,190)"><circle r="10" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">2</text></g>
+            <g class="probe-node" data-ch="3" transform="translate(426,206)"><circle r="10" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#facc15" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">3</text></g>
+            <g class="probe-node" data-ch="4" transform="translate(698,144)"><circle r="10" fill="rgba(52,211,153,0.22)" stroke="#34d399" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">4</text></g>
+          </svg>
+          <div class="probe-hint">Click numbered probe (1–4) to reassign channel · Hover U1, U2, R_cs for propagation overshoot rules</div>
+          <div class="probe-menu" id="probeMenu"></div><div class="comp-tip" id="compTip"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">I/P — THRESHOLD, DELAY &amp; SHUNT CONTROLS</span>
+          <div class="hdr-actions">
+            <span class="ctrl-tag">Flow:</span>
+            <button class="seg-btn active" id="btnConv">Conv (+→−)</button>
+            <button class="seg-btn" id="btnElec">Elec (−→+)</button>
+          </div>
+        </div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">OCP Ref V_ref_lim</span><span class="slider-val" id="valVref">0.450 V</span></div><input type="range" id="slVref" min="0.25" max="0.60" step="0.01" value="0.45" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Shunt R_cs</span><span class="slider-val" id="valRcs">25.0 mΩ</span></div><input type="range" id="slRcs" min="15" max="50" step="1" value="25" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Comp Delay t_prop</span><span class="slider-val" id="valTp">15 ns</span></div><input type="range" id="slTp" min="10" max="400" step="5" value="15" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Input Voltage V_in</span><span class="slider-val" id="valVin">48 V</span></div><input type="range" id="slVin" min="24" max="60" step="2" value="48" /></div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group"><span class="ctrl-tag">Presets</span><button class="seg-btn active" data-preset="fast18">18 A Fast</button><button class="seg-btn" data-preset="toc10">10 A TOC</button><button class="seg-btn" data-preset="slow">Slow 250ns</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">Fault</span><button class="seg-btn active" data-fault="normal">Short @ 10µs</button><button class="seg-btn" data-fault="nolatch">No Latch</button><button class="seg-btn" data-fault="slowcomp">Slow Comp</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">Spd</span><button class="seg-btn spd-btn" data-spd="0.25">0.25×</button><button class="seg-btn spd-btn" data-spd="0.5">0.5×</button><button class="seg-btn spd-btn active" data-spd="1">1×</button><button class="seg-btn spd-btn" data-spd="2">2×</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">O/P — CLAMP PEAK, OVERSHOOT &amp; SATURATION MARGIN</span>
+          <span class="chk-badge" id="chkSat">I_PK &lt; I_SAT (22 A) PASS</span>
+        </div>
+        <div class="op-body">
+          <div class="seq-strip">
+            <div class="seq-step on" id="seq1">1. NORMAL (14.5 A)</div>
+            <div class="seq-step" id="seq2">2. SHORT TRIP (18.17 A)</div>
+            <div class="seq-step" id="seq3">3. LATCHED OFF</div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-lbl">Trip Limit I_lim</div><div class="kpi-val" id="kpiIlim">18.0 A</div><div class="kpi-sub">V_ref / R_cs</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Overshoot ΔI_os</div><div class="kpi-val" id="kpiOs">+0.17 A</div><div class="kpi-sub" id="kpiOsSub">35 ns total</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Clamped Peak</div><div class="kpi-val" id="kpiIpk">18.17 A</div><div class="kpi-sub">vs I_sat = 22 A</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Margin to I_sat</div><div class="kpi-val" id="kpiMarg">3.83 A</div><div class="kpi-sub">di/dt = 4.8 A/µs</div></div>
+          </div>
+          <div class="bar-row"><span class="bar-lbl">Clamped Peak vs. Inductor Saturation (I_sat = 22.0 A)</span><div class="bar-track"><div class="bar-fill" id="barSat" style="width:83%"></div></div><span class="bar-lbl" id="barSatLbl">18.2 / 22 A</span></div>
+          <div class="check-strip">
+            <span class="chk-badge">Reset-Dom SR Latch ✓</span>
+            <span class="chk-badge">Pulse: 2.0 → 1.2 µs</span>
+            <span class="chk-badge">Pair w/ Hiccup (#92)!</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr">
+          <span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; CYCLE-BY-CYCLE OCP ANALYZER</span>
+          <div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div>
+        </div>
+        <div class="osc-toolbar">
+          <button class="osc-btn active" id="btnScopeRun">RUN</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeSingle">SINGLE</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeReset">RESET</button>
+          <button class="osc-btn osc-btn-sm" id="btnHOut">H−</button>
+          <span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblHZoom">1.0×</span>
+          <button class="osc-btn osc-btn-sm" id="btnHIn">H+</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh1Tog" style="color:#f87171">CH1</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh2Tog" style="color:#38bdf8">CH2</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh3Tog" style="color:#facc15">CH3</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh4Tog" style="color:#34d399">CH4</button>
+        </div>
+        <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
+        <div class="scope-footer">
+          <div class="ch-readout"><span class="ch-tag" style="color:#f87171" id="footTag1">CH1 I_L</span><span class="ch-num" id="footVal1">10.0 A</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#38bdf8" id="footTag2">CH2 V_cs</span><span class="ch-num" id="footVal2">0.25 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#facc15" id="footTag3">CH3 TRIP</span><span class="ch-num" id="footVal3">0.0 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#34d399" id="footTag4">CH4 Gate</span><span class="ch-num" id="footVal4">12.0 V</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const T_CYC = 25.0, T_SW = 5.0, T_FAULT = 10.0, L_UH = 10.0, T_GD_NS = 20, I_SAT = 22.0;
+  const SIGNALS = {
+    iL:   { name: 'I_L_sw (Switch & Inductor, A)',   short: 'I_L',  fmt: v => v.toFixed(1) + ' A' },
+    vCs:  { name: 'V_cs_filt (Shunt Voltage, V)',    short: 'V_cs', fmt: v => v.toFixed(3) + ' V' },
+    trip: { name: 'OCP_TRIP (Comparator Out, V)',    short: 'TRIP', fmt: v => v.toFixed(1) + ' V' },
+    gate: { name: 'PWM_Gate_Q1 (SR Latch Out, V)',   short: 'Gate', fmt: v => v.toFixed(1) + ' V' }
+  };
+  const state = {
+    vRef: 0.45, rCsMohm: 25.0, tPropNs: 15, vIn: 48,
+    fault: 'normal', flowMode: 'conv', speed: 1,
+    showBadges: true, viewMode: 'default', paused: false,
+    phase: 0, hZoom: 1, panT: 0, singleArm: false, scrubbing: false,
+    chVis: [true, true, true, true], probes: ['iL', 'vCs', 'trip', 'gate']
+  };
+
+  function calc() {
+    const effTp = state.fault === 'slowcomp' ? 350 : state.tPropNs;
+    const tTotNs = effTp + T_GD_NS;
+    const iLim = state.vRef / (state.rCsMohm * 1e-3);
+    const diDt = state.vIn / L_UH; // A/us
+    const dIOs = diDt * (tTotNs / 1000);
+    const iPk = iLim + dIOs;
+    const margin = I_SAT - iPk;
+    return { effTp, tTotNs, iLim, diDt, dIOs, iPk, margin };
+  }
+
+  function sampleAt(ph) {
+    const m = calc(), t = ph * T_CYC, tm = t % T_SW;
+    let iL = 0, iUnprot = 0, trip = 0, gate = 0, stage = 1;
+    if (t < T_FAULT) {
+      if (tm < 2.0) { iL = 10.0 + (tm / 2.0) * 4.5; gate = 12.0; }
+      else { iL = 14.5 - ((tm - 2.0) / 3.0) * 4.5; gate = 0; }
+      iUnprot = iL; stage = 1;
+    } else {
+      const tTrip = Math.min(3.5, Math.max(0.5, (m.iLim - 10.0) / m.diDt));
+      if (tm < tTrip) { iL = 10.0 + m.diDt * tm; gate = 12.0; stage = 2; }
+      else if (tm < tTrip + 0.35) { iL = Math.max(10.0, m.iPk - (tm - tTrip) * 8.0); trip = 3.3; gate = state.fault === 'nolatch' && tm > tTrip + 0.16 ? 12.0 : 0; stage = 2; }
+      else { iL = Math.max(10.0, 14.0 - (tm - tTrip - 0.35) * 2.0); gate = state.fault === 'nolatch' && (Math.floor(tm * 4) % 2 === 0 && tm < 3.0) ? 12.0 : 0; stage = 3; }
+      iUnprot = Math.min(36, 10.0 + m.diDt * Math.min(4.8, (t - T_FAULT) * 0.8 + tm));
+    }
+    const vCs = iL * (state.rCsMohm * 1e-3);
+    return { iL, iUnprot, vCs, trip, gate, t, stage };
+  }
+
+  function reportTelemetry() {
+    const m = calc(), c = sampleAt(state.phase);
+    window.wb?.report({
+      title: '089. Cycle-by-Cycle Peak Current Limit Comparator',
+      params: {
+        'V_ref_lim (Divider)': state.vRef.toFixed(3) + ' V',
+        'R_cs (Low-Ind Shunt)': state.rCsMohm.toFixed(1) + ' mΩ',
+        't_prop + t_gd (Total)': m.tTotNs + ' ns',
+        'Trip Limit I_lim': m.iLim.toFixed(1) + ' A',
+        '🔴 I_L_sw [CH1] (Inductor)': c.iL.toFixed(1) + ' A',
+        '🔵 V_cs [CH2] (R_cs→U1+)': c.vCs.toFixed(3) + ' V',
+        '🟡 OCP_TRIP [CH3] (U1→R)': c.trip.toFixed(1) + ' V',
+        '🟢 PWM_Gate [CH4] (U2 Q)': c.gate.toFixed(1) + ' V',
+        'Clamped Peak I_pk': m.iPk.toFixed(2) + ' A',
+        '@ Cursor t': c.t.toFixed(1) + ' µs'
+      },
+      equations: [
+        'I_{lim} = \\frac{V_{ref}}{R_{cs}} = ' + m.iLim.toFixed(1) + '\\,\\text{A}',
+        '\\Delta I_{os} = \\frac{V_{in}}{L}(t_{prop}+t_{gd}) = ' + m.dIOs.toFixed(2) + '\\,\\text{A}',
+        'I_{pk} = I_{lim} + \\Delta I_{os} = ' + m.iPk.toFixed(2) + '\\,\\text{A}'
+      ],
+      steps: [
+        `• Step 1 (Normal 0–10 µs): Peak current stays at 14.5 A (<${m.iLim.toFixed(1)} A limit); U1 remains idle.`,
+        `• Step 2 (Short Trip @ 10 µs): di/dt = ${m.diDt.toFixed(1)} A/µs; U1 trips in ${m.effTp} ns (+20 ns driver) clamping peak to ${m.iPk.toFixed(2)} A.`,
+        `• Step 3 (Saturation Margin): ${m.margin.toFixed(2)} A below I_sat = 22.0 A (${m.margin > 0 ? 'SAFE' : 'SATURATED!'}).`,
+        '• Interview (Why Reset-Dominant Latch?): Prevents double-pulsing within the same switching cycle and overrides the clock during dead shorts.',
+        '• Interview (Dead-Short Caveat): If t_prop + t_gd exceeds minimum on-time, current staircases upward unless paired with hiccup or frequency foldback.',
+        '• Related: 86. LEB RC Filter · 90. Slope Compensation · 92. Hiccup-Mode OCP Timer.'
+      ]
+    });
+  }
+
+  function updateUI() {
+    const m = calc();
+    document.getElementById('hdrIlim').textContent = m.iLim.toFixed(1) + ' A';
+    document.getElementById('hdrIpk').textContent = m.iPk.toFixed(2) + ' A';
+    document.getElementById('hdrTtot').textContent = m.tTotNs + ' ns';
+    document.getElementById('lblRcs').textContent = `R_cs ${state.rCsMohm.toFixed(0)}mΩ`;
+    document.getElementById('lblVref').textContent = `V_ref = ${state.vRef.toFixed(3)} V`;
+    document.getElementById('lblTp').textContent = m.effTp + ' ns';
+    document.getElementById('latchOffX').style.display = state.fault === 'nolatch' ? 'inline' : 'none';
+    document.getElementById('kpiIlim').textContent = m.iLim.toFixed(1) + ' A';
+    document.getElementById('kpiOs').textContent = '+' + m.dIOs.toFixed(2) + ' A';
+    document.getElementById('kpiOsSub').textContent = m.tTotNs + ' ns total';
+    document.getElementById('kpiIpk').textContent = m.iPk.toFixed(2) + ' A';
+    document.getElementById('kpiMarg').textContent = m.margin.toFixed(2) + ' A';
+    document.getElementById('barSat').style.width = Math.min(100, (m.iPk / I_SAT) * 100).toFixed(0) + '%';
+    document.getElementById('barSatLbl').textContent = `${m.iPk.toFixed(1)} / ${I_SAT} A`;
+    document.getElementById('insetSummary').textContent = `I_lim = ${m.iLim.toFixed(1)} A · ΔI_os = +${m.dIOs.toFixed(2)} A (${m.tTotNs} ns) · I_pk = ${m.iPk.toFixed(2)} A (${m.margin.toFixed(2)} A margin below 22 A!)`;
+
+    const fb = document.getElementById('faultBanner'), fbt = document.getElementById('faultBannerText'), hs = document.getElementById('hdrStatus'), chk = document.getElementById('chkSat');
+    if (state.fault === 'nolatch') {
+      fb.style.display = 'inline'; fbt.textContent = 'NO SR LATCH: DOUBLE-PULSING / GATE CHATTERING!';
+      hs.className = 'status-pill status-err'; hs.textContent = 'CHATTER FAULT!';
+      chk.className = 'chk-badge fail'; chk.textContent = 'DOUBLE-PULSE';
+    } else if (m.iPk >= I_SAT) {
+      fb.style.display = 'inline'; fbt.textContent = `SATURATED: I_PK = ${m.iPk.toFixed(1)} A ≥ 22.0 A I_SAT!`;
+      hs.className = 'status-pill status-err'; hs.textContent = 'CORE SATURATED!';
+      chk.className = 'chk-badge fail'; chk.textContent = 'I_PK ≥ I_SAT';
+    } else if (m.effTp > 100) {
+      fb.style.display = 'inline'; fbt.textContent = `SLOW COMP (${m.effTp} ns): +${m.dIOs.toFixed(2)} A OVERSHOOT!`;
+      hs.className = 'status-pill status-warn'; hs.textContent = 'HIGH OVERSHOOT';
+      chk.className = 'chk-badge warn'; chk.textContent = `ΔI_os = +${m.dIOs.toFixed(2)} A`;
+    } else {
+      fb.style.display = 'none'; hs.className = 'status-pill status-ok'; hs.textContent = 'CLAMPED < I_SAT (22 A)';
+      chk.className = 'chk-badge'; chk.textContent = 'I_PK < I_SAT (22 A) PASS';
+    }
+    for (let i = 0; i < 4; i++) document.getElementById(`footTag${i + 1}`).textContent = `CH${i + 1} ${SIGNALS[state.probes[i]].short}`;
+    reportTelemetry();
+  }
+
+  const pLayer = document.getElementById('particlesLayer');
+  function ptArrow(x, y, ang, c, lbl, ox = 0, oy = -17) {
+    return `<g class="flow-pointer" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="10.5" fill="${c}" opacity="0.26"/><circle r="4.8" fill="${c}" stroke="#0b0f17" stroke-width="1.3"/><circle r="1.7" fill="#fff"/><path d="M -2.5,-3.6 L 5.0,0 L -2.5,3.6" fill="none" stroke="#fff" stroke-width="1.4" transform="rotate(${ang})"/><rect x="${ox - 23}" y="${oy - 6}" width="46" height="12" rx="3" fill="rgba(11,15,23,0.93)" stroke="${c}" stroke-width="1.0"/><text x="${ox}" y="${oy + 2.6}" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="6.9" font-weight="700">${lbl}</text></g>`;
+  }
+  function renderParticles() {
+    const dir = state.flowMode === 'elec' ? -1 : 1, c = sampleAt(state.phase), u = ((state.phase * 3.5 * dir) % 1 + 1) % 1;
+    document.getElementById('nbTrip').textContent = c.trip > 1 ? 'TRIP: HIGH!' : 'TRIP: LOW';
+    [1, 2, 3].forEach(s => document.getElementById(`seq${s}`).classList.toggle('on', c.stage === s));
+    let html = '';
+    if (c.gate > 1) html += ptArrow(104, 70 + u * 210, dir < 0 ? -90 : 90, '#f87171', `${c.iL.toFixed(1)}A`, 32, 0);
+    if (c.trip > 1) html += ptArrow(396 + u * 56, 206, dir < 0 ? 180 : 0, '#facc15', 'TRIP', 0, -17);
+    pLayer.innerHTML = html;
+  }
+
+  const scopeCanvas = document.getElementById('scopeCanvas'), ctx = scopeCanvas.getContext('2d');
+  const mainGrid = document.getElementById('mainGrid'), compTip = document.getElementById('compTip');
+  const probeMenu = document.getElementById('probeMenu'), wrapEl = document.getElementById('schematicWrap');
+
+  function drawScope() {
+    const r = document.getElementById('scopeWrap').getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const w = Math.max(200, Math.floor(r.width)), h = Math.max(180, Math.floor(r.height));
+    if (scopeCanvas.width !== w * dpr || scopeCanvas.height !== h * dpr) { scopeCanvas.width = w * dpr; scopeCanvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#080d15'; ctx.fillRect(0, 0, w, h);
+    const trackH = h / 4, colors = ['#f87171', '#38bdf8', '#facc15', '#34d399'];
+    const tWin = 1 / state.hZoom, tStart = state.panT, N = 340, m = calc(), cur = sampleAt(state.phase);
+    const rel = ((state.phase - tStart) % 1 + 1) % 1, cx = rel <= tWin ? (rel / tWin) * w : -100;
+
+    ctx.strokeStyle = 'rgba(51,65,85,0.32)'; ctx.lineWidth = 1;
+    for (let x = 0; x <= 10; x++) { const gx = (x / 10) * w; ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+
+    for (let ch = 0; ch < 4; ch++) {
+      const yTop = ch * trackH, k = state.probes[ch];
+      ctx.strokeStyle = 'rgba(71,85,105,0.55)'; ctx.beginPath(); ctx.moveTo(0, yTop); ctx.lineTo(w, yTop); ctx.stroke();
+      ctx.fillStyle = colors[ch]; ctx.fillRect(2, yTop + trackH * 0.42, 14, 15);
+      ctx.fillStyle = '#0b0f17'; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.fillText(String(ch + 1), 6, yTop + trackH * 0.42 + 11);
+      if (!state.chVis[ch]) continue;
+      ctx.fillStyle = colors[ch]; ctx.font = '600 9.4px ui-monospace, monospace';
+      let curPy = yTop + trackH * 0.5;
+      if (k === 'iL') {
+        ctx.fillText(`CH${ch + 1}: I_L_sw (14.5 A Normal → ${m.iPk.toFixed(2)} A Clamped vs Dashed Unprotected!)`, 22, yTop + 13);
+        const yB = yTop + trackH * 0.88, ySat = yB - (I_SAT / 34) * trackH * 0.68;
+        ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(248,113,113,0.45)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, ySat); ctx.lineTo(w, ySat); ctx.stroke();
+        ctx.beginPath(); for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).iUnprot; const py = yB - (Math.min(34, v) / 34) * trackH * 0.68; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); } ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).iL; const py = yB - (Math.min(34, v) / 34) * trackH * 0.68; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (Math.min(34, cur.iL) / 34) * trackH * 0.68;
+      } else if (k === 'vCs') {
+        ctx.fillText(`CH${ch + 1}: V_cs_filt (Trips Dashed +${state.vRef.toFixed(3)} V Limit Every Fault Cycle)`, 22, yTop + 13);
+        const yB = yTop + trackH * 0.88, maxV = Math.max(0.7, state.vRef * 1.45), yLim = yB - (state.vRef / maxV) * trackH * 0.68;
+        ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(248,113,113,0.65)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, yLim); ctx.lineTo(w, yLim); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vCs; const py = yB - (Math.min(maxV, v) / maxV) * trackH * 0.68; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (Math.min(maxV, cur.vCs) / maxV) * trackH * 0.68;
+      } else if (k === 'trip') {
+        ctx.fillText(`CH${ch + 1}: OCP_TRIP (3.3 V Reset Pulse, t_prop = ${m.effTp} ns)`, 22, yTop + 13);
+        const yB = yTop + trackH * 0.88;
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).trip; const py = yB - (v / 4.2) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (cur.trip / 4.2) * trackH * 0.66;
+      } else {
+        ctx.fillText(`CH${ch + 1}: PWM_Gate_Q1 (Truncated Cleanly by Reset-Dominant SR Latch)`, 22, yTop + 13);
+        const yB = yTop + trackH * 0.88;
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).gate; const py = yB - (v / 14) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (cur.gate / 14) * trackH * 0.66;
+      }
+      if (cx >= 0) {
+        ctx.beginPath(); ctx.arc(cx, curPy, 7, 0, Math.PI * 2); ctx.fillStyle = colors[ch] + '38'; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, curPy, 4, 0, Math.PI * 2); ctx.fillStyle = colors[ch]; ctx.fill();
+        ctx.strokeStyle = '#0b0f17'; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+    }
+    if (cx >= 0) {
+      const g = ctx.createLinearGradient(cx - 10, 0, cx + 10, 0);
+      g.addColorStop(0, 'rgba(56,189,248,0)'); g.addColorStop(0.5, 'rgba(56,189,248,0.22)'); g.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = g; ctx.fillRect(cx - 10, 0, 20, h);
+      ctx.strokeStyle = 'rgba(248,250,252,0.85)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+
+  document.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('pointerenter', e => {
+      const [h, b] = el.dataset.tip.split('|'); compTip.innerHTML = `<b>${h}</b>${b}`;
+      const wr = wrapEl.getBoundingClientRect();
+      compTip.style.left = Math.min(wr.width - 255, Math.max(8, e.clientX - wr.left + 12)) + 'px';
+      compTip.style.top = Math.min(wr.height - 95, Math.max(8, e.clientY - wr.top + 12)) + 'px';
+      compTip.style.display = 'block';
+    });
+    el.addEventListener('pointerleave', () => { compTip.style.display = 'none'; });
+  });
+
+  const bind = (id, p, v, f) => document.getElementById(id).addEventListener('input', e => { state[p] = parseFloat(e.target.value); document.getElementById(v).textContent = f(state[p]); updateUI(); });
+  bind('slVref', 'vRef', 'valVref', v => v.toFixed(3) + ' V');
+  bind('slRcs', 'rCsMohm', 'valRcs', v => v.toFixed(1) + ' mΩ');
+  bind('slTp', 'tPropNs', 'valTp', v => v.toFixed(0) + ' ns');
+  bind('slVin', 'vIn', 'valVin', v => v.toFixed(0) + ' V');
+
+  document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+    if (btn.dataset.preset === 'toc10') { state.vRef = 0.50; state.rCsMohm = 50; state.tPropNs = 15; }
+    else if (btn.dataset.preset === 'slow') { state.vRef = 0.45; state.rCsMohm = 25; state.tPropNs = 250; }
+    else { state.vRef = 0.45; state.rCsMohm = 25; state.tPropNs = 15; }
+    document.getElementById('slVref').value = state.vRef; document.getElementById('valVref').textContent = state.vRef.toFixed(3) + ' V';
+    document.getElementById('slRcs').value = state.rCsMohm; document.getElementById('valRcs').textContent = state.rCsMohm.toFixed(1) + ' mΩ';
+    document.getElementById('slTp').value = state.tPropNs; document.getElementById('valTp').textContent = state.tPropNs + ' ns';
+    updateUI();
+  }));
+  document.querySelectorAll('[data-fault]').forEach(btn => btn.addEventListener('click', () => {
+    state.fault = btn.dataset.fault;
+    document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b === btn && state.fault === 'normal'); b.classList.toggle('fault-active', b === btn && state.fault !== 'normal'); });
+    updateUI();
+  }));
+  document.getElementById('btnConv').addEventListener('click', () => { state.flowMode = 'conv'; document.getElementById('btnConv').classList.add('active'); document.getElementById('btnElec').classList.remove('active'); });
+  document.getElementById('btnElec').addEventListener('click', () => { state.flowMode = 'elec'; document.getElementById('btnElec').classList.add('active'); document.getElementById('btnConv').classList.remove('active'); });
+  document.querySelectorAll('.spd-btn').forEach(btn => btn.addEventListener('click', () => { state.speed = parseFloat(btn.dataset.spd); document.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }));
+  document.getElementById('btnBadges').addEventListener('click', e => { state.showBadges = !state.showBadges; document.getElementById('netBadgesLayer').style.display = state.showBadges ? 'inline' : 'none'; e.currentTarget.classList.toggle('active', state.showBadges); });
+
+  function exitAll() {
+    state.viewMode = 'default'; mainGrid.className = 'main-grid';
+    document.getElementById('btnExpandSplit').textContent = '⛶ Expand Circuit';
+    document.getElementById('btnExpandScope').textContent = '⛶ Expand Scope';
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    drawScope();
+  }
+  document.getElementById('btnExpandSplit').addEventListener('click', () => {
+    if (state.viewMode === 'split') exitAll();
+    else { state.viewMode = 'split'; document.getElementById('btnExpandSplit').textContent = '✕ Exit Fullscreen'; document.documentElement.requestFullscreen?.().catch(() => {}); drawScope(); }
+  });
+  document.getElementById('btnExpandScope').addEventListener('click', () => {
+    if (state.viewMode === 'scope') exitAll();
+    else { state.viewMode = 'scope'; mainGrid.className = 'main-grid mode-scope-only'; document.getElementById('btnExpandScope').textContent = '✕ Exit Scope'; drawScope(); }
+  });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && state.viewMode !== 'default') exitAll(); });
+
+  function setPaused(p) { state.paused = !!p; const b = document.getElementById('btnScopeRun'); b.textContent = state.paused ? 'PAUSED' : 'RUN'; b.classList.toggle('active', !state.paused); }
+  function resetSim() {
+    state.vRef = 0.45; state.rCsMohm = 25; state.tPropNs = 15; state.vIn = 48; state.fault = 'normal';
+    state.phase = 0; state.hZoom = 1; state.panT = 0; state.singleArm = false;
+    document.getElementById('slVref').value = 0.45; document.getElementById('valVref').textContent = '0.450 V';
+    document.getElementById('slRcs').value = 25; document.getElementById('valRcs').textContent = '25.0 mΩ';
+    document.getElementById('slTp').value = 15; document.getElementById('valTp').textContent = '15 ns';
+    document.getElementById('slVin').value = 48; document.getElementById('valVin').textContent = '48 V';
+    document.getElementById('lblHZoom').textContent = '1.0×';
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === 'fast18'));
+    document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b.dataset.fault === 'normal'); b.classList.remove('fault-active'); });
+    setPaused(false); updateUI();
+  }
+  window.setPaused = setPaused; window.resetSim = resetSim;
+
+  document.getElementById('btnScopeRun').addEventListener('click', () => { state.singleArm = false; setPaused(!state.paused); });
+  document.getElementById('btnScopeSingle').addEventListener('click', () => { state.phase = 0; state.singleArm = true; setPaused(false); });
+  document.getElementById('btnScopeReset').addEventListener('click', resetSim);
+  document.getElementById('btnHIn').addEventListener('click', () => { state.hZoom = Math.min(10, state.hZoom * 1.5); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; });
+  document.getElementById('btnHOut').addEventListener('click', () => { state.hZoom = Math.max(0.5, state.hZoom / 1.5); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; });
+  [1, 2, 3, 4].forEach((n, idx) => document.getElementById(`btnCh${n}Tog`).addEventListener('click', e => { state.chVis[idx] = !state.chVis[idx]; e.currentTarget.classList.toggle('active', state.chVis[idx]); }));
+
+  scopeCanvas.addEventListener('pointerdown', e => { const r = scopeCanvas.getBoundingClientRect(); state.scrubbing = true; state.phase = ((state.panT + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) / state.hZoom) % 1 + 1) % 1; updateUI(); });
+  window.addEventListener('pointermove', e => { if (state.scrubbing) { const r = scopeCanvas.getBoundingClientRect(); state.phase = ((state.panT + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) / state.hZoom) % 1 + 1) % 1; updateUI(); } });
+  window.addEventListener('pointerup', () => { state.scrubbing = false; });
+  scopeCanvas.addEventListener('wheel', e => { e.preventDefault(); state.hZoom = Math.max(0.5, Math.min(10, state.hZoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; }, { passive: false });
+
+  document.querySelectorAll('.probe-node').forEach(node => node.addEventListener('click', e => {
+    e.stopPropagation(); const ch = parseInt(node.dataset.ch, 10) - 1, wr = wrapEl.getBoundingClientRect();
+    probeMenu.innerHTML = `<div class="probe-menu-hdr">Assign CH${ch + 1} Probe</div>` + Object.keys(SIGNALS).map(k => `<button class="probe-opt" data-sig="${k}">${SIGNALS[k].name}</button>`).join('');
+    probeMenu.style.left = Math.min(wr.width - 195, Math.max(8, e.clientX - wr.left)) + 'px';
+    probeMenu.style.top = Math.min(wr.height - 150, Math.max(8, e.clientY - wr.top)) + 'px';
+    probeMenu.style.display = 'flex';
+    probeMenu.querySelectorAll('.probe-opt').forEach(opt => opt.addEventListener('click', () => { state.probes[ch] = opt.dataset.sig; probeMenu.style.display = 'none'; updateUI(); }));
+  }));
+  document.addEventListener('click', () => { probeMenu.style.display = 'none'; });
+  new ResizeObserver(() => drawScope()).observe(document.getElementById('scopeWrap'));
+
+  let lastTs = performance.now(), lastRep = 0;
+  function tick(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts;
+    if (!state.paused && !state.scrubbing) {
+      const next = state.phase + dt * 0.14 * state.speed;
+      if (state.singleArm && next >= 1) { state.phase = 0.999; state.singleArm = false; setPaused(true); }
+      else state.phase = next % 1;
+      if (ts - lastRep >= 85) { lastRep = ts; reportTelemetry(); }
+    }
+    const c = sampleAt(state.phase);
+    document.getElementById('hdrCursor').textContent = `t = ${c.t.toFixed(1)} µs`;
+    for (let i = 0; i < 4; i++) document.getElementById(`footVal${i + 1}`).textContent = SIGNALS[state.probes[i]].fmt(c[state.probes[i]]);
+    renderParticles(); drawScope(); requestAnimationFrame(tick);
+  }
+  updateUI(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Series-Parallel &amp; Thévenin Equivalent (RevC)</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #1e293b; --border: #334155;
+    --text: #f1f5f9; --muted: #94a3b8;
+    --cyan: #38bdf8; --emerald: #10b981; --magenta: #e879f9; --amber: #f59e0b; --red: #ef4444; --green: #22c55e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, sans-serif; overflow: hidden; }
+  .app { display: grid; grid-template-rows: 60vh 40vh; height: 100vh; width: 100vw; gap: 6px; padding: 6px; }
+  .zone { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; position: relative; }
+  .zone-header { position: absolute; top: 8px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 2; }
+  .title-badge { background: rgba(15, 23, 42, 0.88); border: 1px solid var(--border); padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .legend-pills { display: flex; gap: 6px; align-items: center; }
+  .leg-pill { background: rgba(15, 23, 42, 0.88); border: 1px solid var(--border); padding: 3px 8px; border-radius: 999px; font-size: 10px; font-family: ui-monospace, monospace; font-weight: 700; }
+  .status-pill { background: rgba(15, 23, 42, 0.88); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-family: ui-monospace, monospace; color: var(--green); }
+  .status-pill.danger { color: var(--red); border-color: var(--red); animation: pulse 0.9s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+  #schematic-svg { width: 100%; height: 100%; display: block; }
+
+  .bot-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 8px; height: 100%; padding: 8px 10px; }
+  .controls { background: #0f172a; border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+  .sliders { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 12px; }
+  .slider-item label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 3px; font-family: ui-monospace, monospace; }
+  .slider-item label span { color: var(--text); font-weight: 700; }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+  .btn-group { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+  .group-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; margin-right: 4px; }
+  button { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 5px; padding: 4px 8px; font-size: 11px; cursor: pointer; }
+  button:hover { border-color: var(--cyan); }
+  button.active { background: rgba(56, 189, 248, 0.16); border-color: var(--cyan); color: var(--cyan); font-weight: 600; }
+  button.fault.active { background: rgba(239, 68, 68, 0.18); border-color: var(--red); color: var(--red); }
+  .plot-wrap { background: #0f172a; border: 1px solid var(--border); border-radius: 6px; height: 100%; width: 100%; }
+  #plot-svg { width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="zone">
+    <div class="zone-header">
+      <div class="title-badge">Series-Parallel &amp; Thévenin Equivalent (RevC)</div>
+      <div class="legend-pills">
+        <span class="leg-pill" style="color:#38bdf8;border-color:#38bdf8">● I₁</span>
+        <span class="leg-pill" style="color:#10b981;border-color:#10b981">● I₂</span>
+        <span class="leg-pill" style="color:#e879f9;border-color:#e879f9">● I_L</span>
+        <div id="health-pill" class="status-pill">NOMINAL · 0.25W RATED</div>
+      </div>
+    </div>
+    <svg id="schematic-svg" viewBox="0 0 1000 440" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <radialGradient id="heatGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ef4444" stop-opacity="0.92"/>
+          <stop offset="55%" stop-color="#ef4444" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="glowSoft" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="2.0" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      <g stroke="#1e293b" stroke-width="1" opacity="0.6">
+        <path d="M0 60 H1000 M0 120 H1000 M0 180 H1000 M0 240 H1000 M0 300 H1000 M0 360 H1000" />
+        <path d="M100 0 V440 M200 0 V440 M300 0 V440 M400 0 V440 M500 0 V440 M600 0 V440 M700 0 V440 M800 0 V440 M900 0 V440" />
+      </g>
+
+      <rect x="85" y="55" width="605" height="330" rx="12" fill="none" stroke="#334155" stroke-width="1.5" stroke-dasharray="6 5" />
+      <text x="100" y="75" fill="#94a3b8" font-size="11" font-family="monospace">THÉVENIN NETWORK (Vth, Rth)</text>
+
+      <circle id="halo-r1" cx="315" cy="120" r="18" fill="url(#heatGrad)" opacity="0"/>
+      <circle id="halo-r2" cx="460" cy="240" r="18" fill="url(#heatGrad)" opacity="0"/>
+      <circle id="halo-r3" cx="595" cy="120" r="18" fill="url(#heatGrad)" opacity="0"/>
+      <circle id="halo-rl" cx="790" cy="240" r="18" fill="url(#heatGrad)" opacity="0"/>
+
+      <g stroke="#475569" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 155 195 V 120 H 270" />
+        <path d="M 360 120 H 550" />
+        <path d="M 460 120 V 195" />
+        <path d="M 460 285 V 355" />
+        <path id="wire-out" d="M 640 120 H 790 V 195" />
+        <path d="M 790 285 V 355" />
+        <path d="M 155 265 V 355 H 790" />
+      </g>
+
+      <g transform="translate(155, 230)">
+        <circle cx="0" cy="0" r="34" fill="#0f172a" stroke="#f59e0b" stroke-width="2.5"/>
+        <text x="0" y="-10" text-anchor="middle" fill="#f59e0b" font-size="16" font-weight="bold">+</text>
+        <text x="0" y="20" text-anchor="middle" fill="#94a3b8" font-size="16" font-weight="bold">−</text>
+        <text id="lbl-vs" x="-44" y="4" text-anchor="end" fill="#f59e0b" font-size="13.5" font-weight="700" font-family="monospace">Vs=12.0V</text>
+      </g>
+
+      <path id="path-r1" d="M 270 120 L 279 120 L 285 106 L 297 134 L 309 106 L 321 134 L 333 106 L 345 134 L 351 120 L 360 120"
+            fill="none" stroke="#e2e8f0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+      <text id="lbl-r1" x="315" y="96" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="700" font-family="monospace">R1 = 1.00 kΩ</text>
+      <text id="pwr-r1" x="315" y="154" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family="monospace">P1: 0 mW</text>
+
+      <path id="path-r2" d="M 460 195 L 460 204 L 474 210 L 446 222 L 474 234 L 446 246 L 474 258 L 446 270 L 460 276 L 460 285"
+            fill="none" stroke="#e2e8f0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+      <text id="lbl-r2" x="486" y="236" text-anchor="start" fill="#e2e8f0" font-size="13" font-weight="700" font-family="monospace">R2 = 1.00 kΩ</text>
+      <text id="pwr-r2" x="486" y="254" text-anchor="start" fill="#94a3b8" font-size="10.5" font-family="monospace">P2: 0 mW</text>
+
+      <path id="path-r3" d="M 550 120 L 559 120 L 565 106 L 577 134 L 589 106 L 601 134 L 613 106 L 625 134 L 631 120 L 640 120"
+            fill="none" stroke="#e2e8f0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+      <text id="lbl-r3" x="595" y="96" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="700" font-family="monospace">R3 = 500 Ω</text>
+      <text id="pwr-r3" x="595" y="154" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family="monospace">P3: 0 mW</text>
+
+      <path id="path-rl" d="M 790 195 L 790 204 L 804 210 L 776 222 L 804 234 L 776 246 L 804 258 L 776 270 L 790 276 L 790 285"
+            fill="none" stroke="#f59e0b" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+      <text id="lbl-rl" x="816" y="236" text-anchor="start" fill="#f59e0b" font-size="13" font-weight="700" font-family="monospace">RL = 1.00 kΩ</text>
+      <text id="pwr-rl" x="816" y="254" text-anchor="start" fill="#94a3b8" font-size="10.5" font-family="monospace">PL: 0 mW</text>
+
+      <g transform="translate(460, 355)" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round">
+        <circle cx="0" cy="0" r="4" fill="#94a3b8"/>
+        <line x1="0" y1="0" x2="0" y2="12"/>
+        <line x1="-16" y1="12" x2="16" y2="12"/>
+        <line x1="-10" y1="18" x2="10" y2="18"/>
+        <line x1="-4" y1="24" x2="4" y2="24"/>
+      </g>
+
+      <g transform="translate(460, 90)">
+        <rect x="-46" y="-12" width="92" height="22" rx="5" fill="#0f172a" stroke="#f59e0b" stroke-width="1.5"/>
+        <text id="badge-vx" x="0" y="3" text-anchor="middle" fill="#f59e0b" font-size="11" font-weight="700" font-family="monospace">Vx: 4.80V</text>
+      </g>
+      <g transform="translate(790, 90)">
+        <rect x="-46" y="-12" width="92" height="22" rx="5" fill="#0f172a" stroke="#f59e0b" stroke-width="1.5"/>
+        <text id="badge-vl" x="0" y="3" text-anchor="middle" fill="#f59e0b" font-size="11" font-weight="700" font-family="monospace">VL: 3.00V</text>
+      </g>
+      <circle cx="460" cy="120" r="5.5" fill="#f59e0b"/>
+
+      <g id="dots-layer" filter="url(#glowSoft)"></g>
+      <g id="pills-layer"></g>
+    </svg>
+  </div>
+
+  <div class="zone">
+    <div class="bot-grid">
+      <div class="controls">
+        <div class="sliders">
+          <div class="slider-item"><label>Vs <span id="val-vs">+12.0V</span></label><input id="sl-vs" type="range" min="-15" max="24" step="0.5" value="12" /></div>
+          <div class="slider-item"><label>R1 <span id="val-r1">1000Ω</span></label><input id="sl-r1" type="range" min="50" max="3000" step="50" value="1000" /></div>
+          <div class="slider-item"><label>R2 <span id="val-r2">1000Ω</span></label><input id="sl-r2" type="range" min="50" max="3000" step="50" value="1000" /></div>
+          <div class="slider-item"><label>R3 <span id="val-r3">500Ω</span></label><input id="sl-r3" type="range" min="50" max="3000" step="50" value="500" /></div>
+          <div class="slider-item"><label>RL <span id="val-rl">1000Ω</span></label><input id="sl-rl" type="range" min="50" max="5000" step="50" value="1000" /></div>
+        </div>
+        <div class="toolbar">
+          <div class="btn-group">
+            <span class="group-lbl">Presets:</span>
+            <button data-preset="matched">Match RL=Rth</button>
+            <button data-preset="reverse">Reverse (-12V)</button>
+            <button data-preset="overload">Overload</button>
+          </div>
+          <div class="btn-group">
+            <span class="group-lbl">Mode:</span>
+            <button id="btn-normal" class="active">Normal</button>
+            <button id="btn-open" class="fault">Open RL</button>
+            <button id="btn-short" class="fault">Short RL</button>
+          </div>
+        </div>
+      </div>
+      <div class="plot-wrap">
+        <svg id="plot-svg" viewBox="0 0 460 220" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const DEFAULTS = { vs: 12, r1: 1000, r2: 1000, r3: 500, rl: 1000, fault: 'normal', wattLimit: 0.25 };
+  const state = { ...DEFAULTS, paused: false };
+  const el = id => document.getElementById(id);
+  const fmtR = r => r >= 1000 ? (r / 1000).toFixed(2) + ' kΩ' : r.toFixed(0) + ' Ω';
+  const fmtI = i => Math.abs(i) >= 1 ? i.toFixed(2) + ' A' : (Math.abs(i) >= 1e-3 ? (i * 1e3).toFixed(2) + ' mA' : (i * 1e6).toFixed(1) + ' µA');
+  const fmtP = p => p >= 1 ? p.toFixed(2) + ' W' : (p * 1e3).toFixed(1) + ' mW';
+
+  function solve() {
+    const { vs, r1, r2, r3, rl, fault } = state;
+    const vth = vs * (r2 / (r1 + r2));
+    const rth = (r1 * r2) / (r1 + r2) + r3;
+    const effRl = fault === 'open' ? 1e9 : (fault === 'short' ? 0.5 : rl);
+    const il = fault === 'open' ? 0 : vth / (rth + effRl);
+    const vl = fault === 'open' ? vth : il * effRl;
+    const vx = vl + il * r3;
+    const i1 = (vs - vx) / r1, i2 = vx / r2;
+    return { vth, rth, vl, vx, il, i1, i2, p1: i1*i1*r1, p2: i2*i2*r2, p3: il*il*r3, pl: fault === 'open' ? 0 : il*il*effRl, pmaxTh: (vth*vth)/(4*rth), effRl };
+  }
+
+  const branches = [
+    { pts: [[155,195],[155,120],[270,120],[360,120],[460,120]], key: 'i1', color: '#38bdf8', name: 'I₁', pill: true },
+    { pts: [[460,120],[460,195],[460,285],[460,355]], key: 'i2', color: '#10b981', name: 'I₂', pill: true },
+    { pts: [[460,120],[550,120],[640,120],[790,120],[790,195],[790,285],[790,355],[460,355]], key: 'il', color: '#e879f9', name: 'I_L', pill: true },
+    { pts: [[460,355],[155,355],[155,265]], key: 'i1', color: '#38bdf8', name: 'I₁', pill: false }
+  ];
+
+  function pathLength(pts) {
+    let len = 0;
+    for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+    return len;
+  }
+  function samplePath(pts, d) {
+    let rem = d;
+    for (let i = 1; i < pts.length; i++) {
+      const seg = Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+      if (rem <= seg || i === pts.length - 1) {
+        const t = seg > 0 ? rem / seg : 0;
+        return [pts[i-1][0] + (pts[i][0]-pts[i-1][0])*t, pts[i-1][1] + (pts[i][1]-pts[i-1][1])*t];
+      }
+      rem -= seg;
+    }
+    return pts[0];
+  }
+
+  let sim = solve();
+  const phaseOffsets = branches.map(() => 0);
+  const leadOffsets = branches.map((_, i) => i * 45);
+  let lastTs = performance.now();
+
+  function animate(ts) {
+    const dt = state.paused ? 0 : Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    let dotsHtml = '', pillsHtml = '';
+    branches.forEach((br, idx) => {
+      const curr = sim[br.key];
+      const mag = Math.abs(curr);
+      if (mag < 1e-6) return;
+      const len = pathLength(br.pts);
+      const speed = Math.min(240, 18 + Math.sqrt(mag * 1000) * 26) * (curr >= 0 ? 1 : -1);
+      const spacing = Math.max(20, Math.min(62, 56 - Math.sqrt(mag * 1000) * 4));
+      const dotR = Math.min(5.0, 2.6 + Math.sqrt(mag * 1000) * 0.42);
+      phaseOffsets[idx] = (phaseOffsets[idx] + speed * dt) % spacing;
+      if (phaseOffsets[idx] < 0) phaseOffsets[idx] += spacing;
+      for (let d = phaseOffsets[idx]; d < len; d += spacing) {
+        const [x, y] = samplePath(br.pts, d);
+        dotsHtml += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${dotR.toFixed(1)}" fill="${br.color}" />`;
+      }
+      if (br.pill) {
+        leadOffsets[idx] = (leadOffsets[idx] + speed * dt) % len;
+        if (leadOffsets[idx] < 0) leadOffsets[idx] += len;
+        const [lx, ly] = samplePath(br.pts, leadOffsets[idx]);
+        const txt = `${br.name} = ${fmtI(curr)}`;
+        const w = txt.length * 6.5 + 12;
+        dotsHtml += `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="${(dotR + 1.4).toFixed(1)}" fill="${br.color}" stroke="#0f172a" stroke-width="1.5" />`;
+        pillsHtml += `<g transform="translate(${lx.toFixed(1)}, ${(ly - 16).toFixed(1)})">
+          <rect x="${(-w/2).toFixed(1)}" y="-9" width="${w.toFixed(1)}" height="18" rx="9" fill="#0f172a" stroke="${br.color}" stroke-width="1.4"/>
+          <text x="0" y="3.5" text-anchor="middle" fill="${br.color}" font-size="10" font-weight="700" font-family="monospace">${txt}</text>
+        </g>`;
+      }
+    });
+    el('dots-layer').innerHTML = dotsHtml;
+    el('pills-layer').innerHTML = pillsHtml;
+    requestAnimationFrame(animate);
+  }
+
+  function updateHalo(haloId, pathId, p, base) {
+    const ratio = p / state.wattLimit;
+    el(haloId).setAttribute('r', Math.min(68, 14 + ratio * 38).toFixed(1));
+    el(haloId).setAttribute('opacity', Math.min(0.95, Math.pow(ratio, 0.75) * 0.78).toFixed(2));
+    el(pathId).setAttribute('stroke', ratio >= 1 ? '#ef4444' : (ratio >= 0.65 ? '#f59e0b' : base));
+    return ratio;
+  }
+
+  function renderPlot() {
+    const svg = el('plot-svg');
+    const W = 460, H = 220, padL = 48, padR = 16, padT = 22, padB = 28;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    const rlMin = 50, rlMax = 5000;
+    const pMaxPlot = Math.max(1e-4, sim.pmaxTh * 1.15);
+    const toX = r => padL + ((r - rlMin) / (rlMax - rlMin)) * pw;
+    const toY = p => padT + ph - (p / pMaxPlot) * ph;
+
+    let d = '';
+    for (let i = 0; i <= 60; i++) {
+      const r = rlMin + (rlMax - rlMin) * (i / 60);
+      const p = Math.pow(sim.vth / (sim.rth + r), 2) * r;
+      d += `${i === 0 ? 'M' : 'L'} ${toX(r).toFixed(1)} ${toY(p).toFixed(1)} `;
+    }
+    const rthX = toX(Math.min(rlMax, Math.max(rlMin, sim.rth)));
+    const opRl = state.fault === 'open' ? rlMax : (state.fault === 'short' ? rlMin : state.rl);
+    svg.innerHTML = `
+      <g stroke="#1e293b" stroke-width="1">
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT+ph}" stroke="#475569"/>
+        <line x1="${padL}" y1="${padT+ph}" x2="${padL+pw}" y2="${padT+ph}" stroke="#475569"/>
+        <line x1="${rthX.toFixed(1)}" y1="${padT}" x2="${rthX.toFixed(1)}" y2="${padT+ph}" stroke="#38bdf8" stroke-dasharray="3 3"/>
+      </g>
+      <text x="${padL+4}" y="14" fill="#94a3b8" font-size="11" font-family="monospace">Max Power Transfer: PL vs RL (Peak at Rth)</text>
+      <text x="${padL-6}" y="${padT+8}" text-anchor="end" fill="#94a3b8" font-size="10" font-family="monospace">${fmtP(pMaxPlot)}</text>
+      <text x="${padL-6}" y="${padT+ph}" text-anchor="end" fill="#94a3b8" font-size="10" font-family="monospace">0</text>
+      <text x="${padL}" y="${H-8}" fill="#94a3b8" font-size="10" font-family="monospace">50 Ω</text>
+      <text x="${padL+pw}" y="${H-8}" text-anchor="end" fill="#94a3b8" font-size="10" font-family="monospace">5 kΩ</text>
+      <path d="${d}" fill="none" stroke="#ef4444" stroke-width="2.5"/>
+      <circle cx="${toX(opRl).toFixed(1)}" cy="${toY(sim.pl).toFixed(1)}" r="6" fill="#f59e0b" stroke="#0f172a" stroke-width="2"/>
+    `;
+  }
+
+  function reportTelemetry() {
+    const pMax = Math.max(sim.p1, sim.p2, sim.p3, sim.pl);
+    const payload = {
+      title: 'Series-Parallel & Thévenin Equivalent (RevC)',
+      params: {
+        Vs: `${state.vs.toFixed(1)} V`,
+        R1: fmtR(state.r1),
+        R2: fmtR(state.r2),
+        R3: fmtR(state.r3),
+        RL: state.fault === 'open' ? 'OPEN (∞)' : (state.fault === 'short' ? 'SHORT (0.5 Ω)' : fmtR(state.rl)),
+        Vth: `${sim.vth.toFixed(2)} V`,
+        Rth: fmtR(sim.rth),
+        IL: fmtI(sim.il),
+        PL: fmtP(sim.pl)
+      },
+      equations: [
+        'V_{th} = V_s \\cdot \\frac{R_2}{R_1 + R_2}',
+        'R_{th} = (R_1 \\parallel R_2) + R_3',
+        'I_L = \\frac{V_{th}}{R_{th} + R_L}',
+        'P_L = I_L^2 R_L'
+      ],
+      steps: [
+        `Thévenin Voltage: Vth = ${state.vs.toFixed(1)} · ${state.r2} / (${state.r1} + ${state.r2}) = ${sim.vth.toFixed(2)} V`,
+        `Thévenin Resistance: Rth = (${state.r1} || ${state.r2}) + ${state.r3} = ${fmtR(sim.rth)}`,
+        `Load Output: IL = ${fmtI(sim.il)}, VL = ${sim.vl.toFixed(2)} V`,
+        `Power Check: PL = ${fmtP(sim.pl)} (Max ${fmtP(sim.pmaxTh)}) → ${pMax >= state.wattLimit ? 'OVERLOAD' : 'SAFE'}`
+      ]
+    };
+    try { window.wb?.report(payload); } catch {}
+  }
+
+  function updateUI() {
+    sim = solve();
+    el('val-vs').textContent = (state.vs >= 0 ? '+' : '') + state.vs.toFixed(1) + 'V';
+    el('val-r1').textContent = fmtR(state.r1);
+    el('val-r2').textContent = fmtR(state.r2);
+    el('val-r3').textContent = fmtR(state.r3);
+    el('val-rl').textContent = state.fault === 'open' ? 'OPEN' : (state.fault === 'short' ? 'SHORT' : fmtR(state.rl));
+
+    el('lbl-vs').textContent = `Vs=${state.vs.toFixed(1)}V`;
+    el('lbl-r1').textContent = `R1 = ${fmtR(state.r1)}`;
+    el('lbl-r2').textContent = `R2 = ${fmtR(state.r2)}`;
+    el('lbl-r3').textContent = `R3 = ${fmtR(state.r3)}`;
+    el('lbl-rl').textContent = state.fault === 'open' ? 'RL = ∞' : (state.fault === 'short' ? 'RL = 0.5Ω' : `RL = ${fmtR(state.rl)}`);
+
+    el('pwr-r1').textContent = `P1: ${fmtP(sim.p1)}`;
+    el('pwr-r2').textContent = `P2: ${fmtP(sim.p2)}`;
+    el('pwr-r3').textContent = `P3: ${fmtP(sim.p3)}`;
+    el('pwr-rl').textContent = `PL: ${fmtP(sim.pl)}`;
+    el('badge-vx').textContent = `Vx: ${sim.vx.toFixed(2)}V`;
+    el('badge-vl').textContent = `VL: ${sim.vl.toFixed(2)}V`;
+    el('wire-out').setAttribute('stroke-dasharray', state.fault === 'open' ? '5 5' : '');
+
+    const maxR = Math.max(
+      updateHalo('halo-r1', 'path-r1', sim.p1, '#e2e8f0'),
+      updateHalo('halo-r2', 'path-r2', sim.p2, '#e2e8f0'),
+      updateHalo('halo-r3', 'path-r3', sim.p3, '#e2e8f0'),
+      updateHalo('halo-rl', 'path-rl', sim.pl, '#f59e0b')
+    );
+    const pill = el('health-pill');
+    if (maxR >= 1) { pill.textContent = 'THERMAL OVERLOAD'; pill.className = 'status-pill danger'; }
+    else if (state.fault === 'normal' && Math.abs(state.rl - sim.rth) / sim.rth < 0.05) { pill.textContent = 'MATCHED (MAX POWER)'; pill.className = 'status-pill'; }
+    else { pill.textContent = 'NOMINAL · 0.25W RATED'; pill.className = 'status-pill'; }
+
+    renderPlot();
+    reportTelemetry();
+  }
+
+  ['vs','r1','r2','r3','rl'].forEach(k => el('sl-' + k).addEventListener('input', e => { state[k] = parseFloat(e.target.value); updateUI(); }));
+  document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+    const p = btn.dataset.preset;
+    if (p === 'matched') {
+      const rth = (state.r1 * state.r2) / (state.r1 + state.r2) + state.r3;
+      state.rl = Math.min(5000, Math.max(50, Math.round(rth / 50) * 50));
+    } else if (p === 'reverse') state.vs = -12;
+    else if (p === 'overload') { state.vs = 24; state.r1 = 100; state.r2 = 100; state.r3 = 50; state.rl = 100; }
+    state.fault = 'normal';
+    ['vs','r1','r2','r3','rl'].forEach(k => el('sl-' + k).value = state[k]);
+    setFault('normal');
+    updateUI();
+  }));
+  function setFault(m) {
+    state.fault = m;
+    el('btn-normal').classList.toggle('active', m === 'normal');
+    el('btn-open').classList.toggle('active', m === 'open');
+    el('btn-short').classList.toggle('active', m === 'short');
+  }
+  el('btn-normal').addEventListener('click', () => { setFault('normal'); updateUI(); });
+  el('btn-open').addEventListener('click', () => { setFault('open'); updateUI(); });
+  el('btn-short').addEventListener('click', () => { setFault('short'); updateUI(); });
+
+  window.resetSim = () => {
+    Object.assign(state, DEFAULTS);
+    ['vs','r1','r2','r3','rl'].forEach(k => el('sl-' + k).value = state[k]);
+    setFault('normal');
+    updateUI();
+  };
+  window.setPaused = p => { state.paused = Boolean(p); };
+
+  updateUI();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

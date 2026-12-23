@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>073. Hold-Up Time Boost Capacitor Bank</title>
+<style>
+  :root{--bg-canvas:#0b0f17;--bg-panel:#131a26;--bg-card:#0f1622;--border-hairline:#1e293b;--text-primary:#e2e8f0;--text-muted:#94a3b8;--text-dim:#64748b;--accent-cyan:#38bdf8;--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-sans);font-size:12px;user-select:none}
+  .app-shell{display:flex;flex-direction:column;width:100%;height:100%;background-image:linear-gradient(to right,rgba(30,41,59,0.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,0.25) 1px,transparent 1px);background-size:24px 24px}
+  .top-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(15,22,34,0.95);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:10px}.title-block{display:flex;flex-direction:column;min-width:0}.title-main{font-size:13px;font-weight:700;letter-spacing:0.4px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.title-sub{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}.branch-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:10px}.branch-dot{width:7px;height:7px;border-radius:50%}.cursor-pill{padding:2px 8px;border-radius:4px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:var(--accent-cyan);font-family:var(--font-mono);font-size:10px;font-weight:600}
+  .status-pill{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border:1px solid transparent}.status-ok{background:rgba(34,197,94,0.15);color:#4ade80;border-color:rgba(34,197,94,0.4)}.status-err{background:rgba(239,68,68,0.18);color:#f87171;border-color:rgba(239,68,68,0.45)}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}.main-grid.mode-scope-only{grid-template-columns:1fr}.main-grid.mode-scope-only .left-col{display:none}.left-col{display:grid;grid-template-rows:minmax(0,51%) minmax(0,25%) minmax(0,24%);gap:8px;min-height:0}.right-col{display:flex;flex-direction:column;min-height:0}
+  .panel{background:var(--bg-panel);border:1px solid var(--border-hairline);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}.panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:rgba(15,22,34,0.9);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:6px}.panel-title{font-size:10px;font-weight:700;letter-spacing:0.7px;color:var(--accent-cyan);text-transform:uppercase}.hdr-actions{display:flex;align-items:center;gap:5px}
+  .schematic-wrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#121c2c 0%,#0b1019 100%)}.schematic-wrap svg{width:100%;height:100%;display:block}.probe-hint{position:absolute;bottom:4px;left:8px;font-size:9px;color:var(--text-dim);pointer-events:none}.probe-node{cursor:pointer}
+  .ip-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow-y:auto}.sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.slider-row{display:flex;flex-direction:column;gap:2px}.slider-top{display:flex;justify-content:space-between;align-items:center;font-size:10px}.slider-lbl{color:var(--text-muted)}.slider-val{font-family:var(--font-mono);font-weight:600;color:#f8fafc}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#1e293b;border-radius:2px;outline:none}input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent-cyan);cursor:pointer;border:1.5px solid #0b0f17}
+  .controls-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:3px;border-top:1px solid rgba(30,41,59,0.7)}.ctrl-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.ctrl-tag{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-right:2px}
+  .seg-btn{background:#0f172a;color:var(--text-muted);border:1px solid var(--border-hairline);border-radius:3px;padding:2px 6px;font-size:9.5px;font-family:var(--font-mono);cursor:pointer}.seg-btn.active{background:rgba(56,189,248,0.18);color:var(--accent-cyan);border-color:var(--accent-cyan)}
+  .op-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}.seq-strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}.seq-step{padding:2px 6px;border-radius:3px;border:1px solid #1e293b;background:#0b1220;font-family:var(--font-mono);font-size:8.6px;color:#64748b;text-align:center}.seq-step.on{border-color:#38bdf8;background:rgba(56,189,248,0.16);color:#7dd3fc;font-weight:700}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.kpi-box{background:var(--bg-card);border:1px solid var(--border-hairline);border-radius:4px;padding:3px 7px}.kpi-lbl{font-size:8.8px;color:var(--text-dim);text-transform:uppercase}.kpi-val{font-family:var(--font-mono);font-size:11.2px;font-weight:700;color:#f8fafc;margin-top:1px}.kpi-sub{font-size:8.8px;color:var(--text-muted)}
+  .bar-row{display:flex;align-items:center;gap:8px}.bar-lbl{font-family:var(--font-mono);font-size:8.6px;color:#94a3b8;white-space:nowrap}.bar-track{flex:1;height:7px;background:#0b1220;border:1px solid #263246;border-radius:4px;overflow:hidden}.bar-fill{height:100%;background:linear-gradient(90deg,#f87171 0%,#facc15 45%,#34d399 100%);transition:width 0.15s}
+  .check-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.chk-badge{font-family:var(--font-mono);font-size:9px;padding:2px 6px;border-radius:3px;border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.1);color:#4ade80}
+  .osc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#12161f;padding:6px 10px;border-radius:6px;border:1px solid #2a3241}.osc-btn{display:inline-flex;align-items:center;gap:6px;background:#1e2433;color:#cbd5e1;border:1px solid #334155;padding:6px 12px;border-radius:4px;font-family:monospace;font-size:12px;cursor:pointer}.osc-btn.active{background:#0f291e;color:#10b981;border-color:#10b981}.osc-btn-sm{padding:3px 8px;font-size:10.5px}
+  .scope-canvas-wrap{flex:1;min-height:0;position:relative;background:#080d15;cursor:crosshair}#scopeCanvas{width:100%;height:100%;display:block}
+  .scope-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px 10px;background:#0d1420;border-top:1px solid var(--border-hairline);flex-shrink:0}.ch-readout{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:#111927;border:1px solid var(--border-hairline);border-radius:4px;font-family:var(--font-mono);font-size:10px}.ch-tag{font-weight:700}.ch-num{color:#f8fafc;font-weight:600}
+  .probe-menu{position:absolute;z-index:50;background:#0f172a;border:1px solid var(--accent-cyan);border-radius:5px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.65);display:none;flex-direction:column;gap:4px;min-width:175px}.probe-menu-hdr{font-size:9.5px;font-weight:700;color:var(--accent-cyan);border-bottom:1px solid var(--border-hairline);padding-bottom:3px}.probe-opt{background:#131c2b;color:var(--text-primary);border:1px solid var(--border-hairline);border-radius:3px;padding:3px 6px;font-size:10px;text-align:left;cursor:pointer}
+  .chk-badge.fail{border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#f87171}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block">
+      <div class="title-main">073. HOLD-UP TIME BOOST CAPACITOR BANK</div>
+      <div class="title-sub">High-Voltage Energy-Storage Capacitor Bank &amp; Step-Up Booster Sustaining Server / Industrial DC Bus During 25 ms AC Dropouts</div>
+    </div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>V_bus <span id="hdrVbus">+400 V</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>E_use <span id="hdrE">29.7 J</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#34d399"></span>t_hold <span id="hdrTh">59 ms</span></span>
+      <span class="cursor-pill" id="hdrCursor">t = 0.0 ms</span>
+      <span class="status-pill status-ok" id="hdrStatus">25 ms RIDE-THROUGH</span>
+    </div>
+  </header>
+
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">ACTIVE HOLD-UP BOOST CAPACITOR ARCHITECTURE (400 VDC BUS)</span><div class="hdr-actions"><button class="osc-btn osc-btn-sm active" id="btnBadges">👁 Net Badges</button><button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button></div></div>
+        <div class="schematic-wrap" id="schematicWrap">
+          <svg viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <g stroke="#64748b" stroke-width="2.4" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M 100 100 L 210 100" /><path d="M 210 100 L 580 100" stroke="#38bdf8" />
+              <path d="M 250 100 L 250 156" /><path d="M 250 174 L 250 264" />
+              <path d="M 358 100 L 358 184" /><path d="M 358 202 L 358 264" />
+              <path d="M 358 164 L 430 164" /><path d="M 540 164 L 540 100" />
+              <!-- Return rail to GND -->
+              <path d="M 184 264 L 540 264" />
+            </g>
+            <!-- D_hu Boost Diode (cathode to V_bus) -->
+            <polygon points="531,134 549,134 540,116" fill="#1e293b" stroke="#34d399" stroke-width="1.6" />
+            <line x1="531" y1="115" x2="549" y2="115" stroke="#34d399" stroke-width="2" />
+            <text x="556" y="130" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7.2">D_hu</text>
+            <!-- Ground symbol -->
+            <g stroke="#64748b" stroke-width="2"><line x1="238" y1="264" x2="262" y2="264"/><line x1="243" y1="269" x2="257" y2="269"/><line x1="247" y1="274" x2="253" y2="274"/></g>
+            <rect x="64" y="72" width="120" height="56" rx="6" fill="#0d1524" stroke="#f87171" stroke-width="2" />
+            <text x="124" y="96" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8.2" font-weight="700">PFC Front-End</text>
+            <text x="124" y="112" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="7.2">230 VAC → +400 V</text>
+            <line x1="232" y1="156" x2="268" y2="156" stroke="#38bdf8" stroke-width="2.6" /><path d="M 232 174 Q 250 165 268 174" stroke="#38bdf8" stroke-width="2.4" fill="none" />
+            <text x="250" y="192" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="7.4">C_bulk 220µF</text>
+            <line x1="340" y1="184" x2="376" y2="184" stroke="#facc15" stroke-width="2.6" /><path d="M 340 202 Q 358 193 376 202" stroke="#facc15" stroke-width="2.4" fill="none" />
+            <text x="358" y="220" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="7.8" font-weight="700" id="lblChu">C_holdup 470µF</text>
+            <text x="358" y="233" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="7.0" id="lblVminTxt">400 V → 150 V (86%!)</text>
+            <rect x="430" y="142" width="110" height="58" rx="6" fill="#0d1524" stroke="#34d399" stroke-width="2" />
+            <text x="485" y="166" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="8.0" font-weight="700">Hold-Up Boost</text>
+            <text x="485" y="182" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="7.0">L_hu 150µH · η=92%</text>
+            <text x="588" y="103" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8.4" font-weight="700" id="lblLoad">To 500 W Load</text>
+            <g transform="translate(24,330)"><rect x="0" y="0" width="712" height="42" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
+              <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.2" font-weight="700">HOLD-UP ENERGY:</text>
+              <text x="132" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="9.0">E_use = ½·C_hu·(V_init² − V_min²)·η   |   86% energy extraction vs. 25% passive!</text>
+              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.8" id="insetSummary">E_use = 29.7 J → t_hold = 59.5 ms @ 500 W (>20 ms server spec · volume reduced 65%!)</text>
+            </g>
+            <g id="netBadgesLayer"><rect x="596" y="210" width="112" height="18" rx="3" fill="#0f172a" stroke="#facc15" stroke-width="1"/><text x="652" y="222" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="8.0" font-weight="700" id="nbVchu">V_Chu: 400 V</text></g>
+            <g id="particlesLayer"></g>
+            <g class="probe-node" data-ch="1" transform="translate(150,128)"><circle r="10" fill="rgba(248,113,113,0.22)" stroke="#f87171" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#f87171" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">1</text></g>
+            <g class="probe-node" data-ch="2" transform="translate(304,100)"><circle r="10" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">2</text></g>
+            <g class="probe-node" data-ch="3" transform="translate(382,164)"><circle r="10" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#facc15" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">3</text></g>
+            <g class="probe-node" data-ch="4" transform="translate(540,170)"><circle r="10" fill="rgba(52,211,153,0.22)" stroke="#34d399" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">4</text></g>
+          </svg>
+          <div class="probe-hint">Click numbered probe (1–4) to reassign channel · Compare Active Boost vs Passive Only</div>
+          <div class="probe-menu" id="probeMenu"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">I/P — INPUTS &amp; FLOW CONTROLS</span><div class="hdr-actions"><span class="ctrl-tag">Flow:</span><button class="seg-btn active" id="btnConv">Conv (+→−)</button><button class="seg-btn" id="btnElec">Elec (−→+)</button></div></div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Hold-Up Bank C_hu</span><span class="slider-val" id="valChu">470 µF</span></div><input type="range" id="slChu" min="220" max="1000" step="20" value="470" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Load Power P_load</span><span class="slider-val" id="valPload">500 W</span></div><input type="range" id="slPload" min="200" max="1200" step="50" value="500" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Min Boost V_min</span><span class="slider-val" id="valVmin">150 V</span></div><input type="range" id="slVmin" min="100" max="300" step="10" value="150" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Speed</span><span class="slider-val" id="valSpd">1×</span></div><input type="range" id="slSpd" min="0.5" max="2" step="0.5" value="1" /></div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group"><span class="ctrl-tag">Presets</span><button class="seg-btn active" data-preset="server">500W Server</button><button class="seg-btn" data-preset="heavy">1kW Load</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">Mode</span><button class="seg-btn active" data-mode="active">Active Boost</button><button class="seg-btn" data-mode="passive">Passive Only</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr"><span class="panel-title">O/P — HOLD-UP ENERGY &amp; RIDE-THROUGH</span><span class="chk-badge" id="chkOk">PASS &gt; 20 ms</span></div>
+        <div class="op-body">
+          <div class="seq-strip"><div class="seq-step on" id="seq1">1. NORMAL 400 V</div><div class="seq-step" id="seq2">2. DROPOUT (BOOST ON)</div><div class="seq-step" id="seq3">3. RECHARGE</div></div>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-lbl">Usable Energy</div><div class="kpi-val" id="kpiE">29.7 J</div><div class="kpi-sub">η = 92%</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Hold-Up Time</div><div class="kpi-val" id="kpiTh">59.5 ms</div><div class="kpi-sub">Spec &gt; 20 ms</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Utilization</div><div class="kpi-val" id="kpiUtil">85.9%</div><div class="kpi-sub">vs 25% passive</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Boost I_pk</div><div class="kpi-val" id="kpiIpk">3.3 A</div><div class="kpi-sub">L_hu 150 µH</div></div>
+          </div>
+          <div class="bar-row"><span class="bar-lbl">Hold-Up Time Margin vs. 20 ms Server Spec</span><div class="bar-track"><div class="bar-fill" id="barHu" style="width:92%"></div></div><span class="bar-lbl" id="barHuLbl">92%</span></div>
+          <div class="check-strip"><span class="chk-badge">Bus Clamped +375 V ✓</span><span class="chk-badge">Volume −65% ✓</span><span class="chk-badge">0 W Standby Loss</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr"><span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; HOLD-UP ANALYZER (0–45 ms)</span><div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div></div>
+        <div class="osc-toolbar">
+          <button class="osc-btn active" id="btnScopeRun">RUN</button><button class="osc-btn osc-btn-sm" id="btnScopeSingle">SINGLE</button><button class="osc-btn osc-btn-sm" id="btnScopeReset">RESET</button>
+          <button class="osc-btn osc-btn-sm" id="btnHOut">H−</button><span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblHZoom">1.0×</span><button class="osc-btn osc-btn-sm" id="btnHIn">H+</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh1Tog" style="color:#f87171">CH1</button><button class="osc-btn osc-btn-sm active" id="btnCh2Tog" style="color:#38bdf8">CH2</button><button class="osc-btn osc-btn-sm active" id="btnCh3Tog" style="color:#facc15">CH3</button><button class="osc-btn osc-btn-sm active" id="btnCh4Tog" style="color:#34d399">CH4</button>
+        </div>
+        <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
+        <div class="scope-footer">
+          <div class="ch-readout"><span class="ch-tag" style="color:#f87171" id="footTag1">CH1 V_AC</span><span class="ch-num" id="footVal1">0 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#38bdf8" id="footTag2">CH2 V_bus</span><span class="ch-num" id="footVal2">400 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#facc15" id="footTag3">CH3 V_Chu</span><span class="ch-num" id="footVal3">400 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#34d399" id="footTag4">CH4 I_Lhu</span><span class="ch-num" id="footVal4">0.0 A</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const T_TOTAL = 45.0, V_INIT = 400.0, ETA = 0.92;
+  const SIGNALS = {
+    vAc:  { name: 'V_AC_mains', short: 'V_AC',  fmt: v => v.toFixed(0) + ' V' },
+    vBus: { name: 'V_bus_DC',   short: 'V_bus', fmt: v => v.toFixed(0) + ' V' },
+    vChu: { name: 'V_Choldup',  short: 'V_Chu', fmt: v => v.toFixed(0) + ' V' },
+    iLhu: { name: 'I_L_hu',     short: 'I_Lhu', fmt: v => v.toFixed(1) + ' A' }
+  };
+  const state = { chu: 470, pLoad: 500, vMin: 150, mode: 'active', flowMode: 'conv', speed: 1, showBadges: true, viewMode: 'default', paused: false, phase: 0, hZoom: 1, panT: 0, singleArm: false, scrubbing: false, chVis: [true, true, true, true], probes: ['vAc', 'vBus', 'vChu', 'iLhu'] };
+  function calc() {
+    const vMinSafe = Math.min(390, Math.max(50, state.vMin));
+    const eUse = Math.max(0, 0.5 * (state.chu * 1e-6) * (V_INIT * V_INIT - vMinSafe * vMinSafe) * ETA);
+    const tHoldMs = (eUse / Math.max(50, state.pLoad)) * 1000;
+    const util = ((V_INIT * V_INIT - vMinSafe * vMinSafe) / (V_INIT * V_INIT)) * 100;
+    const iPk = state.pLoad / vMinSafe;
+    return { eUse, tHoldMs, util, iPk, vMinSafe };
+  }
+  function sampleAt(ph) {
+    const m = calc(), t = ph * T_TOTAL;
+    const drop = t >= 10 && t < 35;
+    const vAc = drop ? 0 : 325 * Math.sin(2 * Math.PI * 0.2 * t);
+    const vBusPas = drop ? Math.max(240, 400 * Math.sqrt(Math.max(0.36, 1 - (t - 10) * 0.036))) : 400;
+    const vBus = state.mode === 'passive' ? vBusPas : (drop ? Math.max(240, 375 - Math.max(0, (t - 10) - m.tHoldMs) * 12) : 400);
+    const vChu = drop ? Math.sqrt(Math.max(m.vMinSafe * m.vMinSafe, V_INIT * V_INIT - (2 * state.pLoad * ((t - 10) / 1000)) / (state.chu * 1e-6 * ETA))) : (t >= 35 ? m.vMinSafe + (400 - m.vMinSafe) * (1 - Math.exp(-(t - 35) / 5)) : 400);
+    const iLhu = drop && state.mode === 'active' ? Math.min(12, state.pLoad / Math.max(100, vChu)) : 0;
+    return { vAc, vBus, vBusPas, vChu, iLhu, stage: t < 10 ? 1 : (drop ? 2 : 3), t };
+  }
+  function reportTelemetry() {
+    const m = calc(), c = sampleAt(state.phase);
+    window.wb?.report({
+      title: '073. Hold-Up Time Boost Capacitor Bank',
+      params: {
+        'C_holdup (→ GND)': state.chu + ' µF',
+        'P_load (Bus → Load)': state.pLoad + ' W',
+        'V_min (Boost Floor)': m.vMinSafe + ' V',
+        '🔴 V_AC (L→N) [CH1]': c.vAc.toFixed(0) + ' V',
+        '🔵 V_bus (PFC → Load) [CH2]': c.vBus.toFixed(0) + ' V',
+        '🟡 V_Chu (Bank → GND) [CH3]': c.vChu.toFixed(0) + ' V',
+        '🟢 I_Lhu (Bank → D_hu) [CH4]': c.iLhu.toFixed(1) + ' A',
+        'E_use / t_hold': `${m.eUse.toFixed(1)} J / ${m.tHoldMs.toFixed(1)} ms`,
+        '@ Cursor t': c.t.toFixed(1) + ' ms'
+      },
+      equations: [
+        'E_{use} = \\frac{1}{2} C_{hu} (V_{init}^2 - V_{min}^2)\\eta = ' + m.eUse.toFixed(1) + '\\,\\text{J}',
+        't_{hold} = \\frac{E_{use}}{P_{load}} = ' + m.tHoldMs.toFixed(1) + '\\,\\text{ms}'
+      ],
+      steps: [
+        `• Step 1 (Energy Extraction): Discharging ${state.chu} µF from 400 V → ${m.vMinSafe} V extracts ${m.util.toFixed(1)}% of stored energy (${m.eUse.toFixed(1)} J).`,
+        `• Step 2 (Ride-Through): Sustains +375 V bus for ${m.tHoldMs.toFixed(1)} ms @ ${state.pLoad} W vs. passive collapse <300 V at 17.5 ms!`,
+        '• Interview (Volume Savings): Deep discharge into a boost stage shrinks capacitor bank volume by ~65%!',
+        '• Related: 65. AC Brownout Detection · 57. Pre-Charge Resistor · 76. Active ORing.'
+      ]
+    });
+  }
+  function updateUI() {
+    const m = calc();
+    document.getElementById('hdrE').textContent = m.eUse.toFixed(1) + ' J'; document.getElementById('hdrTh').textContent = m.tHoldMs.toFixed(0) + ' ms';
+    document.getElementById('lblChu').textContent = `C_holdup ${state.chu}µF`; document.getElementById('lblLoad').textContent = `To ${state.pLoad} W Load`;
+    document.getElementById('lblVminTxt').textContent = `400 V → ${m.vMinSafe} V (${m.util.toFixed(0)}%!)`;
+    document.getElementById('kpiE').textContent = m.eUse.toFixed(1) + ' J'; document.getElementById('kpiTh').textContent = m.tHoldMs.toFixed(1) + ' ms';
+    { const e = document.getElementById('chkOk'), ok = m.tHoldMs >= 20; e.textContent = ok ? `${m.tHoldMs.toFixed(0)} ms ≥ 20 ms PASS` : `${m.tHoldMs.toFixed(0)} ms < 20 ms FAIL`; e.className = 'chk-badge' + (ok ? '' : ' fail'); }
+    document.getElementById('kpiUtil').textContent = m.util.toFixed(1) + '%'; document.getElementById('kpiIpk').textContent = m.iPk.toFixed(1) + ' A';
+    const pct = Math.min(100, Math.max(5, (m.tHoldMs / 65) * 100));
+    document.getElementById('barHu').style.width = pct.toFixed(0) + '%'; document.getElementById('barHuLbl').textContent = m.tHoldMs >= 20 ? 'PASS' : 'LOW';
+    document.getElementById('insetSummary').textContent = `E_use = ${m.eUse.toFixed(1)} J → t_hold = ${m.tHoldMs.toFixed(1)} ms @ ${state.pLoad} W (${m.tHoldMs>=20?'PASS >20 ms':'FAIL <20 ms!'})`;
+    const ok = m.tHoldMs >= 25 && state.mode === 'active';
+    document.getElementById('hdrStatus').className = 'status-pill ' + (ok ? 'status-ok' : 'status-err'); document.getElementById('hdrStatus').textContent = ok ? '25 ms RIDE-THROUGH' : 'UVLO DROP!';
+    for (let i = 0; i < 4; i++) document.getElementById(`footTag${i+1}`).textContent = `CH${i+1} ${SIGNALS[state.probes[i]].short}`;
+    reportTelemetry();
+  }
+  const pLayer = document.getElementById('particlesLayer');
+  function ptArrow(x, y, ang, c, lbl) {
+    return `<g class="flow-pointer" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="10" fill="${c}" opacity="0.24"/><circle r="5" fill="${c}" stroke="#0b0f17" stroke-width="1.4"/><polygon points="8.5,0 3,-3.2 3,3.2" fill="#fff" transform="rotate(${ang})"/><rect x="-22" y="-21" width="44" height="12" rx="3" fill="rgba(11,15,23,0.92)" stroke="${c}" stroke-width="0.9"/><text y="-12" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="7.4" font-weight="700">${lbl}</text></g>`;
+  }
+  function renderParticles() {
+    const dir = state.flowMode === 'elec' ? -1 : 1, ang = dir < 0 ? 180 : 0, c = sampleAt(state.phase);
+    const u = ((state.phase * 2.2 * dir) % 1 + 1) % 1;
+    let html = '';
+    if (c.stage !== 2) html += ptArrow(184 + u * 380, 100, ang, '#38bdf8', `${c.vBus.toFixed(0)} V`);
+    else if (state.mode === 'active') html += ptArrow(358 + u * 182, 164, ang, '#facc15', `${c.iLhu.toFixed(1)} A`);
+    pLayer.innerHTML = html;
+  }
+  const scopeCanvas=document.getElementById('scopeCanvas'),ctx=scopeCanvas.getContext('2d'),mainGrid=document.getElementById('mainGrid'),probeMenu=document.getElementById('probeMenu'),wrapEl=document.getElementById('schematicWrap');
+  function drawScope() {
+    const r=document.getElementById('scopeWrap').getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.max(200,Math.floor(r.width)),h=Math.max(180,Math.floor(r.height));
+    if(scopeCanvas.width!==w*dpr||scopeCanvas.height!==h*dpr){scopeCanvas.width=w*dpr;scopeCanvas.height=h*dpr;}
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#080d15';ctx.fillRect(0,0,w,h);
+    const trackH=h/4,colors=['#f87171','#38bdf8','#facc15','#34d399'],tWin=1/state.hZoom,tStart=state.panT,N=260;
+    ctx.strokeStyle='rgba(51,65,85,0.35)';ctx.lineWidth=1;for(let x=0;x<=9;x++){const gx=(x/9)*w;ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,h);ctx.stroke();}
+    const specs={vAc:[0,'V_AC_mains (230 VAC Dropout 10–35 ms)'],vBus:[440,'V_bus_DC (+375 V Active vs. Red Dashed Passive <300 V!)'],vChu:[440,`V_Choldup (400 V → ${state.vMin} V Deep Discharge)`],iLhu:[8,'I_L_hu (Boost Inductor Current)']};
+    for(let ch=0;ch<4;ch++){
+      const yTop=ch*trackH,yBase=yTop+trackH*0.86,k=state.probes[ch],[mx,lbl]=specs[k];
+      ctx.strokeStyle='rgba(71,85,105,0.55)';ctx.beginPath();ctx.moveTo(0,yTop);ctx.lineTo(w,yTop);ctx.stroke();ctx.fillStyle=colors[ch];ctx.fillRect(2,yTop+trackH*0.42,14,15);ctx.fillStyle='#0b0f17';ctx.font='700 9.5px ui-monospace, monospace';ctx.fillText(String(ch+1),6,yTop+trackH*0.42+11);
+      if(!state.chVis[ch])continue;
+      ctx.fillStyle=colors[ch];ctx.font='600 9.6px ui-monospace, monospace';ctx.fillText(`CH${ch+1}: ${lbl}`,22,yTop+13);
+      if(k==='vBus'){ctx.strokeStyle='rgba(248,113,113,0.55)';ctx.setLineDash([4,3]);ctx.beginPath();for(let i=0;i<=N;i++){const py=yBase-(sampleAt(((tStart+(i/N)*tWin)%1+1)%1).vBusPas/mx)*trackH*0.64;i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();ctx.setLineDash([]);}
+      ctx.strokeStyle=colors[ch];ctx.lineWidth=2.0;ctx.beginPath();
+      for(let i=0;i<=N;i++){const s=sampleAt(((tStart+(i/N)*tWin)%1+1)%1);const py=k==='vAc'?(yTop+trackH*0.56-(s.vAc/400)*trackH*0.35):(yBase-(Math.min(mx,s[k])/mx)*trackH*0.64);i?ctx.lineTo((i/N)*w,py):ctx.moveTo((i/N)*w,py);}ctx.stroke();
+    }
+    ctx.fillStyle='#94a3b8';ctx.font='9px ui-monospace, monospace';['0 ms','15 ms','30 ms','45 ms'].forEach((l,i)=>ctx.fillText(l,Math.min(w-36,i*(w/3.1)+4),h-3));
+    const rel=((state.phase-tStart)%1+1)%1;if(rel<=tWin){const cx=(rel/tWin)*w,g=ctx.createLinearGradient(cx-10,0,cx+10,0);g.addColorStop(0,'rgba(56,189,248,0)');g.addColorStop(0.5,'rgba(56,189,248,0.22)');g.addColorStop(1,'rgba(56,189,248,0)');ctx.fillStyle=g;ctx.fillRect(cx-10,0,20,h);ctx.strokeStyle='rgba(248,250,252,0.86)';ctx.lineWidth=1.3;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx,h);ctx.stroke();ctx.setLineDash([]);}
+  }
+  const bind=(id,p,v,f)=>document.getElementById(id).addEventListener('input',e=>{state[p]=parseFloat(e.target.value);document.getElementById(v).textContent=f(state[p]);updateUI();});
+  bind('slChu','chu','valChu',v=>v+' µF');bind('slPload','pLoad','valPload',v=>v+' W');bind('slVmin','vMin','valVmin',v=>v+' V');bind('slSpd','speed','valSpd',v=>v+'×');
+  document.getElementById('btnConv').addEventListener('click',()=>{state.flowMode='conv';document.getElementById('btnConv').classList.add('active');document.getElementById('btnElec').classList.remove('active');});
+  document.getElementById('btnElec').addEventListener('click',()=>{state.flowMode='elec';document.getElementById('btnElec').classList.add('active');document.getElementById('btnConv').classList.remove('active');});
+  document.getElementById('btnBadges').addEventListener('click',e=>{state.showBadges=!state.showBadges;document.getElementById('netBadgesLayer').style.display=state.showBadges?'inline':'none';e.currentTarget.classList.toggle('active',state.showBadges);});
+  document.querySelectorAll('[data-preset]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-preset]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');state.pLoad=btn.dataset.preset==='heavy'?1000:500;document.getElementById('slPload').value=state.pLoad;document.getElementById('valPload').textContent=state.pLoad+' W';updateUI();}));
+  document.querySelectorAll('[data-mode]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-mode]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');state.mode=btn.dataset.mode;updateUI();}));
+  function exitAll(){state.viewMode='default';mainGrid.className='main-grid';document.getElementById('btnExpandSplit').textContent='⛶ Expand Circuit';document.getElementById('btnExpandScope').textContent='⛶ Expand Scope';if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});drawScope();}
+  document.getElementById('btnExpandSplit').addEventListener('click',()=>{if(state.viewMode==='split')exitAll();else{state.viewMode='split';document.getElementById('btnExpandSplit').textContent='✕ Exit Fullscreen';document.documentElement.requestFullscreen?.().catch(()=>{});drawScope();}});
+  document.getElementById('btnExpandScope').addEventListener('click',()=>{if(state.viewMode==='scope')exitAll();else{state.viewMode='scope';mainGrid.className='main-grid mode-scope-only';document.getElementById('btnExpandScope').textContent='✕ Exit Scope';drawScope();}});
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.viewMode!=='default')exitAll();});
+  function setPaused(p){state.paused=!!p;const b=document.getElementById('btnScopeRun');b.textContent=state.paused?'PAUSED':'RUN';b.classList.toggle('active',!state.paused);}
+  function resetSim(){state.chu=470;state.pLoad=500;state.vMin=150;state.mode='active';state.flowMode='conv';state.phase=0;state.hZoom=1;state.panT=0;setPaused(false);updateUI();}
+  window.setPaused=setPaused;window.resetSim=resetSim;
+  document.getElementById('btnScopeRun').addEventListener('click',()=>{state.singleArm=false;setPaused(!state.paused);});
+  document.getElementById('btnScopeSingle').addEventListener('click',()=>{state.phase=0;state.singleArm=true;setPaused(false);});
+  document.getElementById('btnScopeReset').addEventListener('click',resetSim);
+  document.getElementById('btnHIn').addEventListener('click',()=>{state.hZoom=Math.min(10,state.hZoom*1.5);document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';});
+  document.getElementById('btnHOut').addEventListener('click',()=>{state.hZoom=Math.max(0.5,state.hZoom/1.5);document.getElementById('lblHZoom').textContent=state.hZoom.toFixed(1)+'×';});
+  [1,2,3,4].forEach((n,idx)=>document.getElementById(`btnCh${n}Tog`).addEventListener('click',e=>{state.chVis[idx]=!state.chVis[idx];e.currentTarget.classList.toggle('active',state.chVis[idx]);}));
+  scopeCanvas.addEventListener('pointerdown',e=>{const r=scopeCanvas.getBoundingClientRect();state.scrubbing=true;state.phase=((state.panT+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))/state.hZoom)%1+1)%1;updateUI();});
+  window.addEventListener('pointermove',e=>{if(state.scrubbing){const r=scopeCanvas.getBoundingClientRect();state.phase=((state.panT+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))/state.hZoom)%1+1)%1;updateUI();}});
+  window.addEventListener('pointerup',()=>{state.scrubbing=false;});
+  document.querySelectorAll('.probe-node').forEach(node=>node.addEventListener('click',e=>{e.stopPropagation();const ch=parseInt(node.dataset.ch,10)-1,wr=wrapEl.getBoundingClientRect();probeMenu.innerHTML=`<div class="probe-menu-hdr">Assign CH${ch+1} Probe</div>`+Object.keys(SIGNALS).map(k=>`<button class="probe-opt" data-sig="${k}">${SIGNALS[k].name}</button>`).join('');probeMenu.style.left=Math.min(wr.width-185,Math.max(8,e.clientX-wr.left))+'px';probeMenu.style.top=Math.min(wr.height-160,Math.max(8,e.clientY-wr.top))+'px';probeMenu.style.display='flex';probeMenu.querySelectorAll('.probe-opt').forEach(opt=>opt.addEventListener('click',()=>{state.probes[ch]=opt.dataset.sig;probeMenu.style.display='none';updateUI();}));}));
+  document.addEventListener('click',()=>{probeMenu.style.display='none';});
+  new ResizeObserver(()=>drawScope()).observe(document.getElementById('scopeWrap'));
+  let lastTs=performance.now(),lastRep=0;
+  function tick(ts){const dt=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;if(!state.paused&&!state.scrubbing){const next=state.phase+dt*0.14*state.speed;if(state.singleArm&&next>=1){state.phase=0.999;state.singleArm=false;setPaused(true);}else state.phase=next%1;if(ts-lastRep>=85){lastRep=ts;reportTelemetry();}}const c=sampleAt(state.phase);document.getElementById('hdrCursor').textContent=`t = ${c.t.toFixed(1)} ms`;document.getElementById('hdrVbus').textContent=`+${c.vBus.toFixed(0)} V`;document.getElementById('nbVchu').textContent=`V_Chu: ${c.vChu.toFixed(0)} V`;for(let i=0;i<4;i++){document.getElementById(`footVal${i+1}`).textContent=SIGNALS[state.probes[i]].fmt(c[state.probes[i]]);}[1,2,3].forEach(s=>document.getElementById(`seq${s}`).classList.toggle('on',c.stage===s));renderParticles();drawScope();requestAnimationFrame(tick);}
+  updateUI();requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

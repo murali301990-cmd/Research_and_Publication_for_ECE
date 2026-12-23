@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>093. Active Droop Current-Sharing Circuit</title>
+<style>
+  :root{--bg-canvas:#0b0f17;--bg-panel:#131a26;--bg-card:#0f1622;--border-hairline:#1e293b;--text-primary:#e2e8f0;--text-muted:#94a3b8;--text-dim:#64748b;--accent-cyan:#38bdf8;--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace}
+  *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg-canvas);color:var(--text-primary);font-family:var(--font-sans);font-size:12px;user-select:none}
+  .app-shell{display:flex;flex-direction:column;width:100%;height:100%;background-image:linear-gradient(to right,rgba(30,41,59,0.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,0.25) 1px,transparent 1px);background-size:24px 24px}
+  .top-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(15,22,34,0.95);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:10px}.title-block{display:flex;flex-direction:column;min-width:0}.title-main{font-size:13px;font-weight:700;letter-spacing:0.4px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.title-sub{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .header-right{display:flex;align-items:center;gap:7px;flex-shrink:0}.branch-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,0.85);border:1px solid var(--border-hairline);font-family:var(--font-mono);font-size:10px}.branch-dot{width:7px;height:7px;border-radius:50%}.cursor-pill{padding:2px 8px;border-radius:4px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:var(--accent-cyan);font-family:var(--font-mono);font-size:10px;font-weight:600}
+  .status-pill{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;border:1px solid transparent}.status-ok{background:rgba(34,197,94,0.15);color:#4ade80;border-color:rgba(34,197,94,0.4)}.status-warn{background:rgba(245,158,11,0.15);color:#fbbf24;border-color:rgba(245,158,11,0.4)}.status-err{background:rgba(239,68,68,0.18);color:#f87171;border-color:rgba(239,68,68,0.45)}
+  .main-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}.main-grid.mode-scope-only{grid-template-columns:1fr}.main-grid.mode-scope-only .left-col{display:none}.left-col{display:grid;grid-template-rows:minmax(0,52%) minmax(0,26%) minmax(0,22%);gap:8px;min-height:0}.right-col{display:flex;flex-direction:column;min-height:0}
+  .panel{background:var(--bg-panel);border:1px solid var(--border-hairline);border-radius:6px;display:flex;flex-direction:column;min-height:0;overflow:hidden}.panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:rgba(15,22,34,0.9);border-bottom:1px solid var(--border-hairline);flex-shrink:0;gap:6px}.panel-title{font-size:10px;font-weight:700;letter-spacing:0.7px;color:var(--accent-cyan);text-transform:uppercase}.hdr-actions{display:flex;align-items:center;gap:5px}
+  .schematic-wrap{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 45%,#121c2c 0%,#0b1019 100%)}.schematic-wrap svg{width:100%;height:100%;display:block}.probe-hint{position:absolute;bottom:4px;left:8px;font-size:9px;color:var(--text-dim);pointer-events:none}.probe-node,.comp-click{cursor:pointer}.probe-node:hover,.comp-click:hover{filter:brightness(1.25)}
+  .ip-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;overflow-y:auto}.sliders-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.slider-row{display:flex;flex-direction:column;gap:2px}.slider-top{display:flex;justify-content:space-between;align-items:center;font-size:10px}.slider-lbl{color:var(--text-muted)}.slider-val{font-family:var(--font-mono);font-weight:600;color:#f8fafc}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:#1e293b;border-radius:2px;outline:none}input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:11px;height:11px;border-radius:50%;background:var(--accent-cyan);cursor:pointer;border:1.5px solid #0b0f17}
+  .controls-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-top:3px;border-top:1px solid rgba(30,41,59,0.7)}.ctrl-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.ctrl-tag{font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;margin-right:2px}
+  .seg-btn{background:#0f172a;color:var(--text-muted);border:1px solid var(--border-hairline);border-radius:3px;padding:2px 6px;font-size:9.5px;font-family:var(--font-mono);cursor:pointer}.seg-btn.active{background:rgba(56,189,248,0.18);color:var(--accent-cyan);border-color:var(--accent-cyan)}.seg-btn.fault-active{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:#ef4444}
+  .op-body{flex:1;min-height:0;padding:5px 10px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}.seq-strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}.seq-step{padding:2px 6px;border-radius:3px;border:1px solid #1e293b;background:#0b1220;font-family:var(--font-mono);font-size:8.6px;color:#64748b;text-align:center}.seq-step.on{border-color:#38bdf8;background:rgba(56,189,248,0.16);color:#7dd3fc;font-weight:700}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.kpi-box{background:var(--bg-card);border:1px solid var(--border-hairline);border-radius:4px;padding:3px 7px}.kpi-lbl{font-size:8.6px;color:var(--text-dim);text-transform:uppercase}.kpi-val{font-family:var(--font-mono);font-size:11px;font-weight:700;color:#f8fafc;margin-top:1px}.kpi-sub{font-size:8.5px;color:var(--text-muted)}
+  .bar-row{display:flex;align-items:center;gap:8px}.bar-lbl{font-family:var(--font-mono);font-size:8.6px;color:#94a3b8;white-space:nowrap}.bar-track{flex:1;height:7px;background:#0b1220;border:1px solid #263246;border-radius:4px;overflow:hidden}.bar-fill{height:100%;background:linear-gradient(90deg,#f87171 0%,#facc15 45%,#34d399 100%);transition:width 0.15s}
+  .check-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.chk-badge{font-family:var(--font-mono);font-size:9px;padding:2px 6px;border-radius:3px;border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.1);color:#4ade80}.chk-badge.warn{border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.12);color:#fbbf24}.chk-badge.fail{border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.15);color:#f87171}
+  .comp-tip{position:absolute;z-index:60;background:#0f172a;border:1px solid #38bdf8;border-radius:5px;padding:6px 9px;box-shadow:0 8px 24px rgba(0,0,0,0.7);display:none;max-width:255px;font-size:9.5px;line-height:1.35;color:#e2e8f0;pointer-events:none}.comp-tip b{color:#7dd3fc;display:block;margin-bottom:2px;font-family:var(--font-mono)}
+  .osc-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#12161f;padding:6px 10px;border-radius:6px;border:1px solid #2a3241}.osc-btn{display:inline-flex;align-items:center;gap:6px;background:#1e2433;color:#cbd5e1;border:1px solid #334155;padding:6px 12px;border-radius:4px;font-family:monospace;font-size:12px;cursor:pointer}.osc-btn.active{background:#0f291e;color:#10b981;border-color:#10b981}.osc-btn-sm{padding:3px 8px;font-size:10.5px}
+  .scope-canvas-wrap{flex:1;min-height:0;position:relative;background:#080d15;cursor:crosshair}#scopeCanvas{width:100%;height:100%;display:block}
+  .scope-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:5px 10px;background:#0d1420;border-top:1px solid var(--border-hairline);flex-shrink:0}.ch-readout{display:flex;align-items:center;justify-content:space-between;padding:3px 6px;background:#111927;border:1px solid var(--border-hairline);border-radius:4px;font-family:var(--font-mono);font-size:10px}.ch-tag{font-weight:700}.ch-num{color:#f8fafc;font-weight:600}
+  .probe-menu{position:absolute;z-index:50;background:#0f172a;border:1px solid var(--accent-cyan);border-radius:5px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,0.65);display:none;flex-direction:column;gap:4px;min-width:190px}.probe-menu-hdr{font-size:9.5px;font-weight:700;color:var(--accent-cyan);border-bottom:1px solid var(--border-hairline);padding-bottom:3px}.probe-opt{background:#131c2b;color:var(--text-primary);border:1px solid var(--border-hairline);border-radius:3px;padding:3px 6px;font-size:10px;text-align:left;cursor:pointer}.probe-opt:hover{border-color:#38bdf8;background:#17243a}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-header">
+    <div class="title-block">
+      <div class="title-main">093. ACTIVE DROOP CURRENT-SHARING CIRCUIT</div>
+      <div class="title-sub">Single-Wire I_SHARE Bus &amp; Droop Trim Loop Equalizing Parallel Redundant 12 V Supplies (34 A/6 A → 20.2 A/19.8 A, ±1.0% Balance)</div>
+    </div>
+    <div class="header-right">
+      <span class="branch-pill"><span class="branch-dot" style="background:#f87171"></span>I_A <span id="hdrIa">20.2 A</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#38bdf8"></span>I_B <span id="hdrIb">19.8 A</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:#facc15"></span>ΔI <span id="hdrDi">±1.0%</span></span>
+      <span class="cursor-pill" id="hdrCursor">t = 0.0 ms</span>
+      <span class="status-pill status-ok" id="hdrStatus">SHARED ±1.0%</span>
+    </div>
+  </header>
+
+  <main class="main-grid" id="mainGrid">
+    <section class="left-col">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">DUAL-MODULE I_SHARE BUS &amp; ACTIVE TRIM LOOP</span>
+          <div class="hdr-actions">
+            <button class="osc-btn osc-btn-sm active" id="btnBadges">👁 Net Badges</button>
+            <button class="osc-btn osc-btn-sm" id="btnExpandSplit">⛶ Expand Circuit</button>
+          </div>
+        </div>
+        <div class="schematic-wrap" id="schematicWrap">
+          <svg id="circuitSvg" viewBox="0 0 760 390" preserveAspectRatio="xMidYMid meet">
+            <g stroke="#64748b" stroke-width="2.4" fill="none" stroke-linejoin="round" stroke-linecap="round">
+              <!-- PSU-A top rail -> R_shunt -> Ideal OR -> Shared Bus -->
+              <path d="M 134 86 L 200 86" stroke="#f87171" stroke-width="3" />
+              <path d="M 262 86 L 560 86 L 560 168" stroke="#f87171" stroke-width="3" />
+              <!-- PSU-B bottom rail -> R_shunt -> Ideal OR -> Shared Bus -->
+              <path d="M 134 238 L 200 238" stroke="#38bdf8" stroke-width="3" />
+              <path d="M 262 238 L 560 238 L 560 168" stroke="#38bdf8" stroke-width="3" />
+              <!-- Shared Bus out -->
+              <path d="M 560 168 L 620 168" stroke="#34d399" stroke-width="3.2" />
+              <!-- Single-wire I_SHARE bus -->
+              <path d="M 332 132 L 386 132 L 386 196 L 444 196" stroke="#facc15" stroke-width="2.2" />
+              <path d="M 332 284 L 386 284 L 386 196" stroke="#facc15" stroke-width="2.2" />
+              <!-- Trim feedback from U2 -> FB node -->
+              <path d="M 508 196 L 548 196 L 548 262 L 620 262" stroke="#facc15" stroke-width="1.8" />
+            </g>
+
+            <!-- PSU-A & PSU-B Modules -->
+            <rect x="44" y="54" width="90" height="64" rx="6" fill="#0d1524" stroke="#f87171" stroke-width="2" />
+            <text x="89" y="80" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="8.0" font-weight="700">PSU-A</text>
+            <text x="89" y="96" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="6.0">+12.14 V (+1.2%)</text>
+
+            <rect x="44" y="206" width="90" height="64" rx="6" fill="#0d1524" stroke="#38bdf8" stroke-width="2" />
+            <text x="89" y="232" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8.0" font-weight="700">PSU-B</text>
+            <text x="89" y="248" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="6.0">+12.00 V Nom</text>
+
+            <!-- Shunts & Sense Amps -->
+            <g class="comp-click" data-tip="R_shunt = 2.00 mΩ + U1 CSA (G = 50 V/V)|Share Gain = 2.00 mΩ · 50 = 0.100 V/A (20 A → 2.00 V on I_SHARE bus!).">
+              <rect x="200" y="74" width="62" height="24" rx="2" fill="#0f172a" stroke="#f87171" stroke-width="1.8" />
+              <text x="231" y="65" text-anchor="middle" fill="#fca5a5" font-family="ui-monospace, monospace" font-size="6.2">2.0 mΩ · G=50</text>
+              <rect x="200" y="226" width="62" height="24" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8" />
+              <text x="231" y="217" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="6.2">2.0 mΩ · G=50</text>
+            </g>
+
+            <!-- D_share (BAT54 Master Auction) -->
+            <g class="comp-click" data-tip="D_share (BAT54) Master-Auction Diode|Highest-current module (PSU-A) drives I_SHARE bus as master; lower modules trim up via U2 to match!">
+              <rect x="278" y="114" width="54" height="36" rx="4" fill="#0d1524" stroke="#facc15" stroke-width="1.6" />
+              <text x="305" y="135" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.0" font-weight="700">D_share A</text>
+              <rect x="278" y="266" width="54" height="36" rx="4" fill="#0d1524" stroke="#facc15" stroke-width="1.6" />
+              <text x="305" y="287" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.0" font-weight="700">D_share B</text>
+              <g id="busFaultX" style="display:none"><line x1="366" y1="168" x2="406" y2="224" stroke="#ef4444" stroke-width="2.6"/><line x1="406" y1="168" x2="366" y2="224" stroke="#ef4444" stroke-width="2.6"/></g>
+            </g>
+
+            <!-- U2 Share Error Amp -->
+            <g class="comp-click" data-tip="U2: Share Error Amp + R_trim = 100 kΩ|Max trim authority = ±2.15 V (always clamp to ±5% of V_out so a shorted slave cannot pull down the bus!).">
+              <rect x="444" y="170" width="64" height="52" rx="5" fill="#0d1524" stroke="#facc15" stroke-width="1.9" />
+              <text x="476" y="193" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.8" font-weight="700">U2 Trim</text>
+              <text x="476" y="207" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.5">R_trim 100k</text>
+            </g>
+
+            <!-- Shared +12 V Load Bus -->
+            <rect x="620" y="132" width="106" height="72" rx="6" fill="#0d1524" stroke="#34d399" stroke-width="2" />
+            <text x="673" y="160" text-anchor="middle" fill="#6ee7b7" font-family="ui-monospace, monospace" font-size="7.6" font-weight="700">Shared Bus</text>
+            <text x="673" y="175" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="7.2" id="lblLoad">+12.0 V / 40 A</text>
+            <text x="673" y="190" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.8">Ideal OR-ing</text>
+
+            <!-- FB Node Box -->
+            <rect x="620" y="242" width="106" height="40" rx="4" fill="#0f172a" stroke="#facc15" stroke-width="1.4" />
+            <text x="673" y="259" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.2" font-weight="700">FB Node (1.25 V)</text>
+            <text x="673" y="272" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="5.5">86.0k / 10.0k</text>
+
+            <!-- Math Inset -->
+            <g transform="translate(24,334)">
+              <rect x="0" y="0" width="712" height="42" rx="5" fill="#0d1524" stroke="#1e293b" stroke-width="1.2" />
+              <text x="14" y="16" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="8.6" font-weight="700">SHARING MATH:</text>
+              <text x="114" y="16" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="8.4">V_IMON = I_out·R_sh·G (0.100 V/A)  |  ΔI = V_os / (R_sh·G)  |  V_out = V_nl − R_droop·I_out</text>
+              <text x="14" y="32" fill="#34d399" font-family="ui-monospace, monospace" font-size="8.6" id="insetSummary">Unbalanced 34.0/6.0 A → Converged 20.2/19.8 A (±1.0%) · Trim clamped ±5% (±0.60 V)!</text>
+            </g>
+
+            <!-- Fault Banner -->
+            <g id="faultBanner" style="display:none">
+              <rect x="175" y="18" width="410" height="22" rx="4" fill="#450a0a" stroke="#ef4444" stroke-width="1.6" />
+              <text x="380" y="33" text-anchor="middle" fill="#fecaca" font-family="ui-monospace, monospace" font-size="9.1" font-weight="700" id="faultBannerText">I_SHARE OPEN: PSU-A HOGS 34.0 A (85% OVERLOAD)!</text>
+            </g>
+
+            <!-- Net Badges -->
+            <g id="netBadgesLayer">
+              <rect x="336" y="148" width="96" height="17" rx="3" fill="#0f172a" stroke="#facc15" stroke-width="0.9" />
+              <text x="384" y="159.5" text-anchor="middle" fill="#fde047" font-family="ui-monospace, monospace" font-size="6.8" font-weight="700" id="nbVsh">V_SH: 2.02 V</text>
+            </g>
+
+            <g id="particlesLayer"></g>
+
+            <!-- Interactive Reassignable Probes (1-4) -->
+            <g class="probe-node" data-ch="1" transform="translate(360,86)"><circle r="10" fill="rgba(248,113,113,0.22)" stroke="#f87171" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#f87171" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">1</text></g>
+            <g class="probe-node" data-ch="2" transform="translate(360,238)"><circle r="10" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">2</text></g>
+            <g class="probe-node" data-ch="3" transform="translate(414,196)"><circle r="10" fill="rgba(250,204,21,0.22)" stroke="#facc15" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#facc15" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">3</text></g>
+            <g class="probe-node" data-ch="4" transform="translate(592,168)"><circle r="10" fill="rgba(52,211,153,0.22)" stroke="#34d399" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#34d399" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">4</text></g>
+          </svg>
+          <div class="probe-hint">Click numbered probe (1–4) to reassign channel · Hover D_share, U2, R_shunt for trim-authority rules</div>
+          <div class="probe-menu" id="probeMenu"></div><div class="comp-tip" id="compTip"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">I/P — SHARE GAIN, OFFSET &amp; LOAD CONTROLS</span>
+          <div class="hdr-actions">
+            <span class="ctrl-tag">Flow:</span>
+            <button class="seg-btn active" id="btnConv">Conv (+→−)</button>
+            <button class="seg-btn" id="btnElec">Elec (−→+)</button>
+          </div>
+        </div>
+        <div class="ip-body">
+          <div class="sliders-grid">
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Total Load I_load</span><span class="slider-val" id="valLoad">40 A</span></div><input type="range" id="slLoad" min="10" max="60" step="2" value="40" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Share Gain (mV/A)</span><span class="slider-val" id="valGain">100 mV/A</span></div><input type="range" id="slGain" min="40" max="200" step="10" value="100" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Share Offset V_os</span><span class="slider-val" id="valVos">40 mV</span></div><input type="range" id="slVos" min="5" max="150" step="5" value="40" /></div>
+            <div class="slider-row"><div class="slider-top"><span class="slider-lbl">Droop Slope (mΩ/A)</span><span class="slider-val" id="valDroop">20 mΩ/A</span></div><input type="range" id="slDroop" min="5" max="40" step="1" value="20" /></div>
+          </div>
+          <div class="controls-bar">
+            <div class="ctrl-group"><span class="ctrl-tag">Presets</span><button class="seg-btn active" data-preset="nom40">40 A / ±1%</button><button class="seg-btn" data-preset="step50">50 A Heavy</button><button class="seg-btn" data-preset="prec">Prec 5 mV</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">Fault</span><button class="seg-btn active" data-fault="normal">Normal</button><button class="seg-btn" data-fault="busopen">Bus Open</button><button class="seg-btn" data-fault="busshort">Bus Short</button></div>
+            <div class="ctrl-group"><span class="ctrl-tag">Spd</span><button class="seg-btn spd-btn" data-spd="0.25">0.25×</button><button class="seg-btn spd-btn" data-spd="0.5">0.5×</button><button class="seg-btn spd-btn active" data-spd="1">1×</button><button class="seg-btn spd-btn" data-spd="2">2×</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">O/P — CURRENT BALANCE, SHARE BUS &amp; BUS VOLTAGE</span>
+          <span class="chk-badge" id="chkBal">BALANCE ±1.0% PASS</span>
+        </div>
+        <div class="op-body">
+          <div class="seq-strip">
+            <div class="seq-step on" id="seq1">1. HOGGING (34/6 A)</div>
+            <div class="seq-step" id="seq2">2. SHARED (20.2/19.8)</div>
+            <div class="seq-step" id="seq3">3. STEP (25.2/24.8)</div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-lbl">PSU-A Share</div><div class="kpi-val" id="kpiIa">20.2 A</div><div class="kpi-sub">Master (D_share)</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">PSU-B Share</div><div class="kpi-val" id="kpiIb">19.8 A</div><div class="kpi-sub">Trimmed slave</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">Error ΔI</div><div class="kpi-val" id="kpiDi">0.40 A</div><div class="kpi-sub" id="kpiDiPct">±1.0% balance</div></div>
+            <div class="kpi-box"><div class="kpi-lbl">V_SHARE Bus</div><div class="kpi-val" id="kpiVsh">2.02 V</div><div class="kpi-sub">0.100 V/A gain</div></div>
+          </div>
+          <div class="bar-row"><span class="bar-lbl">PSU-A / PSU-B Share Split (Ideal = 50% / 50%)</span><div class="bar-track"><div class="bar-fill" id="barShare" style="width:50.5%"></div></div><span class="bar-lbl" id="barShareLbl">50.5% / 49.5%</span></div>
+          <div class="check-strip">
+            <span class="chk-badge">Trim Clamp ±5% ✓</span>
+            <span class="chk-badge">Ideal OR Isolation</span>
+            <span class="chk-badge">V_bus: 12.0 V ±1.5%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div class="panel" style="flex:1">
+        <div class="panel-hdr">
+          <span class="panel-title">4-CHANNEL DIGITAL OSCILLOSCOPE &amp; SHARE CONVERGENCE ANALYZER</span>
+          <div class="hdr-actions"><button class="osc-btn osc-btn-sm" id="btnExpandScope">⛶ Expand Scope</button></div>
+        </div>
+        <div class="osc-toolbar">
+          <button class="osc-btn active" id="btnScopeRun">RUN</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeSingle">SINGLE</button>
+          <button class="osc-btn osc-btn-sm" id="btnScopeReset">RESET</button>
+          <button class="osc-btn osc-btn-sm" id="btnHOut">H−</button>
+          <span style="font-family:monospace;font-size:10px;color:#94a3b8" id="lblHZoom">1.0×</span>
+          <button class="osc-btn osc-btn-sm" id="btnHIn">H+</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh1Tog" style="color:#f87171">CH1</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh2Tog" style="color:#38bdf8">CH2</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh3Tog" style="color:#facc15">CH3</button>
+          <button class="osc-btn osc-btn-sm active" id="btnCh4Tog" style="color:#34d399">CH4</button>
+        </div>
+        <div class="scope-canvas-wrap" id="scopeWrap"><canvas id="scopeCanvas"></canvas></div>
+        <div class="scope-footer">
+          <div class="ch-readout"><span class="ch-tag" style="color:#f87171" id="footTag1">CH1 I_A</span><span class="ch-num" id="footVal1">34.0 A</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#38bdf8" id="footTag2">CH2 I_B</span><span class="ch-num" id="footVal2">6.0 A</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#facc15" id="footTag3">CH3 V_SH</span><span class="ch-num" id="footVal3">3.40 V</span></div>
+          <div class="ch-readout"><span class="ch-tag" style="color:#34d399" id="footTag4">CH4 V_bus</span><span class="ch-num" id="footVal4">12.00 V</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const T_CYC = 10.0, T_ENG = 1.0, T_STEP = 5.0;
+  const SIGNALS = {
+    iA:   { name: 'I_PSU_A (Master Module, A)',     short: 'I_A',   fmt: v => v.toFixed(1) + ' A' },
+    iB:   { name: 'I_PSU_B (Trimmed Slave, A)',     short: 'I_B',   fmt: v => v.toFixed(1) + ' A' },
+    vSh:  { name: 'V_ISHARE Bus Voltage (V)',       short: 'V_SH',  fmt: v => v.toFixed(2) + ' V' },
+    vBus: { name: 'V_bus_load (+12.0 V Common, V)', short: 'V_bus', fmt: v => v.toFixed(2) + ' V' }
+  };
+  const state = {
+    iLoad: 40, gainMvA: 100, vOsMv: 40, droopMohm: 20,
+    fault: 'normal', flowMode: 'conv', speed: 1,
+    showBadges: true, viewMode: 'default', paused: false,
+    phase: 0, hZoom: 1, panT: 0, singleArm: false, scrubbing: false,
+    chVis: [true, true, true, true], probes: ['iA', 'iB', 'vSh', 'vBus']
+  };
+
+  function calc() {
+    const dI = Math.min(state.iLoad * 0.6, state.vOsMv / state.gainMvA);
+    const iAShare = state.iLoad / 2 + dI / 2;
+    const iBShare = state.iLoad / 2 - dI / 2;
+    const errPct = (dI / state.iLoad) * 100;
+    const vSh = (iAShare * state.gainMvA) / 1000;
+    return { dI, iAShare, iBShare, errPct, vSh };
+  }
+
+  function sampleAt(ph) {
+    const m = calc(), t = ph * T_CYC;
+    const hogA = state.iLoad * 0.85, hogB = state.iLoad * 0.15;
+    let iA = hogA, iB = hogB, vBus = 12.0, stage = 1;
+    if (state.fault === 'busopen') {
+      const mul = t >= T_STEP ? 1.25 : 1.0;
+      iA = hogA * mul; iB = hogB * mul; stage = 1;
+    } else if (state.fault === 'busshort') {
+      const mul = t >= T_STEP ? 1.25 : 1.0;
+      iA = hogA * mul; iB = hogB * mul; vBus = 11.40; stage = 1;
+    } else if (t < T_ENG) {
+      iA = hogA; iB = hogB; stage = 1;
+    } else if (t < T_STEP) {
+      const f = 1 - Math.exp(-(t - T_ENG) / 0.45);
+      iA = hogA + f * (m.iAShare - hogA);
+      iB = hogB + f * (m.iBShare - hogB);
+      stage = 2;
+    } else {
+      const tot = state.iLoad * 1.25;
+      const dI2 = m.dI;
+      iA = tot / 2 + dI2 / 2; iB = tot / 2 - dI2 / 2;
+      vBus = 12.0 - 0.12 * Math.exp(-(t - T_STEP) / 0.35);
+      stage = 3;
+    }
+    const vSh = state.fault === 'busshort' ? 0.0 : (iA * state.gainMvA) / 1000;
+    return { iA, iB, vSh, vBus, t, stage };
+  }
+
+  function reportTelemetry() {
+    const m = calc(), c = sampleAt(state.phase);
+    window.wb?.report({
+      title: '093. Active Droop Current-Sharing Circuit',
+      params: {
+        'Total Load I_load': state.iLoad + ' A (+25% @ 5 ms)',
+        'Share Gain (R_sh·G)': state.gainMvA + ' mV/A',
+        'Share Offset V_os': state.vOsMv + ' mV',
+        'Droop Slope': state.droopMohm + ' mΩ/A',
+        '🔴 I_PSU_A [CH1] (Master)': c.iA.toFixed(1) + ' A',
+        '🔵 I_PSU_B [CH2] (Slave)': c.iB.toFixed(1) + ' A',
+        '🟡 V_ISHARE [CH3] (Bus)': c.vSh.toFixed(2) + ' V',
+        '🟢 V_bus [CH4] (+12 V)': c.vBus.toFixed(2) + ' V',
+        'Balance Error ΔI': `±${m.errPct.toFixed(1)}% (${m.dI.toFixed(2)} A)`,
+        '@ Cursor t': c.t.toFixed(1) + ' ms'
+      },
+      equations: [
+        'V_{IMON} = I_{out} \\cdot R_{shunt} \\cdot G = ' + m.vSh.toFixed(2) + '\\,\\text{V}',
+        '\\Delta I = \\frac{V_{os}}{R_{shunt}\\cdot G} = ' + m.dI.toFixed(2) + '\\,\\text{A}',
+        'V_{out} = V_{nl} - R_{droop}\\cdot I_{out}'
+      ],
+      steps: [
+        `• Step 1 (Unbalanced Startup): PSU-A (+12.14 V) hogs 85% (${(state.iLoad*0.85).toFixed(1)} A) while PSU-B delivers 15%.`,
+        `• Step 2 (Active Equalization @ 1 ms): PSU-A drives V_ISHARE; PSU-B trims up to ${m.iAShare.toFixed(1)} / ${m.iBShare.toFixed(1)} A (±${m.errPct.toFixed(1)}%).`,
+        '• Interview (Trim Clamp Rule): Clamp share-loop trim to ±3%–±5% of V_out so a shorted slave never collapses the bus.',
+        '• Interview (OR-ing Isolation): Pair current sharing with ideal diode OR-ing (#76) so a dead module cannot sink bus current.',
+        '• Related: 76. Active ORing / Ideal Diode · 96. Master-Slave Share Bus · 94. CC/CV Dual Loop.'
+      ]
+    });
+  }
+
+  function updateUI() {
+    const m = calc();
+    document.getElementById('hdrIa').textContent = m.iAShare.toFixed(1) + ' A';
+    document.getElementById('hdrIb').textContent = m.iBShare.toFixed(1) + ' A';
+    document.getElementById('hdrDi').textContent = '±' + m.errPct.toFixed(1) + '%';
+    document.getElementById('lblLoad').textContent = `+12.0 V / ${state.iLoad} A`;
+    document.getElementById('busFaultX').style.display = state.fault !== 'normal' ? 'inline' : 'none';
+    document.getElementById('kpiIa').textContent = m.iAShare.toFixed(1) + ' A';
+    document.getElementById('kpiIb').textContent = m.iBShare.toFixed(1) + ' A';
+    document.getElementById('kpiDi').textContent = m.dI.toFixed(2) + ' A';
+    document.getElementById('kpiDiPct').textContent = `±${m.errPct.toFixed(1)}% balance`;
+    document.getElementById('kpiVsh').textContent = m.vSh.toFixed(2) + ' V';
+    const pctA = (m.iAShare / state.iLoad) * 100;
+    document.getElementById('barShare').style.width = pctA.toFixed(1) + '%';
+    document.getElementById('barShareLbl').textContent = `${pctA.toFixed(1)}% / ${(100 - pctA).toFixed(1)}%`;
+    document.getElementById('insetSummary').textContent = `Unbalanced ${(state.iLoad*0.85).toFixed(1)}/${(state.iLoad*0.15).toFixed(1)} A → Shared ${m.iAShare.toFixed(1)}/${m.iBShare.toFixed(1)} A (±${m.errPct.toFixed(1)}%) · Trim clamp ±5%!`;
+
+    const fb = document.getElementById('faultBanner'), fbt = document.getElementById('faultBannerText'), hs = document.getElementById('hdrStatus'), chk = document.getElementById('chkBal');
+    if (state.fault === 'busopen') {
+      fb.style.display = 'inline'; fbt.textContent = `SHARE BUS OPEN: PSU-A HOGS ${(state.iLoad*0.85).toFixed(1)} A (85%!)`;
+      hs.className = 'status-pill status-err'; hs.textContent = 'BUS OPEN!';
+      chk.className = 'chk-badge fail'; chk.textContent = '85% HOGGING';
+    } else if (state.fault === 'busshort') {
+      fb.style.display = 'inline'; fbt.textContent = 'SHARE BUS SHORT: CLAMP LIMITS V_BUS DIP TO 11.40 V';
+      hs.className = 'status-pill status-warn'; hs.textContent = 'BUS SHORT CLAMP';
+      chk.className = 'chk-badge warn'; chk.textContent = '±5% CLAMP ACTIVE';
+    } else {
+      fb.style.display = 'none'; hs.className = 'status-pill status-ok'; hs.textContent = `SHARED ±${m.errPct.toFixed(1)}%`;
+      chk.className = 'chk-badge'; chk.textContent = `BALANCE ±${m.errPct.toFixed(1)}% PASS`;
+    }
+    for (let i = 0; i < 4; i++) document.getElementById(`footTag${i + 1}`).textContent = `CH${i + 1} ${SIGNALS[state.probes[i]].short}`;
+    reportTelemetry();
+  }
+
+  const pLayer = document.getElementById('particlesLayer');
+  function ptArrow(x, y, ang, c, lbl, ox = 0, oy = -16) {
+    return `<g class="flow-pointer" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="10" fill="${c}" opacity="0.26"/><circle r="4.6" fill="${c}" stroke="#0b0f17" stroke-width="1.3"/><circle r="1.6" fill="#fff"/><path d="M -2.5,-3.6 L 5.0,0 L -2.5,3.6" fill="none" stroke="#fff" stroke-width="1.4" transform="rotate(${ang})"/><rect x="${ox - 22}" y="${oy - 6}" width="44" height="12" rx="3" fill="rgba(11,15,23,0.93)" stroke="${c}" stroke-width="1.0"/><text x="${ox}" y="${oy + 2.6}" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="6.8" font-weight="700">${lbl}</text></g>`;
+  }
+  function renderParticles() {
+    const dir = state.flowMode === 'elec' ? -1 : 1, c = sampleAt(state.phase), u = ((state.phase * 3.0 * dir) % 1 + 1) % 1;
+    document.getElementById('nbVsh').textContent = `V_SH: ${c.vSh.toFixed(2)} V`;
+    [1, 2, 3].forEach(s => document.getElementById(`seq${s}`).classList.toggle('on', c.stage === s));
+    let html = ptArrow(270 + u * 270, 86, dir < 0 ? 180 : 0, '#f87171', `${c.iA.toFixed(1)}A`, 0, -17);
+    html += ptArrow(270 + u * 270, 238, dir < 0 ? 180 : 0, '#38bdf8', `${c.iB.toFixed(1)}A`, 0, -17);
+    pLayer.innerHTML = html;
+  }
+
+  const scopeCanvas = document.getElementById('scopeCanvas'), ctx = scopeCanvas.getContext('2d');
+  const mainGrid = document.getElementById('mainGrid'), compTip = document.getElementById('compTip');
+  const probeMenu = document.getElementById('probeMenu'), wrapEl = document.getElementById('schematicWrap');
+
+  function drawScope() {
+    const r = document.getElementById('scopeWrap').getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const w = Math.max(200, Math.floor(r.width)), h = Math.max(180, Math.floor(r.height));
+    if (scopeCanvas.width !== w * dpr || scopeCanvas.height !== h * dpr) { scopeCanvas.width = w * dpr; scopeCanvas.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#080d15'; ctx.fillRect(0, 0, w, h);
+    const trackH = h / 4, colors = ['#f87171', '#38bdf8', '#facc15', '#34d399'];
+    const tWin = 1 / state.hZoom, tStart = state.panT, N = 300, m = calc(), cur = sampleAt(state.phase);
+    const rel = ((state.phase - tStart) % 1 + 1) % 1, cx = rel <= tWin ? (rel / tWin) * w : -100;
+
+    ctx.strokeStyle = 'rgba(51,65,85,0.32)'; ctx.lineWidth = 1;
+    for (let x = 0; x <= 10; x++) { const gx = (x / 10) * w; ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+
+    const maxI = Math.max(42, state.iLoad * 1.15);
+    for (let ch = 0; ch < 4; ch++) {
+      const yTop = ch * trackH, k = state.probes[ch];
+      ctx.strokeStyle = 'rgba(71,85,105,0.55)'; ctx.beginPath(); ctx.moveTo(0, yTop); ctx.lineTo(w, yTop); ctx.stroke();
+      ctx.fillStyle = colors[ch]; ctx.fillRect(2, yTop + trackH * 0.42, 14, 15);
+      ctx.fillStyle = '#0b0f17'; ctx.font = '700 9.5px ui-monospace, monospace'; ctx.fillText(String(ch + 1), 6, yTop + trackH * 0.42 + 11);
+      if (!state.chVis[ch]) continue;
+      ctx.fillStyle = colors[ch]; ctx.font = '600 9.4px ui-monospace, monospace';
+      let curPy = yTop + trackH * 0.5;
+      if (k === 'iA') {
+        ctx.fillText(`CH${ch + 1}: I_PSU_A (Hogging → ${m.iAShare.toFixed(1)} A Shared → +25% Step)`, 22, yTop + 13);
+        const yB = yTop + trackH * 0.88;
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).iA; const py = yB - (v / maxI) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (cur.iA / maxI) * trackH * 0.66;
+      } else if (k === 'iB') {
+        ctx.fillText(`CH${ch + 1}: I_PSU_B (Starved → ${m.iBShare.toFixed(1)} A Shared → +25% Step)`, 22, yTop + 13);
+        const yB = yTop + trackH * 0.88;
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).iB; const py = yB - (v / maxI) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (cur.iB / maxI) * trackH * 0.66;
+      } else if (k === 'vSh') {
+        ctx.fillText(`CH${ch + 1}: V_ISHARE Bus (${state.gainMvA} mV/A Master Tracking)`, 22, yTop + 13);
+        const yB = yTop + trackH * 0.88, maxV = Math.max(4.5, (maxI * state.gainMvA) / 1000);
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vSh; const py = yB - (v / maxV) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - (cur.vSh / maxV) * trackH * 0.66;
+      } else {
+        ctx.fillText(`CH${ch + 1}: V_bus_load (+12.00 V ±1.5%, <120 mV Dip @ 5 ms)`, 22, yTop + 13);
+        const yB = yTop + trackH * 0.88;
+        ctx.strokeStyle = colors[ch]; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const v = sampleAt(((tStart + (i / N) * tWin) % 1 + 1) % 1).vBus; const py = yB - ((v - 10.5) / 2.2) * trackH * 0.66; i ? ctx.lineTo((i / N) * w, py) : ctx.moveTo((i / N) * w, py); }
+        ctx.stroke(); curPy = yB - ((cur.vBus - 10.5) / 2.2) * trackH * 0.66;
+      }
+      if (cx >= 0) {
+        ctx.beginPath(); ctx.arc(cx, curPy, 7, 0, Math.PI * 2); ctx.fillStyle = colors[ch] + '38'; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, curPy, 4, 0, Math.PI * 2); ctx.fillStyle = colors[ch]; ctx.fill();
+        ctx.strokeStyle = '#0b0f17'; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+    }
+    if (cx >= 0) {
+      const g = ctx.createLinearGradient(cx - 10, 0, cx + 10, 0);
+      g.addColorStop(0, 'rgba(56,189,248,0)'); g.addColorStop(0.5, 'rgba(56,189,248,0.22)'); g.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = g; ctx.fillRect(cx - 10, 0, 20, h);
+      ctx.strokeStyle = 'rgba(248,250,252,0.85)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+
+  document.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('pointerenter', e => {
+      const [h, b] = el.dataset.tip.split('|'); compTip.innerHTML = `<b>${h}</b>${b}`;
+      const wr = wrapEl.getBoundingClientRect();
+      compTip.style.left = Math.min(wr.width - 255, Math.max(8, e.clientX - wr.left + 12)) + 'px';
+      compTip.style.top = Math.min(wr.height - 95, Math.max(8, e.clientY - wr.top + 12)) + 'px';
+      compTip.style.display = 'block';
+    });
+    el.addEventListener('pointerleave', () => { compTip.style.display = 'none'; });
+  });
+
+  const bind = (id, p, v, f) => document.getElementById(id).addEventListener('input', e => { state[p] = parseFloat(e.target.value); document.getElementById(v).textContent = f(state[p]); updateUI(); });
+  bind('slLoad', 'iLoad', 'valLoad', v => v.toFixed(0) + ' A');
+  bind('slGain', 'gainMvA', 'valGain', v => v.toFixed(0) + ' mV/A');
+  bind('slVos', 'vOsMv', 'valVos', v => v.toFixed(0) + ' mV');
+  bind('slDroop', 'droopMohm', 'valDroop', v => v.toFixed(0) + ' mΩ/A');
+
+  document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+    if (btn.dataset.preset === 'step50') { state.iLoad = 50; state.vOsMv = 40; }
+    else if (btn.dataset.preset === 'prec') { state.iLoad = 40; state.vOsMv = 5; }
+    else { state.iLoad = 40; state.vOsMv = 40; }
+    document.getElementById('slLoad').value = state.iLoad; document.getElementById('valLoad').textContent = state.iLoad + ' A';
+    document.getElementById('slVos').value = state.vOsMv; document.getElementById('valVos').textContent = state.vOsMv + ' mV';
+    updateUI();
+  }));
+  document.querySelectorAll('[data-fault]').forEach(btn => btn.addEventListener('click', () => {
+    state.fault = btn.dataset.fault;
+    document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b === btn && state.fault === 'normal'); b.classList.toggle('fault-active', b === btn && state.fault !== 'normal'); });
+    updateUI();
+  }));
+  document.getElementById('btnConv').addEventListener('click', () => { state.flowMode = 'conv'; document.getElementById('btnConv').classList.add('active'); document.getElementById('btnElec').classList.remove('active'); });
+  document.getElementById('btnElec').addEventListener('click', () => { state.flowMode = 'elec'; document.getElementById('btnElec').classList.add('active'); document.getElementById('btnConv').classList.remove('active'); });
+  document.querySelectorAll('.spd-btn').forEach(btn => btn.addEventListener('click', () => { state.speed = parseFloat(btn.dataset.spd); document.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }));
+  document.getElementById('btnBadges').addEventListener('click', e => { state.showBadges = !state.showBadges; document.getElementById('netBadgesLayer').style.display = state.showBadges ? 'inline' : 'none'; e.currentTarget.classList.toggle('active', state.showBadges); });
+
+  function exitAll() {
+    state.viewMode = 'default'; mainGrid.className = 'main-grid';
+    document.getElementById('btnExpandSplit').textContent = '⛶ Expand Circuit';
+    document.getElementById('btnExpandScope').textContent = '⛶ Expand Scope';
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    drawScope();
+  }
+  document.getElementById('btnExpandSplit').addEventListener('click', () => {
+    if (state.viewMode === 'split') exitAll();
+    else { state.viewMode = 'split'; document.getElementById('btnExpandSplit').textContent = '✕ Exit Fullscreen'; document.documentElement.requestFullscreen?.().catch(() => {}); drawScope(); }
+  });
+  document.getElementById('btnExpandScope').addEventListener('click', () => {
+    if (state.viewMode === 'scope') exitAll();
+    else { state.viewMode = 'scope'; mainGrid.className = 'main-grid mode-scope-only'; document.getElementById('btnExpandScope').textContent = '✕ Exit Scope'; drawScope(); }
+  });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && state.viewMode !== 'default') exitAll(); });
+
+  function setPaused(p) { state.paused = !!p; const b = document.getElementById('btnScopeRun'); b.textContent = state.paused ? 'PAUSED' : 'RUN'; b.classList.toggle('active', !state.paused); }
+  function resetSim() {
+    state.iLoad = 40; state.gainMvA = 100; state.vOsMv = 40; state.droopMohm = 20; state.fault = 'normal';
+    state.phase = 0; state.hZoom = 1; state.panT = 0; state.singleArm = false;
+    document.getElementById('slLoad').value = 40; document.getElementById('valLoad').textContent = '40 A';
+    document.getElementById('slGain').value = 100; document.getElementById('valGain').textContent = '100 mV/A';
+    document.getElementById('slVos').value = 40; document.getElementById('valVos').textContent = '40 mV';
+    document.getElementById('slDroop').value = 20; document.getElementById('valDroop').textContent = '20 mΩ/A';
+    document.getElementById('lblHZoom').textContent = '1.0×';
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === 'nom40'));
+    document.querySelectorAll('[data-fault]').forEach(b => { b.classList.toggle('active', b.dataset.fault === 'normal'); b.classList.remove('fault-active'); });
+    setPaused(false); updateUI();
+  }
+  window.setPaused = setPaused; window.resetSim = resetSim;
+
+  document.getElementById('btnScopeRun').addEventListener('click', () => { state.singleArm = false; setPaused(!state.paused); });
+  document.getElementById('btnScopeSingle').addEventListener('click', () => { state.phase = 0; state.singleArm = true; setPaused(false); });
+  document.getElementById('btnScopeReset').addEventListener('click', resetSim);
+  document.getElementById('btnHIn').addEventListener('click', () => { state.hZoom = Math.min(10, state.hZoom * 1.5); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; });
+  document.getElementById('btnHOut').addEventListener('click', () => { state.hZoom = Math.max(0.5, state.hZoom / 1.5); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; });
+  [1, 2, 3, 4].forEach((n, idx) => document.getElementById(`btnCh${n}Tog`).addEventListener('click', e => { state.chVis[idx] = !state.chVis[idx]; e.currentTarget.classList.toggle('active', state.chVis[idx]); }));
+
+  scopeCanvas.addEventListener('pointerdown', e => { const r = scopeCanvas.getBoundingClientRect(); state.scrubbing = true; state.phase = ((state.panT + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) / state.hZoom) % 1 + 1) % 1; updateUI(); });
+  window.addEventListener('pointermove', e => { if (state.scrubbing) { const r = scopeCanvas.getBoundingClientRect(); state.phase = ((state.panT + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) / state.hZoom) % 1 + 1) % 1; updateUI(); } });
+  window.addEventListener('pointerup', () => { state.scrubbing = false; });
+  scopeCanvas.addEventListener('wheel', e => { e.preventDefault(); state.hZoom = Math.max(0.5, Math.min(10, state.hZoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); document.getElementById('lblHZoom').textContent = state.hZoom.toFixed(1) + '×'; }, { passive: false });
+
+  document.querySelectorAll('.probe-node').forEach(node => node.addEventListener('click', e => {
+    e.stopPropagation(); const ch = parseInt(node.dataset.ch, 10) - 1, wr = wrapEl.getBoundingClientRect();
+    probeMenu.innerHTML = `<div class="probe-menu-hdr">Assign CH${ch + 1} Probe</div>` + Object.keys(SIGNALS).map(k => `<button class="probe-opt" data-sig="${k}">${SIGNALS[k].name}</button>`).join('');
+    probeMenu.style.left = Math.min(wr.width - 195, Math.max(8, e.clientX - wr.left)) + 'px';
+    probeMenu.style.top = Math.min(wr.height - 150, Math.max(8, e.clientY - wr.top)) + 'px';
+    probeMenu.style.display = 'flex';
+    probeMenu.querySelectorAll('.probe-opt').forEach(opt => opt.addEventListener('click', () => { state.probes[ch] = opt.dataset.sig; probeMenu.style.display = 'none'; updateUI(); }));
+  }));
+  document.addEventListener('click', () => { probeMenu.style.display = 'none'; });
+  new ResizeObserver(() => drawScope()).observe(document.getElementById('scopeWrap'));
+
+  let lastTs = performance.now(), lastRep = 0;
+  function tick(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts;
+    if (!state.paused && !state.scrubbing) {
+      const next = state.phase + dt * 0.14 * state.speed;
+      if (state.singleArm && next >= 1) { state.phase = 0.999; state.singleArm = false; setPaused(true); }
+      else state.phase = next % 1;
+      if (ts - lastRep >= 85) { lastRep = ts; reportTelemetry(); }
+    }
+    const c = sampleAt(state.phase);
+    document.getElementById('hdrCursor').textContent = `t = ${c.t.toFixed(1)} ms`;
+    for (let i = 0; i < 4; i++) document.getElementById(`footVal${i + 1}`).textContent = SIGNALS[state.probes[i]].fmt(c[state.probes[i]]);
+    renderParticles(); drawScope(); requestAnimationFrame(tick);
+  }
+  updateUI(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
