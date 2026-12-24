@@ -555,7 +555,7 @@ const NOMINAL = { Pout: 500, Ta: 25, Tc: 115, Rb: 10, R2: 10, tRst: 50, fault: '
     $('kpis').innerHTML = [
       ['ch1', 'TRIP POINT', trip == null ? 'NO TRIP' : fT(val('ths', trip)), trip == null ? 'peak below trip' : `t = ${trip.toFixed(1)} s${byTco ? ' (TCO)' : ''}`],
       ['ch2', 'V_PTC PEAK', fV(sim.vPk), `V_TH ${D.Vth.toFixed(2)} V`],
-      ['ch3', 'TIME SWITCHED OFF', sim.off.toFixed(1) + ' s', `${e.autoRestarts} auto-restart${e.autoRestarts === 1 ? '' : 's'}`],
+      ['ch3', 'TIME OFF', sim.off.toFixed(1) + ' s', `${e.autoRestarts} auto-restart${e.autoRestarts === 1 ? '' : 's'}`],
       ['ch4', 'HEATSINK PEAK', fT(sim.tPk), `TCO opens ${D.Ttco.toFixed(0)} °C`]
     ].map(([c, a, b, d]) => `<div class="kp" style="--c:var(--${c})"><small>${a}</small><strong>${b}</strong><em>${d}</em></div>`).join('');
     const acc = D.Ttrip == null ? null : D.Ttrip - P.Tc, first = e.trips.length ? e.trips[0] : null;

@@ -585,7 +585,7 @@ const NOMINAL = { Rp: 10, Rbe: 4.7, Ct: 10, wG: 2, Tj: 25, tRst: 65, wF: 5, sup:
     const mg = M.Ip / D.Ih;
     $('kpis').innerHTML = [
       ['ch1', 'FAULT → PWM OFF', M.off == null ? 'NO TRIP' : (M.off > 0.9995 ? M.off.toFixed(2) + ' ms' : (M.off * 1e3).toFixed(1) + ' µs'), M.on == null ? 'latch never set' : `at ${M.on.toFixed(3)} ms`],
-      ['ch3', 'V_LATCH WHEN SET', M.VL.toFixed(2) + ' V', `COMP at ${M.VC.toFixed(2)} V`],
+      ['ch3', 'V_LATCH SET', M.VL.toFixed(2) + ' V', `COMP at ${M.VC.toFixed(2)} V`],
       ['ch2', 'HOLDING MARGIN', mg.toFixed(2) + '×', `${(M.Ip * 1e3).toFixed(2)} / ${(D.Ih * 1e3).toFixed(2)} mA`],
       ['ch4', 'V_CC TO UNLATCH', D.Vun < K.VCC ? D.Vun.toFixed(1) + ' V' : 'ALWAYS', `UVLO off ${K.UVoff} V`]
     ].map(([c, a, b, d]) => `<div class="kp" style="--c:var(--${c})"><small>${a}</small><strong>${b}</strong><em>${d}</em></div>`).join('');
@@ -605,8 +605,8 @@ const NOMINAL = { Rp: 10, Rbe: 4.7, Ct: 10, wG: 2, Tj: 25, tRst: 65, wF: 5, sup:
   /* what the circuit is doing at the cursor: [colour, phase, status, sentence] */
   function stateAt(t) {
     const L = latched(t), vf = raw('vf', t), src = faultAt(P, t), g = raw('v3', t), pr = isPress(P, t), vc = raw('vcc', t), al = raw('alive', t) > 0.5, d = duty(t), por = raw('v5', t) > K.VthQ3, wire = P.fault === 'open' && t >= K.tFlt;
-    if (P.fault === 'short' && t >= K.tFlt) return ['bad', 'Q2 SHORTED', 'LOCKED OFF', `Q1’s base is stuck low, so the latch stays set and SW_RST cannot clear it. This failure is safe.`];
-    if (pr) return src > 1 ? ['rst', 'RESET WITH FAULT PRESENT', 'RESET HELD', `Q2’s base is held at ${fV(g)}. The latch sets again as soon as the button is released.`] : ['rst', 'MANUAL RESET', 'RESET', `SW_RST holds Q2’s base at ${fV(g)}: Q2 is off and the loop has collapsed.`];
+    if (P.fault === 'short' && t >= K.tFlt) return ['bad', 'Q2 SHORTED', 'LOCKED OFF', `Q1’s base is stuck low, so the latch stays set even after SW_RST. A safe failure.`];
+    if (pr) return src > 1 ? ['rst', 'RESET DURING FAULT', 'RESET HELD', `Q2’s base is held at ${fV(g)}. Releasing the button sets the latch again.`] : ['rst', 'MANUAL RESET', 'RESET', `SW_RST holds Q2’s base at ${fV(g)}: Q2 is off and the loop has collapsed.`];
     if (L && !al) return ['ch3', 'V_CC LOW, STILL LATCHED', 'LATCHED OFF', `V_CC ${vc.toFixed(1)} V is above the ${sim.D.Vun.toFixed(1)} V unlatch level, so the memory survives.`];
     if (!al) return ['muted', 'UNDERVOLTAGE LOCKOUT', 'UVLO', vc < 1 ? 'V_CC is removed: no holding current, so the latch is clear.' : `V_CC ${vc.toFixed(1)} V: controller is off and the latch is clear.`];
     if (L && src > 1) return t < K.tF ? ['bad', 'FALSE TRIP', 'FALSE TRIP', `The noise pulse pushed Q2’s base to ${fV(g)} and set the latch.`] : ['ch3', 'PHASE 2 · FAULT TRIP', 'TRIPPED', `Q1 and Q2 drive each other on. V_LATCH ${fV(raw('v1', t))} pulls COMP down.`];
