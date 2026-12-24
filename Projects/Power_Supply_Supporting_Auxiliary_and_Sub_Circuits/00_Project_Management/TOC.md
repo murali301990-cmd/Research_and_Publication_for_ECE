@@ -1,8 +1,8 @@
-# Power_Supply_Supporting_Auxiliary_and_Sub_Circuits — Interactive Sandbox Table of Contents (001–100)
+# Power_Supply_Supporting_Auxiliary_and_Sub_Circuits — Interactive Sandbox Table of Contents (001–101)
 
 > **Scope:** Strictly isolated to `Projects/Power_Supply_Supporting_Auxiliary_and_Sub_Circuits/`.  
 > **Master App Index:** Synced with `00_Project_Management/EE_Projects_TOC.json` and `sandboxes_index.json`.  
-> **Numbering Note:** All **100** existing sandboxes are serially numbered `001`–`100` in strict curriculum order (preserving original chapter reference `#1–#3, #5–#39, #41–#102`; chapter `#4` and `#40` are not yet built).
+> **Numbering Note:** All **101** existing sandboxes are serially numbered `001`–`101` in strict curriculum order (preserving original chapter reference `#1–#3, #5–#39, #41–#102, #104`; chapters `#4`, `#40` and `#103` are not yet built).
 
 ## Category Summary
 
@@ -13,7 +13,8 @@
 | `028`–`050` | Category 3: Gate Drive, Slew-Rate, EMI Filtering & Magnetics | 23 |
 | `051`–`074` | Category 4: Inrush Limiting, Startup, Auxiliary Bias, Bleeders & Supervisory Circuits | 24 |
 | `075`–`100` | Category 5: Feedback Loops, Compensation, Current Sensing, Sharing & Timing Modes | 26 |
-| **Total** | **All Interactive Sandboxes** | **100** |
+| `101` | Category 6: Thermal, Fault & Specialized Topology Sub-Circuits | 1 |
+| **Total** | **All Interactive Sandboxes** | **101** |
 
 ## Category 1: Passive & Active Snubbers / Clamps (`001`–`017`)
 
@@ -139,3 +140,9 @@
 | `098` | #100 | [098. Valley Switching Delay Network](../09_Interactive_Sandboxes/valley_switching_delay_lab.html) | Feedback Loops, Compensation, Current Sensing, Sharing & Timing Modes | T_res/2 = π√(L_m C_oss); t_RC = R_th C_del ln(V_plat/V_th) | ✅ Ready / Telemetry Active |
 | `099` | #101 | [099. Frequency Foldback / Burst-Mode Light-Load Control](../09_Interactive_Sandboxes/freq_foldback_burst_mode_lab.html) | Feedback Loops, Compensation, Current Sensing, Sharing & Timing Modes | f_sw = f_min + (f_max − f_min)·(V_COMP-1.10)/(1.10); D_burst = (t_burst)/(t_burst+t_sleep) | ✅ Ready / Telemetry Active |
 | `100` | #102 | [100. Synchronization (SYNC) Clock Injection Network](../09_Interactive_Sandboxes/sync_clock_injection_lab.html) | Feedback Loops, Compensation, Current Sensing, Sharing & Timing Modes | τ_diff = R_bias C_sync; f_sync/f_free = 1.1–1.3× | ✅ Ready / Telemetry Active |
+
+## Category 6: Thermal, Fault & Specialized Topology Sub-Circuits (`101`)
+
+| Serial | Ch # | Circuit / Sandbox Title | Subsystem Category | Key Equations / Focus | Status |
+|:---:|:---:|---|---|---|:---:|
+| `101` | #104 | [101. PTC / Thermal Switch Shutdown Latch](../09_Interactive_Sandboxes/ptc_thermal_switch_shutdown_latch_lab.html) | Thermal, Fault & Specialized Topology Sub-Circuits | R_trip = R_bias·V_TH/(V_REF−V_TH); V_PTC = V_REF·R_PTC/(R_bias+R_PTC) | ✅ Ready / Telemetry Active |
