@@ -1,8 +1,8 @@
-# Power_Supply_Supporting_Auxiliary_and_Sub_Circuits — Interactive Sandbox Table of Contents (001–108)
+# Power_Supply_Supporting_Auxiliary_and_Sub_Circuits — Interactive Sandbox Table of Contents (001–121)
 
 > **Scope:** Strictly isolated to `Projects/Power_Supply_Supporting_Auxiliary_and_Sub_Circuits/`.  
 > **Master App Index:** Synced with `00_Project_Management/EE_Projects_TOC.json` and `sandboxes_index.json`.  
-> **Numbering Note:** All **108** existing sandboxes are serially numbered `001`–`108` in strict curriculum order (preserving original chapter reference `#1–#3, #5–#39, #41–#102, #104–#110, #112`; chapters `#4`, `#40`, `#103` and `#111` are not yet built).
+> **Numbering Note:** All **121** existing sandboxes are serially numbered `001`–`121` in strict curriculum order (preserving original chapter reference `#1–#3, #5–#39, #41–#102, #104–#110, #112–#125`; chapters `#4`, `#40`, `#103` and `#111` are not yet built).
 
 ## Category Summary
 
@@ -15,8 +15,8 @@
 | `075`–`100` | Category 5: Feedback Loops, Compensation, Current Sensing, Sharing & Timing Modes | 26 |
 | `101`–`103` | Category 6: Thermal, Fault & Specialized Topology Sub-Circuits | 3 |
 | `104`–`107` | Category 7: Synchronous Rectification, Resonant Tanks & Fast Transients | 4 |
-| `108` | Category 8: PFC, AC Line, Three-Phase & DC-Link Circuits | 1 |
-| **Total** | **All Interactive Sandboxes** | **108** |
+| `108`–`121` | Category 8: PFC, AC Line, Three-Phase & DC-Link Circuits | 14 |
+| **Total** | **All Interactive Sandboxes** | **121** |
 
 ## Category 1: Passive & Active Snubbers / Clamps (`001`–`017`)
 
@@ -160,8 +160,21 @@
 | `106` | #109 | [106. LLC Resonant Tank (L_r, L_m, C_r) & Split-Capacitor Network](../09_Interactive_Sandboxes/llc_resonant_tank_split_cap_lab.html) | Synchronous Rectification, Resonant Tanks & Fast Transients | f_r1 = 1/(2π√(L_r·C_r)); f_r2 = 1/(2π√((L_r+L_m)·C_r)) | ✅ Ready / Telemetry Active |
 | `107` | #110 | [107. Dynamic Load Transient Booster (DLTB)](../09_Interactive_Sandboxes/dynamic_load_transient_booster_lab.html) | Synchronous Rectification, Resonant Tanks & Fast Transients | ΔV_OUT ≈ ΔI/(2π·f_c·C_out); di/dt = V_L/L_aux | ✅ Ready / Telemetry Active |
 
-## Category 8: PFC, AC Line, Three-Phase & DC-Link Circuits (`108`)
+## Category 8: PFC, AC Line, Three-Phase & DC-Link Circuits (`108`–`121`)
 
 | Serial | Ch # | Circuit / Sandbox Title | Subsystem Category | Key Equations / Focus | Status |
 |:---:|:---:|---|---|---|:---:|
 | `108` | #112 | [108. PFC Multiplier Input Voltage & Current Shaping Network](../09_Interactive_Sandboxes/pfc_multiplier_current_shaping_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | I_mo = k·I_ac·(V_EA − 1.5)/V_ff² | ✅ Ready / Telemetry Active |
+| `109` | #113 | [109. Bridgeless Totem-Pole PFC Polarity Detection Circuit](../09_Interactive_Sandboxes/totem_pole_pfc_polarity_detect_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | V_diff = (V_L − V_N)·R_bot/(R_top + R_bot) | ✅ Ready / Telemetry Active |
+| `110` | #114 | [110. Totem-Pole PFC Zero-Crossing Spike Suppression (Soft-Start Ramp)](../09_Interactive_Sandboxes/totem_pole_zero_cross_soft_start_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | ΔI = V_BUS·t_late/L; D = 1 − \|V_AC\|/V_BUS | ✅ Ready / Telemetry Active |
+| `111` | #115 | [111. Interleaved PFC Phase-Shifting & Current-Balance Network](../09_Interactive_Sandboxes/interleaved_pfc_phase_balance_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | ΔI_in/ΔI_L = (1 − 2D)/(1 − D) for D < 0.5 | ✅ Ready / Telemetry Active |
+| `112` | #116 | [112. AC Line Zero-Crossing Detector (Optocoupler / Comparator)](../09_Interactive_Sandboxes/ac_zero_crossing_detector_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | t_window = (2/ω)·asin(V_th/V_pk); V_th = V_F + I_F,th·R | ✅ Ready / Telemetry Active |
+| `113` | #117 | [113. AC Missing-Cycle / Dropout Detection Circuit](../09_Interactive_Sandboxes/ac_missing_cycle_dropout_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | t_det = R_chg·C_t·ln((V_CC − V_min)/(V_CC − V_th)) | ✅ Ready / Telemetry Active |
+| `114` | #118 | [114. Inrush Bypass Diode (Bulk Capacitor Charging Path)](../09_Interactive_Sandboxes/inrush_bypass_diode_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | I_surge ≈ (V_pk·sin θ − 3·V_F)/R_ntc; I²t < rating | ✅ Ready / Telemetry Active |
+| `115` | #119 | [115. Active Harmonic Filter (AHF) Injection Network](../09_Interactive_Sandboxes/active_harmonic_filter_injection_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | i_grid = i_load − i_AHF; i_AHF = Σ i_h (h = 5, 7, 11, …) | ✅ Ready / Telemetry Active |
+| `116` | #120 | [116. Passive Valley-Fill PFC Diode-Capacitor Network](../09_Interactive_Sandboxes/passive_valley_fill_pfc_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | V_C1 = V_C2 = V_pk/2; θ_cond = 180° − 2·asin(0.5) = 120° | ✅ Ready / Telemetry Active |
+| `117` | #121 | [117. Three-Phase Rectifier Phase-Loss Detection Circuit](../09_Interactive_Sandboxes/three_phase_loss_detection_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | min(max\|V_LL\|) = √3·V_pk·cos 30° (healthy) → 0 (phase lost) | ✅ Ready / Telemetry Active |
+| `118` | #122 | [118. Three-Phase Sequence / Phase-Reversal Monitor](../09_Interactive_Sandboxes/three_phase_sequence_monitor_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | V_R1 = 1.50·V_LN (L1-L2-L3) or 0.40·V_LN (reversed), X_C = R | ✅ Ready / Telemetry Active |
+| `119` | #123 | [119. Active Front-End (AFE) Regenerative Stage](../09_Interactive_Sandboxes/active_front_end_regenerative_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | P = (3/2)·V_pk·I_pk·cos φ; φ = 0° motoring, 180° regenerating | ✅ Ready / Telemetry Active |
+| `120` | #124 | [120. Dynamic Braking Resistor Chopper](../09_Interactive_Sandboxes/dynamic_braking_chopper_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | I_pk = V_on/R_brk; t_off = C·(V_on² − V_off²)/(2·P_regen) | ✅ Ready / Telemetry Active |
+| `121` | #125 | [121. Active DC-Link Capacitor Balancing Circuit](../09_Interactive_Sandboxes/active_dc_link_balancing_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | V_C1 → V_bus·R_L1/(R_L1+R_L2); t_bal = (C1+C2)·ΔV/I_lim | ✅ Ready / Telemetry Active |

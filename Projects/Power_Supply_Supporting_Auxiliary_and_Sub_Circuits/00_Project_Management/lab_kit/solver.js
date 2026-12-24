@@ -106,7 +106,7 @@ function Ckt(temp = 25) {
       for (let it = 0; it < mi; it++) {
         load(x, t, it > 0 || NL); for (const q of mnz) { J[q] += al * M[q]; F[(q / n) | 0] += al * M[q] * x[q % n]; } for (let i = 0; i < n; i++) y[i] = -(F[i] + rhs[i]);
         if (!lu(y)) return false; let ok = !limd, mx = 0; for (let i = 0; i < nn; i++) mx = Math.max(mx, Math.abs(y[i])); if (!isFinite(mx)) return false; const lim = o.vlim || 1e9, sc = mx > lim ? lim / mx : 1;
-        for (let i = 0; i < n; i++) { const d = y[i] * sc; x[i] += d; if (Math.abs(d) > (i < nn ? 2e-6 + 1e-6 * Math.abs(x[i]) : 1e-9 + 1e-6 * Math.abs(x[i]))) ok = false; } if (!NL || (ok && sc === 1)) return true;
+        for (let i = 0; i < n; i++) { const d = y[i] * sc; x[i] += d; if (Math.abs(d) > (i < nn ? 2e-6 + 1e-6 * Math.abs(x[i]) : (o.itol || 1e-9) + 1e-6 * Math.abs(x[i]))) ok = false; } if (!NL || (ok && sc === 1)) return true;
       }
       return false;
     };
@@ -120,7 +120,7 @@ function Ckt(temp = 25) {
     const Tt = [], Xx = [], Ss = {}, On = S.map(() => []), rec = (t, x) => { if (t < -1e-15) return; Tt.push(t); Xx.push(x); S.forEach((e, i) => On[i].push(e.on)); for (const k in st) if (typeof st[k] !== 'object') (Ss[k] ||= []).push(+st[k]); };
     const sw = t => { let ch = false; for (const e of S) { const v = !!e.f(t, st); if (v !== e.on) { e.on = v; ch = true; } } return ch; };
     const nextBp = t => { let b = tEnd; for (const v of bps) if (v > t + hmin * 0.5 && v < b) b = v; for (const f of nxt) { const v = f(t + hmin * 0.5); if (v > t + hmin * 0.5 && v < b) b = v; } return b; };
-    let t = t0, x = new Float64Array(n), h = hmin * 10, be = 2, xp = null, hp = 0, steps = 0, rej = 0; if (o.init) o.init(st); sw(t + hmin);
+    if (t0 < 0) bps.push(0); let t = t0, x = new Float64Array(n), h = hmin * 10, be = 2, xp = null, hp = 0, steps = 0, rej = 0; if (o.init) o.init(st); sw(t + hmin);
     if (o.ic) for (const k in o.ic) if (k in idx && idx[k] >= 0) x[idx[k]] = o.ic[k];
     { const x0 = x.slice(); let ok = false; for (const m of [1, 10, 0.1, 100, 1e3, 0.01]) { rhs.fill(0); const h0 = (o.h0 || hmin) * m; for (let i = 0; i < n; i++) rhs[i] = -Q0[i] / h0; x.set(x0); if (ok = newton(x, 1 / h0, rhs, t, 400)) break; } if (!ok) throw new Error('no start point'); }
     rec(t, x); let nb1 = nextBp(t);

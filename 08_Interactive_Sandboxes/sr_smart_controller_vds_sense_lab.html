@@ -367,7 +367,7 @@ function Ckt(temp = 25) {
       for (let it = 0; it < mi; it++) {
         load(x, t, it > 0 || NL); for (const q of mnz) { J[q] += al * M[q]; F[(q / n) | 0] += al * M[q] * x[q % n]; } for (let i = 0; i < n; i++) y[i] = -(F[i] + rhs[i]);
         if (!lu(y)) return false; let ok = !limd, mx = 0; for (let i = 0; i < nn; i++) mx = Math.max(mx, Math.abs(y[i])); if (!isFinite(mx)) return false; const lim = o.vlim || 1e9, sc = mx > lim ? lim / mx : 1;
-        for (let i = 0; i < n; i++) { const d = y[i] * sc; x[i] += d; if (Math.abs(d) > (i < nn ? 2e-6 + 1e-6 * Math.abs(x[i]) : 1e-9 + 1e-6 * Math.abs(x[i]))) ok = false; } if (!NL || (ok && sc === 1)) return true;
+        for (let i = 0; i < n; i++) { const d = y[i] * sc; x[i] += d; if (Math.abs(d) > (i < nn ? 2e-6 + 1e-6 * Math.abs(x[i]) : (o.itol || 1e-9) + 1e-6 * Math.abs(x[i]))) ok = false; } if (!NL || (ok && sc === 1)) return true;
       }
       return false;
     };
@@ -381,7 +381,7 @@ function Ckt(temp = 25) {
     const Tt = [], Xx = [], Ss = {}, On = S.map(() => []), rec = (t, x) => { if (t < -1e-15) return; Tt.push(t); Xx.push(x); S.forEach((e, i) => On[i].push(e.on)); for (const k in st) if (typeof st[k] !== 'object') (Ss[k] ||= []).push(+st[k]); };
     const sw = t => { let ch = false; for (const e of S) { const v = !!e.f(t, st); if (v !== e.on) { e.on = v; ch = true; } } return ch; };
     const nextBp = t => { let b = tEnd; for (const v of bps) if (v > t + hmin * 0.5 && v < b) b = v; for (const f of nxt) { const v = f(t + hmin * 0.5); if (v > t + hmin * 0.5 && v < b) b = v; } return b; };
-    let t = t0, x = new Float64Array(n), h = hmin * 10, be = 2, xp = null, hp = 0, steps = 0, rej = 0; if (o.init) o.init(st); sw(t + hmin);
+    if (t0 < 0) bps.push(0); let t = t0, x = new Float64Array(n), h = hmin * 10, be = 2, xp = null, hp = 0, steps = 0, rej = 0; if (o.init) o.init(st); sw(t + hmin);
     if (o.ic) for (const k in o.ic) if (k in idx && idx[k] >= 0) x[idx[k]] = o.ic[k];
     { const x0 = x.slice(); let ok = false; for (const m of [1, 10, 0.1, 100, 1e3, 0.01]) { rhs.fill(0); const h0 = (o.h0 || hmin) * m; for (let i = 0; i < n; i++) rhs[i] = -Q0[i] / h0; x.set(x0); if (ok = newton(x, 1 / h0, rhs, t, 400)) break; } if (!ok) throw new Error('no start point'); }
     rec(t, x); let nb1 = nextBp(t);
@@ -510,7 +510,8 @@ const LAB = {
     if (!r) { const A = D().a[k] || [0], T = D().t; let lo = Infinity, hi = -Infinity; for (let i = 0; i < A.length; i++) { if (A[i] < lo) lo = A[i]; if (A[i] > hi) hi = A[i]; } if (s.ref) { const f = s.ref(sim, P); if (f) { lo = Math.min(lo, f[0]); hi = Math.max(hi, f[0]); } } const m = Math.max(Math.abs(lo), Math.abs(hi), 1e-12); if (s.tight) { const w = Math.max(hi - lo, m * 1e-4) * 1.15, c = (hi + lo) / 2; r = [c - w / 2, c + w / 2]; } else r = lo < -0.03 * m ? (hi > 0.03 * m ? [-nice(m * 1.05), nice(m * 1.05)] : [-nice(m * 1.05), 0]) : [0, nice(hi * 1.05)]; }
     return RG[id] = r;
   }
-  const show = (k, t) => D().a[k] ? (SIG[k].fmt ? SIG[k].fmt(raw(k, t)) : FU(raw(k, t), SIG[k].u)) : 'n/a';
+  const top = new WeakMap(), big = k => { const A = D().a[k]; if (!top.has(A)) { let m = 0; for (const v of A) if (Math.abs(v) > m) m = Math.abs(v); top.set(A, m); } return top.get(A); };      // solver leakage below a millionth of the peak reads as zero
+  const show = (k, t) => { if (!D().a[k]) return 'n/a'; let v = raw(k, t); if (Math.abs(v) < 1e-6 * big(k)) v = 0; return SIG[k].fmt ? SIG[k].fmt(v) : FU(v, SIG[k].u); };
   const stateAt = t => LAB.state(t, k => raw(k, t), sim, P);
 
   /* ---------- controls built from the lab description ---------- */
@@ -552,7 +553,9 @@ const LAB = {
   $('flow').innerHTML = Object.entries(BR).map(([k, b]) => Array.from({ length: b.n }, (_, i) =>
     `<g class="flow-pointer" id="fp-${k}-${i}" style="--c:var(--${b.c})"><g class="rot"><circle class="halo" r="11"/><circle class="core" r="5.5"/><circle class="spec" r="2"/><path class="chev" d="M-3,-4 L5,0 L-3,4" transform="translate(9.5,0)"/></g>${i === 0 ? '<g class="pill"><rect class="pl" y="-8.5" height="17" rx="4"/><text class="pt" y="4"></text></g>' : ''}</g>`).join('')).join('');
   for (const [k, b] of Object.entries(BR)) b.el = Array.from({ length: b.n }, (_, i) => { const e = $(`fp-${k}-${i}`); return { g: e, rot: e.querySelector('.rot'), pill: e.querySelector('.pill'), rect: e.querySelector('.pl'), txt: e.querySelector('.pt') }; });
+  const hitB = (a, b) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
   function drawFlow(t) {
+    const busy = [...(S.pb || []), ...(S.badges === false ? [] : (LAB.nb || []).map(([x, y, w]) => [x - w / 2, x + w / 2, y - 8, y + 8]))];
     for (const [k, b] of Object.entries(BR)) {
       const v = raw(k, t), on = Math.abs(v) > (b.min ?? b.mn), rev = !b.sig && (S.flow < 0) !== (v < 0);
       $('ln-' + k).classList.toggle('on', on); $('lg-' + k).classList.toggle('off', !on);
@@ -562,15 +565,18 @@ const LAB = {
         const q = along(b, s); e.g.setAttribute('transform', `translate(${q.x.toFixed(1)},${q.y.toFixed(1)})`); e.rot.setAttribute('transform', `rotate(${(q.a + (rev ? 180 : 0)).toFixed(0)})`);
         if (e.pill) {                                 // value pill, 14 px clear of the wire
           const tx = `${b.tag} = ${FU(v, b.u || 'A')}`, w = tx.length * 6.3 + 10, vert = Math.abs(Math.sin(q.a * Math.PI / 180)) > 0.5; if (e.txt.textContent !== tx) { e.txt.textContent = tx; e.rect.setAttribute('width', w); e.rect.setAttribute('x', -w / 2); }
-          const dy = vert ? 0 : clamp(q.y + (b.dy || -24), VB.y + 11, VB.y + VB.height - 11) - q.y, dx = clamp(q.x + (vert ? (b.side || 1) * (14 + w / 2) : 0), VX[0] + w / 2, VX[1] - w / 2) - q.x; e.pill.setAttribute('transform', `translate(${dx.toFixed(1)},${dy.toFixed(1)})`);
+          let best = null; for (const f of [b.flip || 1, -(b.flip || 1)]) {      // keep clear of probes, badges and other pills; flip sides only when needed
+            const dy = vert ? 0 : clamp(q.y + (b.dy || -24) * f, VB.y + 11, VB.y + VB.height - 11) - q.y, dx = clamp(q.x + (vert ? (b.side || 1) * f * (14 + w / 2) : 0), VX[0] + w / 2, VX[1] - w / 2) - q.x, bx = [q.x + dx - w / 2 - 1, q.x + dx + w / 2 + 1, q.y + dy - 9.5, q.y + dy + 9.5], n = busy.filter(z => hitB(bx, z)).length; if (!best || n < best.n) best = { n, dx, dy, bx, f }; if (!n) break;
+          }
+          b.flip = best.f; busy.push(best.bx); e.pill.setAttribute('transform', `translate(${best.dx.toFixed(1)},${best.dy.toFixed(1)})`);
         }
       });
     }
   }
   function drawProbes() {
-    const used = {};
+    const used = {}; S.pb = [];
     $('prs').innerHTML = S.probes.map((k, c) => {
-      const s = SIG[k]; if (!s.tp) { const x = VB.x + 14 + c * 21, y = VB.y + VB.height - 12; return `<g class="pr hit${S.arm === c ? ' arm' : ''}" data-pr="${c}" role="button" tabindex="0" aria-label="Probe CH${c + 1} on ${s.name}" style="--c:var(--${CH[c]})"><circle cx="${x}" cy="${y}" r="9"/><text x="${x}" y="${y + 3.7}">${c + 1}</text></g>`; } const n = used[k] = (used[k] || 0) + 1, [ox, oy] = s.off || [0, -1], r = ox && oy ? 17 : 24, x = s.at[0] + ox * r + (n - 1) * 19, y = s.at[1] + oy * r;
+      const s = SIG[k]; if (!s.tp) { const x = VB.x + 14 + c * 21, y = VB.y + VB.height - 12; S.pb.push([x - 10, x + 10, y - 10, y + 10]); return `<g class="pr hit${S.arm === c ? ' arm' : ''}" data-pr="${c}" role="button" tabindex="0" aria-label="Probe CH${c + 1} on ${s.name}" style="--c:var(--${CH[c]})"><circle cx="${x}" cy="${y}" r="9"/><text x="${x}" y="${y + 3.7}">${c + 1}</text></g>`; } const n = used[k] = (used[k] || 0) + 1, [ox, oy] = s.off || [0, -1], r = ox && oy ? 17 : 24, x = s.at[0] + ox * r + (n - 1) * 19, y = s.at[1] + oy * r; S.pb.push([x - 10, x + 10, y - 10, y + 10]);
       return `<g class="pr hit${S.arm === c ? ' arm' : ''}" data-pr="${c}" role="button" tabindex="0" aria-label="Probe CH${c + 1} on ${s.name}. Activate, then choose a test point." style="--c:var(--${CH[c]})"><line x1="${s.at[0]}" y1="${s.at[1]}" x2="${x}" y2="${y}"/><circle cx="${x}" cy="${y}" r="9"/><text x="${x}" y="${y + 3.7}">${c + 1}</text></g>`;
     }).join('');
     $('sch').classList.toggle('arming', S.arm >= 0); $('hint').style.display = S.arm >= 0 ? 'block' : 'none'; if (S.arm >= 0) $('hint').textContent = `CH${S.arm + 1} picked up — click a test point 1–${Object.values(SIG).filter(s => s.tp).length}`;
