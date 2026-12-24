@@ -101,12 +101,12 @@ function Ckt(temp = 25) {
       for (let i = n - 1; i >= 0; i--) { let v = y[i]; for (let j = i + 1; j < n; j++) v -= J[i * n + j] * y[j]; y[i] = v / J[i * n + i]; } return true;
     };
     /* solve al*M*x + rhs + f(x, t) = 0 */
-    const newton = (x, al, rhs, t, mi = 60) => {
-      const y = new Float64Array(n);
+    let mMax = 0; for (const v of M) if (Math.abs(v) > mMax) mMax = Math.abs(v); const newton = (x, al, rhs, t, mi = 60) => {
+      const y = new Float64Array(n); let mv = 1; for (let i = 0; i < nn; i++) mv = Math.max(mv, Math.abs(x[i])); const itl = Math.max(o.itol || 1e-9, 1e-15 * al * mMax * mv);   // never below rounding noise
       for (let it = 0; it < mi; it++) {
         load(x, t, it > 0 || NL); for (const q of mnz) { J[q] += al * M[q]; F[(q / n) | 0] += al * M[q] * x[q % n]; } for (let i = 0; i < n; i++) y[i] = -(F[i] + rhs[i]);
         if (!lu(y)) return false; let ok = !limd, mx = 0; for (let i = 0; i < nn; i++) mx = Math.max(mx, Math.abs(y[i])); if (!isFinite(mx)) return false; const lim = o.vlim || 1e9, sc = mx > lim ? lim / mx : 1;
-        for (let i = 0; i < n; i++) { const d = y[i] * sc; x[i] += d; if (Math.abs(d) > (i < nn ? 2e-6 + 1e-6 * Math.abs(x[i]) : (o.itol || 1e-9) + 1e-6 * Math.abs(x[i]))) ok = false; } if (!NL || (ok && sc === 1)) return true;
+        for (let i = 0; i < n; i++) { const d = y[i] * sc; x[i] += d; if (Math.abs(d) > (i < nn ? 2e-6 + 1e-6 * Math.abs(x[i]) : itl + 1e-6 * Math.abs(x[i]))) ok = false; } if (!NL || (ok && sc === 1)) return true;
       }
       return false;
     };

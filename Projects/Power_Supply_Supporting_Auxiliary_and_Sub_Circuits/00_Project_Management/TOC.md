@@ -1,8 +1,8 @@
-# Power_Supply_Supporting_Auxiliary_and_Sub_Circuits — Interactive Sandbox Table of Contents (001–121)
+# Power_Supply_Supporting_Auxiliary_and_Sub_Circuits — Interactive Sandbox Table of Contents (001–136)
 
 > **Scope:** Strictly isolated to `Projects/Power_Supply_Supporting_Auxiliary_and_Sub_Circuits/`.  
 > **Master App Index:** Synced with `00_Project_Management/EE_Projects_TOC.json` and `sandboxes_index.json`.  
-> **Numbering Note:** All **121** existing sandboxes are serially numbered `001`–`121` in strict curriculum order (preserving original chapter reference `#1–#3, #5–#39, #41–#102, #104–#110, #112–#125`; chapters `#4`, `#40`, `#103` and `#111` are not yet built).
+> **Numbering Note:** All **136** existing sandboxes are serially numbered `001`–`136` in strict curriculum order (preserving original chapter reference `#1–#3, #5–#39, #41–#102, #104–#110, #112–#140`; chapters `#4`, `#40`, `#103` and `#111` are not yet built).
 
 ## Category Summary
 
@@ -16,7 +16,8 @@
 | `101`–`103` | Category 6: Thermal, Fault & Specialized Topology Sub-Circuits | 3 |
 | `104`–`107` | Category 7: Synchronous Rectification, Resonant Tanks & Fast Transients | 4 |
 | `108`–`121` | Category 8: PFC, AC Line, Three-Phase & DC-Link Circuits | 14 |
-| **Total** | **All Interactive Sandboxes** | **121** |
+| `122`–`136` | Category 9: Soft Switching, Multilevel & Coupled-Magnetics Stages | 15 |
+| **Total** | **All Interactive Sandboxes** | **136** |
 
 ## Category 1: Passive & Active Snubbers / Clamps (`001`–`017`)
 
@@ -178,3 +179,23 @@
 | `119` | #123 | [119. Active Front-End (AFE) Regenerative Stage](../09_Interactive_Sandboxes/active_front_end_regenerative_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | P = (3/2)·V_pk·I_pk·cos φ; φ = 0° motoring, 180° regenerating | ✅ Ready / Telemetry Active |
 | `120` | #124 | [120. Dynamic Braking Resistor Chopper](../09_Interactive_Sandboxes/dynamic_braking_chopper_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | I_pk = V_on/R_brk; t_off = C·(V_on² − V_off²)/(2·P_regen) | ✅ Ready / Telemetry Active |
 | `121` | #125 | [121. Active DC-Link Capacitor Balancing Circuit](../09_Interactive_Sandboxes/active_dc_link_balancing_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | V_C1 → V_bus·R_L1/(R_L1+R_L2); t_bal = (C1+C2)·ΔV/I_lim | ✅ Ready / Telemetry Active |
+
+## Category 9: Soft Switching, Multilevel & Coupled-Magnetics Stages (`122`–`136`)
+
+| Serial | Ch # | Circuit / Sandbox Title | Subsystem Category | Key Equations / Focus | Status |
+|:---:|:---:|---|---|---|:---:|
+| `122` | #126 | [122. ZVS (Zero-Voltage Switching) Commutation Inductor Network](../09_Interactive_Sandboxes/zvs_commutation_inductor_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | t_sw = C_node·V_in/I_sw; need I_com > I_out − ΔI_out/2 | ✅ Ready / Telemetry Active |
+| `123` | #127 | [123. ZCS (Zero-Current Switching) Resonant Tank Network](../09_Interactive_Sandboxes/zcs_resonant_tank_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | Z_o = √(L_r/C_r); V_in/Z_o > I_out; V_out ≈ V_in·f_sw/f_r | ✅ Ready / Telemetry Active |
+| `124` | #128 | [124. Phase-Shifted Full-Bridge (PSFB) Shim Inductor + Clamping Diodes](../09_Interactive_Sandboxes/psfb_shim_inductor_clamp_diodes_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | V_rect = 2·V_in/n; ΔD = 4·(L_shim + L_lk)·I_out·f_sw/(n·V_in) | ✅ Ready / Telemetry Active |
+| `125` | #129 | [125. LLC Capacitive Voltage-Divider Overcurrent Sense](../09_Interactive_Sandboxes/llc_capacitive_divider_overcurrent_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | V_Cr = I_Lr/(2π·f·C_r); V_Cs2 = V_Cr·C_s1/(C_s1+C_s2) | ✅ Ready / Telemetry Active |
+| `126` | #130 | [126. LLC Burst-Mode / Skip-Cycle Light-Load Controller](../09_Interactive_Sandboxes/llc_burst_mode_light_load_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | t_sleep = C_out·ΔV_out/I_load; f_burst = 1/(t_burst + t_sleep) | ✅ Ready / Telemetry Active |
+| `127` | #131 | [127. CLLC Bidirectional Resonant Tank Network](../09_Interactive_Sandboxes/cllc_bidirectional_resonant_tank_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | f_r = 1/(2π√(L_r·C_r)); I_pk = √((π·P/2V)² + I_m²) | ✅ Ready / Telemetry Active |
+| `128` | #132 | [128. Dual Active Bridge (DAB) Phase-Shift Control Network](../09_Interactive_Sandboxes/dual_active_bridge_phase_shift_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | P = V_1·V_2·φ(π − φ)/(2π²·f_sw·L_s) | ✅ Ready / Telemetry Active |
+| `129` | #133 | [129. Flying-Capacitor Pre-Charge & Voltage-Balancing Circuit](../09_Interactive_Sandboxes/flying_capacitor_precharge_balancing_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | V_Cfly = V_bus/2; ΔV_Cfly = I_out·D/(C_fly·f_sw) | ✅ Ready / Telemetry Active |
+| `130` | #134 | [130. Neutral-Point Clamped (NPC) Multi-Level Diode Clamp](../09_Interactive_Sandboxes/npc_diode_clamp_three_level_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | V_block = V_DC/2; ΔI_L = V_DC/(16·f_sw·L) | ✅ Ready / Telemetry Active |
+| `131` | #135 | [131. Active Neutral-Point Clamped (ANPC) Switch Network](../09_Interactive_Sandboxes/anpc_active_neutral_clamp_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | V_block = V_DC/2; P_loss moves between Q1 and Q2 with the zero state | ✅ Ready / Telemetry Active |
+| `132` | #136 | [132. Cascaded H-Bridge DC-Link Balancing Circuit](../09_Interactive_Sandboxes/cascaded_h_bridge_dc_link_balancing_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | V_cell = V_total/N; ΔP = ½·V_dc·Δm·I_pk·cos φ | ✅ Ready / Telemetry Active |
+| `133` | #137 | [133. Switched-Capacitor Charge-Pump Voltage Doubler/Inverter](../09_Interactive_Sandboxes/charge_pump_doubler_inverter_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | V_pos = 2V_in − 2V_D − I·R_eq; V_neg = −(V_in − 2V_D − I·R_eq) | ✅ Ready / Telemetry Active |
+| `134` | #138 | [134. Coupled-Inductor Ripple-Steering Cancellation Network](../09_Interactive_Sandboxes/coupled_inductor_ripple_steering_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | M = k√(L_1·L_2) = L_2 gives ΔI_L1 = 0 | ✅ Ready / Telemetry Active |
+| `135` | #139 | [135. Interleaved Multi-Phase Coupled-Inductor Balancing](../09_Interactive_Sandboxes/interleaved_coupled_inductor_balancing_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | L_tr = L − \|M\|; L_ss = (L² − M²)/(L − \|M\|·D/(1 − D)) | ✅ Ready / Telemetry Active |
+| `136` | #140 | [136. Active Clamp Flyback (ACF) High-Side Level Shifter](../09_Interactive_Sandboxes/active_clamp_flyback_level_shifter_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | V_SW = V_bus + n·V_out; ΔV_boot = (Q_g + I_q·T)/C_boot | ✅ Ready / Telemetry Active |
