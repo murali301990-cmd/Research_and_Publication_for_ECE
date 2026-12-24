@@ -1,8 +1,8 @@
-# Power_Supply_Supporting_Auxiliary_and_Sub_Circuits — Interactive Sandbox Table of Contents (001–103)
+# Power_Supply_Supporting_Auxiliary_and_Sub_Circuits — Interactive Sandbox Table of Contents (001–108)
 
 > **Scope:** Strictly isolated to `Projects/Power_Supply_Supporting_Auxiliary_and_Sub_Circuits/`.  
 > **Master App Index:** Synced with `00_Project_Management/EE_Projects_TOC.json` and `sandboxes_index.json`.  
-> **Numbering Note:** All **103** existing sandboxes are serially numbered `001`–`103` in strict curriculum order (preserving original chapter reference `#1–#3, #5–#39, #41–#102, #104–#106`; chapters `#4`, `#40` and `#103` are not yet built).
+> **Numbering Note:** All **108** existing sandboxes are serially numbered `001`–`108` in strict curriculum order (preserving original chapter reference `#1–#3, #5–#39, #41–#102, #104–#110, #112`; chapters `#4`, `#40`, `#103` and `#111` are not yet built).
 
 ## Category Summary
 
@@ -14,7 +14,9 @@
 | `051`–`074` | Category 4: Inrush Limiting, Startup, Auxiliary Bias, Bleeders & Supervisory Circuits | 24 |
 | `075`–`100` | Category 5: Feedback Loops, Compensation, Current Sensing, Sharing & Timing Modes | 26 |
 | `101`–`103` | Category 6: Thermal, Fault & Specialized Topology Sub-Circuits | 3 |
-| **Total** | **All Interactive Sandboxes** | **103** |
+| `104`–`107` | Category 7: Synchronous Rectification, Resonant Tanks & Fast Transients | 4 |
+| `108` | Category 8: PFC, AC Line, Three-Phase & DC-Link Circuits | 1 |
+| **Total** | **All Interactive Sandboxes** | **108** |
 
 ## Category 1: Passive & Active Snubbers / Clamps (`001`–`017`)
 
@@ -148,3 +150,18 @@
 | `101` | #104 | [101. PTC / Thermal Switch Shutdown Latch](../09_Interactive_Sandboxes/ptc_thermal_switch_shutdown_latch_lab.html) | Thermal, Fault & Specialized Topology Sub-Circuits | R_trip = R_bias·V_TH/(V_REF−V_TH); V_PTC = V_REF·R_PTC/(R_bias+R_PTC) | ✅ Ready / Telemetry Active |
 | `102` | #105 | [102. Latched Fault Reset Circuit (SCR / Flip-Flop)](../09_Interactive_Sandboxes/latched_fault_reset_scr_lab.html) | Thermal, Fault & Specialized Topology Sub-Circuits | I_hold ≈ V_BE(1/R_be1 + 1/R_be2 + 1/R_trig); V_CC,off = V_LATCH + I_hold·R_pull | ✅ Ready / Telemetry Active |
 | `103` | #106 | [103. Primary-to-Secondary Overvoltage Opto-Latch](../09_Interactive_Sandboxes/overvoltage_opto_latch_lab.html) | Thermal, Fault & Specialized Topology Sub-Circuits | V_OVP = V_Z + I_Z·R_led + V_F(LED); I_Z = V_F/R_bl + I_LED,min | ✅ Ready / Telemetry Active |
+
+## Category 7: Synchronous Rectification, Resonant Tanks & Fast Transients (`104`–`107`)
+
+| Serial | Ch # | Circuit / Sandbox Title | Subsystem Category | Key Equations / Focus | Status |
+|:---:|:---:|---|---|---|:---:|
+| `104` | #107 | [104. Synchronous Rectifier (SR) Self-Driven Gate Circuit](../09_Interactive_Sandboxes/synchronous_rectifier_self_driven_gate_lab.html) | Synchronous Rectification, Resonant Tanks & Fast Transients | V_GS = V_GW − V_F, P_SR = I²·R_DS(on) | ✅ Ready / Telemetry Active |
+| `105` | #108 | [105. Synchronous Rectifier Smart Controller + V_DS Sense](../09_Interactive_Sandboxes/sr_smart_controller_vds_sense_lab.html) | Synchronous Rectification, Resonant Tanks & Fast Transients | V_DS = −I_SR·R_DS(on); off at V_DS > −8 mV | ✅ Ready / Telemetry Active |
+| `106` | #109 | [106. LLC Resonant Tank (L_r, L_m, C_r) & Split-Capacitor Network](../09_Interactive_Sandboxes/llc_resonant_tank_split_cap_lab.html) | Synchronous Rectification, Resonant Tanks & Fast Transients | f_r1 = 1/(2π√(L_r·C_r)); f_r2 = 1/(2π√((L_r+L_m)·C_r)) | ✅ Ready / Telemetry Active |
+| `107` | #110 | [107. Dynamic Load Transient Booster (DLTB)](../09_Interactive_Sandboxes/dynamic_load_transient_booster_lab.html) | Synchronous Rectification, Resonant Tanks & Fast Transients | ΔV_OUT ≈ ΔI/(2π·f_c·C_out); di/dt = V_L/L_aux | ✅ Ready / Telemetry Active |
+
+## Category 8: PFC, AC Line, Three-Phase & DC-Link Circuits (`108`)
+
+| Serial | Ch # | Circuit / Sandbox Title | Subsystem Category | Key Equations / Focus | Status |
+|:---:|:---:|---|---|---|:---:|
+| `108` | #112 | [108. PFC Multiplier Input Voltage & Current Shaping Network](../09_Interactive_Sandboxes/pfc_multiplier_current_shaping_lab.html) | PFC, AC Line, Three-Phase & DC-Link Circuits | I_mo = k·I_ac·(V_EA − 1.5)/V_ff² | ✅ Ready / Telemetry Active |
