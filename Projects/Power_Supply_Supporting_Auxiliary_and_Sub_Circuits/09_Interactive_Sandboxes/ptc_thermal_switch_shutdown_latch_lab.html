@@ -144,6 +144,10 @@
   .osc-btn.ch:not(.active){opacity:.55}
   .zm{display:inline-flex;align-items:center;gap:4px;font:600 11px var(--mono);color:var(--muted)}
   .zm .osc-btn{padding:6px 9px}
+  .meas{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:5px;padding:6px 7px;flex-shrink:0;align-items:stretch}
+  .ms{background:var(--card);border:1px solid var(--line);border-top:2px solid var(--c);border-radius:4px;padding:2px 7px;min-width:0;font-family:var(--mono)}
+  .ms small{display:block;font-size:10px;font-weight:700;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ms b{display:block;font-size:12.5px;color:var(--bright);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
   @container (max-width:760px){
     .osc-toolbar{gap:5px;padding:5px 7px}
     .osc-btn,.zm .osc-btn{padding:4px 7px;font-size:11px}
@@ -175,10 +179,6 @@
   .scr{flex:1;min-height:0;position:relative;margin:6px 7px 0;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--scope);cursor:crosshair;touch-action:none}
   .scr canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   .scr.pan{cursor:grab}.scr.pan.drag{cursor:grabbing}
-  .meas{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:5px;padding:6px 7px;flex-shrink:0;align-items:stretch}
-  .ms{background:var(--card);border:1px solid var(--line);border-top:2px solid var(--c);border-radius:4px;padding:2px 7px;min-width:0;font-family:var(--mono)}
-  .ms small{display:block;font-size:10px;font-weight:700;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ms b{display:block;font-size:12.5px;color:var(--bright);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
   @media (prefers-reduced-motion:reduce){.arming .tp circle{animation:none}}
 </style>
 </head>
@@ -740,7 +740,7 @@ const NOMINAL = { Pout: 500, Ta: 25, Tc: 115, Rb: 10, R2: 10, tRst: 50, fault: '
       '• Interview (Fail-Safe Logic): An open sensor wire pulls V_PTC to 5 V and trips. A shorted PTC reads as cold and is the dangerous case, so the series NC thermal switch backs it up at T_Curie + 5 °C.',
       '• Interview (Waveform & Probe Diagnostics): CH2 flat at 0 V while CH1 climbs means a shorted PTC. CH2 at 5 V while CH1 is cool means an open wire. CH3 toggling with no reset press means the latch is not holding.',
       '• Interview (PCB Layout & Component Selection): Mount the PTC on the hot spot with electrical isolation, route its two wires as a pair away from the switch node, and place C_filt and C_g at the comparator and latch pins. Several PTCs can go in series: any hot one trips the latch.',
-      '• Related Topologies: Latched Fault Reset Circuit (SCR / Flip-Flop), 054. PTC Thermistor Resettable Inrush Limiter, 090. Hiccup-Mode OCP Timer, 022. SCR Output Crowbar.',
+      '• Related Topologies: 102. Latched Fault Reset Circuit (SCR / Flip-Flop), 054. PTC Thermistor Resettable Inrush Limiter, 090. Hiccup-Mode OCP Timer, 022. SCR Output Crowbar.',
       '• Related Concepts: Curie temperature and grain-boundary barriers, thermal RC networks, set-dominant SR latches, power-on reset.',
       '• Related (Latch vs Auto-Retry): Latch when the cause needs a person (fan failure, sealed box). Auto-retry only when the overload can clear by itself.'
     ];

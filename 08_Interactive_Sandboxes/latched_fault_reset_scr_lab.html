@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>102. Latched Fault Reset Circuit (SCR / Flip-Flop)</title>
+<style>
+  :root{
+    --bg:#0b0f17;--panel:#131a26;--card:#0f1622;--line:#1e293b;--wire:#64748b;--net:#38bdf8;
+    --text:#e2e8f0;--bright:#f8fafc;--muted:#94a3b8;--pill:#0f172a;--white:#ffffff;--scope:#080d15;--grid:#334155;
+    --ch1:#f87171;--ch2:#38bdf8;--ch3:#facc15;--ch4:#34d399;--ref:#fb923c;--rst:#c084fc;--bad:#ef4444;--por:#f472b6;
+    --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--text);font:12px/1.35 var(--sans);user-select:none;-webkit-user-select:none}
+  button{font-family:inherit}
+  :focus-visible{outline:2px solid var(--net);outline-offset:1px}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:8px;width:100%;height:100vh;height:100dvh;
+    background-image:linear-gradient(to right,rgba(30,41,59,.28) 1px,transparent 1px),linear-gradient(to bottom,rgba(30,41,59,.28) 1px,transparent 1px);background-size:24px 24px}
+  .left{display:grid;grid-template-rows:minmax(0,52fr) minmax(0,28fr) minmax(0,20fr);gap:8px;min-height:0;min-width:0}
+  .right{display:flex;flex-direction:column;min-height:0;min-width:0}
+  .grid[data-mode="scope"]{grid-template-columns:minmax(0,1fr)}
+  .grid[data-mode="scope"] .left{display:none}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:7px;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;container-type:inline-size}
+  .hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 9px;background:var(--card);border-bottom:1px solid var(--line);flex-shrink:0;min-height:29px}
+  .ttl{font-size:12px;font-weight:700;color:var(--bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .cap{font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--net);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .acts{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  .chip{font:600 11px var(--mono);color:var(--net);background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);border-radius:4px;padding:2px 7px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .mini{background:var(--card);color:var(--text);border:1px solid #334155;border-radius:4px;padding:3px 8px;font:600 11px var(--mono);cursor:pointer;white-space:nowrap}
+  .mini:hover{border-color:var(--net)}
+  .mini.on{color:var(--net);border-color:var(--net);background:rgba(56,189,248,.14)}
+  .legend{display:flex;flex-wrap:wrap;gap:3px 5px;padding:4px 9px;border-bottom:1px solid var(--line);flex-shrink:0;background:rgba(15,22,34,.6)}
+  .lg{display:inline-flex;align-items:center;gap:4px;font:600 10px var(--mono);color:var(--text);white-space:nowrap}
+  .lg i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+  .lg.off{opacity:.42}
+
+  .stage{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 42%,#121c2c 0%,var(--bg) 100%)}
+  .stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .phase{display:flex;gap:7px;align-items:center;padding:4px 9px;border-top:1px solid var(--line);background:var(--card);font:600 11px var(--mono);flex-shrink:0;min-height:26px;white-space:nowrap;overflow:hidden}
+  .phase b{color:var(--c);flex-shrink:0}
+  .phase span{color:var(--text);overflow:hidden;text-overflow:ellipsis}
+
+  svg text{font-family:var(--mono)}
+  .w{fill:none;stroke:var(--wire);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+  .p{fill:none;stroke:var(--text);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+  .body{fill:var(--card);stroke:var(--text);stroke-width:2;stroke-linejoin:round}
+  .nm{fill:var(--bright);font-size:12px;font-weight:700}
+  .vl{fill:var(--muted);font-size:11px;font-weight:600}
+  .sup{fill:var(--ref);font-size:11px;font-weight:700}
+  .dot{fill:var(--text)}
+  .lane{fill:none;stroke:var(--c);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;opacity:0;transition:opacity .15s}
+  .lane.on{opacity:.78}
+  .lane.sig{stroke-dasharray:3 6}
+  .guide path{fill:none;stroke:var(--c);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .guide{opacity:.35}
+  .halo{fill:var(--c);opacity:.28}
+  .core{fill:var(--c);stroke:var(--bg);stroke-width:1.5}
+  .spec{fill:var(--white)}
+  .chev{fill:none;stroke:var(--c);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+  .pl{fill:var(--pill);stroke:var(--c);stroke-width:1.5}
+  .pt{fill:var(--bright);font-size:11px;font-weight:700;text-anchor:middle}
+  .nb rect{fill:var(--pill);stroke:var(--c);stroke-width:1}
+  .nb text{fill:var(--c);font-size:11px;font-weight:700;text-anchor:middle}
+  .hit{cursor:pointer}
+  .tp circle{fill:var(--bg);stroke:var(--muted);stroke-width:1.6}
+  .tp text{fill:var(--muted);font-size:9.5px;font-weight:700;text-anchor:middle}
+  .tp:hover circle,.arming .tp circle{stroke:var(--bright);stroke-width:2.4}
+  .arming .tp circle{animation:blink .8s infinite alternate}
+  @keyframes blink{from{fill:var(--bg)}to{fill:#334155}}
+  .pr line{stroke:var(--c);stroke-width:2}
+  .pr circle{fill:var(--pill);stroke:var(--c);stroke-width:2}
+  .pr text{fill:var(--c);font-size:10.5px;font-weight:700;text-anchor:middle}
+  .pr.arm circle{fill:var(--c)}.pr.arm text{fill:var(--bg)}
+  .sinkbox{fill:var(--ch1);fill-opacity:.05;stroke:var(--ch1);stroke-width:1.4;stroke-dasharray:5 4;stroke-opacity:.75}
+  .x{stroke:var(--bad);stroke-width:3.4;stroke-linecap:round;fill:none}
+  .hint{position:absolute;left:8px;top:5px;font:600 10.5px var(--mono);color:var(--bg);background:var(--ch3);border-radius:4px;padding:2px 7px;display:none}
+  .tip{position:absolute;z-index:20;max-width:250px;background:var(--pill);border:1px solid var(--net);border-radius:5px;padding:6px 9px;font-size:11px;line-height:1.4;display:none;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+  .tip b{display:block;color:var(--net);font-family:var(--mono)}
+
+  .ip{flex:1;min-height:0;overflow-y:auto;padding:5px 10px 6px;display:flex;flex-direction:column;justify-content:space-between;gap:5px;scrollbar-width:thin;scrollbar-color:#334155 transparent}
+  .sls{display:grid;grid-template-columns:1fr 1fr;gap:3px 16px}
+  .sl{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:11px;color:var(--muted);min-width:0}
+  .sl label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sl output{font:700 11px var(--mono);color:var(--bright);text-align:right;font-variant-numeric:tabular-nums}
+  .sl input{grid-column:1/3;-webkit-appearance:none;appearance:none;width:100%;height:14px;margin:0;background:transparent;cursor:pointer}
+  .sl input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:#26344a}
+  .sl input::-moz-range-track{height:4px;border-radius:2px;background:#26344a}
+  .sl input::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;margin-top:-4.5px;background:var(--net);border:2px solid var(--bg)}
+  .sl input::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:var(--net);border:2px solid var(--bg)}
+  .rows{display:flex;flex-wrap:wrap;gap:4px 12px}
+  .grp{display:flex;flex-wrap:wrap;align-items:center;gap:3px}
+  .grp>span{font-size:9.5px;font-weight:700;color:var(--muted);letter-spacing:.4px;margin-right:2px}
+  .sg{background:var(--pill);color:var(--muted);border:1px solid #26344a;border-radius:3px;padding:2px 6px;font:600 10.5px var(--mono);cursor:pointer;white-space:nowrap}
+  .sg:hover{color:var(--text)}
+  .sg.on{background:rgba(56,189,248,.16);color:var(--net);border-color:var(--net)}
+  .sg.on.f{background:rgba(239,68,68,.18);color:#fca5a5;border-color:var(--bad)}
+
+  .op{flex:1;min-height:0;overflow-y:auto;padding:6px 9px;display:flex;flex-direction:column;justify-content:space-between;gap:5px;scrollbar-width:thin;scrollbar-color:#334155 transparent}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .kp{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:4px;padding:3px 7px;min-width:0}
+  .kp small{display:block;font-size:9.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kp strong{display:block;font:700 15px/1.25 var(--mono);color:var(--bright);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .kp em{display:block;font:500 10px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cks{display:flex;flex-wrap:wrap;gap:4px}
+  .ck{font:600 10.5px var(--mono);padding:2px 6px;border-radius:3px;border:1px solid;white-space:nowrap}
+  .ck.ok{color:#4ade80;border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.1)}
+  .ck.wn{color:#fbbf24;border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.12)}
+  .ck.no{color:#fca5a5;border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.15)}
+  .st{font:700 11px var(--mono);padding:3px 9px;border-radius:4px;border:1px solid;white-space:nowrap}
+
+  .osc-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    background: #12161f;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid #2a3241;
+  }
+  .osc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #1e2433;
+    color: #cbd5e1;
+    border: 1px solid #334155;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .osc-btn.active {
+    background: #0f291e;
+    color: #10b981;
+    border-color: #10b981;
+  }
+  .osc-btn.ch.active{color:var(--c);border-color:var(--c);background:#141b29}
+  .osc-btn.ch:not(.active){opacity:.55}
+  .zm{display:inline-flex;align-items:center;gap:4px;font:600 11px var(--mono);color:var(--muted)}
+  .zm .osc-btn{padding:6px 9px}
+  .meas{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:5px;padding:6px 7px;flex-shrink:0;align-items:stretch}
+  .ms{background:var(--card);border:1px solid var(--line);border-top:2px solid var(--c);border-radius:4px;padding:2px 7px;min-width:0;font-family:var(--mono)}
+  .ms small{display:block;font-size:10px;font-weight:700;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ms b{display:block;font-size:12.5px;color:var(--bright);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+  @container (max-width:760px){
+    .osc-toolbar{gap:5px;padding:5px 7px}
+    .osc-btn,.zm .osc-btn{padding:4px 7px;font-size:11px}
+  }
+  @container (max-width:560px){
+    .hide-s{display:none}
+    .kp strong{font-size:13px}
+    .sg{padding:2px 5px;font-size:10px}
+  }
+  @container (max-width:400px){
+    .hide-xs{display:none}
+    .ip{padding:3px 7px 4px;gap:2px}
+    .sls{gap:0 10px}
+    .sl{font-size:10px}.sl output{font-size:10px}.sl input{height:11px}
+    .rows{gap:2px 8px}
+    .sg{padding:1px 4px;font-size:9.5px}
+    .op{padding:4px 7px;gap:3px}
+    .kpis{gap:4px}
+    .kp{padding:2px 5px}.kp strong{font-size:12px}.kp small{font-size:8.5px}.kp em{display:none}
+    .ck{font-size:9px;padding:1px 4px}
+    .cks{gap:2px}
+    .osc-btn,.zm .osc-btn{padding:3px 6px;font-size:10.5px}
+    .ms{padding:2px 3px}.ms b{font-size:9px}.ms small{font-size:9px}
+    .meas{gap:3px;padding:5px}
+    .legend{gap:1px 5px;padding:3px 7px}.lg{font-size:9px}
+  }
+  @media (max-height:720px){.left{grid-template-rows:minmax(0,46fr) minmax(0,33fr) minmax(0,21fr)}}
+  .tb{padding:6px 7px 0;flex-shrink:0}
+  .scr{flex:1;min-height:0;position:relative;margin:6px 7px 0;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--scope);cursor:crosshair;touch-action:none}
+  .scr canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .scr.pan{cursor:grab}.scr.pan.drag{cursor:grabbing}
+  @media (prefers-reduced-motion:reduce){.arming .tp circle{animation:none}}
+</style>
+</head>
+<body>
+<main class="grid" id="grid" data-mode="default">
+  <section class="left">
+    <div class="card">
+      <div class="hdr">
+        <span class="ttl">102. Latched Fault Reset Circuit (SCR / Flip-Flop)</span>
+        <div class="acts">
+          <span class="chip" id="curT">t = 0.00 ms</span>
+          <button class="mini on" id="bBadge" aria-pressed="true" title="Show or hide live net voltages">👁 <span class="hide-s">Net Badges</span></button>
+          <button class="mini" id="bSplit">⛶ Expand Circuit</button>
+        </div>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="stage" id="stage">
+        <svg id="sch" viewBox="-24 2 752 348" preserveAspectRatio="xMidYMid meet" role="group" aria-label="PNP-NPN latch schematic"></svg>
+        <div class="hint" id="hint"></div>
+        <div class="tip" id="tip"></div>
+      </div>
+      <div class="phase" id="phase"><b></b><span></span></div>
+    </div>
+
+    <div class="card">
+      <div class="hdr"><span class="cap">I/P<span class="hide-xs"> — INPUTS &amp; FLOW CONTROLS</span></span>
+        <div class="acts">
+          <div class="grp"><span>FLOW</span><button class="sg on" data-flow="1">Conv (+→−)</button><button class="sg" data-flow="-1">Elec (−→+)</button></div>
+        </div>
+      </div>
+      <div class="ip">
+        <div class="sls" id="sls"></div>
+        <div class="rows">
+          <div class="grp"><span>PRESETS</span><button class="sg on" data-pre="nominal">Nominal</button><button class="sg" data-pre="recycle">V_CC Recycle</button><button class="sg" data-pre="dip">Brownout 7 V</button><button class="sg" data-pre="powerup">Power-Up POR</button><button class="sg" data-pre="early">Early Reset</button></div>
+          <div class="grp"><span>FAULT</span><button class="sg on" data-flt="normal">Normal</button><button class="sg" data-flt="open" title="FAULT_IN wire breaks at 12 ms">Open</button><button class="sg" data-flt="short" title="Q2 collector-emitter shorts at 12 ms">Short</button></div>
+          <div class="grp"><span>SPEED</span><button class="sg" data-spd="0.25">0.25x</button><button class="sg" data-spd="0.5">0.5x</button><button class="sg on" data-spd="1">1x</button><button class="sg" data-spd="2">2x</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hdr"><span class="cap">O/P — LIVE OUTPUTS &amp; TARGET CHECKS</span><span class="st" id="status">RUNNING</span></div>
+      <div class="op">
+        <div class="kpis" id="kpis"></div>
+        <div class="cks" id="cks"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="right">
+    <div class="card" style="flex:1">
+      <div class="hdr"><span class="cap">4-CHANNEL DIGITAL OSCILLOSCOPE</span>
+        <div class="acts"><span class="chip" id="trigSt">Trig'd</span><span class="chip hide-s" id="tdiv">10 ms/div</span><button class="mini" id="bScope">⛶ Expand Scope</button></div>
+      </div>
+      <div class="tb"><div class="osc-toolbar">
+        <button class="osc-btn active" id="bRun">● RUN</button>
+        <button class="osc-btn" id="bSingle">SINGLE</button>
+        <button class="osc-btn" id="bTrig" title="Trigger edge on the CH3 signal">TRIG ↓</button>
+        <button class="osc-btn active" id="bAuto" title="On: sweeps repeat and the view follows the cursor. Off: a sweep repeats only if the trigger edge exists.">AUTO</button>
+        <button class="osc-btn ch active" data-ch="0" style="--c:var(--ch1)">CH1</button>
+        <button class="osc-btn ch active" data-ch="1" style="--c:var(--ch2)">CH2</button>
+        <button class="osc-btn ch active" data-ch="2" style="--c:var(--ch3)">CH3</button>
+        <button class="osc-btn ch active" data-ch="3" style="--c:var(--ch4)">CH4</button>
+        <span class="zm">H<span class="hide-xs">-Zoom</span> <button class="osc-btn" id="hOut" aria-label="Horizontal zoom out">−</button><span id="hz">1.0x</span><button class="osc-btn" id="hIn" aria-label="Horizontal zoom in">+</button></span>
+        <span class="zm">V<span class="hide-xs">-Zoom</span> <button class="osc-btn" id="vOut" aria-label="Vertical zoom out">−</button><span id="vz">1.0x</span><button class="osc-btn" id="vIn" aria-label="Vertical zoom in">+</button></span>
+        <button class="osc-btn" id="bView">RESET VIEW</button>
+        <span class="zm" title="Time window: the whole 80 ms, or 40 µs around one event">Window <button class="osc-btn active" data-win="full">80 ms</button><button class="osc-btn" data-win="glitch">GLITCH µs</button><button class="osc-btn" data-win="trip">TRIP µs</button><button class="osc-btn" data-win="reset">RESET µs</button></span>
+      </div></div>
+      <div class="scr" id="scr"><canvas id="cv0"></canvas><canvas id="cv1"></canvas></div>
+      <div class="meas" id="meas"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+/*CORE-START — transistor-level circuit model, no DOM. Units: V, A, ohm, F, ms for time axes, s inside the solver*/
+const K = {
+  VCC: 15, VF: 3.3, Rtrig: 2.2e3, Rrst: 100, Rpor: 47e3, Cpor: 100e-9,
+  BF: 150, BR: 4, IKF: 0.07, VBE1m: 0.70, ICBO: 5e-9,                 // MMBT3904/3906: V_BE at 1 mA and 25 C, typical-high leakage
+  VDf: 0.30, Rd: 10, ISS: 10e-6, CSS: 22e-9, VSS: 5, VZD: 1.4, Dmax: 0.45, fsw: 100e3, UVon: 8.4, UVoff: 7.6,
+  VthQ3: 2.1, kQ3: 0.08, C1: 47e-12, C2: 10e-12, Cx: 8e-12,
+  T: 80, tG: 8, tF: 20, wF: 5, wR: 2, tFlt: 12, Vdip: 7
+};
+const kq = 8.617e-5, Vt = T => kq * (T + 273.15);
+const isat = T => 1e-3 * Math.exp(-(K.VBE1m - 0.002 * (T - 25)) / Vt(T));
+const leak = T => 2 * K.ICBO * Math.pow(2, (T - 25) / 10);
+const roll = F => F > 0 ? (1 + Math.sqrt(1 + 4 * F / K.IKF)) / 2 : 1;     // gain falls at high current (knee I_KF)
+const lexp = x => x < 38 ? Math.exp(x) : Math.exp(38) * (1 + x - 38);
+/* supply profile (t in ms) */
+function vccAt(p, t) {
+  const lin = (a, b, va, vb) => va + (vb - va) * Math.min(1, Math.max(0, (t - a) / (b - a)));
+  if (p.sup === 'recycle') return t < 50 ? lin(45, 50, K.VCC, 0) : lin(60, 62, 0, K.VCC);
+  if (p.sup === 'dip') return t < 36 ? lin(30, 34, K.VCC, K.Vdip) : lin(37, 67, K.Vdip, K.VCC);
+  if (p.sup === 'powerup') return lin(1, 3, 0, K.VCC);
+  return K.VCC;
+}
+const isPress = (p, t) => p.tRst != null && t >= p.tRst && t < p.tRst + K.wR;
+function faultAt(p, t) {
+  const g = t >= K.tG && t < K.tG + p.wG / 1000, f = t >= K.tF && t < K.tF + p.wF, b = p.sup === 'powerup' && t >= 1 && t < 6;
+  return g || f || b ? Math.min(K.VF, vccAt(p, t)) : 0;
+}
+/* holding point: both transistors just out of saturation, loop closed by the base-emitter resistors */
+function holding(p) {
+  const T = p.Tj, vt = Vt(T), is = isat(T), Rb = p.Rbe * 1e3, L = leak(T); let c1 = 3e-4, c2 = 2e-4, x = 0.65, y = 0.65;
+  const gT = p.fault === 'open' ? 0 : 1 / K.Rtrig;
+  for (let i = 0; i < 60; i++) { x = vt * Math.log(c1 / is); y = vt * Math.log(c2 / is); c1 = Math.max(1e-7, y / Rb + y * gT + c2 / K.BF - L); c2 = Math.max(1e-7, x / Rb + c1 / K.BF - L); }
+  const Ih = c1 * (1 + 1 / K.BF) + x / Rb;
+  return { Ih, Vbe: x, Vbe2: y, Vun: x + 0.12 + Ih * p.Rp * 1e3 };
+}
+function design(p) {
+  const Rb = p.Rbe * 1e3, Rp = p.Rp * 1e3, H = holding(p), k = Rb / (Rb + K.Rtrig), tau = K.Rtrig * k * p.Ct * 1e-9, Von = K.VBE1m - 0.06 - 0.002 * (p.Tj - 25);
+  const Vpk = K.VF * k * (1 - Math.exp(-p.wG * 1e-6 / tau)), kV = K.VF * k;
+  return { ...H, k, tau, Von, Vpk, Vtrig: Von / k, tTrip: kV > Von ? -tau * Math.log(1 - Von / kV) : null, tauPor: K.Rpor * K.Cpor };
+}
+/* backward Euler + Newton with an adaptive step; every source edge is a breakpoint */
+function simulate(p) {
+  const T = p.Tj, vt = Vt(T), is = isat(T), Il = leak(T), Rb = p.Rbe * 1e3, Rp = p.Rp * 1e3, Ct = p.Ct * 1e-9, nd = 1.05 * vt, isd = 1e-3 * Math.exp(-K.VDf / nd);
+  const o = { t: [], v1: [], v2: [], v3: [], v4: [], v5: [], vcc: [], vf: [], ia: [], c1: [], c2: [], id: [], it: [], ir: [], ip: [], alive: [] };
+  const bp = [K.tG, K.tG + p.wG / 1000, K.tF, K.tF + p.wF, K.T];
+  if (p.tRst != null) bp.push(p.tRst, p.tRst + K.wR);
+  if (p.fault !== 'normal') bp.push(K.tFlt);
+  bp.push(...({ recycle: [45, 50, 60, 62], dip: [30, 34, 37, 67], powerup: [1, 3, 6] }[p.sup] || []));
+  bp.sort((a, b) => a - b);
+  const diode = V => {                                        // Schottky with series R
+    if (V <= 0) return isd * (Math.exp(V / nd) - 1);
+    let vd = Math.min(V, 0.35); for (let i = 0; i < 12; i++) { const e = isd * lexp(vd / nd), f = e - isd - (V - vd) / K.Rd, d = e / nd + 1 / K.Rd, s = f / d; vd -= Math.max(-0.05, Math.min(0.05, s)); if (Math.abs(s) < 1e-7) break; }
+    return (V - vd) / K.Rd;
+  };
+  let vc = vccAt(p, 0), alive = vc > K.UVon, press = false, open = false, short = false, vF = 0, v5 = 0;
+  const cur = (x, q) => {
+    const eb = x[0] - x[1], cb = x[2] - x[1], F1 = is * (lexp(eb / vt) - 1), R1 = is * (lexp(cb / vt) - 1);           // Q1 PNP
+    const c1 = (F1 - R1) / roll(F1) - R1 / K.BR, b1 = F1 / K.BF + R1 / K.BR;
+    const F2 = is * (lexp(x[2] / vt) - 1), R2 = is * (lexp((x[2] - x[1]) / vt) - 1);                                  // Q2 NPN
+    const c2 = (F2 - R2) / roll(F2) - R2 / K.BR + (short ? x[1] / 100 : 0), b2 = F2 / K.BF + R2 / K.BR;
+    const id = diode(x[3] - x[0]), r1 = (x[0] - x[1]) / Rb, lk = Il * Math.tanh(Math.max(0, x[1] - x[2]) / 0.1);
+    const it = open ? 0 : (vF - x[2]) / K.Rtrig, ir = press ? x[2] / K.Rrst : 0, ia = (vc - x[0]) / Rp, q3 = x[2] * K.kQ3 * Math.max(0, v5 - K.VthQ3);
+    const ss = alive ? K.ISS * Math.min(1, Math.max(0, (K.VSS - x[3]) / 0.05)) : -x[3] / 1e3;
+    q.f = [ia + id - (c1 + b1) - r1, b1 + r1 - c2 - lk, c1 + lk + it - x[2] / Rb - b2 - ir - q3, ss - id];
+    q.c1 = c1; q.c2 = c2; q.id = id; q.it = it; q.ir = ir; q.ia = ia; return q;
+  };
+  const C = [[K.C1, 0, 0, 0], [0, K.C2 + K.Cx, -K.Cx, 0], [0, -K.Cx, Ct + K.Cx, 0], [0, 0, 0, K.CSS]];
+  const step = (x0, dt, lim) => {
+    let x = x0.slice(); const q = {}, w = {};
+    for (let it = 0; it < 60; it++) {
+      cur(x, q); const F = [], J = [];
+      for (let i = 0; i < 4; i++) { let s = -q.f[i]; for (let j = 0; j < 4; j++) s += C[i][j] * (x[j] - x0[j]) / dt; F.push(-s); J.push(C[i].map(c => c / dt)); }
+      const f0 = q.f.slice();
+      for (let j = 0; j < 4; j++) { const y = x.slice(); y[j] += 1e-7; cur(y, w); for (let i = 0; i < 4; i++) J[i][j] -= (w.f[i] - f0[i]) / 1e-7; }
+      for (let a = 0; a < 4; a++) {                            // Gauss with pivoting
+        let m = a; for (let r = a + 1; r < 4; r++) if (Math.abs(J[r][a]) > Math.abs(J[m][a])) m = r;
+        [J[a], J[m]] = [J[m], J[a]]; [F[a], F[m]] = [F[m], F[a]];
+        for (let r = a + 1; r < 4; r++) { const g = J[r][a] / J[a][a]; for (let c = a; c < 4; c++) J[r][c] -= g * J[a][c]; F[r] -= g * F[a]; }
+      }
+      const d = [0, 0, 0, 0]; for (let a = 3; a >= 0; a--) { let s = F[a]; for (let c = a + 1; c < 4; c++) s -= J[a][c] * d[c]; d[a] = s / J[a][a]; }
+      let mx = 0; for (let a = 0; a < 4; a++) mx = Math.max(mx, Math.abs(d[a])); if (!isFinite(mx)) return null;
+      const g = mx > lim ? lim / mx : 1; for (let a = 0; a < 4; a++) x[a] += g * d[a];
+      if (mx < 1e-6) return x;
+    }
+    return null;
+  };
+  let x = [vc, vc, 0, alive ? K.VSS : 0], t = 0, dt = 1e-3, b = 0; const q = {}; let steps = 0, rej = 0;
+  const push = tt => { cur(x, q); const u = { t: tt, v1: x[0], v2: x[1], v3: x[2], v4: x[3], v5, vcc: vc, vf: vF, ia: q.ia, c1: q.c1, c2: q.c2, id: q.id, it: q.it, ir: q.ir, ip: v5 / K.Rpor, alive: alive ? 1 : 0 }; for (const k in o) o[k].push(u[k]); };
+  push(0);
+  while (t < K.T - 1e-9 && steps < 20000) {
+    while (b < bp.length && bp[b] <= t + 1e-9) b++;
+    const nx = b < bp.length ? bp[b] : K.T; let h = Math.min(dt, nx - t, 0.4); if (nx - t - h < 1e-7) h = nx - t;
+    const tm = t + h / 2, t1 = t + h, c0 = vc, a0 = alive, p5 = v5;
+    vF = faultAt(p, tm); press = isPress(p, tm); open = p.fault === 'open' && tm >= K.tFlt; short = p.fault === 'short' && tm >= K.tFlt;
+    vc = vccAt(p, t1); if (vc > K.UVon) alive = true; else if (vc < K.UVoff) alive = false;
+    v5 = (p5 + vc - c0) / (1 + h * 1e-3 / (K.Rpor * K.Cpor));
+    const y = step(x, h * 1e-3, 0.08) || step(x, h * 1e-3, 0.5), ok = y && Math.abs(y[2] - x[2]) < 0.06 && Math.abs(y[0] - x[0]) < 1.2 && Math.abs(y[3] - x[3]) < 0.25;
+    if (!ok && h > 2e-7) { dt = h / 3; vc = c0; alive = a0; v5 = p5; rej++; continue; }
+    if (!y) { dt = h / 3; if (dt < 1e-10) throw new Error('solver stuck at ' + t); vc = c0; alive = a0; v5 = p5; continue; }
+    x = y; t = t1; steps++; push(t); dt = Math.min(h * 1.6, 0.4); if (Math.abs(t - nx) < 1e-9) dt = 1e-5;
+  }
+  const n = o.t.length, a = {}; for (const k in o) a[k] = Float64Array.from(o[k]);
+  const ev = { on: [], off: [], pwmOff: null, falseTrip: false, relatch: false, minAlive: null };
+  for (let i = 1; i < n; i++) {
+    const L = a.v1[i] < 2 && a.vcc[i] > 2.5, L0 = a.v1[i - 1] < 2 && a.vcc[i - 1] > 2.5;
+    if (L && !L0) ev.on.push(a.t[i]); if (!L && L0) ev.off.push({ t: a.t[i], vcc: a.vcc[i], press: isPress(p, a.t[i]) });
+  }
+  return { D: design(p), a, n, ev, steps, rej };
+}
+const NOMINAL = { Rp: 10, Rbe: 4.7, Ct: 10, wG: 2, Tj: 25, tRst: 65, wF: 5, sup: 'steady', fault: 'normal' };
+/*CORE-END*/
+
+(() => {
+  const TITLE = '102. Latched Fault Reset Circuit (SCR / Flip-Flop)';
+  const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
+  const css = getComputedStyle(document.documentElement), col = {};
+  for (const k of ['bg', 'pill', 'text', 'bright', 'muted', 'white', 'scope', 'grid', 'net', 'ch1', 'ch2', 'ch3', 'ch4', 'ref', 'rst', 'bad']) col[k] = css.getPropertyValue('--' + k).trim();
+  const CH = ['ch1', 'ch2', 'ch3', 'ch4'], DOT = ['🔴', '🔵', '🟡', '🟢'];
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  /* ---------- formatting ---------- */
+  const fV = v => Math.abs(v) < 0.0995 ? (Math.abs(v) < 5e-5 ? 0 : v * 1e3).toFixed(1) + ' mV' : v.toFixed(2) + ' V';
+  const fI = i => { const a = Math.abs(i), s = i < 0 && a > 5e-8 ? '−' : ''; return s + (a >= 0.0995 ? (a * 1e3).toFixed(0) + ' mA' : a >= 9.995e-5 ? (a * 1e3).toFixed(2) + ' mA' : (a * 1e6).toFixed(1) + ' µA'); };
+  const xV = v => v.toFixed(2) + '\\,\\text{V}', xmA = i => (i * 1e3).toFixed(2) + '\\,\\text{mA}', xus = s => (s * 1e6).toFixed(1) + '\\,\\mu\\text{s}';
+
+  /* ---------- state ---------- */
+  const P = { ...NOMINAL };
+  const S = { phase: 0, paused: false, speed: 1, flow: 1, probes: ['vf', 'v3', 'v1', 'pwm'], vis: [1, 1, 1, 1], arm: -1, mode: 'default', hz: 1, vz: 1, t0: 0, follow: true, auto: true, edge: -1, single: false, badges: true, win: 'full' };
+  const SWEEP = 16;                                   // seconds of real time per sweep at 1x, whatever the window
+  let sim = simulate(P), dirty = true, W = { a: 0, b: K.T, ref: 0 };
+  const winLen = () => W.b - W.a, tCur = () => W.a + S.phase * winLen(), micro = () => winLen() < 1;
+  function setWin() {
+    const r = sim.ev.off.length ? sim.ev.off[0].t : P.tRst ?? 65, c = { glitch: K.tG, trip: K.tF, reset: P.tRst != null && sim.ev.off.length && sim.ev.off[0].press ? P.tRst : r }[S.win];
+    W = S.win === 'full' ? { a: 0, b: K.T, ref: 0 } : { a: c - 0.005, b: c + 0.035, ref: c };
+  }
+  /* sample lookup on the solver's variable time grid */
+  function ix(t) { const T = sim.a.t; let lo = 0, hi = sim.n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; T[m] <= t ? lo = m : hi = m; } return lo; }
+  function raw(k, t) { const i = ix(t), T = sim.a.t, A = sim.a[k], d = T[i + 1] - T[i], u = d > 0 ? clamp((t - T[i]) / d, 0, 1) : 1; return A[i] + (A[i + 1] - A[i]) * u; }
+  const duty = t => raw('alive', t) > 0.5 ? K.Dmax * clamp((raw('v4', t) - K.VZD) / (K.VSS - K.VZD), 0, 1) : 0;
+  const pwm = t => { const d = duty(t), c = t * K.fsw / 1e3; return d > 0 && c - Math.floor(c) < d ? raw('vcc', t) - 1.5 : 0; };
+  const val = (k, t) => k === 'pwm' ? pwm(t) : k === 'duty' ? duty(t) : raw(k, t);
+  const latched = t => raw('v1', t) < 2 && raw('vcc', t) > 2.5;
+
+  /* ---------- signals: one per test point ---------- */
+  const r15 = () => [0, 15];
+  const SIG = {
+    vf:  { tp: 1, name: 'FAULT_IN', path: 'Driver → R_trig', at: [-4, 226], fmt: fV, rng: () => [0, 4], ref: () => [sim.D.Vtrig, 'V_trig,min ' + sim.D.Vtrig.toFixed(2) + ' V'], desc: 'fault pulse input' },
+    v3:  { tp: 2, name: 'V_GATE', path: 'Q2 base → SGND', at: [324, 226], fmt: fV, rng: () => [0, 1.2], ref: () => [sim.D.Von, 'V_BE(on) ' + sim.D.Von.toFixed(2) + ' V'], desc: 'filtered trigger node' },
+    v1:  { tp: 3, name: 'V_LATCH', path: 'Q1 emitter → SGND', at: [440, 84], fmt: fV, rng: r15, desc: 'latch output, low = fault' },
+    pwm: { tp: 4, name: 'V_PWM', path: 'CTRL OUT → Gate', at: [654, 184], fmt: v => v > 1 ? v.toFixed(1) + ' V ON' : '0 V OFF', rng: r15, desc: '100 kHz gate drive' },
+    v4:  { tp: 5, name: 'V_COMP', path: 'COMP/SS → SGND', at: [580, 84], fmt: fV, rng: () => [0, 5.5], ref: () => [K.VZD, 'zero duty ' + K.VZD.toFixed(1) + ' V'], desc: 'soft-start and disable pin' },
+    vcc: { tp: 6, name: 'V_CC', path: 'Supply → SGND', at: [346, 31], fmt: fV, rng: r15, ref: () => sim.D.Vun < 14.5 ? [sim.D.Vun, 'unlatch ' + sim.D.Vun.toFixed(1) + ' V'] : null, desc: 'bias supply' },
+    v2:  { tp: 7, name: 'V_B1', path: 'Q1 base → SGND', at: [450, 168], fmt: fV, rng: r15, desc: 'Q1 base, Q2 collector' },
+    ia:  { tp: 8, name: 'I_pull', path: 'V_CC → R_pull→Q1', at: [346, 102], fmt: fI, rng: () => [0, Math.ceil(K.VCC / P.Rp * 1.05 * 5) / 5e3], unit: 1e3, desc: 'latch current, mA' }
+  };
+  const show = (k, t) => k === 'pwm' && !micro() ? (duty(t) > 0 ? 'D = ' + (duty(t) * 100).toFixed(0) + ' %' : 'OFF') : SIG[k].fmt(val(k, t));
+  const at = t => micro() ? t.toFixed(4) + ' ms' : t.toFixed(2) + ' ms';
+
+  /* ---------- schematic ---------- */
+  const rv = (x, a, b) => { const n = 6, s = (b - a) / n; let d = `M${x},${a}`; for (let i = 0; i < n; i++) d += ` L${x + (i % 2 ? -7 : 7)},${(a + s * (i + 0.5)).toFixed(1)}`; return `<path class="p" d="${d} L${x},${b}"/>`; };
+  const rh = (y, a, b) => { const n = 6, s = (b - a) / n; let d = `M${a},${y}`; for (let i = 0; i < n; i++) d += ` L${(a + s * (i + 0.5)).toFixed(1)},${y + (i % 2 ? 7 : -7)}`; return `<path class="p" d="${d} L${b},${y}"/>`; };
+  const cap = (x, y) => `<path class="p" d="M${x - 12},${y} H${x + 12} M${x - 12},${y + 7} H${x + 12}"/>`;
+  const gnd = (x, y) => `<path class="p" d="M${x - 11},${y} H${x + 11} M${x - 7},${y + 5} H${x + 7} M${x - 3},${y + 10} H${x + 3}"/>`;
+  const sup = (x, y, s) => `<path class="p" d="M${x - 11},${y} H${x + 11}"/><text class="sup" x="${x + 15}" y="${y + 4}">${s}</text>`;
+  const dots = a => a.map(([x, y]) => `<circle class="dot" cx="${x}" cy="${y}" r="3.2"/>`).join('');
+  const lab = (x, y, a, b, e, id) => `<text class="nm" x="${x}" y="${y}"${e ? ' text-anchor="end"' : ''}>${a}</text><text class="vl"${id ? ` id="${id}"` : ''} x="${x}" y="${y + 13}"${e ? ' text-anchor="end"' : ''}>${b}</text>`;
+  const tip = (t, s) => `<g class="hit" data-tip="${t}">${s}</g>`;
+
+  /* branch paths, conventional direction; I_trig is signed */
+  const BR = {
+    ia:   { c: 'ch2', tag: 'I_pull', lg: 'I_pull (V_CC→Q1 E)', side: 1, pts: [[346, 22], [346, 126]] },
+    c1:   { c: 'ref', tag: 'I_C1', lg: 'I_C1 (Q1 C→Q2 B)', side: 1, pts: [[346, 138], [346, 226], [430, 226]] },
+    c2:   { c: 'ch3', tag: 'I_C2', lg: 'I_C2 (Q1 B→Q2→SGND)', side: 1, dy: 24, pts: [[362, 130], [450, 130], [450, 330]] },
+    it:   { c: 'ch1', tag: 'I_trig', lg: 'I_trig (FAULT_IN→GATE)', side: 1, pts: [[-4, 226], [346, 226]] },
+    id:   { c: 'ch4', tag: 'I_D', lg: 'I_D (COMP→LATCH)', side: 1, pts: [[596, 84], [346, 84]] },
+    ir:   { c: 'rst', tag: 'I_RST', lg: 'I_RST (GATE→SW)', side: 1, dy: 24, xmax: 356, pts: [[346, 226], [214, 226], [214, 330]] },
+    ip:   { c: 'por', tag: 'I_POR', lg: 'I_POR (C_por→R_por)', side: 1, pts: [[226, 46], [226, 156]] },
+    duty: { c: 'net', tag: 'PWM', lg: 'PWM (OUT→Gate)', side: -1, kind: 'sig', pts: [[654, 150], [654, 208]] }
+  };
+  for (const [k, b] of Object.entries(BR)) {
+    b.amp = () => val(k, tCur()); b.min = k === 'duty' ? 0.004 : 6e-7;
+    b.lab = v => k === 'duty' ? `PWM D = ${(v * 100).toFixed(0)}%` : `${b.tag} = ${fI(v)}`;
+    b.seg = []; b.len = 0;
+    for (let i = 1; i < b.pts.length; i++) { const [x0, y0] = b.pts[i - 1], [x1, y1] = b.pts[i], l = Math.hypot(x1 - x0, y1 - y0); b.seg.push({ x0, y0, ux: (x1 - x0) / l, uy: (y1 - y0) / l, s: b.len, l }); b.len += l; }
+    b.n = Math.max(1, Math.round(b.len / 95)); b.gap = b.len / b.n; b.travel = Math.round(900 / b.gap) * b.gap;
+  }
+  const along = (b, s) => { const g = b.seg.find(q => s <= q.s + q.l) || b.seg[b.seg.length - 1], u = s - g.s; return { x: g.x0 + g.ux * u, y: g.y0 + g.uy * u, a: Math.atan2(g.uy, g.ux) * 180 / Math.PI }; };
+
+  const nb = (id, x, y, w, c) => `<g class="nb" style="--c:var(--${c})"><rect x="${x - w / 2}" y="${y - 8}" width="${w}" height="16" rx="3"/><text id="${id}" x="${x}" y="${y + 4}"></text></g>`;
+  $('sch').innerHTML = `
+    <g class="w">
+      <path d="M-4,226 H14 M50,226 H269 a7,7 0 0 1 14,0 H426"/>
+      <path d="M84,226 V272 M84,279 V330 M146,226 V258 M146,300 V330 M214,226 V247 M214,273 V286 M214,318 V330"/>
+      <path d="M226,44 V66 M226,73 V106 M226,146 V156 M226,100 H276 V276 H286 M300,226 V265 M300,287 V330"/>
+      <path d="M346,20 V42 M346,74 V114 M346,146 V226 M346,84 H506 M524,84 H596 M400,84 V88 M400,126 V130"/>
+      <path d="M370,130 H450 V210 M450,242 V330 M560,84 V250 M560,257 V330 M654,28 V44 M654,150 V200 M690,150 V330 M84,330 H690"/>
+    </g>
+    <g id="lanes">${Object.entries(BR).map(([k, b]) => `<path class="lane ${b.kind || ''}" id="ln-${k}" style="--c:var(--${b.c})" d="M${b.pts.map(q => q.join(',')).join(' L')}"/>`).join('')}</g>
+    <circle class="body" cx="-4" cy="226" r="4"/><text class="nm" x="-20" y="248">FAULT_IN</text>
+    ${tip('R_trig — 2.2 kΩ|Limits the trigger current and forms the noise filter with C_trig. When the driver returns to 0 V it also steals holding current from the gate.', rh(226, 14, 50))}<text class="vl" x="50" y="211" text-anchor="middle">R_trig 2.2k</text>
+    ${tip('C_trig — noise filter|Sits after R_trig, right at Q2’s base. It turns a 2 µs spike into about 0.28 V, well below V_BE(on).', cap(84, 272) + '<rect x="70" y="262" width="28" height="28" fill="transparent"/>')}${lab(72, 298, 'C_trig', '', 1, 'tCt')}
+    ${tip('R_be2 — base-emitter bleeder|Shunts leakage and noise away from Q2’s base. Too high: hot leakage self-triggers the latch. Too low: the latch cannot hold.', rv(146, 258, 300))}${lab(158, 286, 'R_be2', '', 0, 'tRb2')}
+    <g class="hit" id="swRst" role="button" tabindex="0" aria-label="Press SW_RST at the cursor time" data-tip="SW_RST — manual reset (click to press now)|Pulls Q2’s base to 0.09 V through 100 Ω for 2 ms. Q2 turns off and the loop collapses. If the fault is still there, it latches again on release.">
+      <rect x="188" y="243" width="76" height="34" rx="4" fill="transparent"/><circle class="body" cx="214" cy="250" r="3.2"/><circle class="body" cx="214" cy="270" r="3.2"/><g id="rstArm"><path class="p" d="M205,250 V270 M205,260 H194 M194,254 V266"/></g></g>
+    <text class="nm" x="223" y="264" style="pointer-events:none">SW_RST</text>${rv(214, 286, 318)}<text class="vl" x="226" y="306">100 Ω</text>
+    ${sup(226, 44, '+15 V')}${tip('C_por — 100 nF|Couples the rising V_CC onto Q3’s gate at power-up, then stops conducting.', cap(226, 66) + '<rect x="212" y="58" width="28" height="22" fill="transparent"/>')}${rv(226, 106, 146)}${gnd(226, 156)}
+    ${lab(209, 66, 'C_por', '100 nF', 1)}${lab(209, 122, 'R_por', '47 kΩ', 1)}<text class="vl" x="150" y="46" text-anchor="end" style="fill:var(--por)">POWER-ON RESET</text>
+    ${tip('Q3 — 2N7002 power-on clamp|Holds Q2’s base low for about 9 ms after V_CC appears, so power-up chatter cannot set the latch.', '<path class="p" d="M286,268 V284 M291,264 V288 M291,268 H300 V262 M291,284 H300 V290 M291,276 H300 V284"/><rect x="280" y="260" width="26" height="32" fill="transparent"/>')}${lab(312, 274, 'Q3', '2N7002')}
+    ${sup(346, 20, '+15 V  V_CC')}${tip('R_pull — latch feed|Supplies the holding current. It must deliver more than I_hold at the lowest V_CC where the latch has to stay set.', rv(346, 42, 74))}${lab(333, 57, 'R_pull', '', 1, 'tRp')}
+    ${tip('Q1 — MMBT3906 PNP|Its collector feeds Q2’s base. That is the first half of the regenerative loop.', '<circle class="body" cx="352" cy="130" r="19"/><path class="p" d="M361,119 V141 M361,125 L346,114 M361,135 L346,146 M361,130 H371"/><path d="M361,125 L351,122.5 L355,116.5 Z" style="fill:var(--text)"/>')}${lab(326, 126, 'Q1', '3906', 1)}
+    ${rv(400, 88, 126)}${lab(411, 104, 'R_be1', '', 0, 'tRb1')}
+    ${tip('Q2 — MMBT3904 NPN|Its collector pulls Q1’s base low. That is the second half of the loop: once both conduct, no trigger is needed.', '<circle class="body" cx="444" cy="226" r="19"/><path class="p" d="M435,215 V237 M435,221 L450,210 M435,231 L450,242 M425,226 H435"/><path d="M450,242 L440,239.5 L444,233.5 Z" style="fill:var(--text)"/>')}${lab(470, 224, 'Q2', '3904')}
+    ${tip('D_iso — BAT54 Schottky|Points from COMP into the latch: it pulls COMP low when latched and blocks the 15 V when the latch is off.', '<path class="p" d="M524,75 V93 L507,84 Z M507,75 V93 M507,75 H511 V78 M507,93 H503 V90"/><rect x="500" y="72" width="28" height="24" fill="transparent"/>')}<text class="vl" x="516" y="67" text-anchor="middle"><tspan class="nm">D_iso</tspan> BAT54</text>
+    ${cap(560, 250)}${lab(576, 250, 'C_SS', '22 nF')}
+    ${sup(654, 28, '+15 V')}${tip('PWM controller|Duty follows COMP/SS: 45 % at 5 V and zero below 1.4 V. UVLO turns it on at 8.4 V and off at 7.6 V.', '<rect class="body" x="596" y="44" width="116" height="106" rx="5"/>')}
+    <text class="nm" x="654" y="62" text-anchor="middle" style="pointer-events:none">PWM CTRL</text><text class="vl" x="602" y="88" style="pointer-events:none">COMP/SS</text><text class="nm" id="tDuty" x="654" y="112" text-anchor="middle" style="pointer-events:none"></text><text class="vl" id="tUv" x="654" y="127" text-anchor="middle" style="pointer-events:none"></text><text class="vl" x="654" y="144" text-anchor="middle" style="pointer-events:none">OUT</text>
+    <path class="p" d="M648,200 L654,210 L660,200"/><text class="vl" x="654" y="225" text-anchor="middle">MOSFET GATE</text>
+    ${gnd(510, 330)}<text class="vl" x="526" y="345">SGND</text>
+    ${dots([[84, 226], [146, 226], [214, 226], [300, 226], [346, 226], [226, 100], [346, 84], [400, 84], [400, 130], [560, 84], [146, 330], [214, 330], [300, 330], [450, 330], [510, 330], [560, 330]])}
+    <g id="fxOpen" style="display:none"><path class="x" d="M58,217 L76,235 M76,217 L58,235"/></g>
+    <g id="fxShort" style="display:none"><path class="x" d="M450,200 H506 V252 H450"/></g>
+    <g id="guides"></g>
+    <g id="nbs">${nb('nF', 6, 264, 52, 'ch1')}${nb('nG', 388, 245, 56, 'ch2')}${nb('nL', 384, 70, 56, 'ch3')}${nb('nB', 486, 130, 56, 'muted')}${nb('nC', 526, 107, 54, 'ch4')}${nb('nP', 306, 97, 50, 'por')}</g>
+    <g id="tps">${Object.entries(SIG).map(([k, s]) => `<g class="tp hit" data-sig="${k}" role="button" tabindex="0" aria-label="Test point ${s.tp}: ${s.name}" transform="translate(${s.at})"><circle r="6.5"/><text y="3.4">${s.tp}</text></g>`).join('')}</g>
+    <g id="flow"></g>
+    <g id="prs"></g>`;
+
+  function drawGuides() {
+    $('guides').innerHTML = Object.values(BR).map(b => {
+      let h = ''; for (let s = 14; s < b.len - 6; s += 27) { const q = along(b, s), r = q.a + (S.flow < 0 && b.kind !== 'sig' ? 180 : 0); h += `<path transform="translate(${q.x.toFixed(1)},${q.y.toFixed(1)}) rotate(${r.toFixed(0)})" d="M-3,-4 L2.5,0 L-3,4"/>`; }
+      return `<g class="guide" style="--c:var(--${b.c})">${h}</g>`;
+    }).join('');
+  }
+  $('flow').innerHTML = Object.entries(BR).map(([k, b]) => Array.from({ length: b.n }, (_, i) =>
+    `<g class="flow-pointer" id="fp-${k}-${i}" style="--c:var(--${b.c})"><g class="rot"><circle class="halo" r="11"/><circle class="core" r="5.5"/><circle class="spec" r="2"/><path class="chev" d="M-3,-4 L5,0 L-3,4" transform="translate(9.5,0)"/></g>${i === 0 ? '<g class="pill"><rect class="pl" y="-8.5" height="17" rx="4"/><text class="pt" y="4"></text></g>' : ''}</g>`).join('')).join('');
+  for (const [k, b] of Object.entries(BR)) b.el = Array.from({ length: b.n }, (_, i) => { const g = $(`fp-${k}-${i}`); return { g, rot: g.querySelector('.rot'), pill: g.querySelector('.pill'), rect: g.querySelector('.pl'), txt: g.querySelector('.pt') }; });
+
+  function drawFlow() {
+    for (const [k, b] of Object.entries(BR)) {
+      const v = b.amp(), on = Math.abs(v) > b.min, rev = b.kind !== 'sig' && (S.flow < 0) !== (v < 0);
+      $('ln-' + k).classList.toggle('on', on); $('lg-' + k)?.classList.toggle('off', !on);
+      b.el.forEach((e, i) => {
+        e.g.style.display = on ? '' : 'none'; if (!on) return;
+        let s = (S.phase * b.travel + i * b.gap) % b.len; if (rev) s = b.len - s;
+        const q = along(b, s); e.g.setAttribute('transform', `translate(${q.x.toFixed(1)},${q.y.toFixed(1)})`);
+        e.rot.setAttribute('transform', `rotate(${(q.a + (rev ? 180 : 0)).toFixed(0)})`);
+        if (e.pill) {                                                    // value pill, 14 px clear of the wire
+          const t = b.lab(v), w = t.length * 6.3 + 10, vert = Math.abs(Math.sin(q.a * Math.PI / 180)) > 0.5;
+          if (e.txt.textContent !== t) { e.txt.textContent = t; e.rect.setAttribute('width', w); e.rect.setAttribute('x', -w / 2); }
+          const dy = vert ? 0 : b.dy || -24; let dx = vert ? b.side * (14 + w / 2) : 0;
+          dx = clamp(q.x + dx, -20 + w / 2, (b.xmax || 724) - w / 2) - q.x;
+          e.pill.setAttribute('transform', `translate(${dx.toFixed(1)},${dy})`);
+        }
+      });
+    }
+  }
+
+  /* ---------- probes ---------- */
+  const OFF = { vf: [0, -1], v3: [0, -1], v1: [0, -1], pwm: [1, 0], v4: [0, -1], vcc: [1, 0], v2: [1, 0], ia: [-1, 0] };
+  function drawProbes() {
+    const used = {};
+    $('prs').innerHTML = S.probes.map((k, c) => {
+      const s = SIG[k], n = used[k] = (used[k] || 0) + 1, [ox, oy] = OFF[k], r = (ox && oy ? 17 : 24), x = s.at[0] + ox * r + (n - 1) * 19, y = s.at[1] + oy * r;
+      return `<g class="pr hit${S.arm === c ? ' arm' : ''}" data-pr="${c}" role="button" tabindex="0" aria-label="Probe CH${c + 1} on ${s.name}. Activate, then choose a test point." style="--c:var(--${CH[c]})"><line x1="${s.at[0]}" y1="${s.at[1]}" x2="${x}" y2="${y}"/><circle cx="${x}" cy="${y}" r="9"/><text x="${x}" y="${y + 3.7}">${c + 1}</text></g>`;
+    }).join('');
+    $('sch').classList.toggle('arming', S.arm >= 0);
+    $('hint').style.display = S.arm >= 0 ? 'block' : 'none';
+    if (S.arm >= 0) $('hint').textContent = `CH${S.arm + 1} picked up — click a test point 1–8`;
+  }
+  function schClick(e) {
+    const pr = e.target.closest('[data-pr]'), tp = e.target.closest('[data-sig]');
+    if (pr) S.arm = S.arm === +pr.dataset.pr ? -1 : +pr.dataset.pr;
+    else if (tp) {
+      if (S.arm < 0) { $('hint').textContent = `TP${SIG[tp.dataset.sig].tp} = ${SIG[tp.dataset.sig].name}. Click a coloured probe first, then this point.`; $('hint').style.display = 'block'; clearTimeout(schClick.h); schClick.h = setTimeout(() => { if (S.arm < 0) $('hint').style.display = 'none'; }, 2600); return; }
+      S.probes[S.arm] = tp.dataset.sig; S.arm = -1; dirty = true;
+    } else if (e.target.closest('#swRst')) { P.tRst = Math.round(clamp(tCur(), 1, 77) * 10) / 10; custom(); recompute(); }
+    else S.arm = -1;
+    drawProbes(); labels(); render(true);
+  }
+  $('sch').addEventListener('click', schClick);
+  $('sch').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.hit')) { e.preventDefault(); schClick(e); } });
+  $('sch').addEventListener('pointermove', e => {
+    const g = e.target.closest('[data-tip]'), tip = $('tip');
+    if (!g) { tip.style.display = 'none'; return; }
+    const [h, b] = g.dataset.tip.split('|'); if (tip.dataset.k !== h) { tip.dataset.k = h; tip.innerHTML = `<b></b><span></span>`; tip.firstChild.textContent = h; tip.lastChild.textContent = b; }
+    tip.style.display = 'block'; const r = $('stage').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    tip.style.left = clamp(x + 14, 6, Math.max(6, r.width - tip.offsetWidth - 6)) + 'px'; tip.style.top = clamp(y + 14, 6, Math.max(6, r.height - tip.offsetHeight - 6)) + 'px';
+  });
+  $('sch').addEventListener('pointerleave', () => { $('tip').style.display = 'none'; });
+
+  /* ---------- controls ---------- */
+  const SL = [
+    ['Rp', 'R_pull (holding)', 2.2, 47, 0.1, v => v.toFixed(1) + ' kΩ'], ['Rbe', 'R_be1 = R_be2', 1, 47, 0.1, v => v.toFixed(1) + ' kΩ'],
+    ['Ct', 'C_trig (filter)', 1, 47, 0.5, v => v.toFixed(1) + ' nF'], ['wG', 'EMI glitch width', 0.5, 20, 0.1, v => v.toFixed(1) + ' µs'],
+    ['Tj', 'Junction temp', 0, 125, 1, v => v + ' °C'], ['tRst', 'SW_RST pressed at', 1, 77, 0.1, v => v == null ? 'not pressed' : v.toFixed(1) + ' ms']];
+  $('sls').innerHTML = SL.map(([k, n, a, b, s]) => `<div class="sl"><label for="s-${k}">${n}</label><output id="o-${k}"></output><input type="range" id="s-${k}" min="${a}" max="${b}" step="${s}"></div>`).join('');
+  SL.forEach(([k]) => $('s-' + k).addEventListener('input', e => { P[k] = +e.target.value; custom(); recompute(); }));
+  const mark = (attr, v, cls) => all(`[data-${attr}]`).forEach(b => { const on = b.dataset[attr] === String(v); b.classList.toggle('on', on); b.classList.toggle('f', on && !!cls); b.setAttribute('aria-pressed', on); });
+  const custom = () => mark('pre', '');
+  const PRE = { nominal: {}, recycle: { sup: 'recycle', tRst: null }, dip: { sup: 'dip', tRst: null }, powerup: { sup: 'powerup' }, early: { tRst: 21 } };
+  function preset(n) { Object.assign(P, NOMINAL, PRE[n]); mark('pre', n); mark('flt', 'normal'); S.phase = 0; view('full'); recompute(); }
+  all('[data-pre]').forEach(b => b.onclick = () => preset(b.dataset.pre));
+  all('[data-flt]').forEach(b => b.onclick = () => { P.fault = b.dataset.flt; mark('flt', P.fault, P.fault !== 'normal'); recompute(); });
+  all('[data-spd]').forEach(b => b.onclick = () => { S.speed = +b.dataset.spd; mark('spd', b.dataset.spd); });
+  all('[data-flow]').forEach(b => b.onclick = () => { S.flow = +b.dataset.flow; mark('flow', b.dataset.flow); drawGuides(); render(true); });
+  function view(w) { S.win = w; all('[data-win]').forEach(b => { b.classList.toggle('active', b.dataset.win === w); b.setAttribute('aria-pressed', b.dataset.win === w); }); setWin(); S.hz = 1; S.t0 = W.a; S.follow = true; $('hz').textContent = '1.0x'; $('scr').classList.remove('pan'); dirty = true; }
+  all('[data-win]').forEach(b => b.onclick = () => { view(b.dataset.win); S.phase = 0; render(true); });
+  $('bBadge').onclick = () => { S.badges = !S.badges; $('nbs').style.display = S.badges ? '' : 'none'; $('bBadge').classList.toggle('on', S.badges); $('bBadge').setAttribute('aria-pressed', S.badges); };
+
+  /* ---------- measurements taken from the solved waveforms ---------- */
+  let M = {};
+  function cross(k, lv, t0, t1, dir) { const T = sim.a.t, A = sim.a[k]; for (let i = ix(t0) + 1; i < sim.n && T[i] <= t1; i++) if (dir < 0 ? A[i - 1] >= lv && A[i] < lv : A[i - 1] <= lv && A[i] > lv) return T[i - 1] + (T[i] - T[i - 1]) * (lv - A[i - 1]) / (A[i] - A[i - 1]); return null; }
+  function peak(k, t0, t1) { const T = sim.a.t, A = sim.a[k]; let m = 0; for (let i = ix(t0); i < sim.n && T[i] <= t1; i++) if (T[i] >= t0) m = Math.max(m, A[i]); return m; }
+  function measure() {
+    const e = sim.ev, on = e.on[0] ?? null, tA = K.tF + P.wF + 2, tL = latched(tA) ? tA : K.tF + P.wF - 0.05, hold = latched(tL);   // settled value after the fault clears, if it still holds
+    M = { on, hold, tL, false: on != null && on < K.tF && P.fault !== 'short', leak: on != null && on < K.tG, off: null, VL: hold ? raw('v1', tL) : sim.D.Vbe + 0.05, VC: 0, Ip: 0, pkG: peak('v3', K.tG, K.tG + 0.2), pkD: peak('id', 0, K.T), drop: e.off.some(o => !o.press && o.vcc > 14 && o.t < K.tF + P.wF + 1), rel: e.off[0] || null, end: latched(K.T - 0.01), re: e.on.length > 1 };
+    M.VC = M.VL + 0.176; M.Ip = (K.VCC - M.VL) / (P.Rp * 1e3); const z = on == null ? null : cross('v4', K.VZD, on - 0.02, on + 0.2, -1), src = on == null ? null : P.fault === 'short' && on >= K.tFlt - 0.01 && on < K.tF ? K.tFlt : on >= K.tF ? K.tF : on >= K.tG && !M.leak ? K.tG : on;
+    M.off = z == null ? null : z - src;
+    let s = 0; const T = sim.a.t; for (let i = 1; i < sim.n; i++) if (sim.a.v1[i] < 2 && sim.a.vcc[i] > 2.5) s += T[i] - T[i - 1]; M.tl = s;
+  }
+
+  function recompute() { sim = simulate(P); setWin(); clampView(); dirty = true; labels(); render(true); }
+
+  function labels() {
+    measure(); const D = sim.D, kO = v => v.toFixed(1).replace('.0', '') + ' kΩ';
+    SL.forEach(([k, , , , , f]) => { if (P[k] != null) $('s-' + k).value = P[k]; $('o-' + k).textContent = f(P[k]); });
+    $('tRp').textContent = kO(P.Rp); $('tRb1').textContent = $('tRb2').textContent = kO(P.Rbe); $('tCt').textContent = P.Ct.toFixed(1).replace('.0', '') + ' nF';
+    $('legend').innerHTML = Object.entries(BR).map(([k, b]) => `<span class="lg" id="lg-${k}" style="--c:var(--${b.c})"><i></i>${b.lg}</span>`).join('');
+    const mg = M.Ip / D.Ih;
+    $('kpis').innerHTML = [
+      ['ch1', 'FAULT → PWM OFF', M.off == null ? 'NO TRIP' : (M.off > 0.9995 ? M.off.toFixed(2) + ' ms' : (M.off * 1e3).toFixed(1) + ' µs'), M.on == null ? 'latch never set' : `at ${M.on.toFixed(3)} ms`],
+      ['ch3', 'V_LATCH WHEN SET', M.VL.toFixed(2) + ' V', `COMP at ${M.VC.toFixed(2)} V`],
+      ['ch2', 'HOLDING MARGIN', mg.toFixed(2) + '×', `${(M.Ip * 1e3).toFixed(2)} / ${(D.Ih * 1e3).toFixed(2)} mA`],
+      ['ch4', 'V_CC TO UNLATCH', D.Vun < K.VCC ? D.Vun.toFixed(1) + ' V' : 'ALWAYS', `UVLO off ${K.UVoff} V`]
+    ].map(([c, a, b, d]) => `<div class="kp" style="--c:var(--${c})"><small>${a}</small><strong>${b}</strong><em>${d}</em></div>`).join('');
+    const rst = M.on == null ? (P.fault === 'open' ? ['no', 'Fault wire open: no trip'] : ['wn', 'Never latched']) : P.fault === 'short' ? ['wn', 'Q2 shorted: locked off'] : M.drop ? ['no', 'Latch drops out'] : M.on >= K.tF && M.on - K.tF > 0.3 ? ['wn', 'SW_RST hid the fault'] : M.re ? ['wn', 'Reset, then re-latched'] : M.rel == null ? ['ok', P.sup === 'dip' ? 'Survives brownout' : 'Stays latched'] : ['ok', M.rel.press ? 'Reset accepted' : `Cleared at V_CC ${M.rel.vcc.toFixed(1)} V`];
+    const ck = [
+      M.leak ? ['no', 'Leakage self-trips'] : M.false ? ['no', 'False trip on glitch'] : [M.pkG < D.Von - 0.12 ? 'ok' : 'wn', `Glitch ${M.pkG.toFixed(2)} V < ${D.Von.toFixed(2)}`],
+      [mg >= 1.5 ? 'ok' : mg >= 1 ? 'wn' : 'no', mg >= 1 ? `Holds ${mg.toFixed(2)}× ≥ 1.5×` : 'I_pull < I_hold'],
+      [M.VC < K.VZD - 0.2 ? 'ok' : 'wn', `COMP ${M.VC.toFixed(2)} V < 1.4`],
+      [D.Vun < K.UVoff ? 'ok' : 'wn', D.Vun < K.UVoff ? 'Unlatch below UVLO' : 'Unlatch above UVLO'], rst
+    ];
+    $('cks').innerHTML = ck.map(([c, t]) => `<span class="ck ${c}">${c === 'ok' ? '✓' : c === 'wn' ? '!' : '✕'} ${t}</span>`).join('');
+    $('meas').innerHTML = `<div class="ms" style="--c:var(--net)"><small>@ Cursor</small><b id="mT"></b></div>` + S.probes.map((k, c) => `<div class="ms" style="--c:var(--${CH[c]});opacity:${S.vis[c] ? 1 : 0.4}"><small>CH${c + 1} ${SIG[k].name}</small><b id="m${c}"></b></div>`).join('');
+    $('fxOpen').style.display = P.fault === 'open' ? '' : 'none'; $('fxShort').style.display = P.fault === 'short' ? '' : 'none';
+    trigInfo();
+  }
+
+  /* what the circuit is doing at the cursor: [colour, phase, status, sentence] */
+  function stateAt(t) {
+    const L = latched(t), vf = raw('vf', t), src = faultAt(P, t), g = raw('v3', t), pr = isPress(P, t), vc = raw('vcc', t), al = raw('alive', t) > 0.5, d = duty(t), por = raw('v5', t) > K.VthQ3, wire = P.fault === 'open' && t >= K.tFlt;
+    if (P.fault === 'short' && t >= K.tFlt) return ['bad', 'Q2 SHORTED', 'LOCKED OFF', `Q1’s base is stuck low, so the latch stays set and SW_RST cannot clear it. This failure is safe.`];
+    if (pr) return src > 1 ? ['rst', 'RESET WITH FAULT PRESENT', 'RESET HELD', `Q2’s base is held at ${fV(g)}. The latch sets again as soon as the button is released.`] : ['rst', 'MANUAL RESET', 'RESET', `SW_RST holds Q2’s base at ${fV(g)}: Q2 is off and the loop has collapsed.`];
+    if (L && !al) return ['ch3', 'V_CC LOW, STILL LATCHED', 'LATCHED OFF', `V_CC ${vc.toFixed(1)} V is above the ${sim.D.Vun.toFixed(1)} V unlatch level, so the memory survives.`];
+    if (!al) return ['muted', 'UNDERVOLTAGE LOCKOUT', 'UVLO', vc < 1 ? 'V_CC is removed: no holding current, so the latch is clear.' : `V_CC ${vc.toFixed(1)} V: controller is off and the latch is clear.`];
+    if (L && src > 1) return t < K.tF ? ['bad', 'FALSE TRIP', 'FALSE TRIP', `The noise pulse pushed Q2’s base to ${fV(g)} and set the latch.`] : ['ch3', 'PHASE 2 · FAULT TRIP', 'TRIPPED', `Q1 and Q2 drive each other on. V_LATCH ${fV(raw('v1', t))} pulls COMP down.`];
+    if (L) return M.leak ? ['bad', 'LEAKAGE TRIP', 'FALSE TRIP', `Hot leakage through R_be1 turned Q1 on. No fault was present.`] : ['ch3', M.false && t < K.tF ? 'FALSE TRIP HELD' : 'LATCHED OFF', 'LATCHED OFF', `The fault is gone, but ${fI(raw('ia', t))} keeps both transistors on.`];
+    if (wire && src > 1) return ['bad', 'FAULT WIRE OPEN', 'UNPROTECTED', 'The fault pulse never reaches Q2, so PWM keeps running.'];
+    if (por && P.sup === 'powerup') return ['por', 'POWER-ON RESET', 'POR HOLD', `Q3 gate is at ${raw('v5', t).toFixed(1)} V, so FAULT_IN chatter only reaches ${fV(g)}.`];
+    if (vf > 1) return ['ch1', t < K.tF ? 'PHASE 1 · GLITCH FILTERED' : 'TRIGGER DELAY', 'RUNNING', g < sim.D.Von ? `Q2’s base is at ${fV(g)}, below V_BE(on) ${sim.D.Von.toFixed(2)} V.` : `Q2’s base has reached ${fV(g)}: the loop is turning on.`];
+    if (d < K.Dmax * 0.98) return ['ch4', 'SOFT-START', 'SOFT-START', `C_SS charges at 10 µA: COMP ${fV(raw('v4', t))}, duty ${(d * 100).toFixed(0)} %.`];
+    return ['net', 'PHASE 1 · NORMAL', 'RUNNING', `Q1 and Q2 are off, V_LATCH ${fV(raw('v1', t))}, D_iso blocks, PWM runs.`];
+  }
+
+  /* ---------- trigger, zoom, view ---------- */
+  function trigTime() {
+    const k = S.probes[2], [lo, hi] = SIG[k].rng(), m = (lo + hi) / 2; if (k === 'pwm') return null;
+    return cross(k, m, 0, K.T, S.edge);
+  }
+  function trigInfo() { const t = trigTime(); $('bTrig').textContent = 'TRIG ' + (S.edge < 0 ? '↓' : '↑'); $('trigSt').textContent = t != null ? `Trig'd ${t.toFixed(2)} ms` : S.auto ? 'Auto' : 'Wait trig'; }
+  const span = () => winLen() / S.hz;
+  function clampView() { const w = span(); S.t0 = w >= winLen() ? W.a + (winLen() - w) / 2 : clamp(S.t0, W.a, W.b - w); }
+  function zoomH(f, tc) { const z = clamp(S.hz * f, 0.5, 10), u = (tc - S.t0) / span(); S.hz = z; S.t0 = tc - u * span(); clampView(); dirty = true; $('hz').textContent = z.toFixed(1) + 'x'; $('scr').classList.toggle('pan', z > 1); render(true); }
+  function zoomV(f) { S.vz = clamp(S.vz * f, 0.5, 4); $('vz').textContent = S.vz.toFixed(1) + 'x'; dirty = true; render(true); }
+  function resetView() { S.vz = 1; $('vz').textContent = '1.0x'; view('full'); render(true); }
+  $('hIn').onclick = () => zoomH(1.5, tCur()); $('hOut').onclick = () => zoomH(1 / 1.5, tCur());
+  $('vIn').onclick = () => zoomV(1.25); $('vOut').onclick = () => zoomV(1 / 1.25); $('bView').onclick = resetView;
+  $('bTrig').onclick = () => { S.edge = -S.edge; trigInfo(); const t = trigTime(); if (t != null) { if (t < W.a || t > W.b) view('full'); S.phase = (t - W.a) / winLen(); if (S.hz > 1) { S.t0 = t - span() * 0.3; clampView(); } } dirty = true; render(true); };
+  $('bAuto').onclick = () => { S.auto = !S.auto; S.follow = S.follow || S.auto; $('bAuto').classList.toggle('active', S.auto); trigInfo(); };
+  $('bSingle').onclick = () => { S.phase = 0; S.single = true; S.follow = true; $('bSingle').classList.add('active'); setPaused(false); };
+  $('bRun').onclick = () => { if (S.paused && S.phase >= 0.9999) S.phase = 0; endSingle(); setPaused(!S.paused); };
+  const endSingle = () => { S.single = false; $('bSingle').classList.remove('active'); };
+  all('.osc-btn.ch').forEach(b => b.onclick = () => { const c = +b.dataset.ch; S.vis[c] = S.vis[c] ? 0 : 1; b.classList.toggle('active', !!S.vis[c]); dirty = true; labels(); render(true); });
+  function setPaused(p) { S.paused = !!p; $('bRun').textContent = S.paused ? '❚❚ PAUSED' : '● RUN'; $('bRun').classList.toggle('active', !S.paused); last = performance.now(); render(true); }
+
+  /* ---------- layout modes ---------- */
+  function setMode(m) {
+    S.mode = m; $('grid').dataset.mode = m;
+    $('bSplit').textContent = m === 'split' ? '✕ Exit Fullscreen' : '⛶ Expand Circuit'; $('bSplit').classList.toggle('on', m === 'split');
+    $('bScope').textContent = m === 'scope' ? '✕ Exit Scope' : '⛶ Expand Scope'; $('bScope').classList.toggle('on', m === 'scope');
+    if (m === 'split') document.documentElement.requestFullscreen?.().catch(() => {});
+    else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  }
+  $('bSplit').onclick = () => setMode(S.mode === 'split' ? 'default' : 'split');
+  $('bScope').onclick = () => setMode(S.mode === 'scope' ? 'default' : 'scope');
+  addEventListener('keydown', e => { if (e.key === 'Escape') { if (S.arm >= 0) { S.arm = -1; drawProbes(); } else if (S.mode !== 'default') setMode('default'); } });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.mode === 'split') setMode('default'); });
+
+  /* ---------- oscilloscope ---------- */
+  const c0 = $('cv0'), c1 = $('cv1'), g0 = c0.getContext('2d'), g1 = c1.getContext('2d'), FONT = css.getPropertyValue('--mono');
+  const G = { w: 0, h: 0, l: 50, r: 10, t: 6, b: 20 };
+  const X = t => G.l + (t - S.t0) / span() * (G.w - G.l - G.r), Tx = x => S.t0 + (x - G.l) / (G.w - G.l - G.r) * span();
+  function tracks() { const v = S.vis.map((q, c) => q ? c : -1).filter(c => c >= 0), h = (G.h - G.t - G.b) / Math.max(1, v.length); return v.map((c, i) => ({ c, y: G.t + i * h, h })); }
+  function yMap(tr) { const [lo, hi] = SIG[S.probes[tr.c]].rng(), top = tr.y + 21, bot = tr.y + tr.h - 9, mid = (top + bot) / 2, m = (lo + hi) / 2, k = (bot - top) / (hi - lo) * S.vz, rw = v => mid - (v - m) * k; return { lo, hi, raw: rw, y: v => clamp(rw(v), tr.y + 2, tr.y + tr.h - 2) }; }
+  /* peak-detect trace: every pixel column shows the lowest and highest solved sample, so a 2 us glitch stays visible at 80 ms */
+  function drawTrace(g, k, m, x1) {
+    const T = sim.a.t, A = sim.a[k], xa = Math.max(G.l, X(0)), xb = Math.min(x1, X(K.T)); let i = ix(Math.max(0, Tx(xa))); g.beginPath();
+    for (let x = xa; x <= xb; x += 0.5) {
+      const ta = Tx(x), tb = Tx(x + 0.5), v = raw(k, ta); let lo = v, hi = v; while (i < sim.n && T[i] < ta) i++;
+      for (let j = i; j < sim.n && T[j] <= tb; j++) { if (A[j] < lo) lo = A[j]; if (A[j] > hi) hi = A[j]; }
+      x === xa ? g.moveTo(x, m.raw(v)) : g.lineTo(x, m.raw(v)); if (hi - lo > (m.hi - m.lo) * 0.004) { g.lineTo(x, m.raw(hi)); g.lineTo(x, m.raw(lo)); }
+    }
+    g.stroke();
+  }
+  function drawPwm(g, m, x1, c) {
+    const per = (X(1e3 / K.fsw) - X(0)), xa = Math.max(G.l, X(0)), xb = Math.min(x1, X(K.T));
+    if (per > 5) {                                             // individual 10 us cycles are wide enough to draw
+      const ta = Tx(xa), tb = Tx(xb), n = Math.ceil((xb - xa) * 3); let pv = pwm(ta); g.beginPath(); g.moveTo(xa, m.raw(pv));
+      for (let i = 1; i <= n; i++) { const t = ta + (tb - ta) * i / n, v = pwm(t), x = X(t); if (Math.abs(v - pv) > 1) g.lineTo(x, m.raw(pv)); g.lineTo(x, m.raw(v)); pv = v; }
+      g.stroke(); return;
+    }
+    g.fillStyle = c;                                           // otherwise an intensity-graded band plus the average level
+    for (let x = xa; x < xb; x += 1) { const t = Tx(x + 0.5), d = duty(t); if (d > 0) { const y = m.raw(raw('vcc', t) - 1.5); g.globalAlpha = 0.12 + 0.38 * d / K.Dmax; g.fillRect(x, y, 1, m.raw(0) - y); } }
+    g.globalAlpha = 1; g.lineWidth = 2; g.beginPath(); for (let x = xa; x <= xb; x += 0.5) { const t = Tx(x), v = duty(t) * Math.max(0, raw('vcc', t) - 1.5); x === xa ? g.moveTo(x, m.raw(v)) : g.lineTo(x, m.raw(v)); } g.stroke();
+  }
+  function drawStatic() {
+    const z = window.devicePixelRatio || 1; G.w = Math.max(160, $('scr').clientWidth); G.h = Math.max(120, $('scr').clientHeight);
+    for (const c of [c0, c1]) { const w = Math.round(G.w * z), h = Math.round(G.h * z); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } c.getContext('2d').setTransform(z, 0, 0, z, 0, 0); }
+    const g = g0, trs = tracks(), x1 = G.w - G.r, us = micro(); g.globalAlpha = 1; g.fillStyle = col.scope; g.fillRect(0, 0, G.w, G.h);
+    const u = us ? 1e-3 : 1, step = u * ([0.2, 0.5, 1, 2, 5, 10, 20, 50].find(s => span() / (s * u) <= 12.5 && (G.w - G.l) / (span() / (s * u)) > 22) || 20); $('tdiv').textContent = +(step / u).toFixed(1) + (us ? ' µs/div' : ' ms/div');
+    g.lineWidth = 1; g.font = `600 10px ${FONT}`; g.textAlign = 'center'; let lastLab = -99;
+    for (let n = Math.ceil((S.t0 - W.ref) / step - 1e-6); W.ref + n * step <= S.t0 + span() + 1e-9; n++) {
+      const t = W.ref + n * step, x = X(t); if (x < G.l - 1 || x > x1 + 1) continue;
+      g.globalAlpha = 0.5; g.strokeStyle = col.grid; g.beginPath(); g.moveTo(x, G.t); g.lineTo(x, G.h - G.b); g.stroke();
+      if (t >= -1e-6 && t <= K.T + 1e-6 && clamp(x, G.l + 6, x1 - 12) - lastLab > 42) { g.globalAlpha = 1; g.fillStyle = col.muted; g.fillText(us ? (n ? (n > 0 ? '+' : '−') + +(Math.abs(n) * step * 1e3).toFixed(1) + ' µs' : W.ref.toFixed(W.ref % 1 ? 1 : 0) + ' ms') : +t.toFixed(1) + ' ms', clamp(x, G.l + 6, x1 - 12), G.h - 6); lastLab = clamp(x, G.l + 6, x1 - 12); }
+    }
+    g.fillStyle = col.ch3; g.globalAlpha = 0.055;             // latched shading
+    { const T = sim.a.t; let s0 = null; for (let i = 0; i < sim.n; i++) { const L = sim.a.v1[i] < 2 && sim.a.vcc[i] > 2.5; if (L && s0 == null) s0 = T[i]; if ((!L || i === sim.n - 1) && s0 != null) { const a = Math.max(G.l, X(s0)), b = Math.min(x1, X(T[i])); if (b > a) g.fillRect(a, G.t, b - a, G.h - G.t - G.b); s0 = null; } } }
+    for (const tr of trs) {
+      const k = S.probes[tr.c], s = SIG[k], m = yMap(tr), c = col[CH[tr.c]];
+      g.globalAlpha = 0.9; g.strokeStyle = col.grid; g.lineWidth = 1; g.beginPath(); g.moveTo(0, tr.y + tr.h); g.lineTo(G.w, tr.y + tr.h); g.stroke();
+      g.textAlign = 'right'; g.font = `600 10px ${FONT}`;
+      for (const f of [0, 0.5, 1]) { const v = m.lo + (m.hi - m.lo) * f, y = m.raw(v); if (y < tr.y + 14 || y > tr.y + tr.h - 3) continue; g.globalAlpha = 0.35; g.strokeStyle = col.grid; g.beginPath(); g.moveTo(G.l, y); g.lineTo(x1, y); g.stroke(); g.globalAlpha = 1; g.fillStyle = col.muted; g.fillText(String(+(v * (s.unit || 1)).toFixed(2)), G.l - 5, y + 3.5); }
+      g.save(); g.beginPath(); g.rect(G.l, tr.y, x1 - G.l, tr.h); g.clip();
+      const rf = s.ref && s.ref();
+      if (rf) { const y = m.raw(rf[0]); g.globalAlpha = 0.85; g.strokeStyle = col.ref; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(G.l, y); g.lineTo(x1, y); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; g.fillStyle = col.ref; g.textAlign = 'right'; g.fillText(rf[1], x1 - 6, y - 4); }
+      g.globalAlpha = 1; g.strokeStyle = c; g.lineWidth = 2; g.lineJoin = 'round'; k === 'pwm' ? drawPwm(g, m, x1, c) : drawTrace(g, k, m, x1);
+      g.restore();
+      g.globalAlpha = 1; g.fillStyle = c; g.fillRect(3, tr.y + 4, 14, 14); g.fillStyle = col.bg; g.textAlign = 'center'; g.font = `700 11px ${FONT}`; g.fillText(String(tr.c + 1), 10, tr.y + 15);
+      g.textAlign = 'left'; g.fillStyle = c; const nm = `CH${tr.c + 1}: ${s.name}`; g.fillText(nm, G.l + 6, tr.y + 14);
+      const nw = g.measureText(nm).width; g.fillStyle = col.muted; g.font = `500 10.5px ${FONT}`; if (G.w > 420) g.fillText(`(${s.desc}${k === 'pwm' && !us ? ', line = average' : ''})`, G.l + 14 + nw, tr.y + 14);
+    }
+    const flags = [[K.tG, us ? 'GLITCH' : `${P.wG} µs GLITCH`, col.ch1], [K.tF, 'FAULT', col.ch1], [K.tF + P.wF, 'FAULT CLEARS', col.net]];
+    if (us && sim.ev.on[0] != null) flags.push([sim.ev.on[0], 'LATCH', col.ch3]);
+    if (P.tRst != null) flags.push([P.tRst, 'RESET', col.rst]); sim.ev.off.filter(e => !e.press && e.vcc < 14).forEach(e => flags.push([e.t, 'UNLATCH', col.ch4]));
+    if (P.fault !== 'normal') flags.push([K.tFlt, P.fault === 'open' ? 'WIRE OPEN' : 'Q2 SHORT', col.bad]);
+    const tt = trigTime(), fy = trs.length ? trs[trs.length - 1] : null; g.font = `700 10px ${FONT}`;
+    const ends = [0, 0, 0];                                    // each flag goes on the first row with room
+    flags.sort((a, b) => a[0] - b[0]).filter(([t]) => X(t) >= G.l && X(t) <= x1 && fy).forEach(([t, n, c]) => {
+      const x = X(t); g.globalAlpha = 0.6; g.strokeStyle = c; g.lineWidth = 1; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(x, G.t); g.lineTo(x, G.h - G.b); g.stroke(); g.setLineDash([]);
+      const w = g.measureText(n).width + 8, lx = x + w + 3 > x1 ? x - w - 3 : x + 3, free = ends.findIndex(e => e < lx), row = free < 0 ? ends.indexOf(Math.min(...ends)) : free, ly = fy.y + Math.min(fy.h * 0.3, fy.h - 58) + row * 16; ends[row] = lx + w + 2; g.globalAlpha = 0.92; g.fillStyle = col.pill; g.fillRect(lx, ly, w, 14); g.globalAlpha = 1; g.strokeStyle = c; g.strokeRect(lx + 0.5, ly + 0.5, w - 1, 13); g.fillStyle = c; g.textAlign = 'left'; g.fillText(n, lx + 4, ly + 10.5);
+    });
+    if (tt != null && X(tt) >= G.l && X(tt) <= x1) { const x = X(tt); g.globalAlpha = 1; g.fillStyle = col.ch3; g.beginPath(); g.moveTo(x - 5, 0); g.lineTo(x + 5, 0); g.lineTo(x, 7); g.fill(); }
+    if (!trs.length) { g.globalAlpha = 1; g.fillStyle = col.muted; g.textAlign = 'center'; g.font = `600 12px ${FONT}`; g.fillText('All channels are off', G.w / 2, G.h / 2); }
+    dirty = false;
+  }
+  function drawCursor() {
+    const g = g1, t = tCur(), x = X(t), x1 = G.w - G.r; g.clearRect(0, 0, G.w, G.h); if (x < G.l - 0.5 || x > x1 + 0.5) return;
+    const y1 = G.h - G.b, q = g.createLinearGradient(x - 12, 0, x + 12, 0); q.addColorStop(0, 'transparent'); q.addColorStop(0.5, col.net); q.addColorStop(1, 'transparent');
+    g.globalAlpha = 0.28; g.fillStyle = q; g.fillRect(x - 12, G.t, 24, y1 - G.t); g.globalAlpha = 1; g.strokeStyle = col.bright; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, G.t); g.lineTo(x, y1); g.stroke();
+    const beat = S.paused ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() / 180); g.font = `700 11px ${FONT}`;
+    for (const tr of tracks()) {
+      const k = S.probes[tr.c], v = k === 'pwm' && !micro() ? duty(t) * Math.max(0, raw('vcc', t) - 1.5) : val(k, t), y = yMap(tr).y(v), c = col[CH[tr.c]];
+      g.globalAlpha = 0.3; g.fillStyle = c; g.beginPath(); g.arc(x, y, 9 + beat * 3, 0, 7); g.fill(); g.globalAlpha = 1; g.strokeStyle = c; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 8, 0, 7); g.stroke();
+      g.fillStyle = c; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.fillStyle = col.white; g.beginPath(); g.arc(x, y, 1.8, 0, 7); g.fill();
+      const s = show(k, t), w = g.measureText(s).width + 12, px = x + 15 + w > x1 ? x - 15 - w : x + 15, py = clamp(y - 9, tr.y + 19, tr.y + tr.h - 20);
+      g.globalAlpha = 0.95; g.fillStyle = col.pill; g.beginPath(); g.roundRect(px, py, w, 18, 4); g.fill(); g.globalAlpha = 1; g.strokeStyle = c; g.lineWidth = 1.5; g.stroke(); g.fillStyle = col.bright; g.textAlign = 'left'; g.fillText(s, px + 6, py + 13);
+    }
+  }
+  const scr = $('scr'); let drag = null;
+  const px = e => { const r = scr.getBoundingClientRect(); return (e.clientX - r.left) * (scr.offsetWidth / (r.width || 1)) - scr.clientLeft; };
+  const scrub = x => { S.phase = clamp((Tx(clamp(x, G.l, G.w - G.r)) - W.a) / winLen(), 0, 1); render(true); };
+  scr.addEventListener('pointerdown', e => { const x = px(e); scr.setPointerCapture(e.pointerId); drag = { x, t0: S.t0, pan: S.hz > 1 && Math.abs(x - X(tCur())) > 14, moved: false }; if (!drag.pan) scrub(x); else scr.classList.add('drag'); });
+  scr.addEventListener('pointermove', e => { if (!drag) return; const x = px(e); if (Math.abs(x - drag.x) > 3) drag.moved = true; if (!drag.pan) scrub(x); else if (drag.moved) { S.follow = false; S.t0 = drag.t0 - (x - drag.x) / (G.w - G.l - G.r) * span(); clampView(); dirty = true; render(true); } });
+  const drop = e => { if (drag && drag.pan && !drag.moved && e.type === 'pointerup') scrub(px(e)); drag = null; scr.classList.remove('drag'); last = performance.now(); };
+  scr.addEventListener('pointerup', drop); scr.addEventListener('pointercancel', drop);
+  scr.addEventListener('wheel', e => { e.preventDefault(); zoomH(e.deltaY < 0 ? 1.18 : 1 / 1.18, clamp(Tx(px(e)), W.a, W.b)); }, { passive: false });
+
+  /* ---------- Workbench telemetry ---------- */
+  function report() {
+    const t = tCur(), D = sim.D, Rk = P.Rbe.toFixed(1), mg = M.Ip / D.Ih, kV = K.VF * D.k, c1 = Math.max(0, raw('c1', M.tL));
+    const params = { 'V_CC (supply → SGND)': raw('vcc', t).toFixed(2) + ' V', 'R_pull (V_CC → LATCH)': P.Rp.toFixed(1) + ' kΩ', 'R_be1, R_be2 (base → emitter)': Rk + ' kΩ', 'R_trig, C_trig (FAULT → GATE)': `2.2 kΩ, ${P.Ct.toFixed(1)} nF`, 'T_j / glitch width': `${P.Tj} °C / ${P.wG.toFixed(1)} µs` };
+    S.probes.forEach((k, c) => { params[`${DOT[c]} ${SIG[k].name} [CH${c + 1}] (${SIG[k].path})`] = show(k, t).replace(/\s+/g, ' '); });
+    Object.assign(params, {
+      '🔵 I_pull (V_CC → R_pull→Q1 E)': fI(raw('ia', t)), '🟠 I_C1 (Q1 C → Q2 B)': fI(raw('c1', t)), '🟡 I_C2 (Q1 B → Q2 C→SGND)': fI(raw('c2', t)),
+      '🔴 I_trig (FAULT_IN → GATE)': fI(raw('it', t)), '🟢 I_D (COMP → D_iso→LATCH)': fI(raw('id', t)), '🟣 I_RST (GATE → SW→SGND)': fI(raw('ir', t)), '🩷 I_POR (V_CC → C_por→R_por)': fI(raw('ip', t)),
+      '@ Cursor t': at(t), 'V_COMP(t)': fV(raw('v4', t)), 'PWM duty(t)': (duty(t) * 100).toFixed(0) + ' %', 'I_hold (minimum)': (D.Ih * 1e3).toFixed(2) + ' mA', 'V_CC to unlatch': D.Vun < K.VCC ? D.Vun.toFixed(1) + ' V' : 'never holds', 'FAULT → PWM off': M.off == null ? 'no trip' : (M.off * 1e3).toFixed(1) + ' µs', 'State': stateAt(t)[2]
+    });
+    const gT = P.fault === 'open' ? null : 2.2, equations = [
+      'I_{pull} = \\frac{V_{CC}-V_{LATCH}}{R_{pull}}',
+      `\\Rightarrow \\frac{15-${M.VL.toFixed(2)}}{${P.Rp.toFixed(1)}\\,\\text{k}} = ${xmA(M.Ip)}`,
+      'I_{hold} \\approx \\frac{V_{BE}}{R_{be1}}+\\frac{V_{BE}}{R_{be2}}+\\frac{V_{BE}}{R_{trig}}',
+      `\\Rightarrow ${D.Vbe.toFixed(2)}\\left(\\tfrac{1}{${Rk}}+\\tfrac{1}{${Rk}}${gT ? '+\\tfrac{1}{2.2}' : ''}\\right) \\approx ${xmA(D.Ih)}`,
+      'V_{CC,off} = V_{LATCH}+I_{hold}R_{pull}',
+      `\\Rightarrow ${(D.Vbe + 0.12).toFixed(2)}+${(D.Ih * 1e3).toFixed(2)} \\times ${P.Rp.toFixed(1)} = ${xV(D.Vun)}`,
+      '\\tau = (R_{trig} \\parallel R_{be2})\\,C_{trig}',
+      `\\Rightarrow ${(K.Rtrig * D.k / 1e3).toFixed(2)}\\,\\text{k} \\times ${P.Ct.toFixed(1)}\\,\\text{nF} = ${xus(D.tau)}`,
+      'V_{pk} = V_F\\,k\\,(1-e^{-t_g/\\tau}),\\; k=\\tfrac{R_{be2}}{R_{trig}+R_{be2}}',
+      `\\Rightarrow ${kV.toFixed(2)}\\,(1-e^{-${P.wG.toFixed(1)}/${(D.tau * 1e6).toFixed(1)}}) = ${xV(D.Vpk)}`,
+      't_{trip} = -\\tau\\ln\\left(1-\\frac{V_{BE(on)}}{kV_F}\\right)',
+      D.tTrip == null ? '\\Rightarrow kV_F < V_{BE(on)}:\\; \\text{never trips}' : `\\Rightarrow -${(D.tau * 1e6).toFixed(1)}\\ln\\left(1-\\tfrac{${D.Von.toFixed(2)}}{${kV.toFixed(2)}}\\right) = ${xus(D.tTrip)}`,
+      'V_{trig,min} = V_{BE(on)}\\left(1+\\frac{R_{trig}}{R_{be2}}\\right)',
+      `\\Rightarrow ${D.Von.toFixed(2)}\\left(1+\\tfrac{2.2}{${Rk}}\\right) = ${xV(D.Vtrig)}`,
+      'V_{COMP} = V_{LATCH}+V_{F(D)} < 1.4\\,\\text{V}',
+      `\\Rightarrow ${M.VL.toFixed(2)}+0.18 = ${xV(M.VC)}`,
+      'V_{B,reset} = I_{C1}R_{reset} \\ll V_{BE}',
+      `\\Rightarrow ${(c1 * 1e3).toFixed(2)}\\,\\text{mA} \\times 100\\,\\Omega = ${(c1 * 1e5).toFixed(0)}\\,\\text{mV}`
+    ];
+    const steps = [
+      '• Interview (Core Purpose): A PNP and an NPN drive each other’s base, so one short fault pulse turns both on and they stay on with no input. The pair pulls COMP low until V_CC is removed or someone presses reset.',
+      `• Interview (Component Sizing & Trade-Offs): I_pull must exceed I_hold, now ${(M.Ip * 1e3).toFixed(2)} mA against ${(D.Ih * 1e3).toFixed(2)} mA (${mg.toFixed(1)}×). R_be sets the balance: too low and the latch cannot hold, too high and leakage at 125 °C sets it with no fault.`,
+      `• Interview (Hidden Holding Load): A push-pull FAULT_IN that returns to 0 V sinks V_BE / R_trig from the gate, about ${gT ? (D.Vbe2 / 2.2).toFixed(2) : '0'} mA. That raises I_hold and the V_CC needed to unlatch. A series diode or an open-emitter driver removes it.`,
+      '• Interview (Waveform & Probe Diagnostics): V_GATE near 0.72 V with V_LATCH near 0.74 V means latched. V_LATCH rising as FAULT_IN falls means I_pull is below I_hold. V_LATCH low after reset means the fault is still there or Q2 is shorted.',
+      `• Interview (PCB Layout & Component Selection): Place C_trig and R_be2 directly across Q2’s base and emitter, away from the switch node. C_SS dumps through D_iso at trip (${M.pkD > 0.001 ? (M.pkD * 1e3).toFixed(0) + ' mA peak here' : 'no trip here'}): add about 47 Ω in series if C_SS is more than a few nF.`,
+      '• Related Topologies: 101. PTC / Thermal Switch Shutdown Latch, 022. SCR Output Crowbar, 090. Hiccup-Mode OCP Timer. A 2N5060 SCR or a CD4013 flip-flop can replace the transistor pair.',
+      '• Related Concepts: Two-transistor thyristor model (loop gain β₁·β₂ > 1), holding current, RC noise filtering, undervoltage lockout, soft-start.',
+      `• Related (Power-On Reset Limit): The R_por C_por network only fires if V_CC rises faster than V_th / (R_por C_por) = ${(K.VthQ3 / (K.Rpor * K.Cpor) / 1e3).toFixed(2)} V/ms. A slow supply ramp needs a supervisor IC instead.`
+    ];
+    window.wb?.report({ title: TITLE, params, equations, steps });
+  }
+
+  /* ---------- frame ---------- */
+  let last = performance.now(), repTimer = 0;
+  function render(force) {
+    const t = tCur();
+    if (S.follow && S.hz > 1 && !drag) { const w = span(); if (t < S.t0 || t > S.t0 + w) { S.t0 = t; clampView(); dirty = true; } }
+    if (dirty || G.w !== scr.clientWidth || G.h !== scr.clientHeight) { if (scr.clientWidth) drawStatic(); }
+    if (scr.clientWidth) drawCursor();
+    const st = stateAt(t);
+    if (S.mode !== 'scope') {
+      drawFlow(); const d = duty(t), al = raw('alive', t) > 0.5;
+      $('nF').textContent = fV(raw('vf', t)); $('nG').textContent = fV(raw('v3', t)); $('nL').textContent = fV(raw('v1', t)); $('nB').textContent = fV(raw('v2', t)); $('nC').textContent = fV(raw('v4', t)); $('nP').textContent = raw('v5', t).toFixed(1).replace('-', '−') + ' V';
+      $('tDuty').textContent = d > 0 ? `D = ${(d * 100).toFixed(0)} %` : 'PWM OFF'; $('tUv').textContent = al ? 'UVLO ok' : 'UVLO: off'; $('rstArm').setAttribute('transform', isPress(P, t) ? 'translate(9,0)' : '');
+      $('phase').style.setProperty('--c', `var(--${st[0]})`); $('phase').firstChild.textContent = st[1]; $('phase').lastChild.textContent = st[3];
+    }
+    const s = $('status'); s.textContent = st[2]; s.style.color = s.style.borderColor = `var(--${st[0] === 'net' ? 'ch4' : st[0]})`;
+    $('curT').textContent = 't = ' + at(t); $('mT').textContent = micro() ? (t < W.ref - 5e-5 ? '−' : '+') + (Math.abs(t - W.ref) * 1e3).toFixed(1) + ' µs' : at(t);
+    S.probes.forEach((k, c) => { $('m' + c).textContent = show(k, t); });
+    /* ~12 Hz; the timer always fires after the last frame, so a paused panel matches the scope */
+    if (force) { clearTimeout(repTimer); repTimer = 0; report(); } else if (!repTimer) repTimer = setTimeout(() => { repTimer = 0; report(); }, 75);
+  }
+  function loop() {
+    const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (!S.paused && !drag) {
+      S.phase += dt * S.speed / SWEEP;
+      if (S.phase >= 1) { if (S.single || (!S.auto && trigTime() == null)) { S.phase = 1; endSingle(); setPaused(true); } else S.phase -= 1; }
+      render(false);
+    }
+    requestAnimationFrame(loop);
+  }
+  function resetSim() {
+    Object.assign(P, NOMINAL); Object.assign(S, { phase: 0, speed: 1, flow: 1, probes: ['vf', 'v3', 'v1', 'pwm'], vis: [1, 1, 1, 1], arm: -1, auto: true, edge: -1 }); endSingle();
+    mark('pre', 'nominal'); mark('flt', 'normal'); mark('spd', '1'); mark('flow', '1'); all('.osc-btn.ch').forEach(b => b.classList.add('active')); $('bAuto').classList.add('active');
+    drawGuides(); drawProbes(); sim = simulate(P); S.vz = 1; $('vz').textContent = '1.0x'; view('full'); recompute(); setPaused(false);
+  }
+  window.setPaused = setPaused; window.resetSim = resetSim;
+  new ResizeObserver(() => { dirty = true; render(false); }).observe(scr);
+  drawGuides(); drawProbes(); setWin(); labels(); render(true); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
