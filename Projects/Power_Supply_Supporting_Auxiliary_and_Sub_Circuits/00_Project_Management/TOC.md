@@ -1,8 +1,8 @@
-# Power_Supply_Supporting_Auxiliary_and_Sub_Circuits — Interactive Sandbox Table of Contents (001–102)
+# Power_Supply_Supporting_Auxiliary_and_Sub_Circuits — Interactive Sandbox Table of Contents (001–103)
 
 > **Scope:** Strictly isolated to `Projects/Power_Supply_Supporting_Auxiliary_and_Sub_Circuits/`.  
 > **Master App Index:** Synced with `00_Project_Management/EE_Projects_TOC.json` and `sandboxes_index.json`.  
-> **Numbering Note:** All **102** existing sandboxes are serially numbered `001`–`102` in strict curriculum order (preserving original chapter reference `#1–#3, #5–#39, #41–#102, #104–#105`; chapters `#4`, `#40` and `#103` are not yet built).
+> **Numbering Note:** All **103** existing sandboxes are serially numbered `001`–`103` in strict curriculum order (preserving original chapter reference `#1–#3, #5–#39, #41–#102, #104–#106`; chapters `#4`, `#40` and `#103` are not yet built).
 
 ## Category Summary
 
@@ -13,8 +13,8 @@
 | `028`–`050` | Category 3: Gate Drive, Slew-Rate, EMI Filtering & Magnetics | 23 |
 | `051`–`074` | Category 4: Inrush Limiting, Startup, Auxiliary Bias, Bleeders & Supervisory Circuits | 24 |
 | `075`–`100` | Category 5: Feedback Loops, Compensation, Current Sensing, Sharing & Timing Modes | 26 |
-| `101`–`102` | Category 6: Thermal, Fault & Specialized Topology Sub-Circuits | 2 |
-| **Total** | **All Interactive Sandboxes** | **102** |
+| `101`–`103` | Category 6: Thermal, Fault & Specialized Topology Sub-Circuits | 3 |
+| **Total** | **All Interactive Sandboxes** | **103** |
 
 ## Category 1: Passive & Active Snubbers / Clamps (`001`–`017`)
 
@@ -141,9 +141,10 @@
 | `099` | #101 | [099. Frequency Foldback / Burst-Mode Light-Load Control](../09_Interactive_Sandboxes/freq_foldback_burst_mode_lab.html) | Feedback Loops, Compensation, Current Sensing, Sharing & Timing Modes | f_sw = f_min + (f_max − f_min)·(V_COMP-1.10)/(1.10); D_burst = (t_burst)/(t_burst+t_sleep) | ✅ Ready / Telemetry Active |
 | `100` | #102 | [100. Synchronization (SYNC) Clock Injection Network](../09_Interactive_Sandboxes/sync_clock_injection_lab.html) | Feedback Loops, Compensation, Current Sensing, Sharing & Timing Modes | τ_diff = R_bias C_sync; f_sync/f_free = 1.1–1.3× | ✅ Ready / Telemetry Active |
 
-## Category 6: Thermal, Fault & Specialized Topology Sub-Circuits (`101`–`102`)
+## Category 6: Thermal, Fault & Specialized Topology Sub-Circuits (`101`–`103`)
 
 | Serial | Ch # | Circuit / Sandbox Title | Subsystem Category | Key Equations / Focus | Status |
 |:---:|:---:|---|---|---|:---:|
 | `101` | #104 | [101. PTC / Thermal Switch Shutdown Latch](../09_Interactive_Sandboxes/ptc_thermal_switch_shutdown_latch_lab.html) | Thermal, Fault & Specialized Topology Sub-Circuits | R_trip = R_bias·V_TH/(V_REF−V_TH); V_PTC = V_REF·R_PTC/(R_bias+R_PTC) | ✅ Ready / Telemetry Active |
 | `102` | #105 | [102. Latched Fault Reset Circuit (SCR / Flip-Flop)](../09_Interactive_Sandboxes/latched_fault_reset_scr_lab.html) | Thermal, Fault & Specialized Topology Sub-Circuits | I_hold ≈ V_BE(1/R_be1 + 1/R_be2 + 1/R_trig); V_CC,off = V_LATCH + I_hold·R_pull | ✅ Ready / Telemetry Active |
+| `103` | #106 | [103. Primary-to-Secondary Overvoltage Opto-Latch](../09_Interactive_Sandboxes/overvoltage_opto_latch_lab.html) | Thermal, Fault & Specialized Topology Sub-Circuits | V_OVP = V_Z + I_Z·R_led + V_F(LED); I_Z = V_F/R_bl + I_LED,min | ✅ Ready / Telemetry Active |
