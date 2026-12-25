@@ -1,0 +1,53 @@
+######## %% Step 0: predict the result with hand formulas
+Magnetizing current 1.80 A, Q1 current 3.30 A
+Peak V_DS without the reset winding 3358 V
+With it: flat level 641 V, first peak 755 V
+Reset time 3.99 us, largest duty cycle 50.1 %
+Core energy 1.15 mJ per cycle = 115 W going round
+Reverse voltage of the reset diode 640 V
+
+######## %% Step 1: make a new, empty model
+
+######## %% Step 2: input, transformer, output side and switch
+
+######## %% Step 3: ground, solver, meters and the scope
+
+######## %% Step 4: solver settings and first run, without the reset diode
+Primary winding current when Q1 opens: 1.80 A
+Without the reset diode: peak V_DS 3360 V
+
+######## %% Step 5: connect the reset winding through its diode
+With the reset winding: first peak 743 V, flat level 644 V, before turn-on 320 V
+
+######## %% Step 6: follow the current through one reset
+I_mag when Q1 opens: 1.61 A, just before the next turn-on: -0.19 A
+Reset diode: first peak 3.11 A, zero after 3.62 us
+Middle of the reset: I_1 -0.11 A, I_rst 0.61 A
+Energy sent back to V_in: 0.90 mJ = 90 W
+
+######## %% Step 7: experiments - turns ratio and duty cycle, then the leakage
+    Np_by_Nr    duty_percent    D_max_percent    I_mag_cycle_1_A    I_mag_cycle_6_A    Peak_V_DS_V
+    ________    ____________    _____________    _______________    _______________    ___________
+
+        1            40               50               1.8               1.61              743
+        1            52               50              2.34               3.16              841
+      1.4            52             58.3              2.34               2.08              901
+      0.7            36             41.2              1.62               1.49              639
+
+    L_lk_uH    coupling_k    Peak_V_DS_V
+    _______    __________    ___________
+
+     0.25       0.99982          692
+        1        0.9993          743
+        3       0.99789          817
+
+
+######## %% Step 8: the same circuit written as equations (three Integrator blocks)
+Peak: Simscape 754.9 V, equations 754.9 V. RMS difference 0.01 V
+
+######## %% Step 9: fault - the reset diode breaks open at 12 us
+Cycle 1: peak V_DS 755 V, peak reset current 3.48 A
+Cycle 2: peak V_DS 3042 V, peak reset current 0.00 A
+
+######## %% Step 10: turn the transformer and its diode into your own masked block; 4-channel Scope
+With your block: healthy peak 755 V, peak after the fault 3042 V

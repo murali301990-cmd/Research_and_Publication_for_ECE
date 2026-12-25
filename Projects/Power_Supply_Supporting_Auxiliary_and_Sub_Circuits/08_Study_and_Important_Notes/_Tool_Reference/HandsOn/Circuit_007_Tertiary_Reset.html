@@ -1,0 +1,401 @@
+<!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/Circuit_007_Tertiary_Reset/Circuit_007_HandsOn.m -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuit 007: tertiary reset winding, hands-on MATLAB guide</title>
+<!-- css -->
+</head>
+<body>
+
+<h1>Circuit 007: tertiary reset winding</h1>
+<p class="sub">Build it yourself in MATLAB, Simulink and Simscape Electrical, one step at a time</p>
+
+<p>In circuit 006 two switches and two diodes emptied the transformer core. This circuit does the same job with <b>one</b> switch. A third ("tertiary") winding on the core sends the stored energy back to the input through a single diode. The price is a higher voltage on the switch: about twice the input, plus a spike.</p>
+
+<h3>What you need</h3>
+<ul>
+<li>MATLAB R2026a or later with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
+<li>The script <code>Circuit_007_HandsOn.m</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_007_Tertiary_Reset</code>.</li>
+</ul>
+
+<h3>How to work through it</h3>
+<ol>
+<li>Open the script in MATLAB. Section "Step 4" in the script is Step 4 in this guide.</li>
+<li>Do each step <b>by hand first</b>, using the "With the mouse" list.</li>
+<li>Then compare with the code. To let the script do a step, click inside that section and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</li>
+<li>Check your result against the green box. It shows exactly what MATLAB printed when this guide was made.</li>
+</ol>
+<div class="box"><p><b>Choose one way per model.</b> The script's Step 1 starts a new model called <code>trw_handson</code> and closes an open one with that name without saving. Give your own model another name.</p></div>
+
+<h3>What is new compared with circuits 001 to 006</h3>
+<ul>
+<li>two <b>coupled windings</b> in one block, the Mutual Inductor;</li>
+<li>the <b>dots</b> on a transformer, and what happens when one winding is the wrong way round;</li>
+<li>the <b>turns ratio</b>, which trades switch voltage against duty cycle.</li>
+</ul>
+
+<h2 class="new">The circuit in plain words</h2>
+<figure>
+<svg viewBox="0 0 690 434" role="img" aria-label="Circuit diagram: the primary winding N_p leads from the 320 V rail to the drain of Q1. The reset winding N_r leads from the 0 V return through D_reset up to the rail. The output side sits across the primary." font-family="Segoe UI, Arial, sans-serif" font-size="14">
+<g fill="none" stroke="#1c2430" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path d="M50 176V40H590M50 224V400H590"/><circle cx="50" cy="200" r="24"/><path d="M44 189h12M50 183v12M44 212h12"/>
+<path d="M190 40V80M179 100h22M190 100l-11-20h22zM190 100V180M179 180h22M190 180l-11 20h22zM190 200V250M190 140H262V172M262 208V250M262 178V204M256 196l6 8 6-8"/><circle cx="262" cy="190" r="18"/>
+<path d="M190 250H490M400 40V120a12 12 0 0 1 0 24a12 12 0 0 1 0 24a12 12 0 0 1 0 24a12 12 0 0 1 0 24V288M400 288V306H384M384 300V340M376 304V336M376 332H354M384 334H400V352M400 334V320H394M400 296H420V313M410 313H430M420 313l-10 15h20zM420 328V344H400M400 352V400M422 116V220M428 116V220"/>
+<path d="M490 250V316M474 316h32M474 326h32M490 326V400"/>
+<path d="M96 400v12M80 412h32M86 418h20M92 424h8"/></g>
+<g fill="none" stroke="#1f5fae" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M450 120a12 12 0 0 0 0 24a12 12 0 0 0 0 24a12 12 0 0 0 0 24a12 12 0 0 0 0 24H590V400M450 120H590V92M579 72h22M590 72l-11 20h22zM590 72V40"/></g>
+<path d="M385 320l9-4v8z" fill="#1c2430"/>
+<g fill="#1c2430"><circle cx="190" cy="40" r="4"/><circle cx="190" cy="140" r="4"/><circle cx="400" cy="40" r="4"/><circle cx="262" cy="250" r="4"/><circle cx="400" cy="250" r="4"/><circle cx="96" cy="400" r="4"/><circle cx="400" cy="400" r="4"/><circle cx="490" cy="400" r="4"/><circle cx="389" cy="126" r="3.5"/></g>
+<circle cx="463" cy="207" r="3.5" fill="#1f5fae"/>
+<g fill="#1c2430">
+<text x="84" y="196">V_in</text><text x="84" y="214">320 V</text>
+<text x="210" y="95">D_fwd</text><text x="172" y="195" text-anchor="end">D_fw</text>
+<text x="288" y="186">I_load</text><text x="288" y="204">1.5 A</text>
+<text x="388" y="152" text-anchor="end">N_p</text><text x="388" y="170" text-anchor="end">710 µH</text>
+<text x="410" y="270">drain</text>
+<text x="346" y="337" text-anchor="end">gate</text><text x="438" y="326">Q1</text>
+<text x="514" y="319">C_oss</text><text x="514" y="337">250 pF</text><text x="120" y="424">0 V (return)</text></g>
+<g fill="#1f5fae"><text x="610" y="87">D_reset</text><text x="466" y="173">N_r</text></g>
+</svg>
+<figcaption>The power stage in black, the reset path in blue. The output side is drawn as seen from the primary: D_fwd, D_fw and a constant load current. The two dots mark the ends that are positive at the same time.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Part</th><th>What it is</th></tr></thead>
+<tr><td>Q1</td><td>The only switch. It connects the primary to 0 V.</td></tr>
+<tr><td>N_p</td><td>Primary winding. Its magnetizing inductance is 710 µH.</td></tr>
+<tr><td>N_r</td><td>Reset winding on the same core. Here it has as many turns as the primary: N_p/N_r = 1.</td></tr>
+<tr><td>D_reset</td><td>Lets the reset winding feed current into the input, but never the other way.</td></tr>
+<tr><td>D_fwd, D_fw</td><td>Output diodes. D_fwd carries the load current while Q1 is on, D_fw while it is off.</td></tr>
+<tr><td>C_oss</td><td>Capacitance of Q1 and of the windings at the drain.</td></tr>
+</table>
+<h3>One cycle</h3>
+<ol>
+<li><b>Q1 on.</b> The primary sees +320 V, and the magnetizing current rises. The top of the reset winding is at −320 V, so D_reset blocks.</li>
+<li><b>Q1 opens.</b> The magnetizing current charges C_oss. V_DS rises, and the voltages of both windings turn round.</li>
+<li><b>Reset.</b> When the reset winding reaches the input voltage, D_reset conducts. The primary now has 320 V in the other direction, so V_DS stays at 320 + 320 = 640 V. The core current falls to zero.</li>
+<li><b>Idle.</b> The core is empty. No winding has a voltage, so V_DS equals the input, 320 V.</li>
+</ol>
+
+<h2 class="new">Step 0. Predict the answer first</h2>
+<p>The turns ratio is {{tex:n=N_p/N_r=1}}.</p>
+<p><b>1. Magnetizing current</b> when Q1 opens. Q1 also carries the load, 3.30 A in total:</p>
+{{TEX:I_{mag}=\frac{V_{in}DT}{L_m}=\frac{320\times4\ \mu\text{s} }{710\ \mu\text{H} }=1.80\ \text{A} }}
+<p><b>2. Without the reset winding</b> the core empties into C_oss:</p>
+{{TEX:V_{DS}=V_{in}+I_{mag}\sqrt{\frac{L_m}{C_{oss} } }=3358\ \text{V} }}
+<p><b>3. With it,</b> V_DS stops at a flat level. The leakage inductance adds a short spike on top:</p>
+{{TEX:V_{flat}=V_{in}+n(V_{in}+V_f)=641\ \text{V}\qquad V_{peak}=641+I_{mag}\sqrt{\frac{L_{lk} }{C_{oss} } }=755\ \text{V} }}
+<p><b>4. Reset time and largest duty cycle:</b></p>
+{{TEX:t_{reset}=\frac{L_mI_{mag} }{n(V_{in}+V_f)}=3.99\ \mu\text{s}\qquad D_{max}\approx\frac{n}{1+n}=50\ \% }}
+<p><b>5. Core energy.</b> {{tex:\tfrac12L_mI_{mag}^2=1.15\ \text{mJ} }} per cycle, or 115 W at 100 kHz.</p>
+<p><b>6. Reverse voltage of D_reset</b> while Q1 is on: {{tex:V_{in}(1+1/n)=640\ \text{V} }}.</p>
+<h3>In MATLAB</h3>
+{{code:0}}
+<h3>You should see</h3>
+{{out:0}}
+
+<h2 class="new">Mask table: every component</h2>
+<p>A <b>mask</b> is the settings window of your own block. This table is for <code>Tertiary_Reset_Cell</code>, the block that <code>build_Circuit_007</code> creates. It is grouped by component, so you can see where each number ends up.</p>
+<ul>
+<li><b>Block field</b> is the box you see when you double-click the component inside the block.</li>
+<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out by the mask from the other settings.</li>
+<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the result, for example <code>Coss</code>, in the block field.</li>
+</ul>
+<masktable>
+# V_in | Simscape > Electrical > Sources > Voltage Source
+DC voltage | V_in | V_in | 320 | V | DC input voltage | =
+# T1 | Simscape > Electrical > Passive > Transformers > Mutual Inductor
+Inductance L1 | L_m_uH | L_m | 710 | µH | Magnetizing inductance of the primary: stores the core energy | L_m = L_m_uH*1e-6
+Inductance L2 | n | N_p/N_r | 1 |  | Turns ratio. It sets the inductance of the reset winding | L_r = L_m/n^2
+Coefficient of coupling | L_lk_uH | L_lk | 1 | µH | Leakage between primary and reset winding | k = sqrt(1 - L_lk_uH/L_m_uH)
+Winding resistances | R_w | R_w | 2 | Ω | Resistance of the reset winding at the ringing frequency. The primary is fixed at 1 mΩ | =
+# Q1 | Simscape > Electrical > Semiconductors & Converters > MOSFET (Ideal, Switching)
+Drain-source on resistance | R_on | R_on | 0.3 | Ω | Resistance of the switch when on | =
+Off-state conductance | - | G_off | 1e-9 | S | Leakage of the switch when off | -
+Forward voltage, on resistance (body diode) | - | V_b, R_b | 0.8, 0.02 | V, Ω | Body diode, conducts from source to drain | -
+Off conductance (body diode) | - | G_off | 1e-9 | S | Leakage of the body diode | -
+Threshold voltage | - | V_th | 2 | V | On when the gate is above this (library value) | -
+# C_oss | Simscape > Electrical > Passive > Capacitor
+Capacitance | C_oss_pF | C_oss | 250 | pF | Capacitance of Q1 and of the windings at the drain | Coss = C_oss_pF*1e-12
+# D_reset | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | V_f | V_f | 0.9 | V | Drop of the reset diode | =
+On resistance | R_d_mOhm | R_d | 20 | mΩ | Extra drop per ampere | R_d = R_d_mOhm*1e-3
+Off conductance | - | G_off | 1e-9 | S | Leakage when blocking | -
+# D_fwd and D_fw | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | - | V_fo | 1 | V | Drop of the output diodes, seen from the primary | -
+On resistance | - | R_do | 0.02 | Ω | Extra drop per ampere | -
+Off conductance | - | G_off | 1e-9 | S | Leakage when blocking | -
+# I_load | Simscape > Electrical > Sources > Current Source
+DC current | I_load | I_load | 1.5 | A | Load current, seen from the primary | =
+# F_D_switch | Simscape > Electrical > Switches & Breakers > SPST Switch: in series with D_reset
+Closed resistance | - | R_closed | 1e-3 | Ω | Contact resistance when closed | -
+Open conductance | - | G_open | 1e-9 | S | Leakage when open | -
+Threshold | - |  | 0.5 |  | Closed when the control input is above this | -
+# gate, V_gate | Simulink > Sources > Pulse Generator, then a Gain
+Period | f_sw_kHz | f_sw | 100 | kHz | Switching frequency | T_sw = 1e-3/f_sw_kHz
+Pulse width | duty_pct | D | 40 | % | Share of the period in which Q1 is on | =
+Gain | - | V_GS | 10 | V | Gate voltage when on | -
+# VS_DS, I_1_sense, I_rst_sense | Simscape > Electrical > Sensors & Transducers, each with a PS-Simulink Converter
+Unit (converter) | - |  | V, A, A |  | Drain-source voltage, primary winding current, reset current | -
+# by_n, I_mag | Simulink > Math Operations > Gain and Add
+Gain | - | 1/n | 1 |  | I_mag = I_1 + I_rst/n | 1/n
+# Whole block | not a component
+outside only | fault_mode |  | D_reset open |  | None, D_reset open or Q1 stuck on | F_open_en = double(fault_mode == 2); F_short_en = double(fault_mode == 3)
+</masktable>
+<h3>Make this mask yourself</h3>
+<ol>
+<li>Select the subsystem and press <kbd>Ctrl</kbd>+<kbd>M</kbd>.</li>
+<li>Add one <b>Edit</b> parameter for each parameter name in the table, and one <b>Popup</b> for <code>fault_mode</code>. Enter the default values.</li>
+<li>Paste this into the mask's <b>initialization</b> code. It runs each time you change a setting:</li>
+</ol>
+{{init}}
+<h3>Ports of the block</h3>
+<table>
+<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
+<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
+<tr><td>V_DS_beh, V_DS_ee</td><td>Simulink outputs 1, 2</td><td>Drain-source voltage of Q1, V (equations, Simscape)</td></tr>
+<tr><td>V_GS</td><td>Simulink output 3</td><td>Gate voltage, V</td></tr>
+<tr><td>I_rst_beh, I_rst_ee</td><td>Simulink outputs 4, 5</td><td>Reset current through D_reset, A</td></tr>
+<tr><td>I_mag_beh, I_mag_ee</td><td>Simulink outputs 6, 7</td><td>Magnetizing current, A</td></tr>
+<tr><td>+</td><td>Physical conserving port</td><td>V_in rail, left open in the test model</td></tr>
+<tr><td>−</td><td>Physical conserving port</td><td>0 V return and reference ground: connect Electrical Reference and Solver Configuration here</td></tr>
+</table>
+
+<h2>Step 1. Make an empty model</h2>
+<p><b>With the mouse:</b> MATLAB <b>Home</b> tab &gt; <b>Simulink</b> &gt; <b>Blank Model</b>. Save it as <code>my_reset</code>. Open the Library Browser with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>.</p>
+<h3>The same in code</h3>
+{{code:1}}
+
+<h2 class="new">Step 2. Input, transformer, output side and switch</h2>
+<h3>With the mouse</h3>
+<table>
+<thead><tr><th>Name it</th><th>Simscape &gt; Electrical folder and block</th><th>Set</th></tr></thead>
+<tr><td>V_in</td><td>Sources &gt; Voltage Source</td><td>DC voltage = 320</td></tr>
+<tr><td>T1</td><td>Passive &gt; Transformers &gt; Mutual Inductor</td><td>Both inductances = 710e-6, coefficient of coupling = sqrt(1 - 1/710), winding resistances = [0.001, 2]</td></tr>
+<tr><td>Q1</td><td>Semiconductors &amp; Converters &gt; MOSFET (Ideal, Switching)</td><td>On resistance = 0.3, Off-state conductance = 1e-9. Body diode: 0.8 V, 0.02 Ω, 1e-9 S</td></tr>
+<tr><td>C_oss</td><td>Passive &gt; Capacitor</td><td>Capacitance = 250e-12</td></tr>
+<tr><td>D_fwd, D_fw</td><td>Semiconductors &amp; Converters &gt; Diode</td><td>Forward voltage = 1, On resistance = 0.02, Off conductance = 1e-9</td></tr>
+<tr><td>I_load</td><td>Sources &gt; Current Source</td><td>DC current = 1.5</td></tr>
+<tr><td>Gate</td><td>Simulink &gt; Sources &gt; Pulse Generator</td><td>Amplitude 10, Period 10e-6, Pulse width 40 (percent)</td></tr>
+<tr><td>S2PS</td><td>Simscape &gt; Utilities &gt; Simulink-PS Converter</td><td>from Gate to the gate of Q1</td></tr>
+</table>
+<ol>
+<li>V_in (+) to pin <b>1+</b> of T1. Pin <b>1−</b> to the drain of Q1. Source of Q1 to V_in (−). C_oss goes across Q1.</li>
+<li>Anode of D_fwd to V_in (+). Its cathode to the cathode of D_fw. Anode of D_fw to the drain.</li>
+<li>I_load goes across D_fw. Its <b>−</b> pin is on the cathode side. The source pushes current out of its + pin, so the load current flows down through it.</li>
+<li>Pin <b>2+</b> of T1 to the 0 V return. Leave pin <b>2−</b> open for now.</li>
+</ol>
+<div class="box"><p><b>The dots.</b> Pins 1+ and 2+ carry the dots. The primary has its dot at V_in (+), the reset winding has its dot at 0 V. That is why the drawing shows the second dot at the bottom.</p></div>
+<div class="box"><p><b>The coupling factor.</b> {{tex:k=\sqrt{1-L_{lk}/L_m}=0.9993}} means that 1 µH of the 710 µH is not shared by the two windings. This leakage makes the spike. The block accepts only values below 1.</p></div>
+<h3>The same in code</h3>
+{{code:2}}
+
+<h2>Step 3. Ground, solver, meters and the scope</h2>
+<h3>With the mouse</h3>
+<table>
+<thead><tr><th>Name it</th><th>Library folder and block</th><th>Connect</th></tr></thead>
+<tr><td>GND</td><td>Simscape &gt; Electrical &gt; Connectors &amp; References &gt; Electrical Reference</td><td>to the return wire</td></tr>
+<tr><td>Solver</td><td>Simscape &gt; Utilities &gt; Solver Configuration</td><td>to the return wire</td></tr>
+<tr><td>I_1_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Current Sensor</td><td>in the wire from V_in (+) to pin 1+, + on the side of V_in</td></tr>
+<tr><td>V_DS_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Voltage Sensor</td><td>+ to the drain, − to the return</td></tr>
+<tr><td>PS_V, PS_1</td><td>Simscape &gt; Utilities &gt; PS-Simulink Converter</td><td>to the meters; Output signal unit = V and A</td></tr>
+<tr><td>Log_V, Log_1</td><td>Simulink &gt; Sinks &gt; To Workspace</td><td>Variable names vds and i1, Save format = Timeseries</td></tr>
+<tr><td>Scope</td><td>Simulink &gt; Sinks &gt; Scope</td><td>from PS_V</td></tr>
+</table>
+{{fig:m4.png|Your model after Step 3: pin 2− of the reset winding is still open.}}
+<h3>The same in code</h3>
+{{code:3}}
+
+<h2>Step 4. Run it without the reset diode</h2>
+<h3>With the mouse</h3>
+<p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, <b>Solver</b> page: Stop time <code>30e-6</code>, Solver <code>ode23t</code>, Max step size <code>2e-9</code>, Relative tolerance <code>1e-6</code>. Then <kbd>Ctrl</kbd>+<kbd>T</kbd> and open the Scope.</p>
+<h3>The same in code, plus measurements</h3>
+{{code:4}}
+<h3>You should see</h3>
+{{out:4}}
+<p><b>What it means.</b> The core energy has no way out except into C_oss. The model shows 3360 V. A real 900 V MOSFET breaks down long before that, in every cycle, and would soon be destroyed.</p>
+<div class="box"><p><b>Reading the code.</b> <code>peak(ts, a, b)</code> is the highest value between two times. <code>before(ts, t0)</code> is the last value before t0.</p></div>
+
+<h2>Step 5. Connect the reset winding</h2>
+<p><b>Predict:</b> how high will V_DS go now?</p>
+<h3>With the mouse</h3>
+<ol>
+<li>Add D_reset: <b>Diode</b>, Forward voltage 0.9, On resistance 0.02, Off conductance 1e-9.</li>
+<li>Add I_rst_meter: a <b>Current Sensor</b>.</li>
+<li>Wire pin 2− of T1, I_rst_meter (+), I_rst_meter (−), <b>anode</b> of D_reset. Its cathode goes to V_in (+).</li>
+<li>Add a PS-Simulink Converter (A) and a To Workspace block named <code>irst</code>.</li>
+<li>Calculate {{tex:I_{mag}=I_1+I_{rst}/n}} with a <b>Gain</b> (by_n, value 1) and an <b>Add</b> block. Log it as <code>imag</code>.</li>
+</ol>
+{{fig:m5.png|The finished circuit. The reset current flows from pin 2− up through D_reset to the rail.}}
+<h3>The same in code</h3>
+{{code:5}}
+<h3>You should see</h3>
+{{out:5}}
+{{fig:w4.png|One winding and one diode make the difference: 3360 V without them, about 750 V with them.}}
+
+<h2 class="new">Step 6. Follow the current through one reset</h2>
+<p>Nothing new to build. <b>With the mouse:</b> connect PS_V, PS_R and I_mag to a Scope with three inputs and zoom in on 14 to 20 µs.</p>
+{{code:6}}
+<h3>You should see</h3>
+{{out:6}}
+{{fig:w5.png|One cycle. Top: V_DS. Bottom: the reset current and the magnetizing current.}}
+<p><b>What it means.</b></p>
+<ul>
+<li><b>The current changes windings.</b> The primary winding current stops, and the reset winding takes over. The core notices nothing: I_mag falls in a straight line. It has no wire of its own, so no probe can show it. That is why the model calculates it.</li>
+<li><b>Leakage makes it ring.</b> The current cannot change windings at once. L_lk and C_oss ring at 10 MHz, and V_DS peaks at 743 V. The reset current swings around I_mag.</li>
+<li><b>The energy is not lost.</b> 0.90 mJ come back in every cycle, which is 90 W. The hand value was 115 W. After the reset the core current swings to −0.19 A. So the next cycle starts below zero and reaches 1.61 A instead of 1.80 A.</li>
+</ul>
+{{fig:w6.png|The first 300 ns. V_DS climbs fast until 320 V, while the load current still helps. Then it climbs more slowly. After about 80 ns the reset winding takes over, and the ringing starts.}}
+
+<h2>Step 7. Experiments: turns ratio, duty cycle and leakage</h2>
+<p><b>Predict:</b> what happens at 52 % duty cycle? Can another turns ratio help?</p>
+<p><b>With the mouse:</b> set Stop time to 60e-6. For another turns ratio, set the second inductance of T1 to {{tex:710\ \mu\text{H}/n^2}} and the gain by_n to {{tex:1/n}}. Set Pulse width in Gate. Then go back to the design values and try three coupling factors.</p>
+{{code:7}}
+<h3>You should see</h3>
+{{out:7}}
+{{fig:w7.png|Turns ratio 1. At 40 % every cycle is the same. At 52 % the core never gets back to zero, and the current climbs.}}
+<p><b>Duty cycle.</b> With n = 1 and 52 %, the current grows in every cycle. This model has a linear inductor. A real core would <b>saturate</b>: L_m collapses and the current shoots up.</p>
+<p><b>Turns ratio.</b> Fewer turns on the reset winding (n = 1.4) reset the core faster, so 52 % is allowed. But V_DS rises to 901 V. More turns (n = 0.7) keep V_DS at 639 V, but allow only 41 %. This is the trade of the whole circuit.</p>
+<p><b>Leakage.</b> In circuit 006 it did not raise the peak. Here it does: 692 V with 0.25 µH, 817 V with 3 µH. So the two windings are wound together, wire next to wire ("bifilar").</p>
+
+<h2 class="new">Step 8. Build the same circuit from its equations</h2>
+<p>Three things store energy, so there are three <b>Integrator</b> blocks: the magnetizing current {{tex:i_m}}, the reset current {{tex:i_r}} and the voltage <i>v</i> = V_DS. The primary sees {{tex:v_1=V_{in}-v}}. With n = 1:</p>
+{{TEX:L_m\frac{di_m}{dt}=v_1\qquad L_{lk}\frac{di_r}{dt}=-k\,v_1-V_{in}-V_f-(R_w+R_d)\,i_r}}
+{{TEX:C_{oss}\frac{dv}{dt}=i_m-k\,i_r+i_s-\frac{g\,v}{R_{on} } }}
+<p>Here <i>g</i> is 1 while the gate is on. {{tex:i_s}} is the part of the load current that still flows through D_fwd:</p>
+{{TEX:i_s=\frac12\left(\frac{v_1}{R_{do} }+I_{load}\right)\quad\text{kept between 0 and } I_{load} }}
+<div class="box"><p><b>The diode is a tick box.</b> D_reset never lets {{tex:i_r}} go below zero. In the Integrator block, tick <b>Limit output</b> and set the lower limit to 0. That is the whole diode.</p></div>
+<h3>With the mouse</h3>
+<p>Work in the free area below the circuit, one row at a time.</p>
+<table>
+<thead><tr><th>Row</th><th>Blocks</th><th>Gives</th></tr></thead>
+<tr><td>Primary</td><td>Add <code>+-</code>: 320, v_DS</td><td>v_1</td></tr>
+<tr><td>L_m</td><td>v_1; Gain 1/710e-6; Integrator</td><td>i_m</td></tr>
+<tr><td>Load</td><td>v_1; Gain 1/(2*0.02); add 1.5/2; Saturation 0 to 1.5, zero-crossing detection off</td><td>i_s</td></tr>
+<tr><td>Reset</td><td>Add <code>---</code>: k times v_1, 320.9, 2.02 times i_r; Gain 1/1e-6; Integrator with lower limit 0</td><td>i_r</td></tr>
+<tr><td>Switch</td><td>v_DS times gate (0 or 1); Gain 1/0.3</td><td>switch current</td></tr>
+<tr><td>C_oss</td><td>Add <code>++--</code>: i_m, i_s, k times i_r, switch current; Gain 1/250e-12; Integrator</td><td>v_DS</td></tr>
+</table>
+{{fig:m8.png|The equation model. Top: L_m. Middle: the load and C_oss. Bottom: the reset winding and the switch.|0,0.575,1,1}}
+<h3>The same in code</h3>
+{{code:8}}
+<h3>You should see</h3>
+{{out:8}}
+{{fig:w8.png|Both models draw the same curve, ringing included.}}
+
+<h2>Step 9. Break it on purpose</h2>
+<p><b>Predict:</b> D_reset breaks open while Q1 is on. What will Q1 see when it opens next?</p>
+<h3>With the mouse</h3>
+<ol>
+<li>Delete the wire between I_rst_meter and D_reset and put an <b>SPST Switch</b> (Switches &amp; Breakers) in the gap. Closed resistance 1e-3, Open conductance 1e-9, Threshold 0.5.</li>
+<li>Drive it from a <b>Step</b> block through a Simulink-PS Converter: Step time 12e-6, Initial value 1, Final value 0. Run.</li>
+</ol>
+{{fig:m9.png|S_fault can now open the reset path.|0,0,1,0.56}}
+<h3>The same in code</h3>
+{{code:9}}
+<h3>You should see</h3>
+{{out:9}}
+{{fig:w9.png|The first turn-off after the fault reaches 3042 V.}}
+<p><b>What it means.</b> One open diode, or one broken solder joint in the reset winding, and Q1 has no protection at all. The 3042 V exist only in the model, because its MOSFET never breaks down. A real one would break down at the first turn-off and take the core energy as heat.</p>
+
+<h2>Step 10. Make your own block and a 4-channel scope</h2>
+<h3>With the mouse</h3>
+<ol>
+<li>Select T1, I_rst_meter, S_fault and D_reset and press <kbd>Ctrl</kbd>+<kbd>G</kbd>. Rename the subsystem Reset_Transformer.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>M</kbd> and add the four <b>Edit</b> parameters from the table below.</li>
+<li>Put the three formulas from the table in the mask's initialization code.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>L_m</code>, <code>L_r</code> and <code>k</code> in T1, and <code>V_f</code> in D_reset.</li>
+<li>Give the Scope 4 input ports and a 4-by-1 layout. Connect PS_V, Gate, PS_R and I_mag to inputs 1 to 4.</li>
+<li>Run. Then set the Step time of Fault to 1, change L_lk_uH in your block and run again.</li>
+</ol>
+{{fig:m10.png|The transformer and its reset path are now a single block with six ports.|0,0,1,0.56}}
+<p>The mask of this small block:</p>
+<table>
+<thead><tr><th>Component</th><th>Parameter name</th><th>Symbol</th><th>Default</th><th>Unit</th><th>Physical meaning</th><th>Mask initialization formula</th></tr></thead>
+<tr><td>T1</td><td><code>n</code></td><td>N_p/N_r</td><td>1</td><td></td><td>Turns ratio</td><td><code>L_r = L_m/n^2</code></td></tr>
+<tr><td>T1</td><td><code>L_m_uH</code></td><td>L_m</td><td>710</td><td>µH</td><td>Magnetizing inductance</td><td><code>L_m = L_m_uH*1e-6</code></td></tr>
+<tr><td>T1</td><td><code>L_lk_uH</code></td><td>L_lk</td><td>1</td><td>µH</td><td>Leakage inductance</td><td><code>k = sqrt(1 - L_lk_uH/L_m_uH)</code></td></tr>
+<tr><td>D_reset</td><td><code>V_f</code></td><td>V_f</td><td>0.9</td><td>V</td><td>Forward voltage</td><td>used as it is</td></tr>
+</table>
+<p>If you change <code>n</code>, change the gain by_n outside the block to 1/n as well.</p>
+<h3>The same in code</h3>
+{{code:10}}
+<h3>You should see</h3>
+{{out:10}}
+{{fig:w10.png|The four scope channels, the same as on the lab page: V_DS, the gate signal, the reset current and the magnetizing current. The dashed line marks the fault.}}
+<p><b>How to spot the fault on a scope.</b> Channel 3 has gone flat: D_reset no longer carries any current.</p>
+<p>The step also saves <code>trw_handson.slx</code> in the current folder, replacing an earlier copy.</p>
+
+<h2 class="new">The finished model: build_Circuit_007</h2>
+<p>Run <code>build_Circuit_007</code> in the same folder. It creates <code>Circuit_007_Tertiary_Reset.slx</code> with both models inside one masked block, Tertiary_Reset_Cell, opens D_reset at 32 µs and prints this comparison:</p>
+<table>
+<thead><tr><th>Quantity</th><th>Hand</th><th>Equations</th><th>Simscape</th></tr></thead>
+<tr><td>Magnetizing current when Q1 opens</td><td>1.61 A</td><td>1.61 A</td><td>1.61 A</td></tr>
+<tr><td>First peak of V_DS</td><td>743 V</td><td>743 V</td><td>743 V</td></tr>
+<tr><td>Reset time</td><td>3.57 µs</td><td>3.61 µs</td><td>3.61 µs</td></tr>
+<tr><td>V_DS just before turn-on</td><td>320 V</td><td>320 V</td><td>320 V</td></tr>
+<tr><td>Power sent back to V_in</td><td>92 W</td><td>90 W</td><td>90 W</td></tr>
+<tr><td>Peak V_DS after D_reset opens</td><td>3037 V</td><td>3041 V</td><td>3041 V</td></tr>
+</table>
+<p>These hand values are finer than those of Step 0. They include the small negative current {{tex:I_0=n(V_{in}+V_f)\sqrt{C_{oss}/L_m}=0.19\ \text{A} }} at the start of each cycle. Settings and ports are in the mask table after Step 0.</p>
+<p><b>Try the other fault.</b> With "Q1 stuck on", no voltage gets too high. But the core is never reset. The magnetizing current climbs by 0.45 A every microsecond and reaches 8.8 A at the end of the run. A real core would have saturated long before.</p>
+
+<h3>Where this guide differs from the lab page</h3>
+<table>
+<thead><tr><th></th><th>Lab page</th><th>This guide</th><th>Why</th></tr></thead>
+<tr><td>Rating of D_reset</td><td>600 V</td><td>1000 V</td><td>The page itself shows 640 V across this diode. A 600 V part is too weak.</td></tr>
+<tr><td>Highest V_DS</td><td>640 V</td><td>743 V</td><td>The page leaves out the spike of the leakage inductance.</td></tr>
+<tr><td>Peak magnetizing current</td><td>1.80 A</td><td>1.61 A</td><td>The page starts every cycle at zero. Here it starts at −0.19 A.</td></tr>
+<tr><td>Peak reset current</td><td>1.80 A</td><td>3.1 A, ringing</td><td>Leakage again. The average follows the page.</td></tr>
+<tr><td>Peak after D_reset opens</td><td>992 V</td><td>3042 V</td><td>The page takes 3.1 times V_in as a fixed value. Here it is calculated, without breakdown.</td></tr>
+</table>
+<p><b>Taken from the lab page:</b> 320 V, 40 %, 100 kHz, 710 µH and N_p/N_r = 1. <b>Assumed here:</b> L_lk 1 µH, load current 1.5 A, C_oss 250 pF, R_on 0.3 Ω, V_f 0.9 V, 2 Ω in the reset winding (its resistance at the ringing frequency), 20 mΩ in every diode, 1 V for the output diodes and 0.8 V for the body diode.</p>
+
+<h2>Practice: three small projects</h2>
+<p>Try each one before you read the answers on the last page. Start from the Step 5 model.</p>
+<ol>
+<li><b>High input.</b> The input rises to 380 V. Predict the flat level and the first peak. Is a 900 V MOSFET still a good choice?</li>
+<li><b>A smaller MOSFET.</b> Set C_oss to 100 pF. Does the first peak rise or fall?</li>
+<li><b>Wrong way round.</b> Swap the two wires of the reset winding (pins 2+ and 2−). What do you expect?</li>
+</ol>
+
+<h2>When something goes wrong</h2>
+<table>
+<thead><tr><th>What you see</th><th>Cause and fix</th></tr></thead>
+<tr><td>V_DS still jumps to 3360 V after Step 5, and the reset current stays at zero</td><td>The reset winding is the wrong way round. Pin 2+ belongs to 0 V.</td></tr>
+<tr><td>V_DS is about 80 V while Q1 is on, and the reset current goes to −280 A</td><td>D_reset is reversed and shorts the input through the transformer. Its arrow points up, towards V_in (+).</td></tr>
+<tr><td>V_DS ends the cycle at about 540 V, not 320 V</td><td>I_load is upside down. Its − pin goes to the two cathodes.</td></tr>
+<tr><td>V_DS stays at 320 V all the time</td><td>Q1 gets no gate signal. Check S2PS.</td></tr>
+<tr><td>The current climbs from cycle to cycle</td><td>The duty cycle is above the limit n/(1 + n). Set Pulse width to 40.</td></tr>
+<tr><td>"Magnitude of Coefficient of coupling must be less than 1"</td><td>k is 1 or more in T1. Type sqrt(1 - 1/710).</td></tr>
+<tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default. Press Stop, then type 30e-6 as the Stop time.</td></tr>
+<tr><td>"Unrecognized function or variable"</td><td>You ran a section before the ones above it. Run Step 0 and Step 1 and go down in order.</td></tr>
+<tr><td>A warning that <code>trw_handson</code> is "shadowing another name"</td><td>Harmless here. The file you saved in Step 10 has the same name.</td></tr>
+</table>
+
+<div class="box warn"><p><b>Before you try this on a bench.</b> 320 V DC can kill. It is energy class ES3, the highest in IEC 62368-1 and UL 62368-1, and the drain reaches more than twice that voltage. The input capacitor stays charged after switch-off, so discharge it and measure it before you touch anything. Many probes take only 300 to 600 V: use a high-voltage differential probe. Work with someone qualified.</p></div>
+
+<h3>Choosing real parts</h3>
+<ul>
+<li><b>Q1:</b> at least 900 V for a fixed 320 V input. More for 380 V, or add an RC snubber (circuit 001).</li>
+<li><b>D_reset:</b> 1000 V, ultrafast. It carries 3 A at the peak, but only 0.3 A on average.</li>
+<li><b>Reset winding:</b> thin wire is enough, wound together with the primary. The insulation between the two wires always sees the input voltage.</li>
+</ul>
+
+<h2>What to remember</h2>
+<ul>
+<li>A third winding and one diode send the core energy back to the input.</li>
+<li>The switch sees {{tex:V_{in}(1+n)}}, plus a spike from the leakage.</li>
+<li>The turns ratio trades switch voltage against duty cycle: {{tex:D_{max}=n/(1+n)}}.</li>
+<li>The dots matter. A reversed reset winding does nothing at all.</li>
+</ul>
+
+<h2 class="new">Answers</h2>
+<p><b>1. High input.</b> The flat level is {{tex:380+380.9=761\ \text{V} }}, and the model shows a first peak of 882 V. A 900 V MOSFET has almost no margin left. Take a higher rating or add a snubber. The reset time stays at 3.6 µs, because on-voltage and reset voltage rise together.</p>
+<p><b>2. A smaller MOSFET.</b> The peak rises, from 743 to 809 V. The spike is {{tex:I_{mag}\sqrt{L_{lk}/C_{oss} } }}, so less capacitance means a higher spike: {{tex:641+1.68\times100=809\ \text{V} }}.</p>
+<p><b>3. Wrong way round.</b> D_reset never conducts. While Q1 is on, the winding just fails to reach the rail. After Q1 opens, its voltage goes negative. So V_DS jumps to 3360 V in the first cycle, exactly as in Step 4 without the diode.</p>
+
+</body>
+</html>
