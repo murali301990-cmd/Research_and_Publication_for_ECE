@@ -1,8 +1,8 @@
-# Power_Supply_Supporting_Auxiliary_and_Sub_Circuits — Interactive Sandbox Table of Contents (001–136)
+# Power_Supply_Supporting_Auxiliary_and_Sub_Circuits — Interactive Sandbox Table of Contents (001–149)
 
 > **Scope:** Strictly isolated to `Projects/Power_Supply_Supporting_Auxiliary_and_Sub_Circuits/`.  
 > **Master App Index:** Synced with `00_Project_Management/EE_Projects_TOC.json` and `sandboxes_index.json`.  
-> **Numbering Note:** All **136** existing sandboxes are serially numbered `001`–`136` in strict curriculum order (preserving original chapter reference `#1–#3, #5–#39, #41–#102, #104–#110, #112–#140`; chapters `#4`, `#40`, `#103` and `#111` are not yet built).
+> **Numbering Note:** All **149** existing sandboxes are serially numbered `001`–`149` in strict curriculum order (preserving original chapter reference `#1–#3, #5–#39, #41–#102, #104–#110, #112–#153`; chapters `#4`, `#40`, `#103` and `#111` are not yet built).
 
 ## Category Summary
 
@@ -17,7 +17,8 @@
 | `104`–`107` | Category 7: Synchronous Rectification, Resonant Tanks & Fast Transients | 4 |
 | `108`–`121` | Category 8: PFC, AC Line, Three-Phase & DC-Link Circuits | 14 |
 | `122`–`136` | Category 9: Soft Switching, Multilevel & Coupled-Magnetics Stages | 15 |
-| **Total** | **All Interactive Sandboxes** | **136** |
+| `137`–`149` | Category 10: Advanced Gate Drive & Paralleled Devices | 13 |
+| **Total** | **All Interactive Sandboxes** | **149** |
 
 ## Category 1: Passive & Active Snubbers / Clamps (`001`–`017`)
 
@@ -199,3 +200,21 @@
 | `134` | #138 | [134. Coupled-Inductor Ripple-Steering Cancellation Network](../09_Interactive_Sandboxes/coupled_inductor_ripple_steering_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | M = k√(L_1·L_2) = L_2 gives ΔI_L1 = 0 | ✅ Ready / Telemetry Active |
 | `135` | #139 | [135. Interleaved Multi-Phase Coupled-Inductor Balancing](../09_Interactive_Sandboxes/interleaved_coupled_inductor_balancing_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | L_tr = L − \|M\|; L_ss = (L² − M²)/(L − \|M\|·D/(1 − D)) | ✅ Ready / Telemetry Active |
 | `136` | #140 | [136. Active Clamp Flyback (ACF) High-Side Level Shifter](../09_Interactive_Sandboxes/active_clamp_flyback_level_shifter_lab.html) | Soft Switching, Multilevel & Coupled-Magnetics Stages | V_SW = V_bus + n·V_out; ΔV_boot = (Q_g + I_q·T)/C_boot | ✅ Ready / Telemetry Active |
+
+## Category 10: Advanced Gate Drive & Paralleled Devices (`137`–`149`)
+
+| Serial | Ch # | Circuit / Sandbox Title | Subsystem Category | Key Equations / Focus | Status |
+|:---:|:---:|---|---|---|:---:|
+| `137` | #141 | [137. RC Dead-Time Delay Network (Diode-Resistor Asymmetric Delay)](../09_Interactive_Sandboxes/rc_dead_time_diode_resistor_lab.html) | Advanced Gate Drive & Paralleled Devices | t_dead = R·C·ln(V_CC/(V_CC − V_T+)) − t_off | ✅ Ready / Telemetry Active |
+| `138` | #142 | [138. Logic-Gate Shoot-Through Interlock (Cross-Conduction Prevention)](../09_Interactive_Sandboxes/shoot_through_interlock_lab.html) | Advanced Gate Drive & Paralleled Devices | Y_H = PWM_H · NOT(PWM_L) · EN | ✅ Ready / Telemetry Active |
+| `139` | #143 | [139. Isolated Gate-Driver Miller-Clamp Flyback Supply](../09_Interactive_Sandboxes/miller_clamp_flyback_supply_lab.html) | Advanced Gate Drive & Paralleled Devices | V_GS(die) = V_EE + C_gd·(dv/dt)·(R_clamp + R_g,int) | ✅ Ready / Telemetry Active |
+| `140` | #144 | [140. Bipolar Isolated Gate Supply (+15V / -5V Split Zener Rail)](../09_Interactive_Sandboxes/bipolar_gate_supply_zener_split_lab.html) | Advanced Gate Drive & Paralleled Devices | V_EE = −(V_Z ± V_BE); ΔV_COM = Q_g/(C_pos + C_neg) | ✅ Ready / Telemetry Active |
+| `141` | #145 | [141. GaN HEMT Gate-Drive Overvoltage Clamp & dv/dt Limiter](../09_Interactive_Sandboxes/gan_gate_clamp_dvdt_limiter_lab.html) | Advanced Gate Drive & Paralleled Devices | dv/dt = (V_DD − V_pl)/(R_gon·C_gd) | ✅ Ready / Telemetry Active |
+| `142` | #146 | [142. SiC MOSFET Short-Circuit Soft-Turn-Off (STO) Network](../09_Interactive_Sandboxes/sic_soft_turn_off_desat_lab.html) | Advanced Gate Drive & Paralleled Devices | V_DS,peak = V_bus + L_stray·di/dt | ✅ Ready / Telemetry Active |
+| `143` | #147 | [143. Active Gate-Voltage Shaping (Multi-Step Gate Drive)](../09_Interactive_Sandboxes/active_gate_voltage_shaping_lab.html) | Advanced Gate Drive & Paralleled Devices | di/dt = g_m·(V_mid − V_GS)/(R_g·C_iss) | ✅ Ready / Telemetry Active |
+| `144` | #148 | [144. Gate-Drive Fault-Feedback Optocoupler / Isolator Loop](../09_Interactive_Sandboxes/gate_drive_fault_feedback_opto_lab.html) | Advanced Gate Drive & Paralleled Devices | t_off = t_opto + t_RC + t_logic + t_driver | ✅ Ready / Telemetry Active |
+| `145` | #149 | [145. Floating High-Side Bootstrap Refresh Pulse Generator](../09_Interactive_Sandboxes/bootstrap_refresh_pulse_lab.html) | Advanced Gate Drive & Paralleled Devices | ΔV_boot = (I_q·T_ref + Q_g)/C_boot | ✅ Ready / Telemetry Active |
+| `146` | #150 | [146. Gate-Driver Under-Voltage Lockout (UVLO) Hold-Off Circuit](../09_Interactive_Sandboxes/gate_driver_uvlo_holdoff_lab.html) | Advanced Gate Drive & Paralleled Devices | V_rise = V_ref·(1 + R_top/R_bot); V_fall = V_rise − I_hys·R_top | ✅ Ready / Telemetry Active |
+| `147` | #151 | [147. Parallel MOSFET Gate-Ballast Resistors (Oscillation Suppression)](../09_Interactive_Sandboxes/parallel_mosfet_gate_ballast_lab.html) | Advanced Gate Drive & Paralleled Devices | R_ballast > √(L_loop/C_iss) to damp the gate loop | ✅ Ready / Telemetry Active |
+| `148` | #152 | [148. Parallel MOSFET Source-Degeneration Balancing Resistors](../09_Interactive_Sandboxes/source_degeneration_balancing_lab.html) | Advanced Gate Drive & Paralleled Devices | I_1/I_3 = (R_on3 + R_s)/(R_on1 + R_s) | ✅ Ready / Telemetry Active |
+| `149` | #153 | [149. Current-Mirror / Magnetic-Coupled Parallel Current Balancer](../09_Interactive_Sandboxes/magnetic_coupled_current_balancer_lab.html) | Advanced Gate Drive & Paralleled Devices | ΔI = V_bus·t_skew/L: equal currents cancel the flux | ✅ Ready / Telemetry Active |
