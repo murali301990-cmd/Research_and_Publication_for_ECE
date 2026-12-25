@@ -1,0 +1,49 @@
+######## %% Step 0: predict the result with hand formulas
+Peak V_DS without the TVS 682 V
+With it: clamp voltage 416 V, pulse length 74 ns
+Peak power 1330 W
+Energy 49 uJ per pulse = 4.9 W average at 100 kHz
+
+######## %% Step 1: make a new, empty model
+
+######## %% Step 2: input, load, stray inductance and switch
+
+######## %% Step 3: ground, solver, meters and the scope
+
+######## %% Step 4: solver settings and first run, without the TVS
+Current in L_lk when Q1 opens: 3.20 A
+Without the TVS: peak V_DS 665 V, before turn-on 200 V
+
+######## %% Step 5: connect the TVS and its blocking diode
+With the TVS: peak V_DS 409 V, peak TVS current 2.57 A, peak power 1050 W
+
+######## %% Step 6: look inside one pulse
+The TVS starts 27 ns after Q1 opens and conducts for 75 ns
+Energy 42.2 uJ per pulse = 4.2 W average
+
+######## %% Step 7: experiments - breakdown voltage, then stray inductance
+    V_BR_V    Peak_V_DS_V    Peak_power_W    Energy_uJ    Average_power_W
+    ______    ___________    ____________    _________    _______________
+
+     250          284             849          95.1             9.5
+     300          332             947          63.5             6.3
+     380          409            1050          42.2             4.2
+     450          475            1066          30.4               3
+
+    L_lk_uH    Peak_V_DS_V    Peak_I_TVS_A    Energy_uJ    Average_power_W
+    _______    ___________    ____________    _________    _______________
+
+       1           392            0.97            2.7            0.3
+       5           409            2.57           42.2            4.2
+      12           412            2.86          110.8           11.1
+
+
+######## %% Step 8: the same circuit written as equations (two Integrator blocks)
+Peak: Simscape 408.9 V, equations 408.9 V. RMS difference 0.09 V
+
+######## %% Step 9: fault - the TVS breaks open at 12 us
+Cycle 1: peak V_DS 409 V, peak TVS current 2.57 A
+Cycle 2: peak V_DS 665 V, peak TVS current 0.00 A
+
+######## %% Step 10: turn the clamp into your own masked block; 4-channel Scope
+With your block: healthy peak 409 V, peak after the fault 665 V
