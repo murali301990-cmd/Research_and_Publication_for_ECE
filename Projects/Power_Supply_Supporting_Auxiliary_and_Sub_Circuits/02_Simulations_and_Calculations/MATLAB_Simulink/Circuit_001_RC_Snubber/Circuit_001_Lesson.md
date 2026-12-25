@@ -4,6 +4,7 @@ Files in this folder:
 
 | File | What it is |
 |---|---|
+| `Circuit_001_HandsOn.m` | **Start here to learn:** build the circuit yourself, one section at a time. The PDF guide is `08_Study_and_Important_Notes/PDF/Circuit_001_RC_Snubber_HandsOn_RevA.pdf` |
 | `build_Circuit_001.m` | Creates, masks, runs and checks the model |
 | `Circuit_001_RC_Snubber.slx` | The model the script builds (re-running overwrites it) |
 | `Circuit_001_waveforms.png` | The four channels, both models overlaid |
@@ -211,7 +212,7 @@ While `F_short` = 1, v_Cs is held at 0. All initial conditions are zero.
 
 ### 4.4 Solver and fault injection
 
-- Solver `ode23t`, max step `2e-10` s (40 points on the 8 ns edge), relative tolerance `1e-4`, stop time `1e-6` s.
+- Solver `ode23t`, max step `2e-10` s (40 points on the 8 ns edge), relative tolerance `1e-6`, stop time `1e-6` s. With `1e-4` the shorted-capacitor peak came out 1.2 V too low, so tighten the tolerance and rerun before trusting a new result.
 - Fault injection: a Step block, 0 to 1 at **500 ns**, drives `fault_cmd`. The first 500 ns are healthy and the second 500 ns are faulted, so one run shows both.
 
 ---
@@ -272,13 +273,13 @@ It builds both models inside the masked block, adds the 4-channel Scope (CH1 V_D
 
 | Quantity | Hand | Behavioral | Simscape |
 |---|---|---|---|
-| Peak V_DS, healthy [V] | 376.27 | 376.29 | 376.27 |
+| Peak V_DS, healthy [V] | 376.27 | 376.28 | 376.26 |
 | R_s power at f_sw [W] | 19.80 | 20.44 | 20.44 |
 | Turn-on discharge peak [A] | 29.85 | 29.64 | 29.64 |
-| Peak V_DS, snubber open [V] | 542.23 | 542.40 | 542.36 |
+| Peak V_DS, snubber open [V] | 542.23 | 542.43 | 542.39 |
 | Ring frequency, snubber open [MHz] | 35.37 | 35.35 | 35.35 |
 
-The two models differ by 0.017 % of V_bus (rms) in V_DS. The "hand" 376.27 V is the numerical solution from step 6.
+The two models differ by 0.018 % of V_bus (rms) in V_DS. The "hand" 376.27 V is the numerical solution from step 6.
 
 ![Four channels, healthy then snubber open](Circuit_001_waveforms.png)
 
@@ -295,7 +296,7 @@ The two models differ by 0.017 % of V_bus (rms) in V_DS. The "hand" 376.27 V is 
 | Optimum R | defaults | 376.3 V | 376.3 V |
 | R too high | R_s 33, C_s 4.7 | 446.6 V | 446.6 V |
 | High L | V_bus 400, L 120, R_s 16 | 515.9 V (763.6 V if the snubber opens) | 515.9 V |
-| C_s shorted | fault popup | 322.7 V, settles at 285.7 V | 323.9 V |
+| C_s shorted | fault popup | 323.8 V, settles at 285.7 V | 323.9 V |
 
 ---
 

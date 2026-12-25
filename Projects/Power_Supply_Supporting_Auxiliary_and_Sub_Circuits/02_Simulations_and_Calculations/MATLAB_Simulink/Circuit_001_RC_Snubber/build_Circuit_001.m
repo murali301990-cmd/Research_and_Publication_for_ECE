@@ -77,7 +77,7 @@ blk(mdl, 'simulink/Sinks/To Workspace', 'Log', 'VariableName', 'c001', 'SaveForm
 sig(mdl, 'Mux_log/1', 'Log/1');
 
 set_param(mdl, 'Solver', 'ode23t', 'StopTime', num2str(t_stop), 'MaxStep', '2e-10', ...
-    'RelTol', '1e-4', 'ReturnWorkspaceOutputs', 'on');
+    'RelTol', '1e-6', 'ReturnWorkspaceOutputs', 'on');
 
 titles = {'CH1  V_DS', 'CH2  V_GS', 'CH3  I_snub', 'CH4  V_Csnub'};
 units  = {'V', 'V', 'A', 'V'};

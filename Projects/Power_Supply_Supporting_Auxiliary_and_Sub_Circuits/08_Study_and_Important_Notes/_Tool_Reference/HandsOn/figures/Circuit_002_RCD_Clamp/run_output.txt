@@ -1,0 +1,43 @@
+######## %% Step 0: predict the result with hand formulas
+On-time 1.676 us, leakage energy 10.08 uJ, peak without clamp 775 V
+Clamp voltage 286 V, peak with clamp 606 V, heat in R_c 1.74 W, ripple 12.9 V
+
+######## %% Step 1: make a new, empty model
+[Warning: The model name 'rcd_handson' is shadowing another name in the MATLAB workspace or path. Type "which -all rcd_handson" at the command line to find the other uses of this
+name. You should change the name of the model to avoid problems.]
+[> In run002 (line 16)]
+
+######## %% Step 2: input source, transformer primary, switch
+
+######## %% Step 3: the output side seen from the primary; ground, solver, meter, scope
+
+######## %% Step 4: solver settings and first run, without a clamp
+No clamp: peak 775.4 V at 1.76 us, ringing at 6.34 MHz
+
+######## %% Step 5: add the clamp (diode, capacitor, resistor) with two meters
+After 60 cycles: clamp 255.7 V, ripple 11.5 V, heat in R_c 1.39 W
+Peak V_DS 582.1 V, peak clamp current 2.01 A
+
+######## %% Step 6: improve the hand formula, then start with a charged capacitor
+Improved hand value: clamp 265.1 V, peak 585.1 V
+Short run, starting charged: clamp 259.5 V, peak V_DS 585.9 V
+
+######## %% Step 7: experiment - what does R_c do?
+    R_c_kOhm    Vc_hand_V    Vc_sim_V    Peak_V_DS_V    Heat_W
+    ________    _________    ________    ___________    ______
+
+       10         175.8       170.1         509.1        2.9
+       22         214.9       207.7         538.4          2
+       47         265.1       255.7         582.1        1.4
+      100         320.9       310.2         634.1          1
+
+
+
+######## %% Step 8: the same circuit written as equations (four Integrator blocks)
+Peak: Simscape 586.9 V, equations 586.9 V. RMS difference 0.43 V
+
+######## %% Step 9: fault - the clamp goes open-circuit at 20 us
+Clamp working: 586.9 V.  Clamp open: 764.8 V
+
+######## %% Step 10: turn the clamp into your own masked block; 4-channel Scope
+With your block: clamp working 586.9 V, clamp open 764.8 V

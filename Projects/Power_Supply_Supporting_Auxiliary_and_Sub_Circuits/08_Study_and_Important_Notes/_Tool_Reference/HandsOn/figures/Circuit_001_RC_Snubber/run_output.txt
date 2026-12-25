@@ -1,0 +1,37 @@
+######## %% Step 0: predict the result with hand formulas
+Z0 = 10.0 Ohm, f0 = 35.4 MHz, peak without snubber = 542 V, P_Rs = 19.8 W
+
+######## %% Step 1: make a new, empty model
+
+######## %% Step 2: the power loop (source, loop resistance, loop inductance, switch capacitance)
+
+######## %% Step 3: ground, solver, voltage meter and scope
+
+######## %% Step 4: solver settings and first run
+No snubber: peak 542.2 V at 118.1 ns, ringing at 35.4 MHz
+
+######## %% Step 5: add the RC snubber, with a current meter in series
+With snubber: peak 376.3 V, peak snubber current 25.6 A
+
+######## %% Step 6: experiment - what does R_s do?
+    R_s_Ohm    Peak_V_DS_V
+    _______    ___________
+
+       2          451.9
+       5          391.9
+      10          376.3
+      20          415.7
+      50          475.6
+
+
+######## %% Step 7: add the MOSFET with its gate drive, and a voltage meter on C_s
+Turn-off: peak 376.3 V, charging 25.6 A. Turn-on: discharge 29.6 A
+
+######## %% Step 8: the same circuit written as equations (three Integrator blocks)
+Equations against Simscape: largest difference 0.02 V
+
+######## %% Step 9: fault - the snubber goes open-circuit at 500 ns
+Healthy turn-off: 376.3 V.  Snubber open: 542.4 V
+
+######## %% Step 10: turn the snubber into your own masked block; 4-channel Scope
+With your block: healthy peak 376.3 V, snubber open 542.4 V

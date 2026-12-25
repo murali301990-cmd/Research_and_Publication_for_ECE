@@ -1,0 +1,342 @@
+<!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/Circuit_002_RCD_Clamp/Circuit_002_HandsOn.m -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuit 002: RCD clamp, hands-on MATLAB guide</title>
+<!-- css -->
+</head>
+<body>
+
+<h1>Circuit 002: RCD clamp</h1>
+<p class="sub">Build it yourself in MATLAB, Simulink and Simscape Electrical, one step at a time</p>
+
+<p>In a flyback converter, a little of the transformer's energy never reaches the output. When the MOSFET switches off, that leftover energy drives the drain to 775 V, and a 650 V MOSFET fails. In this guide you build the circuit, see the 775 V, then add a diode, a capacitor and a resistor that hold the drain at 582 V.</p>
+
+<h3>What you need</h3>
+<ul>
+<li>MATLAB R2026a or later with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
+<li>The script <code>Circuit_002_HandsOn.m</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_002_RCD_Clamp</code>.</li>
+<li>Circuit 001 first, if you are new to Simulink. This guide explains the new ideas and is shorter on the basics.</li>
+</ul>
+
+<h3>How to work through it</h3>
+<ol>
+<li>Open the script in MATLAB. Section "Step 4" in the script is Step 4 in this guide.</li>
+<li>Do each step <b>by hand first</b>, using the "With the mouse" list.</li>
+<li>Then compare with the code. To let the script do a step, click inside that section and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</li>
+<li>Check your result against the green box. It shows exactly what MATLAB printed when this guide was made.</li>
+</ol>
+<div class="box"><p><b>Choose one way per model.</b> The script's Step 1 starts a new model called <code>rcd_handson</code> and closes an open one with that name without saving. Give your own model another name.</p></div>
+
+<h3>What is new compared with circuit 001</h3>
+<ul>
+<li>diodes, and a trick that replaces the whole output side of the transformer with two parts;</li>
+<li>a circuit that needs many cycles to settle, and how to start it close to the end;</li>
+<li>averages, ripple and heat measured from a waveform;</li>
+<li>a diode inside an equation model, using a lookup table.</li>
+</ul>
+
+<h2 class="new">The circuit in plain words</h2>
+<figure>
+<svg viewBox="0 0 780 420" role="img" aria-label="Circuit diagram: V_in feeds the magnetizing inductance L_m and leakage inductance L_lk down to the drain node with Q1 and C_oss. D_sec and V_r sit across L_m. The clamp, diode D_c with C_c and R_c in parallel, goes from the drain back to the V_in rail." font-family="Segoe UI, Arial, sans-serif" font-size="14">
+<g fill="none" stroke="#1c2430" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path d="M60 196V40H570V72M60 244V390H690V346"/>
+<circle cx="60" cy="220" r="24"/><path d="M54 209h12M60 203v12M54 232h12"/>
+<path d="M210 40V64a9 9 0 0 1 0 18a9 9 0 0 1 0 18a9 9 0 0 1 0 18a9 9 0 0 1 0 18V210a9 9 0 0 1 0 18a9 9 0 0 1 0 18a9 9 0 0 1 0 18V300H690V326"/>
+<path d="M310 40V66"/><circle cx="310" cy="86" r="20"/><path d="M304 77h12M304 95h12M310 89v12"/>
+<path d="M310 106V126M298 126h24M310 126l-11 20h22zM310 146V170H210"/>
+<path d="M470 40V84M454 84h32M454 94h32M470 94V170H570V136"/>
+<path d="M570 72l-9 5 18 10-18 10 18 10-18 10 18 10-9 5V136"/>
+<path d="M470 170V214M458 214h24M470 214l-11 20h22zM470 234V300"/>
+<path d="M590 300V338M574 338h32M574 348h32M590 348V390"/>
+<path d="M690 326H672M672 318v16M672 340v14M672 362v14M672 368h18V390M672 347h18v21M662 322v50M662 368H644"/>
+<path d="M130 390v12M114 402h32M120 408h20M126 414h8"/>
+</g>
+<path d="M674 347l10-5v10z" fill="#1c2430"/>
+<rect x="430" y="56" width="216" height="192" rx="8" fill="none" stroke="#1f5fae" stroke-width="1.8" stroke-dasharray="6 5"/>
+<g fill="#1c2430"><circle cx="210" cy="40" r="4"/><circle cx="310" cy="40" r="4"/><circle cx="470" cy="40" r="4"/><circle cx="210" cy="170" r="4"/><circle cx="470" cy="170" r="4"/><circle cx="470" cy="300" r="4"/><circle cx="590" cy="300" r="4"/><circle cx="590" cy="390" r="4"/><circle cx="130" cy="390" r="4"/></g>
+<g fill="#1c2430">
+<text x="94" y="216">V_in</text><text x="94" y="234">320 V</text>
+<text x="194" y="96" text-anchor="end">L_m</text><text x="194" y="114" text-anchor="end">220 µH</text>
+<text x="194" y="232" text-anchor="end">L_lk</text><text x="194" y="250" text-anchor="end">3.5 µH</text>
+<text x="338" y="84">V_r</text><text x="338" y="102">120 V</text>
+<text x="330" y="142">D_sec</text>
+<text x="492" y="112">C_c 4.7 nF</text>
+<text x="588" y="100">R_c</text><text x="588" y="118">47 kΩ</text>
+<text x="492" y="230">D_c</text>
+<text x="330" y="292" text-anchor="middle">drain node</text>
+<text x="570" y="340" text-anchor="end">C_oss</text><text x="570" y="358" text-anchor="end">180 pF</text>
+<text x="640" y="373" text-anchor="end">gate</text>
+<text x="700" y="342">Q1</text><text x="700" y="360">0.5 Ω</text>
+<text x="154" y="410">0 V (return)</text>
+</g>
+<text x="636" y="240" text-anchor="end" fill="#1f5fae" font-weight="600">RCD clamp</text>
+</svg>
+<figcaption>The whole circuit. The dashed box is the clamp, the part you are designing. The model also has a 1 Ω winding resistance, R_par, just above L_lk.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Part</th><th>What it is</th></tr></thead>
+<tr><td>L_m</td><td>The magnetizing inductance. It stores the energy that is meant for the output.</td></tr>
+<tr><td>L_lk</td><td>The leakage inductance: the small part of the magnetic field that does not reach the output winding. Its energy has nowhere to go when Q1 opens.</td></tr>
+<tr><td>V_r, D_sec</td><td>The output winding, its rectifier and the output voltage, all seen from the primary side. "Reflected" 120 V means the output voltage multiplied by the turns ratio. This saves you from modelling a transformer.</td></tr>
+<tr><td>C_oss</td><td>The MOSFET's own output capacitance. It rings with L_lk.</td></tr>
+<tr><td>D_c, C_c, R_c</td><td>The clamp. When the drain rises above V_in plus the voltage on C_c, the diode D_c opens a path into C_c. R_c slowly turns that energy into heat, so C_c does not fill up.</td></tr>
+</table>
+<p><b>One switching cycle</b> takes 10 µs. Q1 is on for 1.7 µs and the current climbs to 2.4 A. Q1 opens; the leakage energy goes into the clamp in about 50 ns. The output side then takes the rest over the next 4 µs. After that the circuit rings quietly until Q1 turns on again.</p>
+
+<h2 class="new">Step 0. Predict the answer first</h2>
+<p><b>1. On-time.</b> A constant voltage across an inductance makes the current rise in a straight line:</p>
+{{TEX:t_{on}=\frac{(L_m+L_{lk})\,I_{pk} }{V_{in} }=\frac{223.5\ \mu\text{H}\times2.4\ \text{A} }{320\ \text{V} }=1.676\ \mu\text{s} }}
+<p><b>2. Energy trapped in the leakage inductance</b>, every cycle:</p>
+{{TEX:E_{lk}=\tfrac12 L_{lk}I_{pk}^2=\tfrac12\times3.5\ \mu\text{H}\times(2.4\ \text{A})^2=10.08\ \mu\text{J} }}
+<p><b>3. Peak without a clamp.</b> The output side holds the drain at {{tex:V_{in}+V_r=440\ \text{V} }}. On top of that, L_lk and C_oss ring with impedance {{tex:Z=\sqrt{L_{lk}/C_{oss} }=139\ \Omega}}:</p>
+{{TEX:V_{pk}=440+2.4\times139.4=775\ \text{V} }}
+<p><b>4. Clamp voltage.</b> While the clamp conducts, the leakage current falls and L_m keeps pushing, so C_c receives more than E_lk: it receives {{tex:E_{lk}V_c/(V_c-V_r)}}. In steady state R_c burns exactly that much per cycle:</p>
+{{TEX:\frac{V_c^2}{R_c}=E_{lk}\,f_{sw}\,\frac{V_c}{V_c-V_r}\quad\Rightarrow\quad V_c=\tfrac12\left(V_r+\sqrt{V_r^2+4E_{lk}f_{sw}R_c}\right)=286\ \text{V} }}
+<p><b>5. What follows:</b> peak {{tex:320+286=606\ \text{V} }}, heat {{tex:286^2/47\ \text{k}\Omega=1.74\ \text{W} }}, ripple {{tex:V_c/(R_cC_cf_{sw})=12.9\ \text{V} }}.</p>
+<h3>In MATLAB</h3>
+{{code:0}}
+<h3>You should see</h3>
+{{out:0}}
+<div class="box warn"><p><b>A limit you must respect.</b> The clamp voltage must stay above V_r. If it does not, the clamp takes the energy meant for the output as well, and R_c gets very hot. Aim for V_c of about 1.5 to 2.5 times V_r.</p></div>
+
+<h2>Step 1. Make an empty model</h2>
+<p><b>With the mouse:</b> MATLAB <b>Home</b> tab &gt; <b>Simulink</b> &gt; <b>Blank Model</b>. Save it as <code>my_rcd</code>. Open the Library Browser with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>.</p>
+<h3>The same in code</h3>
+{{code:1}}
+
+<h2>Step 2. Input, transformer primary and switch</h2>
+<h3>With the mouse</h3>
+<table>
+<thead><tr><th>Name it</th><th>Simscape &gt; Electrical folder and block</th><th>Set</th></tr></thead>
+<tr><td>V_in</td><td>Sources &gt; Voltage Source</td><td>DC voltage = 320</td></tr>
+<tr><td>L_m</td><td>Passive &gt; Inductor</td><td>Inductance = 220e-6</td></tr>
+<tr><td>R_par</td><td>Passive &gt; Resistor</td><td>Resistance = 1</td></tr>
+<tr><td>L_lk</td><td>Passive &gt; Inductor</td><td>Inductance = 3.5e-6</td></tr>
+<tr><td>C_oss</td><td>Passive &gt; Capacitor</td><td>Capacitance = 180e-12</td></tr>
+<tr><td>Q1</td><td>Semiconductors &amp; Converters &gt; MOSFET (Ideal, Switching)</td><td>Drain-source on resistance = 0.5<br>Off-state conductance = 1e-9<br>Body diode: Off conductance = 1e-9</td></tr>
+<tr><td>Gate</td><td>Simulink &gt; Sources &gt; Pulse Generator</td><td>Amplitude 10, Period 10e-6, Pulse width 16.85 (percent)</td></tr>
+<tr><td>S2PS_g</td><td>Simscape &gt; Utilities &gt; Simulink-PS Converter</td><td>between Gate and the gate of Q1</td></tr>
+</table>
+<p>Wire one chain: V_in (+), L_m, R_par, L_lk, drain of Q1. Source of Q1 back to V_in (−). C_oss goes from drain to source. Rotate blocks with <kbd>Ctrl</kbd>+<kbd>R</kbd>.</p>
+<h3>The same in code</h3>
+{{code:2}}
+<div class="box ask"><p><b>Why change the off conductance?</b> The block's body diode leaks 1e-5 S by default. At 440 V that is 4.4 mA, enough to damp the ringing noticeably. It showed up because the circuit and the equations of Step 8 differed by 4.5 V rms. With 1e-9 S they agree to 0.4 V. Default values are assumptions too: check them.</p></div>
+
+<h2>Step 3. Output side, ground, solver and meter</h2>
+<h3>With the mouse</h3>
+<table>
+<thead><tr><th>Name it</th><th>Library folder and block</th><th>Connect</th></tr></thead>
+<tr><td>D_sec</td><td>Simscape &gt; Electrical &gt; Semiconductors &amp; Converters &gt; Diode</td><td>anode (+) to the point between L_m and R_par</td></tr>
+<tr><td>V_r</td><td>Simscape &gt; Electrical &gt; Sources &gt; Voltage Source</td><td>DC voltage = 120. Its + to the cathode of D_sec, its − to the V_in rail</td></tr>
+<tr><td>GND</td><td>Simscape &gt; Electrical &gt; Connectors &amp; References &gt; Electrical Reference</td><td>to the return wire</td></tr>
+<tr><td>Solver</td><td>Simscape &gt; Utilities &gt; Solver Configuration</td><td>to the return wire</td></tr>
+<tr><td>V_DS_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Voltage Sensor</td><td>+ to the drain, − to the return</td></tr>
+<tr><td>PS_V</td><td>Simscape &gt; Utilities &gt; PS-Simulink Converter</td><td>from the meter's V port; Output signal unit = V</td></tr>
+<tr><td>Scope, Log_V</td><td>Simulink &gt; Sinks &gt; Scope and To Workspace</td><td>both from PS_V. Log_V: Variable name = vds, Save format = Timeseries</td></tr>
+</table>
+<p>The diode keeps its default values: 0.6 V forward voltage and 0.3 Ω.</p>
+{{fig:m4.png|Your model after Step 3. V_r and D_sec sit across L_m: they conduct only when Q1 is off.}}
+<h3>The same in code</h3>
+{{code:3}}
+
+<h2>Step 4. Run it without a clamp</h2>
+<h3>With the mouse</h3>
+<p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, <b>Solver</b> page: Stop time <code>10e-6</code>, Solver <code>ode23t</code>, Max step size <code>2e-9</code>, Relative tolerance <code>1e-6</code>. Then <kbd>Ctrl</kbd>+<kbd>T</kbd> and open the Scope. The fast ringing has a period of 158 ns, so 2 ns gives about 80 points on each wave.</p>
+<h3>The same in code, plus measurements</h3>
+{{code:4}}
+<h3>You should see</h3>
+{{out:4}}
+{{fig:w4.png|No clamp. Fast ringing (L_lk with C_oss) sits on 440 V until the output side stops conducting near 6 µs. The slow wave after that is L_m ringing with C_oss.}}
+<div class="box"><p><b>Is the answer converged?</b> With a relative tolerance of 1e-4 the peak reads 775.2 V instead of 775.4 V. It barely moves, so you can trust it.</p></div>
+
+<h2>Step 5. Add the clamp</h2>
+<p><b>Predict:</b> C_c starts empty. How long until the clamp voltage settles: one cycle, or many?</p>
+<h3>With the mouse</h3>
+<ol>
+<li>Add a <b>Current Sensor</b> (I_meter), a <b>Diode</b> (D_c), a <b>Capacitor</b> (C_c, 4.7e-9) and a <b>Resistor</b> (R_c, 47e3).</li>
+<li>Chain: drain to I_meter (+), I_meter (−) to the anode of D_c, cathode of D_c to C_c (+). The other end of C_c goes to the <b>V_in rail</b>, not to ground.</li>
+<li>Put R_c in parallel with C_c, and a <b>Voltage Sensor</b> (V_c_meter) across them.</li>
+<li>Add two <b>PS-Simulink Converters</b> (units A and V) and two To Workspace blocks with variable names <code>icl</code> and <code>vc</code>.</li>
+<li>Set Stop time <code>600e-6</code> and Max step size <code>5e-9</code>, then run.</li>
+</ol>
+{{fig:m5.png|The complete circuit. The clamp returns its current to the V_in rail.}}
+<h3>The same in code</h3>
+{{code:5}}
+<h3>You should see</h3>
+{{out:5}}
+{{fig:w5.png|The clamp voltage climbs for about 250 µs, or 25 cycles, then holds. Each tooth is one switching cycle.}}
+<div class="box"><p><b>Reading the code.</b> <code>last(ts, T)</code> keeps only the last T seconds of a waveform. <code>trapz(t, y)/T</code> is the time average. Do not use <code>mean</code> here: the solver takes many more points at the switching edges, so <code>mean</code> gives them too much weight. On this waveform it reads 258 V instead of 256 V.</p></div>
+
+<h2>Step 6. Improve the hand formula</h2>
+<p>The simulation says 256 V and the formula said 286 V. The largest part of the gap is C_oss: before the clamp diode can conduct, the leakage energy must first charge C_oss from 440 V up to {{tex:V_{in}+V_c}}. Taking that energy away gives an equation you can still solve by hand:</p>
+{{TEX:V_c=V_r+\frac{\sqrt{V_r^2+4(1+a)E_{lk}f_{sw}R_c}-V_r}{2(1+a)}\qquad a=\tfrac12C_{oss}f_{sw}R_c=0.423}}
+<p>The result is 265 V. Most of the last 9 V comes from the slow ringing: from the second cycle on, Q1 turns on while L_m still carries a small reverse current, so the peak current is nearer 2.3 A than 2.4 A.</p>
+<h3>Start with a charged capacitor</h3>
+<p>Waiting 60 cycles for every run is slow. Double-click C_c, open <b>Initial Targets</b>, tick the capacitor voltage, set priority High and value 256. Now 4 cycles are enough to see the waveforms.</p>
+<h3>The same in code</h3>
+{{code:6}}
+<h3>You should see</h3>
+{{out:6}}
+{{fig:w6.png|The first turn-off, close up. The clamp cuts the top off the first peak. Its current is a triangle: 2.1 A, gone in about 55 ns.}}
+<p>The short run reads slightly high (259.5 V) because its first cycle starts without the leftover ringing current. Use the long run for the final numbers and the short run for looking at waveforms.</p>
+<div class="box"><p><b>Check by hand.</b> With 265 V on C_c, the leakage current falls at {{tex:(V_c-V_r)/L_{lk}=41\ \text{A/}\mu\text{s} }}. Starting from 2.1 A it needs 51 ns.</p></div>
+
+<h2>Step 7. Experiment: what does R_c do?</h2>
+<p><b>Predict:</b> you want a lower peak voltage. Do you make R_c larger or smaller, and what does it cost?</p>
+<p><b>With the mouse:</b> set R_c to 10, 22, 47 and 100 kΩ, run 400 µs each time and note the peak. The loop does the same work. It also uses your formula to start C_c close to its final voltage.</p>
+{{code:7}}
+<h3>You should see</h3>
+{{out:7}}
+{{fig:w7.png|The trade: a smaller R_c lowers the peak voltage and burns more power.}}
+<p><b>How to choose.</b> 80 % of a 650 V rating is 520 V. Only 10 kΩ meets that, at 2.9 W. With 47 kΩ the MOSFET sees 582 V, or 90 % of its rating, for 1.4 W. If you need both low heat and margin, use an 800 V MOSFET or a transformer with less leakage.</p>
+
+<h2 class="new">Step 8. Build the same circuit from its equations</h2>
+<p>There are four energy stores, so four equations and four <b>Integrator</b> blocks:</p>
+{{TEX:L_m\frac{di_m}{dt}=-u\qquad L_{lk}\frac{di_p}{dt}=V_{in}+u-R_{par}i_p-v}}
+{{TEX:C_{oss}\frac{dv}{dt}=i_p-i_c-\frac{g\,v}{R_{on} }\qquad C_c\frac{dv_c}{dt}=i_c-\frac{v_c}{R_c} }}
+<p>Here <i>g</i> is 1 when Q1 is on. Two things are left: <i>u</i>, the voltage across the output side, and <i>i_c</i>, the clamp current. Both are set by diodes.</p>
+<div class="box"><p><b>A diode is just a bent line.</b> Below 0.6 V no current flows; above it, the current rises with a slope of 1/0.3 Ω. A <b>1-D Lookup Table</b> (Simulink &gt; Lookup Tables) with breakpoints <code>[0 0.6 0.9]</code> and table <code>[0 0 1]</code> draws exactly that. Set its extrapolation method to Linear so the line continues beyond the last point.</p></div>
+<h3>With the mouse</h3>
+<p>Work on one row at a time in the free area below the circuit. Each row is <b>Add</b>, <b>Gain</b>, <b>Integrator</b>.</p>
+<table>
+<thead><tr><th>Row</th><th>Add block (signs)</th><th>Gain</th><th>Integrator gives</th></tr></thead>
+<tr><td>L_m</td><td><code>+-</code> : i_m, i_p, then lookup table Output_side gives u</td><td>-1/220e-6</td><td>i_m</td></tr>
+<tr><td>L_lk</td><td><code>++--</code> : 320, u, 1·i_p, v</td><td>1/3.5e-6</td><td>i_p</td></tr>
+<tr><td>C_oss</td><td><code>+--</code> : i_p, i_c, g·v/0.5</td><td>1/180e-12</td><td>v (v_DS)</td></tr>
+<tr><td>C_c</td><td><code>+--</code> : v, 320, v_c, then lookup table Clamp_diode gives i_c;<br><code>+-</code> : i_c, v_c/47e3</td><td>1/4.7e-9</td><td>v_c, Initial condition 256</td></tr>
+</table>
+<p>Output_side has breakpoints <code>[-1 0 1]</code> and table <code>[120.6-1e6 120.6 120.9]</code>. To the right of zero, D_sec conducts: 120 V + 0.6 V + 0.3 Ω × current. To the left it blocks, and the very steep line keeps the current at practically zero.</p>
+{{fig:m8.png|The equation model. One row for each energy store: L_m, L_lk with C_oss beside it, and the clamp at the bottom.|0,0.572,0.78,1}}
+<h3>The same in code</h3>
+{{code:8}}
+<h3>You should see</h3>
+{{out:8}}
+{{fig:w8.png|Both models draw the same curve, ringing included.}}
+
+<h2>Step 9. Break it on purpose</h2>
+<p><b>Predict:</b> the clamp diode's solder joint opens. How many cycles does the MOSFET survive?</p>
+<h3>With the mouse</h3>
+<ol>
+<li>Delete the wire between D_c and C_c and put an <b>SPST Switch</b> (Switches &amp; Breakers) in the gap. Closed resistance 1e-3, Open conductance 1e-9, Threshold 0.5.</li>
+<li>Drive it from a <b>Step</b> block through a Simulink-PS Converter: Step time 20e-6, Initial value 1, Final value 0.</li>
+<li>Run. The first two cycles are healthy, the next two are not.</li>
+</ol>
+{{fig:m9.png|The switch S_fault can now disconnect the clamp.|0,0,1,0.5}}
+<h3>The same in code</h3>
+{{code:9}}
+<h3>You should see</h3>
+{{out:9}}
+{{fig:w9.png|The very first turn-off after the fault goes past 650 V.}}
+<p><b>What it means.</b> There is no grace period: the next turn-off already exceeds the rating. The lab compares with a 650 V MOSFET; 765 V is 118 % of that.</p>
+
+<h2>Step 10. Make your own block and a 4-channel scope</h2>
+<h3>With the mouse</h3>
+<ol>
+<li>Select S_fault, I_meter, D_c, C_c, R_c and V_c_meter and press <kbd>Ctrl</kbd>+<kbd>G</kbd>. Rename the subsystem RCD_Clamp.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>M</kbd> and add two <b>Edit</b> parameters: <code>R_c</code> = 47e3 and <code>C_c</code> = 4.7e-9.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>R_c</code> as the resistance and <code>C_c</code> as the capacitance.</li>
+<li>Give the Scope 4 input ports and a 4-by-1 layout. Connect PS_V, Gate, PS_I and PS_Vc to inputs 1 to 4.</li>
+<li>Run. Then double-click your block, try 100e3 and run again.</li>
+</ol>
+{{fig:m10.png|The clamp is now a single block with five ports.|0,0,1,0.5}}
+<h3>The same in code</h3>
+{{code:10}}
+<h3>You should see</h3>
+{{out:10}}
+{{fig:w10.png|The four scope channels: drain voltage, gate, clamp current, clamp voltage. The dashed line marks the fault. After it, C_c only discharges through R_c.}}
+<p>The step also saves <code>rcd_handson.slx</code> in the current folder, replacing an earlier copy.</p>
+
+<h2 class="new">The finished model: build_Circuit_002</h2>
+<p>Run <code>build_Circuit_002</code> in the same folder. It creates <code>Circuit_002_RCD_Clamp.slx</code> with both models inside one masked block, RCD_Clamp_Cell, applies a fault at 300 µs and prints this comparison:</p>
+<table>
+<thead><tr><th>Quantity</th><th>Hand</th><th>Equations</th><th>Simscape</th></tr></thead>
+<tr><td>Clamp voltage, mean</td><td>265.1 V</td><td>256.0 V</td><td>255.9 V</td></tr>
+<tr><td>Peak V_DS, healthy</td><td>585.1 V</td><td>582.4 V</td><td>582.3 V</td></tr>
+<tr><td>Clamp ripple</td><td>12.0 V</td><td>11.5 V</td><td>11.5 V</td></tr>
+<tr><td>Heat in R_c</td><td>1.50 W</td><td>1.39 W</td><td>1.39 W</td></tr>
+<tr><td>Peak V_DS, clamp diode open</td><td>774.7 V</td><td>762.5 V</td><td>762.3 V</td></tr>
+</table>
+<h3>Mask parameters</h3>
+<table>
+<thead><tr><th>Name</th><th>Symbol</th><th>Default</th><th>Unit</th><th>Meaning</th><th>In the mask initialization</th></tr></thead>
+<tr><td>V_in</td><td>V_in</td><td>320</td><td>V</td><td>DC input</td><td>used as is</td></tr>
+<tr><td>V_r</td><td>V_r</td><td>120</td><td>V</td><td>Reflected output voltage</td><td>used as is</td></tr>
+<tr><td>I_pk</td><td>I_pk</td><td>2.4</td><td>A</td><td>Peak primary current</td><td><code>t_on = -(L_m+L_lk)/(R_on+R_par) *log(1-I_pk*(R_on+R_par)/V_in)</code></td></tr>
+<tr><td>f_sw_kHz</td><td>f_sw</td><td>100</td><td>kHz</td><td>Switching frequency</td><td><code>T_sw = 1e-3/f_sw_kHz; duty_pct = 100*t_on/T_sw</code></td></tr>
+<tr><td>L_m_uH</td><td>L_m</td><td>220</td><td>µH</td><td>Magnetizing inductance</td><td><code>L_m = L_m_uH*1e-6</code></td></tr>
+<tr><td>L_lk_uH</td><td>L_lk</td><td>3.5</td><td>µH</td><td>Leakage inductance</td><td><code>L_lk = L_lk_uH*1e-6</code></td></tr>
+<tr><td>C_oss_pF</td><td>C_oss</td><td>180</td><td>pF</td><td>MOSFET output capacitance</td><td><code>Coss = C_oss_pF*1e-12</code></td></tr>
+<tr><td>R_on, R_par</td><td>R_on, R_par</td><td>0.5, 1</td><td>Ω</td><td>MOSFET and winding resistance</td><td>used as is</td></tr>
+<tr><td>R_c_k</td><td>R_c</td><td>47</td><td>kΩ</td><td>Clamp resistance</td><td><code>Rc = R_c_k*1e3</code></td></tr>
+<tr><td>C_c_nF</td><td>C_c</td><td>4.7</td><td>nF</td><td>Clamp capacitance</td><td><code>Cc = C_c_nF*1e-9</code>; start voltage <code>V_c0</code> from the Step 6 formula</td></tr>
+<tr><td>V_f, R_d</td><td>V_f, R_d</td><td>0.6, 0.3</td><td>V, Ω</td><td>Diode drop and resistance</td><td>used as is</td></tr>
+<tr><td>fault_mode</td><td></td><td>Clamp diode open</td><td></td><td>None, diode open, resistor open, capacitor shorted</td><td><code>F_diode_en = double(fault_mode == 2)</code>, and so on</td></tr>
+</table>
+<p>The initialization also checks that the core has time to reset, {{tex:t_{on}+L_mI_{pk}/V_r<T_{sw} }}, and stops with a message if it has not.</p>
+<h3>Ports of the masked block</h3>
+<table>
+<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
+<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
+<tr><td>V_DS_beh, V_DS_ee</td><td>Simulink outputs 1, 2</td><td>Drain voltage, V (equations, Simscape)</td></tr>
+<tr><td>V_GS</td><td>Simulink output 3</td><td>Gate drive, 0 or 10 V</td></tr>
+<tr><td>I_clamp_beh, I_clamp_ee</td><td>Simulink outputs 4, 5</td><td>Clamp current, A, positive from the drain into the clamp</td></tr>
+<tr><td>V_clamp_beh, V_clamp_ee</td><td>Simulink outputs 6, 7</td><td>Voltage on C_c, V, measured from the V_in rail</td></tr>
+<tr><td>+</td><td>Physical conserving port</td><td>Drain, left open in the test model</td></tr>
+<tr><td>−</td><td>Physical conserving port</td><td>0 V return: connect Electrical Reference and Solver Configuration here</td></tr>
+</table>
+
+<h2>Practice: three small projects</h2>
+<p>Try each one before you read the answers on the last page. For final numbers, run at least 600 µs.</p>
+<ol>
+<li><b>Better transformer.</b> Interleaved windings cut L_lk to 1.75 µH. Predict the clamp voltage, the peak and the heat, then simulate.</li>
+<li><b>Size of C_c.</b> Try 1, 4.7 and 22 nF with R_c = 47 kΩ. What changes and what does not? (22 nF needs about 2 ms to settle.)</li>
+<li><b>Shorted capacitor.</b> Put an SPST switch across C_c in the Step 6 model and close it at 20 µs. Set Stop time to 100e-6. The drain voltage looks better than ever. Look at the clamp current: what is going wrong?</li>
+</ol>
+
+<h2>When something goes wrong</h2>
+<table>
+<thead><tr><th>What you see</th><th>Cause and fix</th></tr></thead>
+<tr><td>The clamp does nothing: the peak stays at 775 V</td><td>D_c is reversed. Its anode goes to the drain side, its cathode to C_c.</td></tr>
+<tr><td>The clamp voltage is far too low, or still climbing</td><td>The run is too short. C_c starts empty and needs about 25 cycles.</td></tr>
+<tr><td>The ringing dies out faster than in this guide</td><td>Q1 still has its default off conductances. Set both to 1e-9 (Step 2).</td></tr>
+<tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default. Press Stop and set 10e-6.</td></tr>
+<tr><td>"Each physical network must be connected to exactly one Solver Configuration block."</td><td>The Solver Configuration block is missing or not wired to the circuit.</td></tr>
+<tr><td>"Unrecognized function or variable"</td><td>You ran a section before the ones above it. Run Step 0 and Step 1 and go down in order.</td></tr>
+<tr><td>A warning that <code>rcd_handson</code> is "shadowing another name"</td><td>Harmless here. The file you saved in Step 10 has the same name.</td></tr>
+</table>
+
+<div class="box warn"><p><b>Before you try this on a bench.</b> 320 V DC can kill. It is energy class ES3, the highest in IEC 62368-1 and UL 62368-1. The clamp parts sit at up to 580 V, above the input rail, and stay charged after switch-off. Work with someone qualified, discharge the input capacitor and C_c and measure both before you touch anything. Use a differential probe on the drain, never a grounded one.</p></div>
+
+<h3>Choosing real parts</h3>
+<ul>
+<li><b>D_c:</b> ultrafast (reverse recovery 35 ns or less) or silicon carbide, 800 V or more. A slow diode lets current flow backwards.</li>
+<li><b>C_c:</b> C0G ceramic or film, rated at least 1.5 times V_c, here 400 V or more.</li>
+<li><b>R_c:</b> at least twice the heat you calculated, here 3 W, and a voltage rating above V_c.</li>
+<li><b>Layout:</b> keep the loop drain, D_c, C_c, V_in as short as possible. This model leaves out its inductance, which adds to the real peak.</li>
+</ul>
+
+<h2>What to remember</h2>
+<ul>
+<li>The leakage energy {{tex:\tfrac12L_{lk}I_{pk}^2}} arrives every cycle. A clamp does not remove it; it chooses the voltage at which it is burnt.</li>
+<li>Smaller R_c: lower peak, more heat. C_c sets only the ripple.</li>
+<li>Keep V_c well above V_r, or the clamp steals output energy.</li>
+<li>When two models disagree, find out why. Here it was a default value.</li>
+</ul>
+
+<h2>Answers</h2>
+<p><b>1. Better transformer.</b> E_lk halves to 5.04 µJ. The Step 6 formula gives V_c = 214 V and a peak of 534 V. Simulated: 208 V, 533 V and 0.92 W instead of 1.39 W. Without any clamp the peak would still be 677 V, so you still need one.</p>
+<p><b>2. Size of C_c.</b></p>
+<table>
+<thead><tr><th>C_c</th><th>Clamp voltage</th><th>Ripple</th><th>Peak V_DS</th><th>Heat</th></tr></thead>
+<tr><td>1 nF</td><td>250 V</td><td>52.9 V</td><td>598 V</td><td>1.33 W</td></tr>
+<tr><td>4.7 nF</td><td>256 V</td><td>11.5 V</td><td>582 V</td><td>1.39 W</td></tr>
+<tr><td>22 nF</td><td>257 V</td><td>2.5 V</td><td>579 V</td><td>1.40 W</td></tr>
+</table>
+<p>The average voltage and the heat hardly change: R_c sets them. C_c sets the ripple, and half of the ripple adds to the peak. Beyond 4.7 nF you gain only 3 V.</p>
+<p><b>3. Shorted capacitor.</b> V_DS now stops at about 321 V, which looks excellent. But the transformer core needs 120 V in reverse to reset, and the shorted clamp allows only the diode drop. The current therefore no longer returns to zero between cycles. It climbs by about 2 A every cycle: 2.3, 4.6, 6.7, 8.7 A in the first four cycles and 15.6 A in the eighth. A real core saturates long before that and Q1 is destroyed. A low voltage is not always good news: check the current too.</p>
+
+</body>
+</html>

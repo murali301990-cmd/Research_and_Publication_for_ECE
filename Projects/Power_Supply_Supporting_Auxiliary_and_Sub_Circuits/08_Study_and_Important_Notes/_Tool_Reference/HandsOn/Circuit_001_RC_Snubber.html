@@ -1,0 +1,314 @@
+<!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/Circuit_001_RC_Snubber/Circuit_001_HandsOn.m -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuit 001: RC snubber, hands-on MATLAB guide</title>
+<!-- css -->
+</head>
+<body>
+
+<h1>Circuit 001: RC snubber</h1>
+<p class="sub">Build it yourself in MATLAB, Simulink and Simscape Electrical, one step at a time</p>
+
+<p>A MOSFET that switches off quickly makes its own drain voltage overshoot and ring. In this guide you build that circuit, watch it reach 542 V on a 300 V bus, then add one resistor and one capacitor and bring the peak down to 376 V. Each step adds a few blocks, runs the model and tells you what number to expect.</p>
+
+<h3>What you need</h3>
+<ul>
+<li>MATLAB R2026a or later with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
+<li>The script <code>Circuit_001_HandsOn.m</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_001_RC_Snubber</code>.</li>
+</ul>
+
+<h3>How to work through it</h3>
+<ol>
+<li>In MATLAB, open the folder above and then open <code>Circuit_001_HandsOn.m</code>. It is divided into sections by lines that start with <code>%%</code>. Section "Step 4" in the script is Step 4 in this guide.</li>
+<li>Do each step <b>by hand first</b>, using the "With the mouse" list. That is how you learn where things are.</li>
+<li>Then compare with the code. To let the script do a step for you, click inside that section and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (Run Section).</li>
+<li>Check your result against the green box. It shows exactly what MATLAB printed when this guide was made.</li>
+</ol>
+<div class="box"><p><b>Choose one way per model.</b> If you built Steps 1 to 3 by hand and then run the script's Step 1, it closes your model without saving and starts a new one. Save your own copy under another name first. To run only the measuring lines on your own model, type <code>mdl = 'my_snubber'</code> and then those lines.</p></div>
+
+<h2 class="new">The circuit in plain words</h2>
+<figure>
+<svg viewBox="0 0 780 318" role="img" aria-label="Circuit diagram: source V_edge, R_par and L_loop feed the drain node. C_oss, the RC snubber and MOSFET Q1 connect the drain node to the 0 V return." font-family="Segoe UI, Arial, sans-serif" font-size="14">
+<g fill="none" stroke="#1c2430" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path d="M70 146V60H140l5-9 10 18 10-18 10 18 10-18 10 18 5-9H250a10 10 0 0 1 20 0a10 10 0 0 1 20 0a10 10 0 0 1 20 0a10 10 0 0 1 20 0H680V120"/>
+<circle cx="70" cy="170" r="24"/><path d="M57 178h6l6-16h14"/>
+<path d="M70 194V270H680V206"/>
+<path d="M390 60V160M374 160h32M374 170h32M390 170V270"/>
+<path d="M530 60V104l-9 5 18 10-18 10 18 10-18 10 9 5V194M514 194h32M514 204h32M530 204V270"/>
+<path d="M680 120V140H656M656 132v16M656 155v16M656 178v16M656 186h24V206M656 163h24v23M646 136v54M646 186H616"/>
+<path d="M230 270v16M214 286h32M220 292h20M226 298h8"/>
+</g>
+<path d="M658 163l10-5v10z" fill="#1c2430"/>
+<rect x="478" y="84" width="124" height="146" rx="8" fill="none" stroke="#1f5fae" stroke-width="1.8" stroke-dasharray="6 5"/>
+<g fill="#1c2430"><circle cx="390" cy="60" r="4"/><circle cx="530" cy="60" r="4"/><circle cx="390" cy="270" r="4"/><circle cx="530" cy="270" r="4"/><circle cx="230" cy="270" r="4"/></g>
+<g fill="#1c2430">
+<text x="104" y="166">V_edge</text><text x="104" y="184">0 to 300 V in 8 ns</text>
+<text x="172" y="36" text-anchor="middle">R_par 0.5 Ω</text>
+<text x="290" y="36" text-anchor="middle">L_loop 45 nH</text>
+<text x="460" y="48" text-anchor="middle">drain node</text>
+<text x="414" y="162">C_oss</text><text x="414" y="180">450 pF</text>
+<text x="546" y="126">R_s</text><text x="546" y="144">10 Ω</text>
+<text x="552" y="196">C_s</text><text x="552" y="214">2.2 nF</text>
+<text x="629" y="179" text-anchor="middle">gate</text>
+<text x="692" y="160">Q1</text><text x="692" y="178">0.05 Ω</text>
+<text x="252" y="296">0 V (return)</text>
+<text x="738" y="66" text-anchor="middle" font-weight="600">+</text><text x="738" y="124" text-anchor="middle" font-weight="600">V_DS</text><text x="738" y="276" text-anchor="middle" font-weight="600">−</text>
+</g>
+<text x="574" y="252" text-anchor="middle" fill="#1f5fae" font-weight="600">RC snubber</text>
+</svg>
+<figcaption>The whole circuit. The dashed box is the snubber, the part you are designing.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Part</th><th>What it is</th></tr></thead>
+<tr><td>V_edge</td><td>Stands in for the rest of the half-bridge. When Q1 is off it pulls the drain towards the 300 V bus, with an 8 ns rise. When Q1 is on it sits at 0 V.</td></tr>
+<tr><td>L_loop, R_par</td><td>The inductance and resistance of the copper loop. Nobody fits these on purpose: every layout has them.</td></tr>
+<tr><td>C_oss</td><td>The MOSFET's own output capacitance. Together with L_loop it forms a resonant circuit, which is what rings.</td></tr>
+<tr><td>R_s, C_s</td><td>The snubber. C_s lets the fast ringing current through; R_s turns its energy into heat.</td></tr>
+<tr><td>Q1</td><td>The switch. When it turns on, it also empties C_s, ready for the next turn-off.</td></tr>
+</table>
+
+<h2>Step 0. Predict the answer first</h2>
+<p>Always have a number in mind before you simulate. Without one you cannot tell a right answer from a wrong one.</p>
+<p><b>1. Characteristic impedance</b> of the ringing pair. It also tells you which snubber resistor to try:</p>
+{{TEX:Z_0=\sqrt{\frac{L}{C_{oss} } }=\sqrt{\frac{45\ \text{nH} }{450\ \text{pF} } }=10\ \Omega}}
+<p><b>2. Ring frequency:</b></p>
+{{TEX:f_0=\frac{1}{2\pi\sqrt{L\,C_{oss} } }=35.4\ \text{MHz}\qquad\text{(one period = 28.3 ns)}}}
+<p><b>3. Peak without a snubber.</b> The loop damping is only {{tex:\zeta=R_{par}/(2Z_0)=0.025}}, so an instant step would overshoot by 92 %. The real edge takes 8 ns, which is {{tex:x=t_r f_0=0.283}} of a period, and that softens the kick by {{tex:\sin(\pi x)/(\pi x)=0.873}}:</p>
+{{TEX:V_{pk}=300\left(1+0.873\times0.924\right)=542\ \text{V} }}
+<p><b>4. Snubber values.</b> Take {{tex:R_s\approx Z_0=10\ \Omega}} and make C_s at least 3 to 4 times C_oss: 2.2 nF is 4.9 times.</p>
+<p><b>5. The price.</b> C_s is charged and emptied every cycle, so at 100 kHz the resistor burns</p>
+{{TEX:P=C_s V^2 f_{sw}=2.2\ \text{nF}\times(300\ \text{V})^2\times100\ \text{kHz}=19.8\ \text{W} }}
+<h3>In MATLAB</h3>
+{{code:0}}
+<h3>You should see</h3>
+{{out:0}}
+<div class="box"><p><b>MATLAB notes.</b> <code>45e-9</code> means 45 × 10⁻⁹. A semicolon hides the result of a line; delete one and run again to see the value. <code>%</code> starts a comment. In <code>fprintf</code>, <code>%.1f</code> prints a number with one decimal and <code>\n</code> ends the line. The three dots <code>...</code> continue a command on the next line.</p></div>
+
+<h2>Step 1. Make an empty model</h2>
+<h3>With the mouse</h3>
+<ol>
+<li>On the MATLAB <b>Home</b> tab click <b>Simulink</b>, then <b>Blank Model</b>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> and save it as <code>my_snubber</code>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> to open the Library Browser, where all blocks live.</li>
+</ol>
+<h3>The same in code</h3>
+{{code:1}}
+<p>The last two lines define two small helper functions used in every later step: <code>pos</code> turns "left, top, width, height" into the corner coordinates Simulink wants, and <code>wire</code> draws one connection. Nothing is printed; an empty window opens.</p>
+
+<h2>Step 2. Build the power loop</h2>
+<h3>With the mouse</h3>
+<ol>
+<li>Drag these blocks into the model from <b>Simscape &gt; Electrical</b>. A quicker way: click an empty spot in the model and type the block's name.</li>
+<li>Double-click each block and set the values in the table.</li>
+<li>Select V_edge and C_oss and press <kbd>Ctrl</kbd>+<kbd>R</kbd> until + is at the top.</li>
+<li>Connect them by dragging from port to port: V_edge (+) to R_par, to L_loop, to C_oss (+). Then C_oss (−) back to V_edge (−).</li>
+</ol>
+<table>
+<thead><tr><th>Name it</th><th>Library folder and block</th><th>Set</th></tr></thead>
+<tr><td>V_edge</td><td>Sources &gt; Pulse Voltage Source</td><td>Initial value, V1 = 0<br>Pulse value, V2 = 300<br>Pulse delay time, TD = 100e-9<br>Pulse rise time, TR = 8e-9<br>Pulse fall time, TF = 1e-12<br>Pulse width, PW = 192e-9<br>Pulse period, PER = 500e-9</td></tr>
+<tr><td>R_par</td><td>Passive &gt; Resistor</td><td>Resistance = 0.5</td></tr>
+<tr><td>L_loop</td><td>Passive &gt; Inductor</td><td>Inductance = 45e-9</td></tr>
+<tr><td>C_oss</td><td>Passive &gt; Capacitor</td><td>Capacitance = 450e-12</td></tr>
+</table>
+<h3>The same in code</h3>
+{{code:2}}
+<div class="box"><p><b>Reading the code.</b> <code>add_block(source, destination, 'Setting', 'value', ...)</code> copies a library block into your model. Values are written as text, in quotes. In <code>add_line</code>, <code>LConn 1</code> and <code>RConn 1</code> are the first physical ports on a block's left and right side, before you rotate it. For the source and the passive parts, <code>LConn 1</code> is +.</p></div>
+
+<h2>Step 3. Add ground, solver, meter and scope</h2>
+<p>A Simscape circuit does not run until it has two extra blocks: an <b>Electrical Reference</b> (where 0 V is) and a <b>Solver Configuration</b> (one for each separate circuit).</p>
+<h3>With the mouse</h3>
+<table>
+<thead><tr><th>Name it</th><th>Library folder and block</th><th>Connect</th></tr></thead>
+<tr><td>GND</td><td>Simscape &gt; Electrical &gt; Connectors &amp; References &gt; Electrical Reference</td><td>to the bottom (return) wire</td></tr>
+<tr><td>Solver</td><td>Simscape &gt; Utilities &gt; Solver Configuration</td><td>to the return wire</td></tr>
+<tr><td>V_DS_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Voltage Sensor</td><td>+ to the drain wire, − to the return wire</td></tr>
+<tr><td>PS_V</td><td>Simscape &gt; Utilities &gt; PS-Simulink Converter</td><td>input from the meter's V port; Output signal unit = V</td></tr>
+<tr><td>Scope</td><td>Simulink &gt; Sinks &gt; Scope</td><td>from PS_V</td></tr>
+<tr><td>Log_V</td><td>Simulink &gt; Sinks &gt; To Workspace</td><td>from PS_V; Variable name = vds, Save format = Timeseries</td></tr>
+</table>
+<p>To join a wire that already exists, drag from the block's port and drop on the wire. A dot marks the joint.</p>
+{{fig:m4.png|Your model after Step 3. Blue lines are the electrical circuit, brown lines carry a measured value, black lines are ordinary Simulink signals.}}
+<div class="box"><p><b>Two kinds of line.</b> A blue Simscape wire works like real copper: current can flow either way and the solver finds it. A black Simulink line is a one-way number. They cannot be joined directly, so <b>PS-Simulink</b> and <b>Simulink-PS</b> converters sit between them.</p></div>
+<h3>The same in code</h3>
+{{code:3}}
+
+<h2>Step 4. Set the solver and run</h2>
+<h3>With the mouse</h3>
+<ol>
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd> (Model Settings) and open the <b>Solver</b> page.</li>
+<li>Set Stop time <code>300e-9</code>, Type Variable-step, Solver <code>ode23t</code>, Max step size <code>2e-10</code>, Relative tolerance <code>1e-6</code>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>T</kbd> to run, then double-click the Scope.</li>
+</ol>
+<p><b>Why these numbers?</b> The fastest event is the 8 ns edge. A 0.2 ns maximum step puts 40 points on it. <code>ode23t</code> suits circuits that mix fast and slow parts.</p>
+<h3>The same in code, plus measurements</h3>
+{{code:4}}
+<h3>You should see</h3>
+{{out:4}}
+{{fig:w4.png|V_DS with no snubber. The hand calculation said 542 V and 35.4 MHz.}}
+<div class="box"><p><b>Reading the code.</b> <code>out = sim(mdl)</code> runs the model and collects the logged signals; <code>out.vds.Time</code> and <code>out.vds.Data</code> are the two columns of the waveform. <code>[Vpk, k] = max(v)</code> returns the largest value and its position. <code>find(...)</code> lists the points where the voltage crosses 300 V going up, and the average gap between them is the ringing period.</p></div>
+<div class="box ask"><p><b>Is the answer converged?</b> Change the relative tolerance to 1e-4 and run again: the peak stays at 542.2 V but the ringing reads 35.3 MHz. Always tighten the tolerance once and see whether your number moves. In an earlier version of this lab, 1e-4 put one fault result 1.2 V off.</p></div>
+
+<h2>Step 5. Add the snubber</h2>
+<p><b>Predict:</b> will the peak drop to 300 V, or only part of the way?</p>
+<h3>With the mouse</h3>
+<ol>
+<li>Add a <b>Current Sensor</b> (Sensors &amp; Transducers), a <b>Resistor</b> and a <b>Capacitor</b>. Name them I_meter, R_s and C_s. Set 10 and 2.2e-9.</li>
+<li>Connect them in a chain: drain wire to I_meter (+), I_meter (−) to R_s, R_s to C_s, C_s to the return wire.</li>
+<li>Add a second <b>PS-Simulink Converter</b> (unit A) from the sensor's I port to a To Workspace block with variable name <code>isn</code>.</li>
+<li>Run again.</li>
+</ol>
+{{fig:m5.png|The snubber branch hangs between drain and return, in parallel with C_oss.}}
+<h3>The same in code</h3>
+{{code:5}}
+<h3>You should see</h3>
+{{out:5}}
+{{fig:w5.png|One bump, then flat. The snubber cannot remove the overshoot, but it stops the ringing and cuts 542 V to 376 V.}}
+
+<h2>Step 6. Experiment: what does R_s do?</h2>
+<p><b>Predict:</b> if 10 Ω works, does a bigger resistor damp more? Write down your guess, then test it.</p>
+<h3>With the mouse</h3>
+<p>Double-click R_s, change the resistance, run, and note the peak. Repeat for 2, 5, 10, 20 and 50 Ω. Then see how a loop does the same work:</p>
+{{code:6}}
+<h3>You should see</h3>
+{{out:6}}
+{{fig:w6.png|Too small and too large are both bad. The best value is close to Z₀ = 10 Ω.}}
+<p><b>Why the curve has a minimum.</b> With almost no resistance, C_s is just more capacitance: the ringing slows to 14.5 MHz but still reaches 542 V. With a huge resistance, C_s is cut off and you are back to 542 V at 35.4 MHz. Only in between does R_s absorb the energy.</p>
+<div class="box"><p><b>Reading the code.</b> <code>for k = 1:numel(R_values)</code> repeats the block once per value. <code>set_param</code> changes a setting in the model, just like the dialog. <code>num2str</code> turns the number into the text that <code>set_param</code> needs.</p></div>
+
+<h2>Step 7. Add the MOSFET and its gate drive</h2>
+<p>So far C_s only charged. In a real converter Q1 turns on again and empties it through R_s. That discharge is where the heat and a large current pulse come from.</p>
+<h3>With the mouse</h3>
+<table>
+<thead><tr><th>Name it</th><th>Library folder and block</th><th>Set and connect</th></tr></thead>
+<tr><td>Q1</td><td>Simscape &gt; Electrical &gt; Semiconductors &amp; Converters &gt; MOSFET (Ideal, Switching)</td><td>Drain-source on resistance = 0.05. Drain to the drain wire, source to the return wire.</td></tr>
+<tr><td>Gate</td><td>Simulink &gt; Sources &gt; Pulse Generator</td><td>Amplitude 12, Period 500e-9, Pulse width 60 (percent), Phase delay 300e-9</td></tr>
+<tr><td>S2PS_g</td><td>Simscape &gt; Utilities &gt; Simulink-PS Converter</td><td>between Gate and the gate of Q1</td></tr>
+<tr><td>V_Cs_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Voltage Sensor</td><td>across C_s, then a converter (unit V) and a To Workspace block named <code>vcs</code></td></tr>
+</table>
+<p>Change Stop time to <code>500e-9</code> and run. Q1 is off until 300 ns, then on.</p>
+{{fig:m7.png|The complete circuit.}}
+<h3>The same in code</h3>
+{{code:7}}
+<h3>You should see</h3>
+{{out:7}}
+{{fig:w7.png|Turn-off edge at 100 ns, turn-on at 300 ns.}}
+<p><b>Check by hand.</b> At turn-on, the full 300 V of C_s is across R_s and Q1: {{tex:300/(10+0.05)=29.9\ \text{A} }}. The model gives 29.6 A. C_s then empties with a time constant {{tex:R_sC_s=22\ \text{ns} }}, so Q1 must stay on for at least 5 × 22 = 110 ns.</p>
+
+<h2>Step 8. Build the same circuit from its equations</h2>
+<p>This is the other way to model a circuit: write its differential equations and solve them with <b>Integrator</b> blocks. If both models agree, you can trust both.</p>
+<p>Each energy store gives one equation (<i>g</i> is 1 when Q1 is on, otherwise 0):</p>
+{{TEX:L\frac{di}{dt}=v_{in}-R_{par}\,i-v\qquad C_{oss}\frac{dv}{dt}=i-i_s-\frac{g\,v}{R_{on} }\qquad C_s\frac{dv_c}{dt}=i_s=\frac{v-v_c}{R_s} }}
+<h3>With the mouse</h3>
+<p>Work on one equation at a time, in a free area below the circuit. The recipe never changes: <b>Add</b> block for the right-hand side, <b>Gain</b> to divide by L or C, <b>Integrator</b> to get the current or voltage.</p>
+<table>
+<thead><tr><th>Equation</th><th>Add block (signs)</th><th>Gain</th><th>Integrator gives</th></tr></thead>
+<tr><td>Inductor</td><td><code>+--</code> : v_in, 0.5·i, v</td><td>1/45e-9</td><td>i, loop current (i_L)</td></tr>
+<tr><td>C_oss</td><td><code>+--</code> : i, i_s, g·v/0.05</td><td>1/450e-12</td><td>v, drain voltage (v_DS)</td></tr>
+<tr><td>C_s</td><td><code>+-</code> : v, v_c, then Gain 1/10 gives i_s</td><td>1/2.2e-9</td><td>v_c, capacitor voltage (v_Cs)</td></tr>
+</table>
+<p>The source v_in is a <b>Repeating Sequence</b> with Time values <code>[0 100e-9 108e-9 300e-9 300.001e-9 500e-9]</code> and Output values <code>[0 0 300 300 0 0]</code>. Blocks are in Simulink &gt; Sources, Math Operations and Continuous.</p>
+{{fig:m8.png|The equation model. Follow one loop with your finger: v_DS leaves its integrator and returns to the Add blocks that need it.|0,0.655,0.945,1}}
+<h3>The same in code</h3>
+{{code:8}}
+<h3>You should see</h3>
+{{out:8}}
+{{fig:w8.png|Both models give the same curve.}}
+
+<h2>Step 9. Break it on purpose</h2>
+<p><b>Predict:</b> the snubber's solder joint cracks. What does V_DS do at the next turn-off?</p>
+<h3>With the mouse</h3>
+<ol>
+<li>Click the wire between the drain and I_meter and press <kbd>Delete</kbd>.</li>
+<li>Put an <b>SPST Switch</b> (Switches &amp; Breakers) in the gap. Set Closed resistance 1e-3, Open conductance 1e-9, Threshold 0.5.</li>
+<li>Drive its control port from a <b>Step</b> block (Simulink &gt; Sources) through a Simulink-PS Converter. Step time 500e-9, Initial value 1, Final value 0. A 1 closes the switch.</li>
+<li>Set Stop time to <code>1e-6</code> and run. The first 500 ns are healthy, the second 500 ns are faulty.</li>
+</ol>
+{{fig:m9.png|The switch S_fault can now disconnect the snubber.|0,0,1,0.63}}
+<h3>The same in code</h3>
+{{code:9}}
+<h3>You should see</h3>
+{{out:9}}
+{{fig:w9.png|The same turn-off, healthy at 100 ns and with the snubber open at 600 ns.}}
+<p><b>What it means.</b> With a 650 V MOSFET (assumed here; the lab names no part), 376 V is 58 % of the rating. 542 V is 83 %, above the common 80 % derating target.</p>
+
+<h2>Step 10. Make your own block and a 4-channel scope</h2>
+<p>Now pack the snubber into one block with its own settings window, so you can reuse it.</p>
+<h3>With the mouse</h3>
+<ol>
+<li>Drag a selection box around S_fault, I_meter, R_s, C_s and V_Cs_meter. Press <kbd>Ctrl</kbd>+<kbd>G</kbd>. They become one <b>subsystem</b>. Rename it RC_Snubber.</li>
+<li>Select it and press <kbd>Ctrl</kbd>+<kbd>M</kbd> to open the <b>Mask Editor</b>. Add two <b>Edit</b> parameters: <code>R_s</code> with value 10, and <code>C_s</code> with value 2.2e-9.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>R_s</code> as the resistance of the resistor and <code>C_s</code> as the capacitance of the capacitor. The inside now uses the values typed on the outside.</li>
+<li>Open the Scope's configuration properties. Set 4 input ports and a 4-by-1 layout. Connect PS_V, Gate, PS_I and PS_Vcs to inputs 1 to 4.</li>
+<li>Run. Then double-click your block, try 33 Ω, and run again.</li>
+</ol>
+{{fig:m10.png|The snubber is now a single block.|0,0,1,0.63}}
+<h3>The same in code</h3>
+{{code:10}}
+<h3>You should see</h3>
+{{out:10}}
+{{fig:w10.png|The four scope channels: drain voltage, gate, snubber current, snubber capacitor voltage. The dashed line marks the fault.}}
+<p>With R_s = 33 Ω the healthy peak rises to 450.7 V. The step also saves <code>snubber_handson.slx</code> in the current folder, replacing an earlier copy.</p>
+
+<h2>Practice: three small projects</h2>
+<p>Try each one before you read the answers on the last page.</p>
+<ol>
+<li><b>Better layout.</b> The loop inductance drops from 45 nH to 20 nH. Which R_s do you choose? Predict the peak without a snubber, then simulate both.</li>
+<li><b>Size of C_s.</b> Copy the loop from Step 6 and sweep C_s over 1, 2.2, 4.7 and 10 nF with R_s = 10 Ω. Add a column for the power C_s·V²·f. Is a bigger capacitor worth it?</li>
+<li><b>Shorted capacitor.</b> Start from Step 7. Put an SPST switch across C_s and close it at 500 ns with a Step from 0 to 1. Set Stop time to 1e-6. What does V_DS settle at, and what happens to R_s?</li>
+</ol>
+
+<h2>When something goes wrong</h2>
+<table>
+<thead><tr><th>What you see</th><th>Cause and fix</th></tr></thead>
+<tr><td>"Each physical network must be connected to exactly one Solver Configuration block."</td><td>The Solver Configuration block is missing or not wired to the circuit. Connect one, anywhere on the circuit.</td></tr>
+<tr><td>"Check for missing reference node", then a solver error at time 0</td><td>There is no Electrical Reference. Add one on the return wire.</td></tr>
+<tr><td>"The points input cannot lie on objects that do not share the same Physical Modeling domain"</td><td>You tried to join a Simulink signal to a Simscape port. Put a converter between them.</td></tr>
+<tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default. At 0.2 ns per step that is 50 billion steps. Press Stop and set 300e-9.</td></tr>
+<tr><td>Voltages are wildly wrong</td><td>Check the powers of ten. 2.2 in the capacitance field is 2.2 farads; 2.2 nF is 2.2e-9.</td></tr>
+<tr><td>"Unrecognized function or variable"</td><td>You ran a section before the ones above it. Run Step 1 and go down in order.</td></tr>
+<tr><td>A warning that <code>snubber_handson</code> is "shadowing another name"</td><td>Harmless here. You ran Step 1 again and the file you saved in Step 10 has the same name.</td></tr>
+<tr><td>Wrong waveforms after Auto Arrange</td><td>In R2026b, auto-arranging this kind of circuit left some parts disconnected. Place Simscape blocks by hand and check each joint has a dot.</td></tr>
+</table>
+
+<div class="box warn"><p><b>Before you try this on a bench.</b> A 300 V bus can kill. It is energy class ES3, the highest in IEC 62368-1 and UL 62368-1. Work with someone qualified, discharge the bus and measure it before you touch anything, and use a differential probe across the MOSFET, never a grounded one. The snubber resistor dissipates about 20 W and gets very hot.</p></div>
+
+<h2>MATLAB commands you have used</h2>
+<table>
+<thead><tr><th>Command</th><th>What it does</th><th>Step</th></tr></thead>
+<tr><td><code>new_system</code>, <code>open_system</code>, <code>save_system</code></td><td>create, show and save a model</td><td>1, 10</td></tr>
+<tr><td><code>add_block</code>, <code>add_line</code></td><td>place a block, draw a wire</td><td>2 on</td></tr>
+<tr><td><code>delete_line</code></td><td>remove a wire</td><td>9</td></tr>
+<tr><td><code>set_param</code>, <code>get_param</code></td><td>change or read any setting of a block or model</td><td>4, 6, 9</td></tr>
+<tr><td><code>sim</code></td><td>run the model and return the logged signals</td><td>4 on</td></tr>
+<tr><td><code>max</code>, <code>find</code>, <code>diff</code>, <code>mean</code></td><td>measure a waveform</td><td>4</td></tr>
+<tr><td><code>for ... end</code></td><td>repeat a run with different values</td><td>6</td></tr>
+<tr><td><code>table</code>, <code>disp</code>, <code>fprintf</code>, <code>plot</code></td><td>show results</td><td>0, 6, 8</td></tr>
+<tr><td><code>createSubsystem</code>, <code>Simulink.Mask.create</code></td><td>pack blocks into one block with a settings window</td><td>10</td></tr>
+</table>
+
+<h2>What to remember</h2>
+<ul>
+<li>L_loop and C_oss ring at {{tex:1/(2\pi\sqrt{LC})}}. Their impedance {{tex:Z_0=\sqrt{L/C} }} is the first guess for R_s.</li>
+<li>C_s must be several times C_oss, and you pay for it in heat: {{tex:C_sV^2f_{sw} }}.</li>
+<li>Predict, simulate, compare. Then tighten the tolerance and check that the answer stays put.</li>
+</ul>
+<p>To see a finished version with both models side by side, run <code>build_Circuit_001</code> in the same folder. It should report the same peaks: 376.3 V healthy and 542.4 V with the snubber open.</p>
+
+<h2>Answers</h2>
+<p><b>1. Better layout.</b> {{tex:Z_0=\sqrt{20\ \text{nH}/450\ \text{pF} }=6.7\ \Omega}}, so choose 6.8 Ω. Without a snubber the peak is 494 V instead of 542 V; with 6.8 Ω it is 361 V. Shortening the loop is the first fix, the snubber is the second.</p>
+<p><b>2. Size of C_s.</b></p>
+<table>
+<thead><tr><th>C_s</th><th>Peak V_DS</th><th>Power in R_s (C_s·V²·f)</th></tr></thead>
+<tr><td>1 nF</td><td>420 V</td><td>9 W</td></tr>
+<tr><td>2.2 nF</td><td>376 V</td><td>19.8 W</td></tr>
+<tr><td>4.7 nF</td><td>350 V</td><td>42.3 W</td></tr>
+<tr><td>10 nF</td><td>337 V</td><td>90 W</td></tr>
+</table>
+<p>Going from 2.2 to 10 nF gains only 39 V and costs 70 W more heat. It is rarely worth it.</p>
+<p><b>3. Shorted capacitor.</b> V_DS peaks at 323.9 V and settles at 285.7 V, because R_s and R_par now divide the bus: {{tex:300\times10/(10+0.5)=285.7\ \text{V} }}. While Q1 is off, R_s takes {{tex:285.7^2/10=8.2\ \text{kW} }}, so it burns out almost at once. The voltage looks healthy; the resistor is not.</p>
+
+</body>
+</html>
