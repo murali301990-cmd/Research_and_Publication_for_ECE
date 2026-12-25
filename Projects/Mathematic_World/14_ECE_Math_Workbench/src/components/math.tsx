@@ -1,18 +1,29 @@
 "use client";
 
 import katex from "katex";
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 
-const render = (tex: string, display: boolean) => katex.renderToString(tex, { displayMode: display, throwOnError: false, strict: "ignore", trust: false });
-
-/** A display equation. */
-export function Equation({ tex }: { tex: string }) {
-  const html = useMemo(() => render(tex, true), [tex]);
-  return <div className="text-slate-900" dangerouslySetInnerHTML={{ __html: html }} />;
+/** The most recently typeset formulas, so a lab that flips between two states never typesets the same TeX twice. */
+const typeset = new Map<string, string>();
+const TYPESET_MAX = 100;
+function render(tex: string, display: boolean): string {
+  const key = (display ? "D" : "I") + tex;
+  let html = typeset.get(key);
+  if (html === undefined) html = katex.renderToString(tex, { displayMode: display, throwOnError: false, strict: "ignore", trust: false });
+  else typeset.delete(key);
+  typeset.set(key, html);
+  if (typeset.size > TYPESET_MAX) typeset.delete(typeset.keys().next().value!);
+  return html;
 }
 
+/** A display equation. */
+export const Equation = memo(function Equation({ tex }: { tex: string }) {
+  const html = useMemo(() => render(tex, true), [tex]);
+  return <div className="text-slate-900" dangerouslySetInnerHTML={{ __html: html }} />;
+});
+
 /** Text with inline $…$ math. */
-export function MathText({ text }: { text: string }) {
+export const MathText = memo(function MathText({ text }: { text: string }) {
   const parts = useMemo(() => text.split(/(\$[^$]+\$)/g), [text]);
   return (
     <>
@@ -25,7 +36,7 @@ export function MathText({ text }: { text: string }) {
       )}
     </>
   );
-}
+});
 
 /** Display equations written in a sandbox's own source ($$…$$ or \[…\]), used when it sends no telemetry. */
 export function extractEquations(source: string, max = 12): string[] {

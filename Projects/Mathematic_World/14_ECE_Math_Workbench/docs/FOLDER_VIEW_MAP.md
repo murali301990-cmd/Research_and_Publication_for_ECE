@@ -1,6 +1,7 @@
 # Folder → view mapping
 
 All paths are relative to `Projects/<Active_Project>/`. Defined in `src/lib/views.ts`.
+Only Live Sandbox Runner is listed in the sidebar (`SIDEBAR_VIEW_IDS`); the other views open by URL.
 
 | Folder | View | Notes |
 |---|---|---|

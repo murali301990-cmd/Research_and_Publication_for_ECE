@@ -47,6 +47,12 @@ export const VIEWS: ViewDef[] = [
   },
 ];
 
+/** The view shown on first load and after picking a project. */
+export const DEFAULT_VIEW: ViewId = "sandbox";
+
+/** Views listed in the sidebar. The others stay in VIEWS (VIEW_FOLDERS below is built from it) and open by URL only. */
+export const SIDEBAR_VIEW_IDS: ViewId[] = ["sandbox"];
+
 /** Folders that never appear anywhere in the UI (they stay untouched on disk). */
 export const HIDDEN_FOLDERS = [
   "04_Manufacturing_Outputs",
@@ -89,3 +95,5 @@ export const NEW_PROJECT_FOLDERS = [
 ];
 
 export const viewById = (id: ViewId) => VIEWS.find((v) => v.id === id)!;
+export const SIDEBAR_VIEWS = SIDEBAR_VIEW_IDS.map(viewById);
+export const DEFAULT_VIEW_HREF = viewById(DEFAULT_VIEW).href;

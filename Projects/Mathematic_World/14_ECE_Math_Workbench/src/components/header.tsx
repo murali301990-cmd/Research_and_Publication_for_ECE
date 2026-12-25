@@ -2,12 +2,22 @@
 
 import { useProject } from "@/components/project-provider";
 import { cn } from "@/lib/utils";
-import { VIEWS } from "@/lib/views";
+import { DEFAULT_VIEW_HREF, VIEWS } from "@/lib/views";
 import { ChevronRight } from "lucide-react";
 import { usePathname } from "next/navigation";
 
-export function LiveBadge() {
+/** File-watcher state. `compact` (the runner's 40 px bar) shows only the dot, plus how often the sandbox reloaded itself. */
+export function LiveBadge({ compact, reloads = 0, className }: { compact?: boolean; reloads?: number; className?: string }) {
   const { connected, lastEvent } = useProject();
+  if (compact) {
+    const text = connected ? "Watcher live: a saved sandbox reloads by itself" : "Connecting to the file watcher…";
+    return (
+      <span className={cn("inline-flex shrink-0 items-center gap-1 px-1 text-[11px] tabular-nums text-slate-500", className)} title={lastEvent?.path ? `${text}. Last change: ${lastEvent.path}` : text}>
+        <span className={cn("h-2 w-2 rounded-full", connected ? "bg-emerald-500" : "bg-amber-500")} role="img" aria-label={text} />
+        {reloads > 0 && <span title={`Reloaded ${reloads} times after a file change`}>×{reloads}</span>}
+      </span>
+    );
+  }
   return (
     <span
       className={cn(
@@ -22,7 +32,18 @@ export function LiveBadge() {
   );
 }
 
-export function Header() {
+/** Page frame right of the sidebar. The sandbox runner brings its own 40 px bar and uses the whole area. */
+export function PageFrame({ children }: { children: React.ReactNode }) {
+  const runner = usePathname() === DEFAULT_VIEW_HREF;
+  return (
+    <div className="flex min-w-0 flex-1 flex-col">
+      {!runner && <Header />}
+      <main className={cn("min-h-0 flex-1", runner ? "overflow-hidden" : "overflow-y-auto bg-slate-50/40 p-5")}>{children}</main>
+    </div>
+  );
+}
+
+function Header() {
   const { project, current } = useProject();
   const pathname = usePathname();
   const view = VIEWS.find((v) => pathname.startsWith(v.href));

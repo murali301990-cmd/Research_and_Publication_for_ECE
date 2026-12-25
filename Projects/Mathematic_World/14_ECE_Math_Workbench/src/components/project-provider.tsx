@@ -2,6 +2,8 @@
 
 import { getJson, postJson } from "@/lib/client";
 import type { Project, ProjectStatus, WatchEvent } from "@/lib/types";
+import { DEFAULT_VIEW_HREF } from "@/lib/views";
+import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 interface Ctx {
@@ -10,6 +12,7 @@ interface Ctx {
   /** The active project's name; every view and API call is scoped to it. */
   project: string | null;
   current: Project | null;
+  /** Switches the active project and opens the default view. */
   setProject: (name: string) => void;
   showCompleted: boolean;
   setShowCompleted: (v: boolean) => void;
@@ -28,6 +31,7 @@ const ProjectCtx = createContext<Ctx | null>(null);
 const STORE_KEY = "wb.project";
 
 export function ProjectProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectsError, setProjectsError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -65,7 +69,8 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
   const setProject = useCallback((name: string) => {
     localStorage.setItem(STORE_KEY, name);
     setChosen(name);
-  }, []);
+    if (window.location.pathname !== DEFAULT_VIEW_HREF) router.push(DEFAULT_VIEW_HREF);
+  }, [router]);
 
   // One event stream, for the active project only. Switching project closes the old stream.
   useEffect(() => {

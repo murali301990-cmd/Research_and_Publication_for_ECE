@@ -35,6 +35,15 @@ It replaces the old 14-folder / 9-view dashboard (`13_DropX_Tracking_Dashboard` 
 | Live Sandbox Runner | `/sandbox` | `09_Interactive_Sandboxes` (`.html/.js/.svg`, `vendor/` excluded) |
 | Settings | `/settings` | `10_AI_Agents_and_Automation`, `13_DropX_Tracking_Dashboard`, `99_Archive` (toggle) |
 
+Sidebar: only `SIDEBAR_VIEW_IDS` (`src/lib/views.ts`, now just Live Sandbox Runner) is listed under "2. Views".
+`DEFAULT_VIEW` (`sandbox`) opens on first load and after picking a project. The other views are hidden from the
+sidebar but still open by URL (status toggle and TOC ticks live only on `/toc`). Do not remove them from `VIEWS`:
+the watcher and the path guard build `VIEW_FOLDERS` from it.
+
+Runner UI: one 40 px bar (`sandbox-runner.tsx`) replaces the page header on `/sandbox`. Keep telemetry out of React state
+(`telemetry-store.ts` writes numbers in place) and keep the unload-before-load order in `SandboxFrame`. Details:
+`docs/ARCHITECTURE.md` → "Sandbox runner".
+
 Never shown: `04_*`, `05_*`, `06_*`, `07_*`, `11_React_Sandboxes`, `12_Tracking_Dashboard` (`HIDDEN_FOLDERS`). Leave them on disk.
 
 ## Commands
@@ -44,7 +53,7 @@ npm run dev        # http://127.0.0.1:3020
 npm run lint
 npm run typecheck
 npm run build      # standalone output in .next/standalone
-npm run check      # lint + typecheck + build
+npm run check      # lint + typecheck + colours + telemetry + navigator search + build
 npm run build:exe  # Windows installer → release/ECE-Math-Workbench-Setup.exe
 npm run package:share  # installer + portable exe + Workspace_Seed → Dist_Portable_Package/ECE_Math_Workbench_Transfer/
 npm run desktop    # Electron shell on the local build

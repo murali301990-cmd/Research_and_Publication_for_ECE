@@ -54,13 +54,15 @@ colour-blind separation (protan/deutan/tritan) of the role pairs that carry mean
 | `error` | `message, file?, line?, col?` | uncaught error, rejected promise, failed asset or CSP block |
 | `clock` | `paused` | acknowledges Pause/Resume |
 | `escape` | — | Esc pressed inside the sandbox (lets the runner leave fullscreen) |
+| `find` | — | `Ctrl+K`, or `/` outside a text field (opens the finder). Not sent when the sandbox handles the key itself with `preventDefault()` |
 | `palette` | `id, initial?` | palette in use (on start-up, or picked inside the sandbox) |
 | `legend` | `roles` | roles active in the current step (the runner shows them as a colour key) |
 
 ## Control messages (runner → sandbox)
 `{ __wbCtl: "pause" }` / `{ __wbCtl: "play" }`; `{ __wbCtl: "palette", id }` (runner palette switcher) and
 `{ __wbCtl: "highlight", role }` (hover on the runner's colour key; `role: null` clears it); `{ __wbCtl: "zoom", z }`
-(runner zoom buttons, 0.5–2.5; applied as CSS `zoom` on the sandbox page, answered with `{ type: "zoom", z }`). Pause freezes `requestAnimationFrame` callbacks, `performance.now()`
+(runner zoom buttons, 0.5–2.5; applied as CSS `zoom` on the sandbox page, answered with `{ type: "zoom", z }`);
+`{ __wbCtl: "unload" }` (another sandbox was picked: the page pauses and goes to `about:blank`). Pause freezes `requestAnimationFrame` callbacks, `performance.now()`
 and `setInterval` callbacks. `setTimeout` keeps running. Only messages from `parent` are accepted.
 
 ## Fallback

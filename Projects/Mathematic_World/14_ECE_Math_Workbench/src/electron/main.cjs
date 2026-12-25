@@ -135,7 +135,7 @@ async function start() {
     e.preventDefault();
     if (/^https?:/.test(url)) void shell.openExternal(url);
   });
-  await win.loadURL(`${origin}/workbench`);
+  await win.loadURL(origin); // "/" redirects to the default view
 }
 
 if (!app.requestSingleInstanceLock()) {

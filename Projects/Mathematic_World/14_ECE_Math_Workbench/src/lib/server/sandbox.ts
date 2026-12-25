@@ -52,7 +52,11 @@ window.addEventListener("error", function(e){
   post({ type:"error", message:String(e.message || "Script error"), file:String(e.filename || "").split("/").pop(), line:e.lineno || 0, col:e.colno || 0 });
 }, true);
 window.addEventListener("unhandledrejection", function(e){ var r = e.reason; post({ type:"error", message:"Unhandled rejection: " + String(r && r.message || r) }); });
-window.addEventListener("keydown", function(e){ if (e.key === "Escape") post({ type:"escape" }); });
+window.addEventListener("keydown", function(e){ if (e.key === "Escape") post({ type:"escape" });
+  /* Ctrl+K and "/" open the runner's sandbox finder, unless the sandbox uses the key or a text field has it. */
+  if (e.defaultPrevented || e.isComposing) return; var t = e.target, ctl = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === "k";
+  var typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "") && !/^(range|checkbox|radio|button)$/.test(t.type || ""));
+  if (ctl || (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !typing)) { e.preventDefault(); post({ type:"find" }); } });
 document.addEventListener("securitypolicyviolation", function(e){ post({ type:"error", message:"Blocked (offline mode): " + e.blockedURI }); });
 /* Pause clock: requestAnimationFrame and performance.now run on a virtual time base the runner can stop. */
 var realNow = performance.now.bind(performance), realRaf = window.requestAnimationFrame.bind(window);
@@ -69,6 +73,8 @@ window.addEventListener("message", function(e){
   if (e.source !== parent || !e.data || !e.data.__wbCtl) return;
   var c = e.data.__wbCtl;
   if (c === "zoom") { var z = Math.min(3, Math.max(0.4, +e.data.z || 1)); document.documentElement.style.zoom = String(z); window.dispatchEvent(new Event("resize")); post({ type:"zoom", z:z }); return; }
+  /* Leaving for about:blank from in here (not from the runner) keeps this origin's process alive for the next sandbox. */
+  if (c === "unload") { paused = true; location.replace("about:blank"); return; }
   if (c !== "pause" && c !== "play") return;
   if (c === "pause") { tick(); paused = true; }
   if (c === "play") { paused = false; last = realNow(); ensure(); }

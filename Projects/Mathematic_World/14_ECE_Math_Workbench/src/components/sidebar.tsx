@@ -2,10 +2,11 @@
 
 import { useProject } from "@/components/project-provider";
 import { useJson } from "@/lib/client";
+import { sidebarPref, usePref } from "@/lib/prefs";
 import type { SummaryResponse } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { VIEWS, type ViewId } from "@/lib/views";
-import { BookOpenCheck, Cpu, FolderKanban, Lightbulb, MonitorPlay, Plus, Settings, Sigma, X } from "lucide-react";
+import { SIDEBAR_VIEWS, type ViewId } from "@/lib/views";
+import { BookOpenCheck, ChevronsLeft, ChevronsRight, Cpu, FolderKanban, Lightbulb, MonitorPlay, Plus, Settings, Sigma, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -63,24 +64,98 @@ function NewProject({ onDone }: { onDone: () => void }) {
   );
 }
 
+/** "Power_Supply_…" → "PS", for the collapsed rail. */
+const initials = (name: string) =>
+  name
+    .split(/[_-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+
 export function Sidebar() {
   const { projects, projectsError, project, setProject, showCompleted, setShowCompleted, version } = useProject();
   const pathname = usePathname();
+  const rail = usePref(sidebarPref) === "rail";
   const [adding, setAdding] = useState(false);
   const { data: summary } = useJson<SummaryResponse>(project ? `/api/summary?project=${encodeURIComponent(project)}` : null, version);
   const shown = projects.filter((p) => (showCompleted ? p.status === "completed" : p.status === "active"));
   const completedCount = projects.filter((p) => p.status === "completed").length;
 
+  if (rail)
+    return (
+      <aside className="flex w-12 shrink-0 flex-col items-center gap-3 border-r border-slate-200 bg-slate-50 py-1.5">
+        <button
+          onClick={() => sidebarPref.set("open")}
+          aria-label="Expand the sidebar"
+          aria-expanded={false}
+          title="Expand the sidebar"
+          className="flex h-7 w-9 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
+        >
+          <ChevronsRight className="h-4 w-4" />
+        </button>
+        <nav className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto" aria-label="Projects and views">
+          <ul className="space-y-1">
+            {shown.map((p) => (
+              <li key={p.id}>
+                <button
+                  onClick={() => setProject(p.name)}
+                  aria-current={p.name === project}
+                  aria-label={p.name}
+                  title={`${p.name} · ${p.done}/${p.total}`}
+                  className={cn(
+                    "flex h-9 w-9 items-center justify-center rounded-lg text-xs font-bold",
+                    p.name === project ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-200/70",
+                  )}
+                >
+                  {initials(p.name)}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <ul className="space-y-1 border-t border-slate-200 pt-3">
+            {SIDEBAR_VIEWS.map((v) => {
+              const Icon = ICONS[v.id];
+              const active = pathname === v.href;
+              const count = summary?.counts[v.id];
+              return (
+                <li key={v.id}>
+                  <Link
+                    href={v.href}
+                    aria-label={count === undefined ? v.label : `${v.label}, ${count}`}
+                    title={count === undefined ? v.label : `${v.label} (${count})`}
+                    aria-current={active ? "page" : undefined}
+                    className={cn("flex h-9 w-9 items-center justify-center rounded-lg", active ? "bg-white text-indigo-600 shadow-sm ring-1 ring-slate-200" : "text-slate-500 hover:bg-slate-200/70")}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </aside>
+    );
+
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-slate-50">
-      <div className="flex items-center gap-2.5 px-4 py-4">
+      <div className="flex items-center gap-2.5 py-4 pl-4 pr-2">
         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
           <Sigma className="h-5 w-5" aria-hidden />
         </span>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-bold leading-tight text-slate-900">ECE &amp; Math</p>
           <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-500">Workbench</p>
         </div>
+        <button
+          onClick={() => sidebarPref.set("rail")}
+          aria-label="Collapse the sidebar"
+          aria-expanded
+          title="Collapse the sidebar"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-200/70 hover:text-slate-900"
+        >
+          <ChevronsLeft className="h-4 w-4" />
+        </button>
       </div>
 
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
@@ -138,7 +213,7 @@ export function Sidebar() {
         <section>
           <h2 className="mb-1.5 px-1 text-[11px] font-bold uppercase tracking-widest text-slate-500">2. Views</h2>
           <ul className="space-y-0.5">
-            {VIEWS.map((v) => {
+            {SIDEBAR_VIEWS.map((v) => {
               const Icon = ICONS[v.id];
               const active = pathname === v.href;
               const count = summary?.counts[v.id];
