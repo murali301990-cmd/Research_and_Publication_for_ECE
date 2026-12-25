@@ -43,7 +43,8 @@ Production: `npm run build` then `npm run start` (also port 3020).
 npm run build:exe          # release/ECE-Math-Workbench-Setup.exe (per-user install, Start Menu + Desktop shortcut)
 npm run desktop            # run the shell against the local build without installing
 ```
-The installed app starts the bundled server on a random 127.0.0.1 port. It finds the workspace from
+The installed app starts the bundled server on `127.0.0.1:43020`, always the same port so that favorites, reviewed marks and
+layout are kept between starts (if another program uses it: a free port, without the saved settings). It finds the workspace from
 `WORKBENCH_WORKSPACE`, then `%APPDATA%\ece-math-workbench\settings.json`, then the path recorded at build time
 (`src/electron/workspace.json`), and otherwise asks for the folder once. Electron 33.4.11 / electron-builder 25.1.8
 are dev dependencies; packaging uses the local Electron and NSIS caches.

@@ -1,4 +1,4 @@
-// Desktop shell: runs the standalone Next server on 127.0.0.1 (random free port) and shows it in a window.
+// Desktop shell: runs the standalone Next server on 127.0.0.1 (a fixed port, see APP_PORT) and shows it in a window.
 // Dev:       npm run build && npm run desktop
 // Installer: npm run build:exe  (release/ECE-Math-Workbench-Setup.exe)
 const { app, BrowserWindow, dialog, shell } = require("electron");
@@ -80,15 +80,31 @@ async function resolveWorkspace() {
   }
 }
 
-const freePort = () =>
+/** The same port on every start: the browser keeps favorites, reviewed marks and layout per address, port included. */
+const APP_PORT = 43020;
+
+/** Resolves with `port` (0 = any free one) if it can be used. */
+const tryPort = (port) =>
   new Promise((resolve, reject) => {
     const s = net.createServer();
     s.once("error", reject);
-    s.listen(0, "127.0.0.1", () => {
-      const { port } = s.address();
-      s.close(() => resolve(port));
+    s.listen(port, "127.0.0.1", () => {
+      const { port: got } = s.address();
+      s.close(() => resolve(got));
     });
   });
+
+async function pickPort() {
+  // Right after a restart the previous server may still be closing, so give it about 2 s.
+  for (let i = 0; i < 20; i++) {
+    try {
+      return await tryPort(APP_PORT);
+    } catch {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+  return tryPort(0); // taken by another program: the app still works, but starts without the saved settings
+}
 
 const waitFor = (port, tries = 200) =>
   new Promise((resolve, reject) => {
@@ -107,7 +123,7 @@ async function start() {
     dialog.showErrorBox("ECE & Math Workbench", `Server bundle missing:\n${SERVER}\nRun npm run build first.`);
     return app.quit();
   }
-  const port = await freePort();
+  const port = await pickPort();
   server = spawn(process.execPath, [SERVER], {
     cwd: path.dirname(SERVER),
     env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", NODE_ENV: "production", PORT: String(port), HOSTNAME: "127.0.0.1", WORKBENCH_WORKSPACE: workspace },
