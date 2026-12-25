@@ -40,6 +40,10 @@ kbd { font: 9pt "Segoe UI", sans-serif; border: 1px solid #aab4c0; border-radius
 math { font-size: 1.08em; }
 math[display="block"] { margin: 1.5mm 0 3mm; }
 .eq { break-inside: avoid; }
+table.mask { break-inside: auto; font-size: 8.6pt; }
+table.mask th, table.mask td { padding: 0.8mm 1.5mm; }
+table.mask code { font-size: 8.2pt; background: none; padding: 0; }
+.grp td { background: #f3f6fa; break-after: avoid; }
 </style>
 </head>
 <body>
@@ -130,6 +134,38 @@ fprintf(<b>&#x27;Z0 = %.1f Ohm, f0 = %.1f MHz, peak without snubber = %.0f V, P_
 <h3>You should see</h3>
 <pre class="out">Z0 = 10.0 Ohm, f0 = 35.4 MHz, peak without snubber = 542 V, P_Rs = 19.8 W</pre>
 <div class="box"><p><b>MATLAB notes.</b> <code>45e-9</code> means 45 × 10⁻⁹. A semicolon hides the result of a line; delete one and run again to see the value. <code>%</code> starts a comment. In <code>fprintf</code>, <code>%.1f</code> prints a number with one decimal and <code>\n</code> ends the line. The three dots <code>...</code> continue a command on the next line.</p></div>
+
+<h2 class="new">Mask table: every component</h2>
+<p>A <b>mask</b> is the settings window of your own block. This table is for <code>RC_Snubber_Cell</code>, the block that <code>build_Circuit_001</code> creates. It is grouped by component, so you can see where each number ends up.</p>
+<ul>
+<li><b>Block field</b> is the box you see when you double-click the component inside the block.</li>
+<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out by the mask from the other settings.</li>
+<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the result, for example <code>Cs</code>, in the block field.</li>
+</ul>
+<table class="mask"><thead><tr><th style="width:15%">Block field</th><th style="width:13%">Parameter name</th><th style="width:8%">Symbol</th><th style="width:9%">Default value</th><th style="width:6%">Unit</th><th style="width:25%">Physical meaning</th><th style="width:24%">Mask initialization formula</th></tr></thead><tr class="grp"><td colspan="7"><b>V_edge</b> &nbsp; Simscape &gt; Electrical &gt; Sources &gt; Pulse Voltage Source</td></tr><tr><td>Pulse value, V2</td><td><code>V_bus</code></td><td>V_bus</td><td>300</td><td>V</td><td>DC bus voltage, the top of the edge</td><td>used as it is</td></tr><tr><td>Pulse delay time, TD</td><td><code>t_off_ns</code></td><td>t_off</td><td>100</td><td>ns</td><td>Moment Q1 turns off</td><td><code>t_off = t_off_ns*1e-9</code></td></tr><tr><td>Pulse rise time, TR</td><td><code>T_edge_ns</code></td><td>t_r</td><td>8</td><td>ns</td><td>Rise time of the switch node</td><td><code>T_edge = T_edge_ns*1e-9</code></td></tr><tr><td>Pulse width, PW</td><td><code>t_on_ns</code></td><td>t_on</td><td>300</td><td>ns</td><td>Moment Q1 turns on again</td><td><code>t_on = t_on_ns*1e-9; PW = t_on - t_off - T_edge</code></td></tr><tr><td>Pulse period, PER</td><td><code>T_win_ns</code></td><td>T_win</td><td>500</td><td>ns</td><td>Time after which the event repeats</td><td><code>T_win = T_win_ns*1e-9</code></td></tr><tr><td>Initial value, V1</td><td>fixed</td><td>V1</td><td>0</td><td>V</td><td>Voltage while Q1 is on</td><td>none</td></tr><tr><td>Pulse fall time, TF</td><td>fixed</td><td>t_f</td><td>1e-12</td><td>s</td><td>Practically instant</td><td>none</td></tr><tr class="grp"><td colspan="7"><b>R_par</b> &nbsp; Simscape &gt; Electrical &gt; Passive &gt; Resistor</td></tr><tr><td>Resistance</td><td><code>R_par</code></td><td>R_par</td><td>0.5</td><td>Ω</td><td>Resistance of the copper loop</td><td>used as it is</td></tr><tr class="grp"><td colspan="7"><b>L_loop</b> &nbsp; Simscape &gt; Electrical &gt; Passive &gt; Inductor</td></tr><tr><td>Inductance</td><td><code>L_loop_nH</code></td><td>L_loop</td><td>45</td><td>nH</td><td>Inductance of the copper loop</td><td><code>L = L_loop_nH*1e-9</code></td></tr><tr class="grp"><td colspan="7"><b>C_oss</b> &nbsp; Simscape &gt; Electrical &gt; Passive &gt; Capacitor</td></tr><tr><td>Capacitance</td><td><code>C_oss_pF</code></td><td>C_oss</td><td>450</td><td>pF</td><td>Output capacitance of the MOSFET</td><td><code>Coss = C_oss_pF*1e-12</code></td></tr><tr class="grp"><td colspan="7"><b>Q1</b> &nbsp; Simscape &gt; Electrical &gt; Semiconductors & Converters &gt; MOSFET (Ideal, Switching)</td></tr><tr><td>Drain-source on resistance</td><td><code>R_on</code></td><td>R_on</td><td>0.05</td><td>Ω</td><td>Resistance when Q1 is on</td><td>used as it is</td></tr><tr><td>Threshold voltage</td><td>fixed</td><td>V_th</td><td>2</td><td>V</td><td>Q1 is on when the gate is above this (library value)</td><td>none</td></tr><tr class="grp"><td colspan="7"><b>R_snub</b> &nbsp; Simscape &gt; Electrical &gt; Passive &gt; Resistor</td></tr><tr><td>Resistance</td><td><code>R_s</code></td><td>R_s</td><td>10</td><td>Ω</td><td>Snubber resistor: turns the ringing into heat</td><td>used as it is</td></tr><tr class="grp"><td colspan="7"><b>C_snub</b> &nbsp; Simscape &gt; Electrical &gt; Passive &gt; Capacitor</td></tr><tr><td>Capacitance</td><td><code>C_s_nF</code></td><td>C_s</td><td>2.2</td><td>nF</td><td>Snubber capacitor: passes the ringing current</td><td><code>Cs = C_s_nF*1e-9</code></td></tr><tr class="grp"><td colspan="7"><b>F_open_switch, F_short_switch</b> &nbsp; Simscape &gt; Electrical &gt; Switches & Breakers &gt; SPST Switch: one in series with the snubber, one across C_snub</td></tr><tr><td>Closed resistance</td><td>fixed</td><td>R_closed</td><td>1e-3</td><td>Ω</td><td>Contact resistance when closed</td><td>none</td></tr><tr><td>Open conductance</td><td>fixed</td><td>G_open</td><td>1e-9</td><td>S</td><td>Leakage when open</td><td>none</td></tr><tr><td>Threshold</td><td>fixed</td><td></td><td>0.5</td><td></td><td>Closed when the control input is above this</td><td>none</td></tr><tr class="grp"><td colspan="7"><b>gate</b> &nbsp; Simulink &gt; Sources &gt; Pulse Generator</td></tr><tr><td>Pulse width, Phase delay</td><td>calculated</td><td>duty</td><td>40</td><td>%</td><td>Q1 is off between t_off and t_on</td><td><code>duty_pct = 100*(t_on - t_off)/T_win</code></td></tr><tr class="grp"><td colspan="7"><b>VS_DS, VS_Cs, I_sense</b> &nbsp; Simscape &gt; Electrical &gt; Sensors & Transducers, each with a PS-Simulink Converter</td></tr><tr><td>Unit (converter)</td><td>fixed</td><td></td><td>V, V, A</td><td></td><td>Voltage of the drain and of C_snub; snubber current</td><td>none</td></tr><tr class="grp"><td colspan="7"><b>Whole block</b> &nbsp; not a component</td></tr><tr><td>outside only</td><td><code>f_sw_kHz</code></td><td>f_sw</td><td>100</td><td>kHz</td><td>Switching frequency, only for the power calculation</td><td><code>read by the script</code></td></tr><tr><td>outside only</td><td><code>fault_mode</code></td><td></td><td>Snubber open</td><td></td><td>None, Snubber open or Capacitor shorted</td><td><code>F_open_en = double(fault_mode == 2); F_short_en = double(fault_mode == 3)</code></td></tr></table>
+<h3>Make this mask yourself</h3>
+<ol>
+<li>Select the subsystem and press <kbd>Ctrl</kbd>+<kbd>M</kbd>.</li>
+<li>Add one <b>Edit</b> parameter for each parameter name in the table, and one <b>Popup</b> for <code>fault_mode</code>. Enter the default values.</li>
+<li>Paste this into the mask's <b>initialization</b> code. It runs each time you change a setting:</li>
+</ol>
+<pre class="code">L = L_loop_nH*1e-9;  Coss = C_oss_pF*1e-12;  Cs = C_s_nF*1e-9;
+T_edge = T_edge_ns*1e-9;  t_off = t_off_ns*1e-9;  t_on = t_on_ns*1e-9;  T_win = T_win_ns*1e-9;
+PW = t_on - t_off - T_edge;              <i>% flat top of the switch-node pulse</i>
+duty_pct = 100*(t_on - t_off)/T_win;     <i>% Q1 off-time as a share of the window</i>
+F_open_en = double(fault_mode == 2);  F_short_en = double(fault_mode == 3);
+assert(PW &gt; 0 &amp;&amp; t_on &lt; T_win, <b>&#x27;Need t_off + rise time &lt; turn-on &lt; window.&#x27;</b>);</pre>
+<h3>Ports of the block</h3>
+<table>
+<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
+<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
+<tr><td>V_DS_beh, V_DS_ee</td><td>Simulink outputs 1, 2</td><td>Drain voltage, V (equations, Simscape)</td></tr>
+<tr><td>V_GS</td><td>Simulink output 3</td><td>Gate drive, 0 or 12 V</td></tr>
+<tr><td>I_snub_beh, I_snub_ee</td><td>Simulink outputs 4, 5</td><td>Snubber current, A, positive from the drain into R_s</td></tr>
+<tr><td>V_Csnub_beh, V_Csnub_ee</td><td>Simulink outputs 6, 7</td><td>Voltage on C_s, V, positive on the R_s side</td></tr>
+<tr><td>+</td><td>Physical conserving port</td><td>Drain, left open in the test model</td></tr>
+<tr><td>−</td><td>Physical conserving port</td><td>0 V return and reference ground: connect Electrical Reference and Solver Configuration here</td></tr>
+</table>
 
 <h2>Step 1. Make an empty model</h2>
 <h3>With the mouse</h3>

@@ -40,6 +40,10 @@ kbd { font: 9pt "Segoe UI", sans-serif; border: 1px solid #aab4c0; border-radius
 math { font-size: 1.08em; }
 math[display="block"] { margin: 1.5mm 0 3mm; }
 .eq { break-inside: avoid; }
+table.mask { break-inside: auto; font-size: 8.6pt; }
+table.mask th, table.mask td { padding: 0.8mm 1.5mm; }
+table.mask code { font-size: 8.2pt; background: none; padding: 0; }
+.grp td { background: #f3f6fa; break-after: avoid; }
 </style>
 </head>
 <body>
@@ -147,6 +151,40 @@ fprintf(<b>&#x27;Clamp voltage %.0f V, peak with clamp %.0f V, heat in R_c %.2f 
 <pre class="out">On-time 1.676 us, leakage energy 10.08 uJ, peak without clamp 775 V
 Clamp voltage 286 V, peak with clamp 606 V, heat in R_c 1.74 W, ripple 12.9 V</pre>
 <div class="box warn"><p><b>A limit you must respect.</b> The clamp voltage must stay above V_r. If it does not, the clamp takes the energy meant for the output as well, and R_c gets very hot. Aim for V_c of about 1.5 to 2.5 times V_r.</p></div>
+
+<h2 class="new">Mask table: every component</h2>
+<p>A <b>mask</b> is the settings window of your own block. This table is for <code>RCD_Clamp_Cell</code>, the block that <code>build_Circuit_002</code> creates. It is grouped by component, so you can see where each number ends up.</p>
+<ul>
+<li><b>Block field</b> is the box you see when you double-click the component inside the block.</li>
+<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out by the mask from the other settings.</li>
+<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the result, for example <code>Cc</code>, in the block field.</li>
+</ul>
+<table class="mask"><thead><tr><th style="width:15%">Block field</th><th style="width:13%">Parameter name</th><th style="width:8%">Symbol</th><th style="width:9%">Default value</th><th style="width:6%">Unit</th><th style="width:25%">Physical meaning</th><th style="width:24%">Mask initialization formula</th></tr></thead><tr class="grp"><td colspan="7"><b>V_in</b> &nbsp; Simscape &gt; Electrical &gt; Sources &gt; Voltage Source</td></tr><tr><td>DC voltage</td><td><code>V_in</code></td><td>V_in</td><td>320</td><td>V</td><td>DC input voltage</td><td>used as it is</td></tr><tr class="grp"><td colspan="7"><b>L_m</b> &nbsp; Simscape &gt; Electrical &gt; Passive &gt; Inductor</td></tr><tr><td>Inductance</td><td><code>L_m_uH</code></td><td>L_m</td><td>220</td><td>µH</td><td>Magnetizing inductance: stores the output energy</td><td><code>L_m = L_m_uH*1e-6</code></td></tr><tr class="grp"><td colspan="7"><b>R_par</b> &nbsp; Simscape &gt; Electrical &gt; Passive &gt; Resistor</td></tr><tr><td>Resistance</td><td><code>R_par</code></td><td>R_par</td><td>1</td><td>Ω</td><td>Winding resistance</td><td>used as it is</td></tr><tr class="grp"><td colspan="7"><b>L_lk</b> &nbsp; Simscape &gt; Electrical &gt; Passive &gt; Inductor</td></tr><tr><td>Inductance</td><td><code>L_lk_uH</code></td><td>L_lk</td><td>3.5</td><td>µH</td><td>Leakage inductance: source of the voltage spike</td><td><code>L_lk = L_lk_uH*1e-6</code></td></tr><tr class="grp"><td colspan="7"><b>V_r</b> &nbsp; Simscape &gt; Electrical &gt; Sources &gt; Voltage Source</td></tr><tr><td>DC voltage</td><td><code>V_r</code></td><td>V_r</td><td>120</td><td>V</td><td>Output voltage seen from the primary side</td><td>used as it is</td></tr><tr class="grp"><td colspan="7"><b>D_sec, D_clamp</b> &nbsp; Simscape &gt; Electrical &gt; Semiconductors & Converters &gt; Diode: output rectifier and clamp diode, same values</td></tr><tr><td>Forward voltage</td><td><code>V_f</code></td><td>V_f</td><td>0.6</td><td>V</td><td>Voltage drop when it starts to conduct</td><td>used as it is</td></tr><tr><td>On resistance</td><td><code>R_d</code></td><td>R_d</td><td>0.3</td><td>Ω</td><td>Extra drop per ampere</td><td>used as it is</td></tr><tr class="grp"><td colspan="7"><b>C_oss</b> &nbsp; Simscape &gt; Electrical &gt; Passive &gt; Capacitor</td></tr><tr><td>Capacitance</td><td><code>C_oss_pF</code></td><td>C_oss</td><td>180</td><td>pF</td><td>Output capacitance of the MOSFET</td><td><code>Coss = C_oss_pF*1e-12</code></td></tr><tr class="grp"><td colspan="7"><b>Q1</b> &nbsp; Simscape &gt; Electrical &gt; Semiconductors & Converters &gt; MOSFET (Ideal, Switching)</td></tr><tr><td>Drain-source on resistance</td><td><code>R_on</code></td><td>R_on</td><td>0.5</td><td>Ω</td><td>Resistance when Q1 is on</td><td>used as it is</td></tr><tr><td>Off-state conductance</td><td>fixed</td><td>G_off</td><td>1e-9</td><td>S</td><td>Leakage of the switch when off</td><td>none</td></tr><tr><td>Off conductance (body diode)</td><td>fixed</td><td>G_off</td><td>1e-9</td><td>S</td><td>Leakage of the body diode</td><td>none</td></tr><tr><td>Threshold voltage</td><td>fixed</td><td>V_th</td><td>2</td><td>V</td><td>Q1 is on when the gate is above this (library value)</td><td>none</td></tr><tr class="grp"><td colspan="7"><b>C_clamp</b> &nbsp; Simscape &gt; Electrical &gt; Passive &gt; Capacitor</td></tr><tr><td>Capacitance</td><td><code>C_c_nF</code></td><td>C_c</td><td>4.7</td><td>nF</td><td>Clamp capacitor: takes in the leakage energy</td><td><code>Cc = C_c_nF*1e-9</code></td></tr><tr><td>Capacitor voltage (Initial Targets)</td><td>calculated</td><td>V_c0</td><td>265</td><td>V</td><td>Start value, so the clamp settles quickly</td><td><code>V_c0 = V_r + (sqrt(V_r^2 + 4*(1+a)*E_lk*Rc/T_sw) - V_r)/(2*(1+a))</code></td></tr><tr class="grp"><td colspan="7"><b>R_clamp</b> &nbsp; Simscape &gt; Electrical &gt; Passive &gt; Resistor</td></tr><tr><td>Resistance</td><td><code>R_c_k</code></td><td>R_c</td><td>47</td><td>kΩ</td><td>Clamp resistor: turns the energy into heat</td><td><code>Rc = R_c_k*1e3</code></td></tr><tr class="grp"><td colspan="7"><b>F_diode_switch, F_res_switch, F_short_switch</b> &nbsp; Simscape &gt; Electrical &gt; Switches & Breakers &gt; SPST Switch: one for each fault</td></tr><tr><td>Closed resistance</td><td>fixed</td><td>R_closed</td><td>1e-3</td><td>Ω</td><td>Contact resistance when closed</td><td>none</td></tr><tr><td>Open conductance</td><td>fixed</td><td>G_open</td><td>1e-9</td><td>S</td><td>Leakage when open</td><td>none</td></tr><tr><td>Threshold</td><td>fixed</td><td></td><td>0.5</td><td></td><td>Closed when the control input is above this</td><td>none</td></tr><tr class="grp"><td colspan="7"><b>gate</b> &nbsp; Simulink &gt; Sources &gt; Pulse Generator</td></tr><tr><td>Period</td><td><code>f_sw_kHz</code></td><td>f_sw</td><td>100</td><td>kHz</td><td>Switching frequency</td><td><code>T_sw = 1e-3/f_sw_kHz</code></td></tr><tr><td>Pulse width</td><td><code>I_pk</code></td><td>I_pk</td><td>2.4</td><td>A</td><td>Peak primary current; it sets the on-time</td><td><code>t_on = -(L_m+L_lk)/(R_on+R_par)*log(1-I_pk*(R_on+R_par)/V_in); duty_pct = 100*t_on/T_sw</code></td></tr><tr class="grp"><td colspan="7"><b>VS_DS, VS_clamp, I_sense</b> &nbsp; Simscape &gt; Electrical &gt; Sensors & Transducers, each with a PS-Simulink Converter</td></tr><tr><td>Unit (converter)</td><td>fixed</td><td></td><td>V, V, A</td><td></td><td>Voltage of the drain and of C_clamp; clamp current</td><td>none</td></tr><tr class="grp"><td colspan="7"><b>Whole block</b> &nbsp; not a component</td></tr><tr><td>outside only</td><td><code>fault_mode</code></td><td></td><td>Clamp diode open</td><td></td><td>None, Clamp diode open, Clamp resistor open or Clamp capacitor shorted</td><td><code>F_diode_en = double(fault_mode == 2); F_res_en = double(fault_mode == 3); F_short_en = double(fault_mode == 4)</code></td></tr></table>
+<h3>Make this mask yourself</h3>
+<ol>
+<li>Select the subsystem and press <kbd>Ctrl</kbd>+<kbd>M</kbd>.</li>
+<li>Add one <b>Edit</b> parameter for each parameter name in the table, and one <b>Popup</b> for <code>fault_mode</code>. Enter the default values.</li>
+<li>Paste this into the mask's <b>initialization</b> code. It runs each time you change a setting:</li>
+</ol>
+<pre class="code">L_m = L_m_uH*1e-6;  L_lk = L_lk_uH*1e-6;  Coss = C_oss_pF*1e-12;
+Rc = R_c_k*1e3;  Cc = C_c_nF*1e-9;  T_sw = 1e-3/f_sw_kHz;
+t_on = -(L_m + L_lk)/(R_on + R_par)*log(1 - I_pk*(R_on + R_par)/V_in);   <i>% time to reach I_pk</i>
+duty_pct = 100*t_on/T_sw;
+E_lk = 0.5*L_lk*I_pk^2;  a = 0.5*Coss*Rc/T_sw;
+V_c0 = V_r + (sqrt(V_r^2 + 4*(1 + a)*E_lk*Rc/T_sw) - V_r)/(2*(1 + a));  <i>% C_clamp starts here</i>
+F_diode_en = double(fault_mode == 2);  F_res_en = double(fault_mode == 3);  F_short_en = double(fault_mode == 4);
+assert(t_on + L_m*I_pk/V_r &lt; T_sw, <b>&#x27;The core does not reset: lower I_pk, L_m or f_sw.&#x27;</b>);</pre>
+<h3>Ports of the block</h3>
+<table>
+<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
+<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
+<tr><td>V_DS_beh, V_DS_ee</td><td>Simulink outputs 1, 2</td><td>Drain voltage, V (equations, Simscape)</td></tr>
+<tr><td>V_GS</td><td>Simulink output 3</td><td>Gate drive, 0 or 10 V</td></tr>
+<tr><td>I_clamp_beh, I_clamp_ee</td><td>Simulink outputs 4, 5</td><td>Clamp current, A, positive from the drain into the clamp</td></tr>
+<tr><td>V_clamp_beh, V_clamp_ee</td><td>Simulink outputs 6, 7</td><td>Voltage on C_c, V, measured from the V_in rail</td></tr>
+<tr><td>+</td><td>Physical conserving port</td><td>Drain, left open in the test model</td></tr>
+<tr><td>−</td><td>Physical conserving port</td><td>0 V return: connect Electrical Reference and Solver Configuration here</td></tr>
+</table>
 
 <h2>Step 1. Make an empty model</h2>
 <p><b>With the mouse:</b> MATLAB <b>Home</b> tab &gt; <b>Simulink</b> &gt; <b>Blank Model</b>. Save it as <code>my_rcd</code>. Open the Library Browser with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>.</p>
@@ -547,34 +585,7 @@ fprintf(<b>&#x27;With your block: clamp working %.1f V, clamp open %.1f V\n&#x27
 <tr><td>Heat in R_c</td><td>1.50 W</td><td>1.39 W</td><td>1.39 W</td></tr>
 <tr><td>Peak V_DS, clamp diode open</td><td>774.7 V</td><td>762.5 V</td><td>762.3 V</td></tr>
 </table>
-<h3>Mask parameters</h3>
-<table>
-<thead><tr><th>Name</th><th>Symbol</th><th>Default</th><th>Unit</th><th>Meaning</th><th>In the mask initialization</th></tr></thead>
-<tr><td>V_in</td><td>V_in</td><td>320</td><td>V</td><td>DC input</td><td>used as is</td></tr>
-<tr><td>V_r</td><td>V_r</td><td>120</td><td>V</td><td>Reflected output voltage</td><td>used as is</td></tr>
-<tr><td>I_pk</td><td>I_pk</td><td>2.4</td><td>A</td><td>Peak primary current</td><td><code>t_on = -(L_m+L_lk)/(R_on+R_par) *log(1-I_pk*(R_on+R_par)/V_in)</code></td></tr>
-<tr><td>f_sw_kHz</td><td>f_sw</td><td>100</td><td>kHz</td><td>Switching frequency</td><td><code>T_sw = 1e-3/f_sw_kHz; duty_pct = 100*t_on/T_sw</code></td></tr>
-<tr><td>L_m_uH</td><td>L_m</td><td>220</td><td>µH</td><td>Magnetizing inductance</td><td><code>L_m = L_m_uH*1e-6</code></td></tr>
-<tr><td>L_lk_uH</td><td>L_lk</td><td>3.5</td><td>µH</td><td>Leakage inductance</td><td><code>L_lk = L_lk_uH*1e-6</code></td></tr>
-<tr><td>C_oss_pF</td><td>C_oss</td><td>180</td><td>pF</td><td>MOSFET output capacitance</td><td><code>Coss = C_oss_pF*1e-12</code></td></tr>
-<tr><td>R_on, R_par</td><td>R_on, R_par</td><td>0.5, 1</td><td>Ω</td><td>MOSFET and winding resistance</td><td>used as is</td></tr>
-<tr><td>R_c_k</td><td>R_c</td><td>47</td><td>kΩ</td><td>Clamp resistance</td><td><code>Rc = R_c_k*1e3</code></td></tr>
-<tr><td>C_c_nF</td><td>C_c</td><td>4.7</td><td>nF</td><td>Clamp capacitance</td><td><code>Cc = C_c_nF*1e-9</code>; start voltage <code>V_c0</code> from the Step 6 formula</td></tr>
-<tr><td>V_f, R_d</td><td>V_f, R_d</td><td>0.6, 0.3</td><td>V, Ω</td><td>Diode drop and resistance</td><td>used as is</td></tr>
-<tr><td>fault_mode</td><td></td><td>Clamp diode open</td><td></td><td>None, diode open, resistor open, capacitor shorted</td><td><code>F_diode_en = double(fault_mode == 2)</code>, and so on</td></tr>
-</table>
-<p>The initialization also checks that the core has time to reset, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>o</mi><mi>n</mi></mrow></msub><mo>+</mo><msub><mi>L</mi><mi>m</mi></msub><msub><mi>I</mi><mrow><mi>p</mi><mi>k</mi></mrow></msub><mi mathvariant="normal">/</mi><msub><mi>V</mi><mi>r</mi></msub><mo>&lt;</mo><msub><mi>T</mi><mrow><mi>s</mi><mi>w</mi></mrow></msub></mrow><annotation encoding="application/x-tex">t_{on}+L_mI_{pk}/V_r&lt;T_{sw} </annotation></semantics></math></span>, and stops with a message if it has not.</p>
-<h3>Ports of the masked block</h3>
-<table>
-<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
-<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
-<tr><td>V_DS_beh, V_DS_ee</td><td>Simulink outputs 1, 2</td><td>Drain voltage, V (equations, Simscape)</td></tr>
-<tr><td>V_GS</td><td>Simulink output 3</td><td>Gate drive, 0 or 10 V</td></tr>
-<tr><td>I_clamp_beh, I_clamp_ee</td><td>Simulink outputs 4, 5</td><td>Clamp current, A, positive from the drain into the clamp</td></tr>
-<tr><td>V_clamp_beh, V_clamp_ee</td><td>Simulink outputs 6, 7</td><td>Voltage on C_c, V, measured from the V_in rail</td></tr>
-<tr><td>+</td><td>Physical conserving port</td><td>Drain, left open in the test model</td></tr>
-<tr><td>−</td><td>Physical conserving port</td><td>0 V return: connect Electrical Reference and Solver Configuration here</td></tr>
-</table>
+<p>Its settings and ports are in the mask table after Step 0. Double-click the block, change a value and run again.</p>
 
 <h2>Practice: three small projects</h2>
 <p>Try each one before you read the answers on the last page. For final numbers, run at least 600 µs.</p>

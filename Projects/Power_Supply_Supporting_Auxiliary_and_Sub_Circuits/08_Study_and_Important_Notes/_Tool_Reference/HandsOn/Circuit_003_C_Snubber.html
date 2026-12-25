@@ -1,0 +1,381 @@
+<!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/Circuit_003_C_Snubber/Circuit_003_HandsOn.m -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuit 003: C snubber, hands-on MATLAB guide</title>
+<!-- css -->
+</head>
+<body>
+
+<h1>Circuit 003: C snubber</h1>
+<p class="sub">Build it yourself in MATLAB, Simulink and Simscape Electrical, one step at a time</p>
+
+<p>A half-bridge switches 18 A on a 400 V bus. The bulk capacitor is some distance away, and the wiring to it has inductance. When the MOSFET switches off, that inductance drives the drain to 725 V, and a 650 V MOSFET fails. In this guide you see that happen, then fit one capacitor close to the switches and bring the peak down to 507 V.</p>
+
+<h3>What you need</h3>
+<ul>
+<li>MATLAB R2026a or later with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
+<li>The script <code>Circuit_003_HandsOn.m</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_003_C_Snubber</code>.</li>
+<li>Circuit 001 first, if you are new to Simulink.</li>
+</ul>
+
+<h3>How to work through it</h3>
+<ol>
+<li>Open the script in MATLAB. Section "Step 4" in the script is Step 4 in this guide.</li>
+<li>Do each step <b>by hand first</b>, using the "With the mouse" list.</li>
+<li>Then compare with the code. To let the script do a step, click inside that section and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</li>
+<li>Check your result against the green box. It shows exactly what MATLAB printed when this guide was made.</li>
+</ol>
+<div class="box"><p><b>Choose one way per model.</b> The script's Step 1 starts a new model called <code>csnub_handson</code> and closes an open one with that name without saving. Give your own model another name.</p></div>
+
+<h3>What is new compared with circuits 001 and 002</h3>
+<ul>
+<li>a current source that stands in for the load inductor;</li>
+<li>two ringing circuits at once, one fast and one slow;</li>
+<li>a diode made from an Integrator with a lower limit;</li>
+<li>a mask that takes nanofarads and milliohms and converts them for you.</li>
+</ul>
+
+<h2 class="new">The circuit in plain words</h2>
+<figure>
+<svg viewBox="0 0 800 400" role="img" aria-label="Circuit diagram: V_bus feeds R_bus and L_bus to the local bus node. C_snub with its ESR goes from the local bus to the return. From the local bus, L_loop, R_loop and the upper diode D_high lead to the drain node with C_oss and Q1. The load current source goes from V_bus plus to the drain." font-family="Segoe UI, Arial, sans-serif" font-size="14">
+<g fill="none" stroke="#1c2430" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path d="M50 206V40H342M378 40H620V110M50 254V350H730V286"/>
+<circle cx="50" cy="230" r="24"/><path d="M44 219h12M50 213v12M44 242h12"/>
+<circle cx="360" cy="40" r="18"/><path d="M349 40h20M363 34l7 6-7 6"/>
+<path d="M50 110H90l5-8 9 16 9-16 9 16 9-16 9 16 5-8H175a8 8 0 0 1 16 0a8 8 0 0 1 16 0a8 8 0 0 1 16 0a8 8 0 0 1 16 0H400a8 8 0 0 1 16 0a8 8 0 0 1 16 0a8 8 0 0 1 16 0a8 8 0 0 1 16 0H480l5-8 9 16 9-16 9 16 9-16 9 16 5-8H558M558 98v24M558 110l20-11v22zM578 110H620V180H730V262"/>
+<path d="M310 110V190M294 190h32M294 200h32M310 200V240l-8 5 16 9-16 9 16 9-16 9 8 5V350"/>
+<path d="M650 180V258M634 258h32M634 268h32M650 268V350"/>
+<path d="M730 262H714M714 252v18M714 276v14M714 298v14M714 306h16V350M714 283h16v23M704 256v52M704 304H688"/>
+<path d="M180 350v12M164 362h32M170 368h20M176 374h8"/>
+</g>
+<path d="M716 283l10-5v10z" fill="#1c2430"/>
+<rect x="280" y="136" width="112" height="190" rx="8" fill="none" stroke="#1f5fae" stroke-width="1.8" stroke-dasharray="6 5"/>
+<g fill="#1c2430"><circle cx="50" cy="110" r="4"/><circle cx="310" cy="110" r="4"/><circle cx="620" cy="110" r="4"/><circle cx="650" cy="180" r="4"/><circle cx="180" cy="350" r="4"/><circle cx="310" cy="350" r="4"/><circle cx="650" cy="350" r="4"/></g>
+<g fill="#1c2430">
+<text x="84" y="226">V_bus</text><text x="84" y="244">400 V</text>
+<text x="360" y="76" text-anchor="middle">I_load 18 A</text>
+<text x="118" y="140" text-anchor="middle">R_bus</text><text x="118" y="158" text-anchor="middle">0.3 Ω</text>
+<text x="207" y="140" text-anchor="middle">L_bus</text><text x="207" y="158" text-anchor="middle">100 nH</text>
+<text x="310" y="96" text-anchor="middle">local bus</text>
+<text x="432" y="140" text-anchor="middle">L_loop</text><text x="432" y="158" text-anchor="middle">12 nH</text>
+<text x="508" y="140" text-anchor="middle">R_loop</text><text x="508" y="158" text-anchor="middle">0.1 Ω</text>
+<text x="568" y="140" text-anchor="middle">D_high</text>
+<text x="636" y="106">drain node</text>
+<text x="336" y="192" font-size="12">C_snub</text><text x="336" y="207" font-size="12">100 nF</text>
+<text x="326" y="262" font-size="12">ESR</text><text x="326" y="277" font-size="12">15 mΩ</text>
+<text x="626" y="260" text-anchor="end">C_oss</text><text x="626" y="278" text-anchor="end">350 pF</text>
+<text x="684" y="309" text-anchor="end">gate</text>
+<text x="742" y="276">Q1</text><text x="742" y="294">50 mΩ</text>
+<text x="204" y="378">0 V (return)</text>
+</g>
+<text x="402" y="320" fill="#1f5fae" font-weight="600">C snubber</text>
+</svg>
+<figcaption>The whole circuit. The dashed box is the part you are adding: one capacitor. ESR is its own internal resistance.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Part</th><th>What it is</th></tr></thead>
+<tr><td>L_bus, R_bus</td><td>The long way: wiring back to the bulk capacitor. These two values are assumed for this guide.</td></tr>
+<tr><td>L_loop, R_loop</td><td>The short way: the loop through C_snub and the two switches. R_loop is also assumed.</td></tr>
+<tr><td>D_high</td><td>The upper switch of the half-bridge. It carries the load current while Q1 is off, so a diode is enough here.</td></tr>
+<tr><td>I_load</td><td>The load inductor. Its current hardly changes in a few hundred nanoseconds, so a constant current source replaces it.</td></tr>
+<tr><td>C_oss</td><td>The output capacitance of Q1. It rings with whatever inductance is in the loop.</td></tr>
+<tr><td>C_snub, ESR</td><td>The snubber capacitor. It supplies the fast current locally, so the long wiring is not needed for it.</td></tr>
+</table>
+<p><b>What happens at turn-off.</b> Q1 opens and the 18 A charges C_oss to 400 V in 8 ns. D_high then starts to conduct, but the current cannot jump into the loop inductance. For a moment it keeps charging C_oss, and the drain overshoots. The longer the loop, the higher the overshoot.</p>
+
+<h2 class="new">Step 0. Predict the answer first</h2>
+<p><b>1. Impedance of the ring.</b> Without C_snub the current must go through both inductances. With C_snub it needs only the short loop:</p>
+{{TEX:Z_{long}=\sqrt{\frac{L_{loop}+L_{bus} }{C_{oss} } }=\sqrt{\frac{112\ \text{nH} }{350\ \text{pF} } }=17.9\ \Omega\qquad Z_{short}=\sqrt{\frac{12\ \text{nH} }{350\ \text{pF} } }=5.86\ \Omega}}
+<p><b>2. Peak voltage.</b> The switched current times this impedance adds to the bus. <i>R</i> is all the resistance in the loop, and <i>k</i> is what damping leaves of the first peak:</p>
+{{TEX:V_{pk}=V_{bus}+V_f+I\,R+I\,Z\,k\qquad k=e^{-\zeta\arccos\zeta/\sqrt{1-\zeta^2} }\qquad \zeta=\frac{R}{2Z} }}
+<p>Without C_snub, <i>R</i> = 0.45 Ω: {{tex:400+0.8+8.1+18\times17.9\times0.98=725\ \text{V} }}. With C_snub, <i>R</i> = 0.165 Ω: {{tex:400+0.8+3.0+18\times5.86\times0.978=507\ \text{V} }}.</p>
+<p><b>3. Ringing frequency:</b> {{tex:f=1/(2\pi\sqrt{LC_{oss} })}} gives 25.4 MHz and 77.7 MHz.</p>
+<p><b>4. Swing of the local bus.</b> C_snub now rings slowly with L_bus. The size of that swing is about</p>
+{{TEX:\Delta V\approx I\sqrt{\frac{L_{bus} }{C_{snub} } }=18\times\sqrt{\frac{100\ \text{nH} }{100\ \text{nF} } }=18\ \text{V} }}
+<h3>In MATLAB</h3>
+{{code:0}}
+<h3>You should see</h3>
+{{out:0}}
+
+<h2 class="new">Mask table: every component</h2>
+<p>A <b>mask</b> is the settings window of your own block. This table is for <code>C_Snubber_Cell</code>, the block that <code>build_Circuit_003</code> creates. It is grouped by component, so you can see where each number ends up.</p>
+<ul>
+<li><b>Block field</b> is the box you see when you double-click the component inside the block.</li>
+<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out by the mask from the other settings.</li>
+<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the result, for example <code>Cs</code>, in the block field.</li>
+</ul>
+<masktable>
+# V_bus | Simscape > Electrical > Sources > Voltage Source
+DC voltage | V_bus | V_bus | 400 | V | DC bus voltage | =
+# R_bus | Simscape > Electrical > Passive > Resistor
+Resistance | R_bus | R_bus | 0.3 | Ω | Resistance of the bus wiring and bulk capacitor (assumed) | =
+# L_bus | Simscape > Electrical > Passive > Inductor
+Inductance | L_bus_nH | L_bus | 100 | nH | Inductance of the bus wiring (assumed) | L_bus = L_bus_nH*1e-9
+# L_loop | Simscape > Electrical > Passive > Inductor
+Inductance | L_loop_nH | L_loop | 12 | nH | Inductance of the short loop through C_snub | L_loop = L_loop_nH*1e-9
+# R_loop | Simscape > Electrical > Passive > Resistor
+Resistance | R_loop_mOhm | R_loop | 100 | mΩ | Resistance of the short loop (assumed) | R_loop = R_loop_mOhm*1e-3
+# D_high | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | V_f | V_f | 0.8 | V | Voltage drop when it starts to conduct | =
+On resistance | R_d_mOhm | R_d | 50 | mΩ | Extra drop per ampere | R_d = R_d_mOhm*1e-3
+# I_load | Simscape > Electrical > Sources > Current Source
+DC current | I_load | I_load | 18 | A | Load current that Q1 switches | =
+# C_oss | Simscape > Electrical > Passive > Capacitor
+Capacitance | C_oss_pF | C_oss | 350 | pF | Output capacitance of the MOSFET | Coss = C_oss_pF*1e-12
+# Q1 | Simscape > Electrical > Semiconductors & Converters > MOSFET (Ideal, Switching)
+Drain-source on resistance | R_on_mOhm | R_on | 50 | mΩ | Resistance when Q1 is on | R_on = R_on_mOhm*1e-3
+Off-state conductance | - | G_off | 1e-9 | S | Leakage of the switch when off | -
+Off conductance (body diode) | - | G_off | 1e-9 | S | Leakage of the body diode | -
+Threshold voltage | - | V_th | 2 | V | Q1 is on when the gate is above this (library value) | -
+# C_snub | Simscape > Electrical > Passive > Capacitor
+Capacitance | C_snub_nF | C_snub | 100 | nF | Snubber capacitor: holds the local bus still | Cs = C_snub_nF*1e-9
+Capacitor voltage (Initial Targets) | - | v_C | 400 | V | Starts charged to the bus | V_bus
+# R_ESR | Simscape > Electrical > Passive > Resistor
+Resistance | ESR_mOhm | ESR | 15 | mΩ | Internal resistance of C_snub | ESR = ESR_mOhm*1e-3
+# R_extra | Simscape > Electrical > Passive > Resistor: bypassed while healthy
+Resistance | ESR_bad_mOhm | ESR_bad | 250 | mΩ | ESR of an old capacitor, during the high-ESR fault | dESR = (ESR_bad_mOhm - ESR_mOhm)*1e-3
+# F_open_switch, F_esr_switch | Simscape > Electrical > Switches & Breakers > SPST Switch
+Closed resistance | - | R_closed | 1e-4 | Ω | Contact resistance when closed | -
+Open conductance, F_open_switch | - | G_open | 1e-4 | S | An open joint of 10 kΩ, see Step 9 | 1/R_open, with R_open = 1e4
+Open conductance, F_esr_switch | - | G_open | 1e-9 | S | Leakage when open | -
+Threshold | - |  | 0.5 |  | Closed when the control input is above this | -
+# gate | Simulink > Sources > Pulse Generator
+Period | f_sw_kHz | f_sw | 125 | kHz | Switching frequency | T_sw = 1e-3/f_sw_kHz
+Pulse width | duty_pct | D | 50 | % | Share of the period in which Q1 is on | =
+# VS_DS, VS_loc, I_sense | Simscape > Electrical > Sensors & Transducers, each with a PS-Simulink Converter
+Unit (converter) | - |  | V, V, A |  | Voltage of the drain and of the local bus; current in C_snub | -
+# Whole block | not a component
+outside only | fault_mode |  | C_snub open |  | None, C_snub open or C_snub high ESR | F_open_en = double(fault_mode == 2); F_esr_en = double(fault_mode == 3)
+</masktable>
+<h3>Make this mask yourself</h3>
+<ol>
+<li>Select the subsystem and press <kbd>Ctrl</kbd>+<kbd>M</kbd>.</li>
+<li>Add one <b>Edit</b> parameter for each parameter name in the table, and one <b>Popup</b> for <code>fault_mode</code>. Enter the default values.</li>
+<li>Paste this into the mask's <b>initialization</b> code. It runs each time you change a setting:</li>
+</ol>
+{{init}}
+<h3>Ports of the block</h3>
+<table>
+<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
+<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
+<tr><td>V_DS_beh, V_DS_ee</td><td>Simulink outputs 1, 2</td><td>Drain voltage, V (equations, Simscape)</td></tr>
+<tr><td>V_GS</td><td>Simulink output 3</td><td>Gate drive, 0 or 12 V</td></tr>
+<tr><td>I_snub_beh, I_snub_ee</td><td>Simulink outputs 4, 5</td><td>Capacitor current, A, positive from the local bus into C_snub</td></tr>
+<tr><td>V_loc_beh, V_loc_ee</td><td>Simulink outputs 6, 7</td><td>Voltage of the local bus, V</td></tr>
+<tr><td>+</td><td>Physical conserving port</td><td>Drain, left open in the test model</td></tr>
+<tr><td>−</td><td>Physical conserving port</td><td>0 V return and reference ground: connect Electrical Reference and Solver Configuration here</td></tr>
+</table>
+
+<h2>Step 1. Make an empty model</h2>
+<p><b>With the mouse:</b> MATLAB <b>Home</b> tab &gt; <b>Simulink</b> &gt; <b>Blank Model</b>. Save it as <code>my_csnub</code>. Open the Library Browser with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>.</p>
+<h3>The same in code</h3>
+{{code:1}}
+
+<h2>Step 2. Bus, wiring, loop, load and switch</h2>
+<h3>With the mouse</h3>
+<table>
+<thead><tr><th>Name it</th><th>Simscape &gt; Electrical folder and block</th><th>Set</th></tr></thead>
+<tr><td>V_bus</td><td>Sources &gt; Voltage Source</td><td>DC voltage = 400</td></tr>
+<tr><td>R_bus, R_loop</td><td>Passive &gt; Resistor</td><td>Resistance = 0.3 and 0.1</td></tr>
+<tr><td>L_bus, L_loop</td><td>Passive &gt; Inductor</td><td>Inductance = 100e-9 and 12e-9</td></tr>
+<tr><td>D_high</td><td>Semiconductors &amp; Converters &gt; Diode</td><td>Forward voltage = 0.8, On resistance = 0.05</td></tr>
+<tr><td>I_load</td><td>Sources &gt; Current Source</td><td>DC current = 18</td></tr>
+<tr><td>C_oss</td><td>Passive &gt; Capacitor</td><td>Capacitance = 350e-12</td></tr>
+<tr><td>Q1</td><td>Semiconductors &amp; Converters &gt; MOSFET (Ideal, Switching)</td><td>Drain-source on resistance = 0.05<br>Off-state conductance = 1e-9<br>Body diode: Off conductance = 1e-9</td></tr>
+<tr><td>Gate</td><td>Simulink &gt; Sources &gt; Pulse Generator</td><td>Amplitude 12, Period 8e-6, Pulse width 50 (percent)</td></tr>
+<tr><td>S2PS_g</td><td>Simscape &gt; Utilities &gt; Simulink-PS Converter</td><td>between Gate and the gate of Q1</td></tr>
+</table>
+<ol>
+<li>Wire the chain: V_bus (+), R_bus, L_bus, L_loop, R_loop, cathode of D_high. The anode of D_high is the drain node.</li>
+<li>C_oss and Q1 go from the drain node to V_bus (−).</li>
+<li>I_load goes from V_bus (+) to the drain node. The block's <b>+</b> pin goes to the drain: the current leaves the source there.</li>
+</ol>
+<h3>The same in code</h3>
+{{code:2}}
+<div class="box"><p><b>Q1 is on first.</b> The gate is high from 0 to 4 µs, so Q1 carries the 18 A and the drain is near 0 V. The event you want to see is the turn-off at 4 µs.</p></div>
+
+<h2>Step 3. Ground, solver, two meters and the scope</h2>
+<h3>With the mouse</h3>
+<table>
+<thead><tr><th>Name it</th><th>Library folder and block</th><th>Connect</th></tr></thead>
+<tr><td>GND</td><td>Simscape &gt; Electrical &gt; Connectors &amp; References &gt; Electrical Reference</td><td>to the return wire</td></tr>
+<tr><td>Solver</td><td>Simscape &gt; Utilities &gt; Solver Configuration</td><td>to the return wire</td></tr>
+<tr><td>V_DS_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Voltage Sensor</td><td>+ to the drain, − to the return</td></tr>
+<tr><td>V_loc_meter</td><td>the same block</td><td>+ to the point between L_bus and L_loop, − to the return</td></tr>
+<tr><td>PS_V, PS_Vb</td><td>Simscape &gt; Utilities &gt; PS-Simulink Converter</td><td>one for each meter; Output signal unit = V</td></tr>
+<tr><td>Log_V, Log_Vb</td><td>Simulink &gt; Sinks &gt; To Workspace</td><td>Variable names vds and vb, Save format = Timeseries</td></tr>
+<tr><td>Scope</td><td>Simulink &gt; Sinks &gt; Scope</td><td>from PS_V</td></tr>
+</table>
+{{fig:m4.png|Your model after Step 3. The top wire is the load current; the row below it is the long way (left) and the short loop (right).}}
+<h3>The same in code</h3>
+{{code:3}}
+
+<h2>Step 4. Run it without the snubber capacitor</h2>
+<h3>With the mouse</h3>
+<p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, <b>Solver</b> page: Stop time <code>5e-6</code>, Solver <code>ode23t</code>, Max step size <code>5e-10</code>, Relative tolerance <code>1e-8</code>. Then <kbd>Ctrl</kbd>+<kbd>T</kbd>, open the Scope and zoom in at 4 µs.</p>
+<h3>The same in code, plus measurements</h3>
+{{code:4}}
+<h3>You should see</h3>
+{{out:4}}
+{{fig:w4.png|No C_snub. The drain passes the 650 V rating on each of the first four peaks.}}
+<p>The prediction was 725 V and 25.4 MHz.</p>
+
+<h2>Step 5. Add the snubber capacitor</h2>
+<p><b>Predict:</b> C_snub is 286 times larger than C_oss. Will the ringing become slower or faster?</p>
+<h3>With the mouse</h3>
+<ol>
+<li>Add a <b>Current Sensor</b> (I_meter), a <b>Capacitor</b> (C_snub, 100e-9) and a <b>Resistor</b> (ESR, 0.015).</li>
+<li>Wire them in a chain from the local bus to the return: I_meter (+), I_meter (−), C_snub, ESR.</li>
+<li>In C_snub open <b>Initial Targets</b>, tick the capacitor voltage, set priority High and value 400. A real C_snub is already charged to the bus.</li>
+<li>Add a <b>PS-Simulink Converter</b> (unit A) and a To Workspace block with variable name <code>isn</code>. Run again.</li>
+</ol>
+{{fig:m5.png|C_snub and its ESR sit right next to the short loop.}}
+<h3>The same in code</h3>
+{{code:5}}
+<h3>You should see</h3>
+{{out:5}}
+{{fig:w5.png|Two rings at once. Top: the fast ring on the drain. Middle: the slow ring of the local bus, 1.6 MHz. Bottom: the capacitor current contains both.}}
+<p><b>Why faster?</b> The ring current passes through C_oss and C_snub one after the other. In series, the small one decides: 350 pF with 100 nF is still 349 pF. Only the inductance changed, from 112 to 12 nH, so the ring went from 25 to 78 MHz.</p>
+<div class="box"><p><b>Look at the current.</b> The capacitor current peaks at 35 A, almost twice the load current, because the ring swings around 18 A. Choose a capacitor with a high pulse-current rating.</p></div>
+
+<h2>Step 6. Experiment: does a bigger capacitor lower the peak?</h2>
+<p><b>Predict:</b> you replace 100 nF by 470 nF. How much lower is the peak drain voltage?</p>
+<p><b>With the mouse:</b> set C_snub to 10e-9, 47e-9, 100e-9 and 470e-9, run and note the results. The loop does the same work.</p>
+{{code:6}}
+<h3>You should see</h3>
+{{out:6}}
+{{fig:w6.png|Above about 47 nF the peak stays where it is. Only the swing of the local bus keeps shrinking.}}
+<p><b>What it means.</b> From 47 to 470 nF the first peak moves by only 0.1 V. The capacitor's job is to hold the local bus still. With 10 nF it cannot, and the bus swing adds to the peak.</p>
+<p><b>How to choose C_snub.</b> Decide how much the local bus may move, then turn the formula round: {{tex:C_{snub}=L_{bus}(I/\Delta V)^2}}. For 18 A, 100 nH and 20 V this gives 81 nF, so 100 nF is a good choice.</p>
+
+<h2>Step 7. Experiment: what does the loop length do?</h2>
+<p><b>Predict:</b> which one lowers the peak more, a bigger capacitor or a shorter loop?</p>
+<p><b>With the mouse:</b> set L_loop to 4e-9, 7e-9, 12e-9, 20e-9 and 35e-9 and note the peak.</p>
+{{code:7}}
+<h3>You should see</h3>
+{{out:7}}
+{{fig:w7.png|The hand formula and the simulation agree to 0.1 V.}}
+<p><b>How to choose.</b> The lab page marks more than 20 % overshoot as too high. That is 480 V, and it needs a loop just under 7 nH. As a rule of thumb, 1 cm of a narrow loop is several nanohenries, so C_snub must sit directly at the switches.</p>
+
+<h2 class="new">Step 8. Build the same circuit from its equations</h2>
+<p>Four energy stores, four equations, four <b>Integrator</b> blocks:</p>
+{{TEX:C_{oss}\frac{dv}{dt}=I_{load}-i_l-\frac{g\,v}{R_{on} }\qquad L_{loop}\frac{di_l}{dt}=v-V_f-(R_{loop}+R_d)\,i_l-v_b}}
+{{TEX:C_{snub}\frac{dv_c}{dt}=i_l-i_b\qquad L_{bus}\frac{di_b}{dt}=v_b-V_{bus}-R_{bus}\,i_b}}
+<p>Here <i>g</i> is 1 when Q1 is on, and {{tex:v_b=v_c+ESR\,(i_l-i_b)}} is the voltage of the local bus.</p>
+<div class="box"><p><b>A diode from an integrator limit.</b> D_high lets the loop current flow in one direction only. So tick <b>Limit output</b> in the i_loop Integrator and set the lower limit to 0. While the drain is below the bus, the integrator waits at zero, just as the diode blocks.</p></div>
+<h3>With the mouse</h3>
+<p>Work on one row at a time in the free area below the circuit. Each row is <b>Add</b>, <b>Gain</b>, <b>Integrator</b>.</p>
+<table>
+<thead><tr><th>Row</th><th>Add block (signs)</th><th>Gain</th><th>Integrator gives</th></tr></thead>
+<tr><td>C_oss</td><td><code>+--</code> : 18, i_loop, g·v/0.05</td><td>1/350e-12</td><td>v (v_DS)</td></tr>
+<tr><td>L_loop</td><td><code>+---</code> : v, 0.8, 0.15·i_loop, v_loc</td><td>1/12e-9</td><td>i_loop, lower limit 0</td></tr>
+<tr><td>C_snub</td><td><code>+-</code> : i_loop, i_bus</td><td>1/100e-9</td><td>v_Cs, Initial condition 400</td></tr>
+<tr><td>Local bus</td><td><code>++</code> : v_Cs, 0.015·(i_loop − i_bus)</td><td></td><td>no integrator: this is v_loc</td></tr>
+<tr><td>L_bus</td><td><code>+--</code> : v_loc, 400, 0.3·i_bus</td><td>1/100e-9</td><td>i_bus</td></tr>
+</table>
+{{fig:m8.png|The equation model. Top row: C_oss. Middle row: L_loop, then C_snub and its ESR. Bottom row: L_bus.|0,0.555,0.6,1}}
+<h3>The same in code</h3>
+{{code:8}}
+<h3>You should see</h3>
+{{out:8}}
+{{fig:w8.png|Both models draw the same curve.}}
+
+<h2>Step 9. Break it on purpose</h2>
+<p><b>Predict:</b> the solder joint of C_snub cracks. What is the peak at the next turn-off?</p>
+<h3>With the mouse</h3>
+<ol>
+<li>Delete the wire between the local bus and I_meter and put an <b>SPST Switch</b> (Switches &amp; Breakers) in the gap. Closed resistance 1e-3, Open conductance 1e-4, Threshold 0.5.</li>
+<li>Drive it from a <b>Step</b> block through a Simulink-PS Converter: Step time 11.5e-6, Initial value 1, Final value 0.</li>
+<li>Set Stop time to <code>14e-6</code> and run. The turn-off at 4 µs is healthy, the one at 12 µs is not.</li>
+</ol>
+{{fig:m9.png|The switch S_fault can now disconnect the snubber.|0,0,1,0.5}}
+<h3>The same in code</h3>
+{{code:9}}
+<h3>You should see</h3>
+{{out:9}}
+{{fig:w9.png|With C_snub open, the long wiring is back in the loop and the peak returns to 724 V.}}
+<div class="box ask"><p><b>Why is "open" 10 kΩ here?</b> A little current is still flowing in L_bus when the joint opens. In a model it needs somewhere to go. 10 kΩ is a good stand-in: it changes the peak by only 0.5 V. Solver settings matter here too. With a relative tolerance of 1e-6 the same peak reads 723.4 V instead of 724.2 V.</p></div>
+
+<h2>Step 10. Make your own block and a 4-channel scope</h2>
+<h3>With the mouse</h3>
+<ol>
+<li>Select S_fault, I_meter, C_snub and ESR and press <kbd>Ctrl</kbd>+<kbd>G</kbd>. Rename the subsystem C_Snubber.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>M</kbd> and add two <b>Edit</b> parameters: <code>C_snub_nF</code> = 100 and <code>ESR_mOhm</code> = 15.</li>
+<li>Put this in the mask's initialization code: <code>C_s = C_snub_nF*1e-9; R_esr = ESR_mOhm*1e-3;</code></li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>C_s</code> as the capacitance and <code>R_esr</code> as the resistance.</li>
+<li>Give the Scope 4 input ports and a 4-by-1 layout. Connect PS_V, Gate, PS_I and PS_Vb to inputs 1 to 4.</li>
+<li>Run. Then double-click your block, try 10 nF and run again.</li>
+</ol>
+{{fig:m10.png|The snubber is now a single block with four ports.|0,0,1,0.5}}
+<p>The mask of this small block:</p>
+<table>
+<thead><tr><th>Component</th><th>Parameter name</th><th>Symbol</th><th>Default</th><th>Unit</th><th>Physical meaning</th><th>Mask initialization formula</th></tr></thead>
+<tr><td>C_snub</td><td><code>C_snub_nF</code></td><td>C_snub</td><td>100</td><td>nF</td><td>Snubber capacitance</td><td><code>C_s = C_snub_nF*1e-9</code></td></tr>
+<tr><td>ESR</td><td><code>ESR_mOhm</code></td><td>ESR</td><td>15</td><td>mΩ</td><td>Internal resistance of the capacitor</td><td><code>R_esr = ESR_mOhm*1e-3</code></td></tr>
+</table>
+<h3>The same in code</h3>
+{{code:10}}
+<h3>You should see</h3>
+{{out:10}}
+{{fig:w10.png|The four scope channels: drain voltage, gate, capacitor current, local bus voltage. The dashed line marks the fault.}}
+<div class="box warn"><p><b>Not every spike is real.</b> The thin line above 1000 V on channel 4 at 11.5 µs comes from the model. The leftover current, about 0.1 A, is forced through the 10 kΩ of the open joint for about 10 picoseconds. A real circuit has stray capacitance that absorbs it. Always ask what a spike is made of before you believe it.</p></div>
+<p>The step also saves <code>csnub_handson.slx</code> in the current folder, replacing an earlier copy.</p>
+
+<h2 class="new">The finished model: build_Circuit_003</h2>
+<p>Run <code>build_Circuit_003</code> in the same folder. It creates <code>Circuit_003_C_Snubber.slx</code> with both models inside one masked block, C_Snubber_Cell, applies a fault at 11.5 µs and prints this comparison:</p>
+<table>
+<thead><tr><th>Quantity</th><th>Hand</th><th>Equations</th><th>Simscape</th></tr></thead>
+<tr><td>Peak V_DS, healthy</td><td>506.9 V</td><td>506.9 V</td><td>506.9 V</td></tr>
+<tr><td>Local bus swing</td><td>18.0 V</td><td>19.2 V</td><td>19.2 V</td></tr>
+<tr><td>Heat in the ESR at 125 kHz</td><td>0.21 W</td><td>0.23 W</td><td>0.23 W</td></tr>
+<tr><td>Peak V_DS, C_snub open</td><td>724.6 V</td><td>724.2 V</td><td>724.2 V</td></tr>
+</table>
+<p>Its settings and ports are in the mask table after Step 0. Double-click the block, change a value and run again.</p>
+
+<h2>Practice: three small projects</h2>
+<p>Try each one before you read the answers on the last page. Start from the Step 5 model.</p>
+<ol>
+<li><b>Better layout.</b> You move C_snub closer and L_loop drops to 6 nH. Predict the peak, then simulate. Is it below 480 V?</li>
+<li><b>Two snubbers.</b> The C snubber leaves a ring of about 200 V peak to peak. Add the RC snubber from circuit 001 across Q1: 5.6 Ω in series with 1 nF. What happens to the peak and to the ringing, and how much heat does it cost at 125 kHz?</li>
+<li><b>Old capacitor.</b> The ESR has risen from 15 to 250 mΩ. Set Stop time to 11.9e-6. What changes in the peak voltage? What changes in the heat?</li>
+</ol>
+
+<h2>When something goes wrong</h2>
+<table>
+<thead><tr><th>What you see</th><th>Cause and fix</th></tr></thead>
+<tr><td>The drain falls far below zero, or never rises</td><td>I_load is the wrong way round. Its + pin goes to the drain.</td></tr>
+<tr><td>The peak is still 725 V after Step 5</td><td>C_snub is not on the local bus. It connects between L_bus and L_loop.</td></tr>
+<tr><td>A huge current at time 0</td><td>C_snub starts empty. Set its start voltage to 400 V with priority High.</td></tr>
+<tr><td>The ringing dies out faster than in this guide</td><td>Q1 still has its default off conductances. Set both to 1e-9 (Step 2).</td></tr>
+<tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default. Press Stop and set 5e-6.</td></tr>
+<tr><td>"Unrecognized function or variable"</td><td>You ran a section before the ones above it. Run Step 0 and Step 1 and go down in order.</td></tr>
+<tr><td>A warning that <code>csnub_handson</code> is "shadowing another name"</td><td>Harmless here. The file you saved in Step 10 has the same name.</td></tr>
+</table>
+
+<div class="box warn"><p><b>Before you try this on a bench.</b> A 400 V bus can kill. It is energy class ES3, the highest in IEC 62368-1 and UL 62368-1. C_snub and the bulk capacitor stay charged after switch-off. Work with someone qualified, discharge the bus, and measure both capacitors before you touch anything. Use a differential probe on the drain, never a grounded one.</p></div>
+
+<h3>Choosing a real capacitor</h3>
+<ul>
+<li><b>Type:</b> C0G ceramic, or a film capacitor made for snubbers, with low inductance and a high pulse-current rating.</li>
+<li><b>X7R ceramic</b> loses much of its capacitance at high DC voltage. Check the value at 400 V in the datasheet, not the printed value.</li>
+<li><b>Voltage rating:</b> above the highest local bus voltage with margin, here 630 V.</li>
+<li><b>Layout:</b> as close to both switches as possible, with wide copper and several vias. The capacitor's own inductance counts as part of L_loop.</li>
+</ul>
+
+<h2>What to remember</h2>
+<ul>
+<li>A C snubber does not damp. It shortens the loop, and {{tex:I\sqrt{L_{loop}/C_{oss} }}} shrinks with it.</li>
+<li>Its size sets how still the local bus stays: {{tex:\Delta V\approx I\sqrt{L_{bus}/C_{snub} }}}. Beyond that, more capacitance does not lower the peak.</li>
+<li>To kill the ringing that is left, add resistance: an RC snubber.</li>
+</ul>
+
+<h2>Answers</h2>
+<p><b>1. Better layout.</b> {{tex:Z=\sqrt{6\ \text{nH}/350\ \text{pF} }=4.14\ \Omega}}. The formula gives 476.0 V, and so does the simulation. That is below 480 V.</p>
+<p><b>2. Two snubbers.</b> The peak falls from 507 to 435 V, and the ringing is gone within 100 ns. The price is {{tex:C_sV^2f=1\ \text{nF}\times(400\ \text{V})^2\times125\ \text{kHz}=20\ \text{W} }} in the resistor. That is why you first shorten the loop with C_snub and only then add a small RC snubber.</p>
+<p><b>3. Old capacitor.</b> The peak hardly moves: 507.8 V instead of 506.9 V. But the heat inside the capacitor rises from 0.23 to 2.15 W, about nine times. A scope on the drain would not show the problem. The capacitor's temperature would.</p>
+
+</body>
+</html>

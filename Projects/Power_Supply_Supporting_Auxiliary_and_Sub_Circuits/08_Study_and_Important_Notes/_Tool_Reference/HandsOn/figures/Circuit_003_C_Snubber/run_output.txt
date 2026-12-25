@@ -1,0 +1,49 @@
+######## %% Step 0: predict the result with hand formulas
+Without C_snub: peak 725 V, ringing at 25.4 MHz
+With C_snub: peak 507 V, ringing at 77.7 MHz, local bus swing about 18 V
+
+######## %% Step 1: make a new, empty model
+[Warning: The model name 'csnub_handson' is shadowing another name in the MATLAB workspace or path. Type "which -all csnub_handson" at the command line to find the other uses of
+this name. You should change the name of the model to avoid problems.]
+[> In run003 (line 16)]
+
+######## %% Step 2: bus, wiring, commutation loop, load and switch
+
+######## %% Step 3: ground, solver, two voltage meters and the scope
+
+######## %% Step 4: solver settings and first run, without the snubber capacitor
+Without C_snub: peak 724.5 V, 18 ns after turn-off, ringing at 25.4 MHz
+
+######## %% Step 5: add the snubber capacitor, its ESR and a current meter
+With C_snub: peak 506.9 V, ringing at 77.8 MHz
+Local bus: highest 419.2 V.  Capacitor current: highest 35.1 A
+
+######## %% Step 6: experiment - does a bigger capacitor lower the peak?
+    C_snub_nF    Peak_V_DS_V    Bus_swing_V    Hand_swing_V
+    _________    ___________    ___________    ____________
+
+        10          533.3          59.2            56.9
+        47          506.9          27.6            26.3
+       100          506.9          19.2              18
+       470          506.8           9.6             8.3
+
+
+######## %% Step 7: experiment - what does the loop length do?
+    L_loop_nH    Hand_V    Peak_V_DS_V    Overshoot_pct
+    _________    ______    ___________    _____________
+
+        4        462.4        462.3           15.6
+        7          482          482           20.5
+       12        506.9        506.9           26.7
+       20        537.5        537.5           34.4
+       35        581.5        581.5           45.4
+
+
+######## %% Step 8: the same circuit written as equations (four Integrator blocks)
+Peak: Simscape 506.9 V, equations 506.9 V. RMS difference 0.00 V
+
+######## %% Step 9: fault - the solder joint of C_snub opens at 11.5 us
+C_snub connected: 506.9 V.  C_snub open: 724.2 V
+
+######## %% Step 10: turn the snubber into your own masked block; 4-channel Scope
+With your block: C_snub connected 506.9 V, open 724.2 V
