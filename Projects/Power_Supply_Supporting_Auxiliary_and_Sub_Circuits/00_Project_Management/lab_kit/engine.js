@@ -64,8 +64,11 @@
     `<g class="flow-pointer" id="fp-${k}-${i}" style="--c:var(--${b.c})"><g class="rot"><circle class="halo" r="11"/><circle class="core" r="5.5"/><circle class="spec" r="2"/><path class="chev" d="M-3,-4 L5,0 L-3,4" transform="translate(9.5,0)"/></g>${i === 0 ? '<g class="pill"><rect class="pl" y="-8.5" height="17" rx="4"/><text class="pt" y="4"></text></g>' : ''}</g>`).join('')).join('');
   for (const [k, b] of Object.entries(BR)) b.el = Array.from({ length: b.n }, (_, i) => { const e = $(`fp-${k}-${i}`); return { g: e, rot: e.querySelector('.rot'), pill: e.querySelector('.pill'), rect: e.querySelector('.pl'), txt: e.querySelector('.pt') }; });
   const hitB = (a, b) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
+  function textBoxes() {             // part names and values, measured once per label change
+    if (S.tb) return S.tb; S.tb = [...$('sch').querySelectorAll('text')].filter(e => !e.closest('#nbs,#tps,#flow,#prs')).map(e => e.getBBox()).filter(r => r.width).map(r => [r.x, r.x + r.width, r.y + 1, r.y + r.height - 1]); return S.tb;
+  }
   function drawFlow(t) {
-    const busy = [...(S.pb || []), ...(S.badges === false ? [] : (LAB.nb || []).map(([x, y, w]) => [x - w / 2, x + w / 2, y - 8, y + 8]))];
+    const busy = [...textBoxes(), ...(S.pb || []), ...(S.badges === false ? [] : (LAB.nb || []).map(([x, y, w]) => [x - w / 2, x + w / 2, y - 8, y + 8]))];
     for (const [k, b] of Object.entries(BR)) {
       const v = raw(k, t), on = Math.abs(v) > (b.min ?? b.mn), rev = !b.sig && (S.flow < 0) !== (v < 0);
       $('ln-' + k).classList.toggle('on', on); $('lg-' + k).classList.toggle('off', !on);
@@ -75,8 +78,8 @@
         const q = along(b, s); e.g.setAttribute('transform', `translate(${q.x.toFixed(1)},${q.y.toFixed(1)})`); e.rot.setAttribute('transform', `rotate(${(q.a + (rev ? 180 : 0)).toFixed(0)})`);
         if (e.pill) {                                 // value pill, 14 px clear of the wire
           const tx = `${b.tag} = ${FU(v, b.u || 'A')}`, w = tx.length * 6.3 + 10, vert = Math.abs(Math.sin(q.a * Math.PI / 180)) > 0.5; if (e.txt.textContent !== tx) { e.txt.textContent = tx; e.rect.setAttribute('width', w); e.rect.setAttribute('x', -w / 2); }
-          let best = null; for (const f of [b.flip || 1, -(b.flip || 1)]) {      // keep clear of probes, badges and other pills; flip sides only when needed
-            const dy = vert ? 0 : clamp(q.y + (b.dy || -24) * f, VB.y + 11, VB.y + VB.height - 11) - q.y, dx = clamp(q.x + (vert ? (b.side || 1) * f * (14 + w / 2) : 0), VX[0] + w / 2, VX[1] - w / 2) - q.x, bx = [q.x + dx - w / 2 - 1, q.x + dx + w / 2 + 1, q.y + dy - 9.5, q.y + dy + 9.5], n = busy.filter(z => hitB(bx, z)).length; if (!best || n < best.n) best = { n, dx, dy, bx, f }; if (!n) break;
+          let best = null; for (const [f, far] of [[b.flip || 1, 1], [-(b.flip || 1), 1], [b.flip || 1, 1.8], [-(b.flip || 1), 1.8]]) {      // keep clear of probes, badges and other pills; flip sides only when needed
+            const dy = vert ? 0 : clamp(q.y + (b.dy || -24) * f * far, VB.y + 11, VB.y + VB.height - 11) - q.y, dx = clamp(q.x + (vert ? (b.side || 1) * f * far * (14 + w / 2) : 0), VX[0] + w / 2, VX[1] - w / 2) - q.x, bx = [q.x + dx - w / 2 - 1, q.x + dx + w / 2 + 1, q.y + dy - 9.5, q.y + dy + 9.5], n = busy.filter(z => hitB(bx, z)).length; if (!best || n < best.n) best = { n, dx, dy, bx, f }; if (!n) break;
           }
           b.flip = best.f; busy.push(best.bx); e.pill.setAttribute('transform', `translate(${best.dx.toFixed(1)},${best.dy.toFixed(1)})`);
         }
@@ -106,7 +109,7 @@
   $('sch').addEventListener('pointerleave', () => { $('tip').style.display = 'none'; });
 
   /* ---------- numbers beside the parts, tiles and checks ---------- */
-  function labels() {
+  function labels() { S.tb = null;
     for (const [k, b] of Object.entries(BR)) { const A = sim.a[k] || Object.values(sim.ds || {}).map(d => d.a[k]).find(Boolean) || [0]; let m = 0; for (const v of A) m = Math.max(m, Math.abs(v)); b.mn = Math.max(1e-9, m * 0.004); }      // hide flow pointers below 0.4 % of the peak
     all('[data-k]').forEach(e => { const s = LAB.sl.find(q => q[0] === e.dataset.k); e.textContent = slf(s[5], P[s[0]]); });
     LAB.sl.forEach(([k, , , , , f, list]) => { $('s-' + k).value = list ? list.indexOf(P[k]) : P[k]; $('o-' + k).textContent = slf(f, P[k]); });

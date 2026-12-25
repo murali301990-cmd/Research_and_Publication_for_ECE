@@ -1,8 +1,8 @@
-# Power_Supply_Supporting_Auxiliary_and_Sub_Circuits — Interactive Sandbox Table of Contents (001–149)
+# Power_Supply_Supporting_Auxiliary_and_Sub_Circuits — Interactive Sandbox Table of Contents (001–180)
 
 > **Scope:** Strictly isolated to `Projects/Power_Supply_Supporting_Auxiliary_and_Sub_Circuits/`.  
 > **Master App Index:** Synced with `00_Project_Management/EE_Projects_TOC.json` and `sandboxes_index.json`.  
-> **Numbering Note:** All **149** existing sandboxes are serially numbered `001`–`149` in strict curriculum order (preserving original chapter reference `#1–#3, #5–#39, #41–#102, #104–#110, #112–#153`; chapters `#4`, `#40`, `#103` and `#111` are not yet built).
+> **Numbering Note:** All **180** existing sandboxes are serially numbered `001`–`180` in strict curriculum order (preserving original chapter reference `#1–#3, #5–#39, #41–#102, #104–#110, #112–#184`; chapters `#4`, `#40`, `#103` and `#111` are not yet built).
 
 ## Category Summary
 
@@ -18,7 +18,9 @@
 | `108`–`121` | Category 8: PFC, AC Line, Three-Phase & DC-Link Circuits | 14 |
 | `122`–`136` | Category 9: Soft Switching, Multilevel & Coupled-Magnetics Stages | 15 |
 | `137`–`149` | Category 10: Advanced Gate Drive & Paralleled Devices | 13 |
-| **Total** | **All Interactive Sandboxes** | **149** |
+| `150`–`166` | Category 11: Isolated Sensing, Digital Control & Telemetry | 17 |
+| `167`–`180` | Category 12: Thermal, Safety Monitoring & Backup Energy | 14 |
+| **Total** | **All Interactive Sandboxes** | **180** |
 
 ## Category 1: Passive & Active Snubbers / Clamps (`001`–`017`)
 
@@ -218,3 +220,44 @@
 | `147` | #151 | [147. Parallel MOSFET Gate-Ballast Resistors (Oscillation Suppression)](../09_Interactive_Sandboxes/parallel_mosfet_gate_ballast_lab.html) | Advanced Gate Drive & Paralleled Devices | R_ballast > √(L_loop/C_iss) to damp the gate loop | ✅ Ready / Telemetry Active |
 | `148` | #152 | [148. Parallel MOSFET Source-Degeneration Balancing Resistors](../09_Interactive_Sandboxes/source_degeneration_balancing_lab.html) | Advanced Gate Drive & Paralleled Devices | I_1/I_3 = (R_on3 + R_s)/(R_on1 + R_s) | ✅ Ready / Telemetry Active |
 | `149` | #153 | [149. Current-Mirror / Magnetic-Coupled Parallel Current Balancer](../09_Interactive_Sandboxes/magnetic_coupled_current_balancer_lab.html) | Advanced Gate Drive & Paralleled Devices | ΔI = V_bus·t_skew/L: equal currents cancel the flux | ✅ Ready / Telemetry Active |
+
+## Category 11: Isolated Sensing, Digital Control & Telemetry (`150`–`166`)
+
+| Serial | Ch # | Circuit / Sandbox Title | Subsystem Category | Key Equations / Focus | Status |
+|:---:|:---:|---|---|---|:---:|
+| `150` | #154 | [150. Hall-Effect Isolated Current-Sensor Conditioning Filter](../09_Interactive_Sandboxes/hall_current_sensor_filter_lab.html) | Isolated Sensing, Digital Control & Telemetry | V_out = V_zero + S·I_p; f_c = 1/(2π·2R_f·(C_d + C_cm/2)) | ✅ Ready / Telemetry Active |
+| `151` | #155 | [151. Rogowski Coil Integrator & Di/Dt Sensing Network](../09_Interactive_Sandboxes/rogowski_coil_integrator_lab.html) | Isolated Sensing, Digital Control & Telemetry | v_coil = M·di/dt; V_out = M/(R_int·C_int)·I | ✅ Ready / Telemetry Active |
+| `152` | #156 | [152. Fluxgate Zero-Flux Precision Current-Sensor Feedback](../09_Interactive_Sandboxes/fluxgate_zero_flux_sensor_lab.html) | Isolated Sensing, Digital Control & Telemetry | N_p·I_p = N_s·I_s when the core flux is zero | ✅ Ready / Telemetry Active |
+| `153` | #157 | [153. Differential Voltage-Sense Amplifier (Remote Sense Compensation)](../09_Interactive_Sandboxes/differential_remote_sense_lab.html) | Isolated Sensing, Digital Control & Telemetry | V_diff = (V_S+ − V_S−)·R_2/R_1: the ground shift cancels | ✅ Ready / Telemetry Active |
+| `154` | #158 | [154. Remote-Sense Open-Circuit Protection Clamping Diodes](../09_Interactive_Sandboxes/remote_sense_open_protection_lab.html) | Isolated Sensing, Digital Control & Telemetry | V_out(open) ≤ V_nom + I_sense·R_b + V_F | ✅ Ready / Telemetry Active |
+| `155` | #159 | [155. Isolated Delta-Sigma Modulator Voltage/Current Sense](../09_Interactive_Sandboxes/isolated_delta_sigma_sense_lab.html) | Isolated Sensing, Digital Control & Telemetry | Ones density = 0.5 + V_in/(2·V_clip); delay = 3·OSR/f_clk | ✅ Ready / Telemetry Active |
+| `156` | #160 | [156. Anti-Aliasing RC Filter for Digital Controller ADC Inputs](../09_Interactive_Sandboxes/adc_anti_aliasing_filter_lab.html) | Isolated Sensing, Digital Control & Telemetry | f_c = 1/(2πRC) ≪ f_s/2; f_alias = \|f − n·f_s\| | ✅ Ready / Telemetry Active |
+| `157` | #161 | [157. ADC Input Overvoltage Schottky Clamping Network](../09_Interactive_Sandboxes/adc_schottky_clamping_lab.html) | Isolated Sensing, Digital Control & Telemetry | I_clamp = (V_fault − V_DD − V_F)/R_1 | ✅ Ready / Telemetry Active |
+| `158` | #162 | [158. Precision Bandgap Voltage Reference + Noise-Bypass Capacitor](../09_Interactive_Sandboxes/bandgap_reference_noise_bypass_lab.html) | Isolated Sensing, Digital Control & Telemetry | f_nr = 1/(2πR_int·C_nr); settling to 16 bit takes 11.8·τ | ✅ Ready / Telemetry Active |
+| `159` | #163 | [159. PMBus / I2C Isolated Communication Level-Shifter](../09_Interactive_Sandboxes/isolated_i2c_level_shifter_lab.html) | Isolated Sensing, Digital Control & Telemetry | t_r = 0.847·R_pu·C_bus; V_OL1 > V_IL1 prevents lock-up | ✅ Ready / Telemetry Active |
+| `160` | #164 | [160. Digital PWM (DPWM) High-Resolution Dithering Filter](../09_Interactive_Sandboxes/dpwm_dithering_filter_lab.html) | Isolated Sensing, Digital Control & Telemetry | ΔV = V_in/(N_steps·2^N_dither) must be smaller than 1 ADC step | ✅ Ready / Telemetry Active |
+| `161` | #165 | [161. Auto-Tuning / Loop-Injection Perturbation Transformer](../09_Interactive_Sandboxes/loop_injection_bode_lab.html) | Isolated Sensing, Digital Control & Telemetry | T(jω) = −V_A/V_B; phase margin = 180° + ∠T at \|T\| = 1 | ✅ Ready / Telemetry Active |
+| `162` | #166 | [162. Non-Linear Transient Response (NLTR) Comparator Boost](../09_Interactive_Sandboxes/nltr_comparator_boost_lab.html) | Isolated Sensing, Digital Control & Telemetry | All phases on: dI/dt = N·(V_in − V_out)/L | ✅ Ready / Telemetry Active |
+| `163` | #167 | [163. Adaptive Voltage Positioning (AVP) Load-Line Network](../09_Interactive_Sandboxes/avp_load_line_lab.html) | Isolated Sensing, Digital Control & Telemetry | V_OUT = V_VID − R_LL·I; Z_OUT is flat when R_f·C_f = ESR·C_o | ✅ Ready / Telemetry Active |
+| `164` | #168 | [164. Dynamic Phase-Shedding Light-Load Efficiency Controller](../09_Interactive_Sandboxes/phase_shedding_controller_lab.html) | Isolated Sensing, Digital Control & Telemetry | P_loss = N·P_fix + Σ I_rms²·R: use fewer phases at light load | ✅ Ready / Telemetry Active |
+| `165` | #169 | [165. Multi-Phase Diode-Emulation (DCM) Zero-Current Comparator](../09_Interactive_Sandboxes/diode_emulation_zcd_lab.html) | Isolated Sensing, Digital Control & Telemetry | Below I_crit = V_o(1−D)/(2·L·f) switch Q2 off when I_L = 0 | ✅ Ready / Telemetry Active |
+| `166` | #170 | [166. Telemetry Power-Metering Multiplier (V × I Analog Monitor)](../09_Interactive_Sandboxes/power_metering_multiplier_lab.html) | Isolated Sensing, Digital Control & Telemetry | P = mean of V·I, not mean(V)·mean(I) | ✅ Ready / Telemetry Active |
+
+## Category 12: Thermal, Safety Monitoring & Backup Energy (`167`–`180`)
+
+| Serial | Ch # | Circuit / Sandbox Title | Subsystem Category | Key Equations / Focus | Status |
+|:---:|:---:|---|---|---|:---:|
+| `167` | #171 | [167. PWM Fan-Speed Controller + Tachometer Failure Detector](../09_Interactive_Sandboxes/fan_pwm_tach_watchdog_lab.html) | Thermal, Safety Monitoring & Backup Energy | f_TACH = 2·RPM/60; t_out = R_t·C_t·ln(V/(V − V_th)) | ✅ Ready / Telemetry Active |
+| `168` | #172 | [168. Linear Temperature-Controlled Fan Drive Circuit](../09_Interactive_Sandboxes/linear_fan_drive_ntc_lab.html) | Thermal, Safety Monitoring & Backup Energy | V_FAN = V_NTC·(1 + R_f/R_g); worst loss in Q1 at V_IN/2 | ✅ Ready / Telemetry Active |
+| `169` | #173 | [169. Thermal Foldback Current-Derating Network](../09_Interactive_Sandboxes/thermal_foldback_derating_lab.html) | Thermal, Safety Monitoring & Backup Energy | D_1 pulls V_LIM down when V_NTC < V_LIM − 0.25 V | ✅ Ready / Telemetry Active |
+| `170` | #174 | [170. PTC Polymeric Resettable Fuse (PolySwitch)](../09_Interactive_Sandboxes/polyswitch_resettable_fuse_lab.html) | Thermal, Safety Monitoring & Backup Energy | t_trip ≈ C_th·ΔT/(I²·R); after the trip P = (T_trip − T_a)/R_th | ✅ Ready / Telemetry Active |
+| `171` | #175 | [171. Thermal Cutoff (TCO) One-Shot Fusible Link](../09_Interactive_Sandboxes/thermal_cutoff_tco_lab.html) | Thermal, Safety Monitoring & Backup Energy | Opens once at T_f; the current ends at the next zero crossing | ✅ Ready / Telemetry Active |
+| `172` | #176 | [172. PCB Copper-Trace Fusible Link + Current Shunt](../09_Interactive_Sandboxes/pcb_trace_fuse_shunt_lab.html) | Thermal, Safety Monitoring & Backup Energy | I²t for melting depends on the copper cross-section squared | ✅ Ready / Telemetry Active |
+| `173` | #177 | [173. Arc-Fault Detection (AFCI) High-Frequency Noise Sense](../09_Interactive_Sandboxes/arc_fault_detection_afci_lab.html) | Thermal, Safety Monitoring & Backup Energy | Arc = HF noise + flat current shoulders at every zero crossing | ✅ Ready / Telemetry Active |
+| `174` | #178 | [174. Ground-Fault / Residual-Current (RCD/GFCI) Sense Transformer](../09_Interactive_Sandboxes/rcd_gfci_sense_transformer_lab.html) | Thermal, Safety Monitoring & Backup Energy | Sum of line and neutral current is zero unless current leaks to earth | ✅ Ready / Telemetry Active |
+| `175` | #179 | [175. Insulation Monitoring Device (IMD) High-Voltage Leakage Sense](../09_Interactive_Sandboxes/insulation_monitoring_device_lab.html) | Thermal, Safety Monitoring & Backup Energy | R_iso = R_s·(2·V_inj/ΔV − 1) − R_c | ✅ Ready / Telemetry Active |
+| `176` | #180 | [176. Active Chassis-Ground Leakage Current Canceller](../09_Interactive_Sandboxes/active_leakage_current_canceller_lab.html) | Thermal, Safety Monitoring & Backup Energy | Residual = leakage / (1 + loop gain) | ✅ Ready / Telemetry Active |
+| `177` | #181 | [177. Creepage-Slot Optocoupler / Isolation Barrier Monitor](../09_Interactive_Sandboxes/isolation_barrier_creepage_monitor_lab.html) | Thermal, Safety Monitoring & Backup Energy | Leakage on the surface shows as a voltage on the guard resistor | ✅ Ready / Telemetry Active |
+| `178` | #182 | [178. Moisture / Condensation Detection Interlock](../09_Interactive_Sandboxes/moisture_condensation_interlock_lab.html) | Thermal, Safety Monitoring & Backup Energy | Water lowers the comb resistance, so the detected AC level falls | ✅ Ready / Telemetry Active |
+| `179` | #183 | [179. Seamless AC-to-Battery UPS Transfer Switch (MOSFET/Relay)](../09_Interactive_Sandboxes/ups_transfer_switch_lab.html) | Thermal, Safety Monitoring & Backup Energy | Break before make: the inverter must wait until both mains paths are open | ✅ Ready / Telemetry Active |
+| `180` | #184 | [180. Supercapacitor Backup Charger & Cell-Balancing Network](../09_Interactive_Sandboxes/supercapacitor_backup_charger_balancing_lab.html) | Thermal, Safety Monitoring & Backup Energy | t_hold = C·(V1² − V2²)·η / (2P) | ✅ Ready / Telemetry Active |

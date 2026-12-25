@@ -7,7 +7,7 @@ const LAB = {
     c.V('_vcc', 'vcc', 0, () => K.Vcc); c.R('R_boot', 'vcc', 'r', p.Rb); if (p.fault === 'short') c.R('_db', 'r', 'vb', 1e8); else c.D('D_boot', 'r', 'vb', { Vf: 0.75, If: 0.3, n: 1.7, Rs: 0.3 }); c.C('C_boot', 'vb', 'sw', q.C, q.V0); const Cg = p.Qg * 1e-9 / 11.5;
     c.G('_iq', 'vb', 'sw', ['vb', 'sw'], ([a, b]) => p.Iq * 1e-6 * Math.tanh(Math.max(0, a - b) / 0.5)); c.B('_ho', 'ho', 'sw', ['vb', 'sw'], ([a, b], t, s) => H(t, s) ? Math.max(0, a - b) : 0); c.R('_rg', 'ho', 'hg', 4); c.C('_cg', 'hg', 'sw', Cg, q.V0); c.G('_ig', 'vb', 'sw', ['ho', 'hg'], ([a, b], t, s) => H(t, s) ? (a - b) / 4 : 0);
     c.V('_bus', 'bus', 0, () => K.Vb); c.M('Q1', 'bus', 'hg', 'sw', { Vth: 3, Ron: 0.0035, Vd: 10, Vsd: 0.8, Isd: 20 }); c.B('_lo', 'lg', 0, [], (v, t) => L(t) ? K.Vcc : 0); c.M('Q2', 'sw', 'lg', 0, { Vth: 3, Ron: 0.0035, Vd: 10, Vsd: 0.8, Isd: 20 }); c.C('_co', 'sw', 0, 2e-9, K.Vb); c.I('LOAD', 'sw', 0, () => K.Io);
-    c.ev((t, qq, s) => { const v = qq.v('vb', 'sw'); if (!s.u && v < K.Uf) { s.u = 1; return true; } if (s.u && v > K.Ur) { s.u = 0; return true; } return false; }); if (!no) c.per(T, [0, d / T, (d + w) / T, (w + 2 * d) / T]); return c;
+    c.ev((t, qq, s) => { const v = qq.v('vb') - qq.v('sw'); if (!s.u && v < K.Uf) { s.u = 1; s.tl = t; return true; } if (s.u && v > K.Ur && t - s.tl > 5e-5) { s.u = 0; return true; } return false; }); if (!no) c.per(T, [0, d / T, (d + w) / T, (w + 2 * d) / T]); return c;
   },
   mk(r) { const a = { vb: r.v('vb', 'sw'), lin: r.v('lg'), sw: r.v('sw'), ib: r.i('R_boot'), hg: r.v('hg', 'sw') }; const i1 = r.i('Q1'), i2 = r.i('Q2'); a.i1 = WV.map(r.n, k => Math.max(0, i1[k])); a.i2 = WV.map(r.n, k => a.sw[k] < 1 ? 30 : 0); return { t: r.t, a, ev: [] }; },
   sim(p) {

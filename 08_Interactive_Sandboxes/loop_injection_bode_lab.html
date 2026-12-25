@@ -184,6 +184,15 @@
   .scr{flex:1;min-height:0;position:relative;margin:6px 7px 0;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--scope);cursor:crosshair;touch-action:none}
   .scr canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   .scr.pan{cursor:grab}.scr.pan.drag{cursor:grabbing}
+  /* narrow frames (the Workbench runner beside its telemetry panel): one scrolling column */
+  @media (max-width:680px){
+    html,body{height:auto;overflow:auto}
+    .grid{grid-template-columns:minmax(0,1fr);height:auto}
+    .left{display:flex;flex-direction:column}
+    .left>.card{flex:none}
+    .left>.card:first-child{height:420px}
+    .right{height:600px}
+  }
   @media (prefers-reduced-motion:reduce){.arming .tp circle{animation:none}}
 </style>
 </head>
@@ -428,7 +437,7 @@ const WV = {
 /* number formatting: engineering prefixes, true minus sign */
 const FU = (() => {
   const q = (v, d, plus = '') => { const s = Math.abs(v).toFixed(d), z = +s === 0; return (z ? '' : v < 0 ? '−' : plus) + s; }, NP = ['°C', '%', 'rpm', '°', '×', 'dB', '', 'K', '°C/W', 'mV/K', 'min', 'h', 's⁻¹'];
-  const pre = (a, u) => { if (NP.includes(u ?? '')) return [1, u ?? '']; a = Math.abs(a); if (!(a > 0)) return [1, u]; for (const [k, p] of [[1e-9, 'G'], [1e-6, 'M'], [1e-3, 'k'], [1, ''], [1e3, 'm'], [1e6, 'µ'], [1e9, 'n'], [1e12, 'p']]) { if (k < 1 && a * k >= (u === 'V' && k === 1e-3 ? 9.9995 : 0.99995)) return [k, p + u]; if (k >= 1 && a * k >= (u === 'V' && k === 1 ? 0.0995 : 0.9995)) return [k, p + u]; } return [1e12, 'p' + u]; };
+  const pre = (a, u) => { if (NP.includes(u ?? '') || /^[µnmpkM][AVWFHsΩJ]/.test(u ?? '')) return [1, u ?? '']; a = Math.abs(a); if (!(a > 0)) return [1, u]; for (const [k, p] of [[1e-9, 'G'], [1e-6, 'M'], [1e-3, 'k'], [1, ''], [1e3, 'm'], [1e6, 'µ'], [1e9, 'n'], [1e12, 'p']]) { if (k < 1 && a * k >= (u === 'V' && k === 1e-3 ? 9.9995 : 0.99995)) return [k, p + u]; if (k >= 1 && a * k >= (u === 'V' && k === 1 ? 0.0995 : 0.9995)) return [k, p + u]; } return [1e12, 'p' + u]; };
   const f = (v, u, sl) => { if (!isFinite(v)) return '—'; const floor = { V: 5e-6, A: 5e-10, W: 5e-10 }[u] ?? 0; if (Math.abs(v) <= floor) return '0 ' + u; const [k, p] = pre(v, u), x = v * k, a = Math.abs(x), d = sl ? (a >= 100 || Math.abs(x - Math.round(x)) < 1e-6 ? 0 : a >= 10 ? 1 : 2) : p === '°C' || p === 'rpm' ? (p === 'rpm' ? 0 : 1) : a >= 1000 ? 0 : a >= 100 ? 1 : a >= 10 ? 2 : 3; return q(x, d) + (p === '°' || p === '%' || p === '×' || p === '' ? p : ' ' + p); };
   return Object.assign(f, { q, pre });
 })();
@@ -461,7 +470,7 @@ const LAB = {
   nb: [[600, 340, 236, 'ch4', (g, t, p, s) => s.un ? 'the loop oscillates' : `|T| = ${s.m[0].toFixed(1)} dB, phase ${s.m[1].toFixed(0)}°`], [600, 364, 236, 'ref', (g, t, p, s) => s.b.fc ? `crossover ${FU(s.b.fc, 'Hz')}, margin ${s.b.pm.toFixed(0)}°` : 'no crossover found']],
   sl: [['fi', 'Injection frequency', 0.5, 150, 0.5, v => v.toFixed(1) + ' kHz'], ['Vs', 'Generator voltage p-p', 20, 600, 10, 'mV'], ['R2', 'Compensation R_2', 0.3, 8, 0.1, v => v.toFixed(1) + ' kΩ'], ['Co', 'Output capacitor', 30, 470, 1, 'µF'], ['Vi', 'Input voltage', 6, 24, 0.5, v => v.toFixed(1) + ' V'], ['esr', 'ESR of C_o', 1, 50, 1, 'mΩ']],
   pre: [['nominal', 'At Crossover', {}], ['low', '1 kHz: High Gain', { fi: 1 }], ['high', '100 kHz: Low Gain', { fi: 100 }], ['hot', 'R_2 5 kΩ', { R2: 5 }], ['cap', 'C_o 470 µF', { Co: 470, fi: 6 }]], flt: [['open', 'R_inj Missing', 'Only the transformer closes the loop: unsafe if a cable is removed'], ['short', 'R_2 6× Too High', 'The loop gain is six times larger: check the phase margin']],
-  out(s, p) { const b = s.b; return { kpi: [['ch4', 'LOOP GAIN', s.un ? '—' : s.m[0].toFixed(1) + ' dB', s.un ? 'the loop oscillates' : `at ${p.fi} kHz, V_A / V_B`], ['ch3', 'LOOP PHASE', s.un ? '—' : s.m[1].toFixed(1) + '°', `at ${p.fi} kHz`], ['ch1', 'PHASE MARGIN', b.pm != null ? b.pm.toFixed(1) + '°' : '—', b.fc ? 'crossover ' + FU(b.fc, 'Hz') : 'no crossover'], ['ch2', 'GAIN MARGIN', b.gm != null ? b.gm.toFixed(1) + ' dB' : '> range', b.fg ? 'at ' + FU(b.fg, 'Hz') : 'no −180° crossing']], chk: [CK(b.pm > 45, b.pm > 45 ? 'Phase margin above 45°' : 'Phase margin too small', b.pm > 25), CK(b.gm == null || b.gm > 10, b.gm == null || b.gm > 10 ? 'Gain margin above 10 dB' : 'Gain margin too small', b.gm > 5), CK(s.xj < 0.03, s.xj < 0.03 ? 'Injection is small enough' : 'Injection too large', s.xj < 0.1), CK(!s.un && Math.abs(s.m[0] - s.f[0]) < 1, s.un ? 'Loop is unstable' : 'Measured = calculated', !s.un && Math.abs(s.m[0] - s.f[0]) < 3), CK(b.fc < 1e5, 'Crossover below f_sw/5')] }; },
+  out(s, p) { const b = s.b; return { kpi: [['ch4', 'LOOP GAIN', s.un ? '—' : s.m[0].toFixed(1) + ' dB', s.un ? 'the loop oscillates' : `at ${p.fi} kHz, V_A / V_B`], ['ch3', 'LOOP PHASE', s.un ? '—' : s.m[1].toFixed(1) + '°', `at ${p.fi} kHz`], ['ch1', 'PHASE MARGIN', b.pm != null ? b.pm.toFixed(1) + '°' : '—', b.fc ? 'crossover ' + FU(b.fc, 'Hz') : 'no crossover'], ['ch2', 'GAIN MARGIN', b.gm != null ? b.gm.toFixed(1) + ' dB' : '> range', b.fg ? 'at ' + FU(b.fg, 'Hz') : 'no −180° crossing']], chk: [CK(b.pm > 45, b.pm > 45 ? 'Margin above 45°' : 'Phase margin too small', b.pm > 25), CK(b.gm == null || b.gm > 10, b.gm == null || b.gm > 10 ? 'Gain margin OK' : 'Gain margin too small', b.gm > 5), CK(s.xj < 0.03, s.xj < 0.03 ? 'Injection is small' : 'Injection too large', s.xj < 0.1), CK(!s.un && Math.abs(s.m[0] - s.f[0]) < 1, s.un ? 'Loop is unstable' : 'Measured = calculated', !s.un && Math.abs(s.m[0] - s.f[0]) < 3), CK(b.fc < 1e5, 'Crossover below f_sw/5')] }; },
   state(t, g, s, p) { const x = s.m[0], a = FU(s.xa * 2, 'V'), b = FU(s.xb * 2, 'V'); if (s.un) return ['bad', 'UNSTABLE LOOP', 'OSCILLATION', `The loop oscillates by itself. V_A swings by ${a}. No result.`]; return x > 3 ? ['ch3', 'HIGH LOOP GAIN', 'V_A IS LARGER', `V_A has ${a} and V_B only ${b}. The loop corrects the test signal.`] : x < -3 ? ['ch2', 'LOW LOOP GAIN', 'V_B IS LARGER', `V_B has ${b} and V_A only ${a}. The loop is too slow to react.`] : ['ch4', 'CROSSOVER', 'EQUAL AMPLITUDES', `V_A has ${a}, V_B has ${b}. Their phase gives the margin: ${(180 + s.m[1]).toFixed(0)}°.`]; },
   eqs(s, p) { const b = s.b, n = p.fi.toFixed(1); return [['T(j\\omega) = -\\frac{V_A(j\\omega)}{V_B(j\\omega)}', s.un ? '\\Rightarrow \\text{no result: the loop oscillates}' : `\\Rightarrow |T| = \\frac{${(s.xa * 2e3).toFixed(2)}\\,\\text{mV}}{${(s.xb * 2e3).toFixed(2)}\\,\\text{mV}} = ${s.m[0].toFixed(1)}\\,\\text{dB at } ${n}\\,\\text{kHz}`], ['T = \\frac{V_{in}}{V_{ramp}}\\,H_{LC}\\,H_{PWM}\\,H_{EA}', `\\Rightarrow \\frac{${p.Vi.toFixed(1)}}{1.5}\\cdots = ${s.f[0].toFixed(1)}\\,\\text{dB},\\;${s.f[1].toFixed(1)}^\\circ\\;(\\text{measured } ${s.un ? '\\text{—}' : s.m[1].toFixed(1) + '^\\circ'})`], ['PM = 180^\\circ + \\angle T(f_c)', b.fc ? `\\Rightarrow 180 - ${(180 - b.pm).toFixed(1)} = ${b.pm.toFixed(1)}^\\circ\\text{ at } ${TX(b.fc, 'Hz')}` : '\\Rightarrow \\text{no crossover}'], ['V_{inj} = V_{osc}\\,\\frac{R_{inj}}{R_s+R_{inj}}', p.fault === 'open' ? '\\Rightarrow R_{inj}\\text{ is missing}' : `\\Rightarrow ${p.Vs}\\,\\text{mV} \\times \\frac{10}{60} = ${(p.Vs / 6).toFixed(1)}\\,\\text{mV p-p}\\;(\\text{solved } ${(s.xj * 2e3).toFixed(1)})`]]; },
   steps: (s, p) => ['• Interview (Core Purpose): The loop gain shows if a power supply is stable. It must be measured with the loop closed, because an open loop would drift to its limit at once.', '• Interview (How it works): A small resistor breaks the feedback path but keeps the direct current flowing. The transformer adds a floating test signal across it. The ratio of both sides gives the loop gain.', '• Interview (Where to Inject): The point needs a low impedance on the output side and a high impedance on the feedback side. Between the output and the divider this is true.', `• Interview (Reading the Result): Where both signals are equal, the loop gain is 1. The remaining distance to −180° is the phase margin, here ${s.b.pm != null ? s.b.pm.toFixed(0) : '—'}°.`, '• Interview (Signal Size): Use a few millivolts near the crossover frequency. A large signal drives the pulse-width modulator into its limits and the result is wrong.', '• Related Topologies: 153. Remote-Sense Amplifier, 160. DPWM Dithering, frequency-response analysers.', '• Related Concepts: Middlebrook method, Bode plot, phase margin, gain margin, type III compensation.'],
@@ -534,8 +543,11 @@ const LAB = {
     `<g class="flow-pointer" id="fp-${k}-${i}" style="--c:var(--${b.c})"><g class="rot"><circle class="halo" r="11"/><circle class="core" r="5.5"/><circle class="spec" r="2"/><path class="chev" d="M-3,-4 L5,0 L-3,4" transform="translate(9.5,0)"/></g>${i === 0 ? '<g class="pill"><rect class="pl" y="-8.5" height="17" rx="4"/><text class="pt" y="4"></text></g>' : ''}</g>`).join('')).join('');
   for (const [k, b] of Object.entries(BR)) b.el = Array.from({ length: b.n }, (_, i) => { const e = $(`fp-${k}-${i}`); return { g: e, rot: e.querySelector('.rot'), pill: e.querySelector('.pill'), rect: e.querySelector('.pl'), txt: e.querySelector('.pt') }; });
   const hitB = (a, b) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
+  function textBoxes() {             // part names and values, measured once per label change
+    if (S.tb) return S.tb; S.tb = [...$('sch').querySelectorAll('text')].filter(e => !e.closest('#nbs,#tps,#flow,#prs')).map(e => e.getBBox()).filter(r => r.width).map(r => [r.x, r.x + r.width, r.y + 1, r.y + r.height - 1]); return S.tb;
+  }
   function drawFlow(t) {
-    const busy = [...(S.pb || []), ...(S.badges === false ? [] : (LAB.nb || []).map(([x, y, w]) => [x - w / 2, x + w / 2, y - 8, y + 8]))];
+    const busy = [...textBoxes(), ...(S.pb || []), ...(S.badges === false ? [] : (LAB.nb || []).map(([x, y, w]) => [x - w / 2, x + w / 2, y - 8, y + 8]))];
     for (const [k, b] of Object.entries(BR)) {
       const v = raw(k, t), on = Math.abs(v) > (b.min ?? b.mn), rev = !b.sig && (S.flow < 0) !== (v < 0);
       $('ln-' + k).classList.toggle('on', on); $('lg-' + k).classList.toggle('off', !on);
@@ -545,8 +557,8 @@ const LAB = {
         const q = along(b, s); e.g.setAttribute('transform', `translate(${q.x.toFixed(1)},${q.y.toFixed(1)})`); e.rot.setAttribute('transform', `rotate(${(q.a + (rev ? 180 : 0)).toFixed(0)})`);
         if (e.pill) {                                 // value pill, 14 px clear of the wire
           const tx = `${b.tag} = ${FU(v, b.u || 'A')}`, w = tx.length * 6.3 + 10, vert = Math.abs(Math.sin(q.a * Math.PI / 180)) > 0.5; if (e.txt.textContent !== tx) { e.txt.textContent = tx; e.rect.setAttribute('width', w); e.rect.setAttribute('x', -w / 2); }
-          let best = null; for (const f of [b.flip || 1, -(b.flip || 1)]) {      // keep clear of probes, badges and other pills; flip sides only when needed
-            const dy = vert ? 0 : clamp(q.y + (b.dy || -24) * f, VB.y + 11, VB.y + VB.height - 11) - q.y, dx = clamp(q.x + (vert ? (b.side || 1) * f * (14 + w / 2) : 0), VX[0] + w / 2, VX[1] - w / 2) - q.x, bx = [q.x + dx - w / 2 - 1, q.x + dx + w / 2 + 1, q.y + dy - 9.5, q.y + dy + 9.5], n = busy.filter(z => hitB(bx, z)).length; if (!best || n < best.n) best = { n, dx, dy, bx, f }; if (!n) break;
+          let best = null; for (const [f, far] of [[b.flip || 1, 1], [-(b.flip || 1), 1], [b.flip || 1, 1.8], [-(b.flip || 1), 1.8]]) {      // keep clear of probes, badges and other pills; flip sides only when needed
+            const dy = vert ? 0 : clamp(q.y + (b.dy || -24) * f * far, VB.y + 11, VB.y + VB.height - 11) - q.y, dx = clamp(q.x + (vert ? (b.side || 1) * f * far * (14 + w / 2) : 0), VX[0] + w / 2, VX[1] - w / 2) - q.x, bx = [q.x + dx - w / 2 - 1, q.x + dx + w / 2 + 1, q.y + dy - 9.5, q.y + dy + 9.5], n = busy.filter(z => hitB(bx, z)).length; if (!best || n < best.n) best = { n, dx, dy, bx, f }; if (!n) break;
           }
           b.flip = best.f; busy.push(best.bx); e.pill.setAttribute('transform', `translate(${best.dx.toFixed(1)},${best.dy.toFixed(1)})`);
         }
@@ -576,7 +588,7 @@ const LAB = {
   $('sch').addEventListener('pointerleave', () => { $('tip').style.display = 'none'; });
 
   /* ---------- numbers beside the parts, tiles and checks ---------- */
-  function labels() {
+  function labels() { S.tb = null;
     for (const [k, b] of Object.entries(BR)) { const A = sim.a[k] || Object.values(sim.ds || {}).map(d => d.a[k]).find(Boolean) || [0]; let m = 0; for (const v of A) m = Math.max(m, Math.abs(v)); b.mn = Math.max(1e-9, m * 0.004); }      // hide flow pointers below 0.4 % of the peak
     all('[data-k]').forEach(e => { const s = LAB.sl.find(q => q[0] === e.dataset.k); e.textContent = slf(s[5], P[s[0]]); });
     LAB.sl.forEach(([k, , , , , f, list]) => { $('s-' + k).value = list ? list.indexOf(P[k]) : P[k]; $('o-' + k).textContent = slf(f, P[k]); });

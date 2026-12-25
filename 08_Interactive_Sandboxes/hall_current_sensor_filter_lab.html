@@ -184,6 +184,15 @@
   .scr{flex:1;min-height:0;position:relative;margin:6px 7px 0;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--scope);cursor:crosshair;touch-action:none}
   .scr canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   .scr.pan{cursor:grab}.scr.pan.drag{cursor:grabbing}
+  /* narrow frames (the Workbench runner beside its telemetry panel): one scrolling column */
+  @media (max-width:680px){
+    html,body{height:auto;overflow:auto}
+    .grid{grid-template-columns:minmax(0,1fr);height:auto}
+    .left{display:flex;flex-direction:column}
+    .left>.card{flex:none}
+    .left>.card:first-child{height:420px}
+    .right{height:600px}
+  }
   @media (prefers-reduced-motion:reduce){.arming .tp circle{animation:none}}
 </style>
 </head>
@@ -428,7 +437,7 @@ const WV = {
 /* number formatting: engineering prefixes, true minus sign */
 const FU = (() => {
   const q = (v, d, plus = '') => { const s = Math.abs(v).toFixed(d), z = +s === 0; return (z ? '' : v < 0 ? '−' : plus) + s; }, NP = ['°C', '%', 'rpm', '°', '×', 'dB', '', 'K', '°C/W', 'mV/K', 'min', 'h', 's⁻¹'];
-  const pre = (a, u) => { if (NP.includes(u ?? '')) return [1, u ?? '']; a = Math.abs(a); if (!(a > 0)) return [1, u]; for (const [k, p] of [[1e-9, 'G'], [1e-6, 'M'], [1e-3, 'k'], [1, ''], [1e3, 'm'], [1e6, 'µ'], [1e9, 'n'], [1e12, 'p']]) { if (k < 1 && a * k >= (u === 'V' && k === 1e-3 ? 9.9995 : 0.99995)) return [k, p + u]; if (k >= 1 && a * k >= (u === 'V' && k === 1 ? 0.0995 : 0.9995)) return [k, p + u]; } return [1e12, 'p' + u]; };
+  const pre = (a, u) => { if (NP.includes(u ?? '') || /^[µnmpkM][AVWFHsΩJ]/.test(u ?? '')) return [1, u ?? '']; a = Math.abs(a); if (!(a > 0)) return [1, u]; for (const [k, p] of [[1e-9, 'G'], [1e-6, 'M'], [1e-3, 'k'], [1, ''], [1e3, 'm'], [1e6, 'µ'], [1e9, 'n'], [1e12, 'p']]) { if (k < 1 && a * k >= (u === 'V' && k === 1e-3 ? 9.9995 : 0.99995)) return [k, p + u]; if (k >= 1 && a * k >= (u === 'V' && k === 1 ? 0.0995 : 0.9995)) return [k, p + u]; } return [1e12, 'p' + u]; };
   const f = (v, u, sl) => { if (!isFinite(v)) return '—'; const floor = { V: 5e-6, A: 5e-10, W: 5e-10 }[u] ?? 0; if (Math.abs(v) <= floor) return '0 ' + u; const [k, p] = pre(v, u), x = v * k, a = Math.abs(x), d = sl ? (a >= 100 || Math.abs(x - Math.round(x)) < 1e-6 ? 0 : a >= 10 ? 1 : 2) : p === '°C' || p === 'rpm' ? (p === 'rpm' ? 0 : 1) : a >= 1000 ? 0 : a >= 100 ? 1 : a >= 10 ? 2 : 3; return q(x, d) + (p === '°' || p === '%' || p === '×' || p === '' ? p : ' ' + p); };
   return Object.assign(f, { q, pre });
 })();
@@ -461,7 +470,7 @@ const LAB = {
   br: { ip: { c: 'ch1', tag: 'I_P', path: 'Phase current in busbar', min: 0.5, side: 1, dy: 30, pts: '-12,40 -12,170' } },
   nb: [[230, 26, 220, 'ch4', (g, t, p, s) => 'software reads ' + g('im').toFixed(1) + ' A'], [470, 322, 320, 'ref', (g, t, p, s) => `1 ADC step = ${FU(s.q.lsb, 'A')}, scale ${(s.q.Sa * 1e3).toFixed(1)} mV/A`]],
   sl: [['Ip', 'Current amplitude', 5, 90, 1, 'A'], ['S', 'Sensor sensitivity', 20, 66, 1, 'mV/A'], ['Rf', 'Filter resistors R_f', 10, 1000, 10, 'Ω'], ['Cd', 'Filter capacitor C_d', 1, 100, 1, 'nF'], ['Ir', 'Current ripple p-p', 0, 20, 0.5, v => v.toFixed(1) + ' A'], ['Vs', 'dv/dt spike', 0, 500, 10, 'mV']],
-  pre: [['nominal', 'f_c 72 kHz', {}], ['low', 'f_c 3.7 kHz', { Rf: 1000, Cd: 21 }], ['none', 'Almost no Filter', { Rf: 10, Cd: 1 }], ['over', '±80 A Overload', { Ip: 80 }], ['sens', '20 mV/A Sensor', { S: 20 }]], flt: [['open', 'C_d Open', 'Only the 1 nF capacitors are left: spikes reach the ADC'], ['short', 'V_REF Shorted', 'The reference is at 0 V: the ADC reading is far too high']],
+  pre: [['nominal', 'f_c 74 kHz', {}], ['low', 'f_c 3.7 kHz', { Rf: 1000, Cd: 21 }], ['none', 'Almost no Filter', { Rf: 10, Cd: 1 }], ['over', '±80 A Overload', { Ip: 80 }], ['sens', '20 mV/A Sensor', { S: 20 }]], flt: [['open', 'C_d Open', 'Only the 1 nF capacitors are left: spikes reach the ADC'], ['short', 'V_REF Shorted', 'The reference is at 0 V: the ADC reading is far too high']],
   out(s, p) { const q = s.q, h = s.hiP; return { kpi: [['ch4', 'ADC RANGE', h[0].toFixed(2) + '–' + h[1].toFixed(2), 'in V, limit 0 to 3.3 V'], ['ch3', 'CUT-OFF', FU(q.fc, 'Hz'), `delay ${FU(q.tau, 's')}`], ['ch2', 'SPIKE AT ADC', FU(q.sp, 'V'), `${p.Vs} mV at the sensor`], ['ch1', 'RIPPLE KEPT', (q.a * 100).toFixed(0) + ' %', 'gain at 20 kHz']], chk: [CK(h[1] < 3.3 && h[0] > 0.02, h[1] < 3.3 && h[0] > 0.02 ? 'ADC range not exceeded' : 'ADC input is clipped'), CK(p.S * p.Ip < 2400, p.S * p.Ip < 2400 ? 'Sensor in linear range' : 'Sensor output saturates'), CK(q.sp < 0.02, q.sp < 0.02 ? 'Spike below 20 mV' : 'Spike too large', q.sp < 0.05), CK(q.tau < 5e-6, 'Delay below 5 µs', q.tau < 2e-5), CK(Math.abs(s.a.ref[5] - 2.5) < 0.1, 'Reference is 2.5 V')] }; },
   state(t, g, s, p) { const i = g('ip'), v = FU(g('adc'), 'V'); if (g('ref') < 1) return ['bad', 'NO REFERENCE', 'WRONG READING', `V_REF is at 0 V. The ADC sees ${v} at ${i.toFixed(1)} A.`]; if (g('hi') > 4.85 || g('hi') < 0.15) return ['bad', 'OVERLOAD', 'SENSOR CLIPS', `The current is ${i.toFixed(1)} A, but the software reads ${g('im').toFixed(1)} A.`]; if (g('adc') > 3.32) return ['bad', 'CLAMP', 'D_1 CONDUCTS', `The ADC input is clamped at ${v}.`]; return Math.abs(i) < 2 ? ['ref', 'ZERO CROSSING', 'MID LEVEL', `The current is near 0 A. The ADC sees ${v}.`] : i > 0 ? ['ch1', 'POSITIVE', 'ABOVE 1.65 V', `${i.toFixed(1)} A gives ${FU(g('hi'), 'V')} at the sensor and ${v} at the ADC.`] : ['ch2', 'NEGATIVE', 'BELOW 1.65 V', `${i.toFixed(1)} A gives ${FU(g('hi'), 'V')} at the sensor and ${v} at the ADC.`]; },
   eqs(s, p) { const q = s.q; return [['V_{Hall} = \\frac{V_{CC}}{2} + S\\,I_p', `\\Rightarrow 2.5 \\pm ${(p.S / 1e3).toFixed(3)} \\times ${p.Ip} = ${(2.5 - p.S * p.Ip / 1e3).toFixed(2)}\\ldots${(2.5 + p.S * p.Ip / 1e3).toFixed(2)}\\,\\text{V}`], ['f_c = \\frac{1}{2\\pi\\,(2R_f+R_o)\\,(C_d + C_{cm}/2)}', `\\Rightarrow \\frac{1}{2\\pi \\times ${2 * p.Rf + 5}\\,\\Omega \\times ${((p.fault === 'open' ? 0 : p.Cd) + 0.5).toFixed(1)}\\,\\text{nF}} = ${TX(q.fc, 'Hz')}`], ['V_{ADC} = 1.65 + \\frac{R_b}{R_a+R_f}\\,(V_{Hall}-V_{REF})', `\\Rightarrow 1.65 \\pm ${q.G.toFixed(3)} \\times ${(p.S * p.Ip / 1e3).toFixed(2)} = ${(1.65 - q.Sa * p.Ip).toFixed(2)}\\ldots${(1.65 + q.Sa * p.Ip).toFixed(2)}\\,\\text{V}`], ['\\Delta I_{LSB} = \\frac{3.3\\,\\text{V}/4096}{S\\,G}', `\\Rightarrow \\frac{0.806\\,\\text{mV}}{${(q.Sa * 1e3).toFixed(1)}\\,\\text{mV/A}} = ${TX(q.lsb, 'A')}`]]; },
@@ -535,8 +544,11 @@ const LAB = {
     `<g class="flow-pointer" id="fp-${k}-${i}" style="--c:var(--${b.c})"><g class="rot"><circle class="halo" r="11"/><circle class="core" r="5.5"/><circle class="spec" r="2"/><path class="chev" d="M-3,-4 L5,0 L-3,4" transform="translate(9.5,0)"/></g>${i === 0 ? '<g class="pill"><rect class="pl" y="-8.5" height="17" rx="4"/><text class="pt" y="4"></text></g>' : ''}</g>`).join('')).join('');
   for (const [k, b] of Object.entries(BR)) b.el = Array.from({ length: b.n }, (_, i) => { const e = $(`fp-${k}-${i}`); return { g: e, rot: e.querySelector('.rot'), pill: e.querySelector('.pill'), rect: e.querySelector('.pl'), txt: e.querySelector('.pt') }; });
   const hitB = (a, b) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
+  function textBoxes() {             // part names and values, measured once per label change
+    if (S.tb) return S.tb; S.tb = [...$('sch').querySelectorAll('text')].filter(e => !e.closest('#nbs,#tps,#flow,#prs')).map(e => e.getBBox()).filter(r => r.width).map(r => [r.x, r.x + r.width, r.y + 1, r.y + r.height - 1]); return S.tb;
+  }
   function drawFlow(t) {
-    const busy = [...(S.pb || []), ...(S.badges === false ? [] : (LAB.nb || []).map(([x, y, w]) => [x - w / 2, x + w / 2, y - 8, y + 8]))];
+    const busy = [...textBoxes(), ...(S.pb || []), ...(S.badges === false ? [] : (LAB.nb || []).map(([x, y, w]) => [x - w / 2, x + w / 2, y - 8, y + 8]))];
     for (const [k, b] of Object.entries(BR)) {
       const v = raw(k, t), on = Math.abs(v) > (b.min ?? b.mn), rev = !b.sig && (S.flow < 0) !== (v < 0);
       $('ln-' + k).classList.toggle('on', on); $('lg-' + k).classList.toggle('off', !on);
@@ -546,8 +558,8 @@ const LAB = {
         const q = along(b, s); e.g.setAttribute('transform', `translate(${q.x.toFixed(1)},${q.y.toFixed(1)})`); e.rot.setAttribute('transform', `rotate(${(q.a + (rev ? 180 : 0)).toFixed(0)})`);
         if (e.pill) {                                 // value pill, 14 px clear of the wire
           const tx = `${b.tag} = ${FU(v, b.u || 'A')}`, w = tx.length * 6.3 + 10, vert = Math.abs(Math.sin(q.a * Math.PI / 180)) > 0.5; if (e.txt.textContent !== tx) { e.txt.textContent = tx; e.rect.setAttribute('width', w); e.rect.setAttribute('x', -w / 2); }
-          let best = null; for (const f of [b.flip || 1, -(b.flip || 1)]) {      // keep clear of probes, badges and other pills; flip sides only when needed
-            const dy = vert ? 0 : clamp(q.y + (b.dy || -24) * f, VB.y + 11, VB.y + VB.height - 11) - q.y, dx = clamp(q.x + (vert ? (b.side || 1) * f * (14 + w / 2) : 0), VX[0] + w / 2, VX[1] - w / 2) - q.x, bx = [q.x + dx - w / 2 - 1, q.x + dx + w / 2 + 1, q.y + dy - 9.5, q.y + dy + 9.5], n = busy.filter(z => hitB(bx, z)).length; if (!best || n < best.n) best = { n, dx, dy, bx, f }; if (!n) break;
+          let best = null; for (const [f, far] of [[b.flip || 1, 1], [-(b.flip || 1), 1], [b.flip || 1, 1.8], [-(b.flip || 1), 1.8]]) {      // keep clear of probes, badges and other pills; flip sides only when needed
+            const dy = vert ? 0 : clamp(q.y + (b.dy || -24) * f * far, VB.y + 11, VB.y + VB.height - 11) - q.y, dx = clamp(q.x + (vert ? (b.side || 1) * f * far * (14 + w / 2) : 0), VX[0] + w / 2, VX[1] - w / 2) - q.x, bx = [q.x + dx - w / 2 - 1, q.x + dx + w / 2 + 1, q.y + dy - 9.5, q.y + dy + 9.5], n = busy.filter(z => hitB(bx, z)).length; if (!best || n < best.n) best = { n, dx, dy, bx, f }; if (!n) break;
           }
           b.flip = best.f; busy.push(best.bx); e.pill.setAttribute('transform', `translate(${best.dx.toFixed(1)},${best.dy.toFixed(1)})`);
         }
@@ -577,7 +589,7 @@ const LAB = {
   $('sch').addEventListener('pointerleave', () => { $('tip').style.display = 'none'; });
 
   /* ---------- numbers beside the parts, tiles and checks ---------- */
-  function labels() {
+  function labels() { S.tb = null;
     for (const [k, b] of Object.entries(BR)) { const A = sim.a[k] || Object.values(sim.ds || {}).map(d => d.a[k]).find(Boolean) || [0]; let m = 0; for (const v of A) m = Math.max(m, Math.abs(v)); b.mn = Math.max(1e-9, m * 0.004); }      // hide flow pointers below 0.4 % of the peak
     all('[data-k]').forEach(e => { const s = LAB.sl.find(q => q[0] === e.dataset.k); e.textContent = slf(s[5], P[s[0]]); });
     LAB.sl.forEach(([k, , , , , f, list]) => { $('s-' + k).value = list ? list.indexOf(P[k]) : P[k]; $('o-' + k).textContent = slf(f, P[k]); });
