@@ -1,0 +1,56 @@
+{
+ "lesson": "001",
+ "title": "RC Snubber",
+ "chapter": "Circuit 001 · RC snubber across a hard-switched MOSFET",
+ "slug": "Circuit_001_RC_Snubber",
+ "cards": [
+  {
+   "q": "Why does V_DS overshoot when Q1 turns off, and at what frequency does it ring?",
+   "a": "The loop inductance L and the MOSFET output capacitance C_oss form a lightly damped tank.\nf0 = 1/(2π√(L·C_oss)) = 35.4 MHz for L = 45 nH, C_oss = 450 pF.",
+   "steps": ["Q1 turns off.", "The current in L has only C_oss to flow into.", "L and C_oss exchange energy: V_DS rings.", "f0 = 1/(2π√(L·C_oss)) = 35.4 MHz."],
+   "fig": {"type": "flow", "boxes": ["Q1 turns off", "L current → C_oss", "L–C_oss tank rings", "f0 = 35.4 MHz"]}
+  },
+  {
+   "q": "How do you choose the snubber resistor R_s?",
+   "a": "Match the characteristic impedance of the parasitic loop.\nZ0 = √(L/C_oss) = √(45 nH / 450 pF) = 10 Ω, so R_s ≈ 10 Ω (Q = 0.90 with C_s = 2.2 nF).",
+   "steps": ["Write the characteristic impedance.", "Insert L = 45 nH and C_oss = 450 pF.", "Z0 = 10 Ω.", "Choose R_s ≈ Z0."],
+   "fig": {"type": "flow", "boxes": ["Z0 = √(L / C_oss)", "√(45 nH / 450 pF)", "Z0 = 10 Ω", "R_s ≈ 10 Ω"]}
+  },
+  {
+   "q": "How large should the snubber capacitor C_s be?",
+   "a": "At least 3 to 4 times C_oss: 1.35 to 1.8 nF. This design uses 2.2 nF (4.9 × C_oss). More C_s costs more power.",
+   "steps": ["C_oss = 450 pF.", "3 × C_oss = 1.35 nF.", "4 × C_oss = 1.8 nF.", "Chosen: 2.2 nF."],
+   "fig": {"type": "bars", "items": [["C_oss", 0.45, "0.45 nF"], ["3 × C_oss", 1.35, "1.35 nF"], ["4 × C_oss", 1.8, "1.8 nF"], ["C_s", 2.2, "2.2 nF"]]}
+  },
+  {
+   "q": "What are the V_DS peaks on a 300 V bus, without and with the snubber?",
+   "a": "Ideal step, no snubber: 577 V. With the 8 ns edge: 542 V. Snubbed: 376 V (25 % overshoot), inside the lab's 30 % limit of 390 V.",
+   "steps": ["Ideal step into the bare loop: 577 V.", "An 8 ns edge softens it to 542 V.", "Design limit: 30 % overshoot = 390 V.", "With R_s-C_s: 376 V. Passes."],
+   "fig": {"type": "bars", "items": [["Ideal step", 577, "577 V"], ["8 ns edge", 542, "542 V"], ["Limit", 390, "390 V"], ["Snubbed", 376, "376 V"]]}
+  },
+  {
+   "q": "What is the transfer function V_DS/V_in of the snubbed switch node?",
+   "a": "(1 + s·R_s·C_s) / (a3·s³ + a2·s² + a1·s + 1)\na3 = L·C_oss·R_s·C_s\na2 = L(C_oss + C_s) + R_par·C_oss·R_s·C_s\na1 = R_par(C_oss + C_s) + R_s·C_s",
+   "steps": ["Node to return: C_oss in parallel with R_s + C_s.", "Feed the node through R_par + s·L.", "The R_s-C_s branch gives one zero.", "Three energy stores give a cubic denominator."],
+   "fig": {"type": "flow", "boxes": ["C_oss ∥ (R_s + C_s)", "fed through R_par + sL", "zero: 1 + sR_sC_s", "three poles (cubic)"]}
+  },
+  {
+   "q": "How much power does R_s take, and what discharge does Q1 see at turn-on?",
+   "a": "P ≈ C_s·V²·f_sw = 19.8 W (simulated 20.4 W). τ = R_s·C_s = 22 ns, so keep Q1 on for 5τ = 110 ns or more. Discharge peak = 300 V / 10.05 Ω = 29.9 A.",
+   "steps": ["½·C_s·V² = 99 µJ on each edge.", "Two edges at 100 kHz: about 19.8 W.", "τ = R_s·C_s = 22 ns.", "Turn-on peak 29.9 A."],
+   "fig": {"type": "flow", "boxes": ["½C_sV² = 99 µJ / edge", "P ≈ 19.8 W", "τ = 22 ns", "I_peak = 29.9 A"]}
+  },
+  {
+   "q": "What happens if the snubber goes open, or C_s fails short?",
+   "a": "Open: the bare loop again, 542 V peak ringing at 35 MHz.\nShort: R_s sits across the switch; V_DS settles at 285.7 V while Q1 is off and R_s takes 8.2 kW during that time. It burns out.",
+   "steps": ["Open: no damping path.", "V_DS peaks at 542 V and rings at 35 MHz.", "Short: R_s is straight across the switch.", "R_s takes 8.2 kW whenever Q1 is off."],
+   "fig": {"type": "flow", "boxes": ["Open: no damping path", "542 V, 35 MHz ringing", "Short: R_s across switch", "8.2 kW in R_s: burns"]}
+  },
+  {
+   "q": "Which IEC 62368-1 energy source class is a 300 V d.c. bus?",
+   "a": "ES3. The d.c. voltage limits are 60 V for ES1 and 120 V for ES2. The standard sets no drain-voltage limit for a snubber; 30 % overshoot is a design rule.",
+   "steps": ["ES1 goes up to 60 V d.c.", "ES2 goes up to 120 V d.c.", "300 V is above ES2: class ES3."],
+   "fig": {"type": "bars", "items": [["ES1 max", 60, "60 V"], ["ES2 max", 120, "120 V"], ["This bus", 300, "300 V"]]}
+  }
+ ]
+}
