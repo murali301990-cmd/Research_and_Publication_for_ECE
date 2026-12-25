@@ -5,7 +5,7 @@
 | 001 | RC snubber | Peak V_DS (lab limit: 30% overshoot) | 390 | 376.3 | 376.3 | V | within limit |
 | 002 | RCD clamp | Peak V_DS = V_in + V_clamp | 605.8 | 615.6 | 615.6 | V | +2% |
 | 003 | C snubber | Peak V_DS = V_bus + I*sqrt(L/C_oss) | 505.4 | 507.1 | 507.1 | V | +0% |
-| 003 | C snubber | Ringing frequency (lab formula uses C_oss+C_snub) | 4.586 | 78 | 78 | MHz | +1601% differs |
+| 003 | C snubber | Ringing frequency (C_oss in series with C_snub) | 77.8 | 78 | 78 | MHz | +0% |
 | 004 | Energy-recovery LCD snubber | Turn-off dv/dt = I/C_s | 909.1 | 900.9 | 900.9 | V/us | -1% |
 | 004 | Energy-recovery LCD snubber | Turn-on di/dt = V/L_s | 88.89 | 89.04 | 89.04 | A/us | +0% |
 | 004 | Energy-recovery LCD snubber | Peak V_CE below 1200 V rating | 1200 | 685.3 | 685.4 | V | within limit |

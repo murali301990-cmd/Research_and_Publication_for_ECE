@@ -222,10 +222,10 @@
     </div>
     <div class="header-right">
       <span class="branch-pill"><span class="branch-dot" style="background:var(--bus-col)"></span>I_bus <span id="hdrIbus">18.0 A</span></span>
-      <span class="branch-pill"><span class="branch-dot" style="background:var(--snub-col)"></span>I_snub <span id="hdrIsnub">±3.8 A</span></span>
+      <span class="branch-pill"><span class="branch-dot" style="background:var(--snub-col)"></span>I_snub <span id="hdrIsnub">±18.0 A</span></span>
       <span class="branch-pill"><span class="branch-dot" style="background:var(--sw-col)"></span>I_sw <span id="hdrIsw">18.0 A</span></span>
       <span class="cursor-pill" id="hdrCursor">t = 0 ns</span>
-      <span class="status-pill status-ok" id="hdrStatus">SUPPRESSED</span>
+      <span class="status-pill status-err" id="hdrStatus">HIGH OVERSHOOT</span>
     </div>
   </header>
 
@@ -352,7 +352,7 @@
             <!-- Net Badges -->
             <g id="netBadgesLayer">
               <rect x="255" y="168" width="102" height="20" rx="4" fill="#0f172a" stroke="#f87171" stroke-width="1.2" />
-              <text x="306" y="182" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="10" font-weight="700" id="badgeVds">Vsw_pk: 418 V</text>
+              <text x="306" y="182" text-anchor="middle" fill="#fca5a5" font-family="monospace" font-size="10" font-weight="700" id="badgeVds">Vsw_pk: 505 V</text>
 
               <rect x="458" y="316" width="108" height="20" rx="4" fill="#0f172a" stroke="#34d399" stroke-width="1.2" />
               <text x="512" y="330" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="10" font-weight="700" id="badgeVbus">ΔVbus: 1.1 Vpp</text>
@@ -448,18 +448,18 @@
       <div class="panel">
         <div class="panel-hdr">
           <span class="panel-title">O/P — LIVE OUTPUTS &amp; TARGET CHECKS</span>
-          <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted)" id="opFreqLabel">f_ring = 4.59 MHz</span>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted)" id="opFreqLabel">f_ring = 77.80 MHz</span>
         </div>
         <div class="op-body">
           <div class="kpi-box">
             <span class="kpi-lbl">V_DS Peak</span>
-            <span class="kpi-val" id="kpiVds">424 V</span>
-            <span class="kpi-sub" id="kpiOv">+6.0% Overshoot</span>
+            <span class="kpi-val" id="kpiVds">505 V</span>
+            <span class="kpi-sub" id="kpiOv">+26.3% Overshoot</span>
           </div>
           <div class="kpi-box">
             <span class="kpi-lbl">Local Bus Ripple</span>
             <span class="kpi-val" id="kpiRip">1.2 Vpp</span>
-            <span class="kpi-sub" id="kpiZ0">Z_0: 0.35 Ω</span>
+            <span class="kpi-sub" id="kpiZ0">Z_0: 5.87 Ω</span>
           </div>
           <div class="kpi-box">
             <span class="kpi-lbl">Cap RMS &amp; Loss</span>
@@ -468,8 +468,8 @@
           </div>
           <div class="kpi-box">
             <span class="kpi-lbl">Damping Status</span>
-            <span class="kpi-val" id="kpiFring">4.59 MHz</span>
-            <span class="kpi-sub" id="kpiCheck">SUPPRESSED</span>
+            <span class="kpi-val" id="kpiFring">77.80 MHz</span>
+            <span class="kpi-sub" id="kpiCheck">HIGH OVERSHOOT</span>
           </div>
         </div>
       </div>
@@ -536,6 +536,9 @@
 
   let metrics = {};
 
+  // Bus inductance from the half-bridge back to the bulk capacitor. An assumed value; it only matters with C_snub open.
+  const L_BUS = 100e-9;
+
   function computePhysics() {
     const Vbus = state.vbus;
     const Lloop = state.lloop * 1e-9;
@@ -544,9 +547,12 @@
     const ESR = (state.fault === 'high_esr' ? 250 : state.esr) * 1e-3;
     const Isw = state.isw;
 
-    const Ceff = Coss + Csnub;
-    const f_ring = 1 / (2 * Math.PI * Math.sqrt(Lloop * Ceff));
-    const Z0 = Math.sqrt(Lloop / Ceff);
+    // The ring current goes round C_snub → L_loop → C_oss, so the two capacitances are in series.
+    // With C_snub open the loop closes through the bus wiring instead.
+    const Ceff = Csnub > 0 ? Coss * Csnub / (Coss + Csnub) : Coss;
+    const Lring = Csnub > 0 ? Lloop : Lloop + L_BUS;
+    const f_ring = 1 / (2 * Math.PI * Math.sqrt(Lring * Ceff));
+    const Z0 = Math.sqrt(Lring / Ceff);
     const zeta = ESR / (2 * Z0);
     // First peak of an L-C ring started by I_sw: I·Z0·exp(−ζ·acos ζ/√(1−ζ²)); acosh form when ζ > 1
     const zd = Math.abs(zeta - 1) < 1e-4 ? 0.9999 : zeta;
@@ -554,17 +560,17 @@
     const Vds_pk = Vbus + Isw * Z0 * kDamp;
     const ovPct = ((Vds_pk / Vbus) - 1) * 100;
     const dVbus = Csnub > 0 ? (Isw * 15e-9) / Csnub + Isw * ESR : Isw * 2.5;
-    const I_snub_pk = Isw * Csnub / Ceff; // I_sw divides between C_snub and C_oss
+    const I_snub_pk = Csnub > 0 ? Isw : 0; // the whole ring current flows through C_snub
     const I_rms = Isw * Math.sqrt(0.45 * 0.55);
     const P_esr = Csnub > 0 ? I_rms * I_rms * ESR : 0;
 
     let statusText = 'SUPPRESSED';
     let statusClass = 'status-ok';
     if (state.fault === 'c_open') { statusText = 'NO DECOUPLING (RINGING)'; statusClass = 'status-err'; }
-    else if (ovPct > 20) { statusText = 'HIGH OVERSHOOT'; statusClass = 'status-err'; }
+    else if (state.fault !== 'high_esr' && ovPct > 20) { statusText = 'HIGH OVERSHOOT'; statusClass = 'status-err'; }
     else if (state.fault === 'high_esr' || dVbus > 10) { statusText = 'HIGH ESR / RIPPLE'; statusClass = 'status-warn'; }
 
-    metrics = { Vbus, Lloop, Coss, Csnub, ESR, Isw, Ceff, f_ring, Z0, zeta, kDamp, Vds_pk, ovPct, dVbus, I_snub_pk, I_rms, P_esr, statusText, statusClass };
+    metrics = { Vbus, Lloop, Lring, Coss, Csnub, ESR, Isw, Ceff, f_ring, Z0, zeta, kDamp, Vds_pk, ovPct, dVbus, I_snub_pk, I_rms, P_esr, statusText, statusClass };
   }
 
   function sampleAt(u) {
@@ -574,6 +580,8 @@
     const { Vbus, f_ring, Vds_pk, dVbus, I_snub_pk, Isw, zeta } = metrics;
     const omega = 2 * Math.PI * f_ring;
     const alpha = Math.max(12e6, zeta * omega);
+    const T_EDGE = 8e-9;           // switch-node transition; the ring starts when it ends
+    const quarter = 0.25 / f_ring; // Vds_pk already includes damping up to the first peak
 
     let vgs = 0, vds = 0, isnub = 0, vbusLoc = Vbus, isw = Isw;
 
@@ -582,20 +590,22 @@
     } else if (t < tFall) {
       const dt = t - tRise;
       vgs = 12.0 * (1 - Math.exp(-dt / 6e-9));
-      const step = 1 - Math.exp(-dt / 8e-9);
-      const env = Math.exp(-alpha * dt);
-      const ring = Math.sin(omega * dt) * env;
+      const step = Math.min(1, dt / T_EDGE);
+      const tr = Math.max(0, dt - T_EDGE);
+      const env = Math.exp(-alpha * Math.max(0, tr - quarter));
+      const ring = Math.sin(omega * tr) * env;
       vds = Vbus * step + (Vds_pk - Vbus) * ring;
-      isnub = (state.fault === 'c_open') ? 0 : I_snub_pk * Math.cos(omega * dt) * env;
+      isnub = I_snub_pk * Math.cos(omega * tr) * env;
       vbusLoc = Vbus - dVbus * 0.45 * step + (dVbus * 0.5) * ring;
     } else {
       const dt = t - tFall;
       vgs = 12.0 * Math.exp(-dt / 6e-9);
-      const step = Math.exp(-dt / 8e-9);
-      const env = Math.exp(-alpha * dt);
-      const ring = -Math.sin(omega * dt) * env;
+      const step = Math.max(0, 1 - dt / T_EDGE);
+      const tr = Math.max(0, dt - T_EDGE);
+      const env = Math.exp(-alpha * Math.max(0, tr - quarter));
+      const ring = -Math.sin(omega * tr) * env;
       vds = Vbus * step + (Vds_pk - Vbus) * 0.65 * ring;
-      isnub = (state.fault === 'c_open') ? 0 : -I_snub_pk * Math.cos(omega * dt) * env;
+      isnub = -I_snub_pk * Math.cos(omega * tr) * env;
       vbusLoc = Vbus + (dVbus * 0.5) * ring;
     }
 
@@ -714,6 +724,7 @@
         'C_snub (+DC_loc → GND)': state.fault === 'c_open' ? 'OPEN' : `${state.csnub} nF`,
         'ESR (C_snub Series)': `${(m.ESR*1000).toFixed(0)} mΩ`,
         'C_oss (Q_HS / Q_LS)': `${state.coss} pF`,
+        ...(state.fault === 'c_open' && { 'L_bus (assumed, C_snub open)': `${Math.round(L_BUS * 1e9)} nH` }),
         '🔵 I_bus (+DC→Q_HS→Load)': `${m.Isw.toFixed(1)} A`,
         '🟡 I_snub [CH3] (+DC_loc→C→GND)': `±${m.I_snub_pk.toFixed(2)} A`,
         '🔴 V_DS [CH1] (SW→GND)': `${m.Vds_pk.toFixed(0)} V`,
@@ -727,18 +738,20 @@
         'P_ESR (C_snub Loss)': `${m.P_esr.toFixed(2)} W`
       },
       equations: [
-        'f_{ring} = \\frac{1}{2\\pi \\sqrt{L_{loop} (C_{oss} + C_{snub})}}',
-        `\\Rightarrow f_{ring} = \\frac{1}{2\\pi\\sqrt{${state.lloop}\\,\\text{nH} \\cdot ${(m.Ceff*1e9).toFixed(2)}\\,\\text{nF}}} = ${(m.f_ring/1e6).toFixed(2)}\\,\\text{MHz}`,
-        'Z_0 = \\sqrt{\\frac{L_{loop}}{C_{oss} + C_{snub}}}',
-        `\\Rightarrow Z_0 = \\sqrt{\\frac{${state.lloop}\\,\\text{nH}}{${(m.Ceff*1e9).toFixed(2)}\\,\\text{nF}}} = ${m.Z0.toFixed(2)}\\,\\Omega`,
+        state.fault === 'c_open'
+          ? 'f_{ring} = \\frac{1}{2\\pi \\sqrt{(L_{loop} + L_{bus})\\, C_{oss}}}'
+          : 'f_{ring} = \\frac{1}{2\\pi \\sqrt{L_{loop}\\, C_{eff}}},\\quad C_{eff} = \\frac{C_{oss} C_{snub}}{C_{oss} + C_{snub}}',
+        `\\Rightarrow f_{ring} = \\frac{1}{2\\pi\\sqrt{${(m.Lring*1e9).toFixed(0)}\\,\\text{nH} \\cdot ${(m.Ceff*1e12).toFixed(1)}\\,\\text{pF}}} = ${(m.f_ring/1e6).toFixed(2)}\\,\\text{MHz}`,
+        state.fault === 'c_open' ? 'Z_0 = \\sqrt{\\frac{L_{loop} + L_{bus}}{C_{oss}}}' : 'Z_0 = \\sqrt{\\frac{L_{loop}}{C_{eff}}}',
+        `\\Rightarrow Z_0 = \\sqrt{\\frac{${(m.Lring*1e9).toFixed(0)}\\,\\text{nH}}{${(m.Ceff*1e12).toFixed(1)}\\,\\text{pF}}} = ${m.Z0.toFixed(2)}\\,\\Omega`,
         'V_{DS,pk} = V_{bus} + I_{sw} Z_0\\, e^{-\\frac{\\zeta \\arccos\\zeta}{\\sqrt{1-\\zeta^2}}},\\quad \\zeta = \\frac{ESR}{2 Z_0}',
         `\\Rightarrow V_{DS,pk} = ${m.Vbus}\\,\\text{V} + ${m.Isw.toFixed(1)}\\,\\text{A}\\cdot ${m.Z0.toFixed(2)}\\,\\Omega \\cdot ${m.kDamp.toFixed(3)} = ${m.Vds_pk.toFixed(0)}\\,\\text{V}`,
         `\\Delta V_{bus} \\approx \\frac{I_{sw}\\Delta t}{C_{snub}} + I_{sw}\\cdot ESR = ${m.dVbus.toFixed(2)}\\,\\text{V}_{pp}`
       ],
       steps: [
-        `• Interview (Core Purpose): Provides an ultra-low-inductance local return path across +DC_loc and GND, shunting high-di/dt commutation currents away from stray bus inductance L_loop.`,
-        `• Interview (Component Sizing): C_snub >> C_oss (typically 47–470 nF) lowers Z_0 = √(L_loop/C_eff) below 1 Ω, cutting overshoot ΔV = I_sw·Z_0 to <10%.`,
-        `• Interview (Waveform Diagnostics): Removing C_snub (open fault) spikes f_ring to 70+ MHz on CH1; high ESR adds a sharp step ΔV = I_sw·ESR on CH4.`,
+        `• Interview (Core Purpose): Provides an ultra-low-inductance local return path across +DC_loc and GND, so high-di/dt commutation current does not have to travel through the bus wiring to the bulk capacitor; only the local L_loop stays in the loop.`,
+        `• Interview (Component Sizing): C_snub >> C_oss (typically 47–470 nF) holds the local bus voltage still. The two are in series in the ring, so C_eff ≈ C_oss and a bigger C_snub does not reduce ΔV = I_sw·√(L_loop/C_eff); shortening the loop does.`,
+        `• Interview (Waveform Diagnostics): With C_snub open the bus inductance joins the loop, so f_ring falls and the CH1 overshoot rises sharply; high ESR adds a sharp step ΔV = I_sw·ESR on CH4.`,
         `• Interview (PCB Layout): Place ceramic C0G/X7R or low-ESL film cap directly across half-bridge Drain/Source busbar planes with multiple vias.`,
         `• Related Topologies: RC Snubber (Damping), High-Frequency DC-Link Busbar Snubber, Active Clamp Circuit.`,
         `• Related Concepts: Parasitic Loop Inductance (L_loop), Capacitor ESL & ESR, Half-Bridge Commutation Loop.`
@@ -761,7 +774,8 @@
     stEl.className = 'status-pill ' + m.statusClass;
 
     document.getElementById('svgVbus').textContent = m.Vbus + ' V';
-    document.getElementById('svgLloop').textContent = state.lloop + ' nH';
+    const busNote = state.fault === 'c_open' ? ` + ${Math.round(L_BUS * 1e9)} nH bus` : '';
+    document.getElementById('svgLloop').textContent = state.lloop + ' nH' + busNote;
     document.getElementById('svgCsnub').textContent = state.fault === 'c_open' ? 'OPEN' : state.csnub + ' nF';
     document.getElementById('svgEsr').textContent = (m.ESR*1000).toFixed(0) + ' mΩ';
     document.getElementById('svgCoss').textContent = state.coss + ' pF';
@@ -769,7 +783,7 @@
     document.getElementById('badgeVbus').textContent = `ΔVbus: ${m.dVbus.toFixed(1)} Vpp`;
     document.getElementById('netBadgesLayer').style.display = state.showBadges ? 'inline' : 'none';
 
-    document.getElementById('opFreqLabel').textContent = `f_ring = ${(m.f_ring/1e6).toFixed(2)} MHz`;
+    document.getElementById('opFreqLabel').textContent = `f_ring = ${(m.f_ring/1e6).toFixed(2)} MHz` + (busNote && ' (bus included)');
     document.getElementById('kpiVds').textContent = m.Vds_pk.toFixed(0) + ' V';
     document.getElementById('kpiOv').textContent = `+${m.ovPct.toFixed(1)}% Overshoot`;
     document.getElementById('kpiRip').textContent = m.dVbus.toFixed(2) + ' Vpp';
@@ -804,7 +818,8 @@
     for (let r = 1; r < 8; r++) { const y = (h/8)*r; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
 
     const trackH = h / 4, colors = ['#f87171', '#38bdf8', '#facc15', '#34d399'];
-    const tWin = 1 / state.hZoom, tStart = state.panT, samples = 380;
+    const tWin = 1 / state.hZoom, tStart = state.panT;
+    const samples = Math.min(2400, Math.max(380, Math.ceil(12 * metrics.f_ring * 500e-9 * tWin))); // 12 points per ring period
 
     for (let ch = 0; ch < 4; ch++) {
       const yTop = ch * trackH, yMid = yTop + trackH * 0.52, yBase = yTop + trackH * 0.80;

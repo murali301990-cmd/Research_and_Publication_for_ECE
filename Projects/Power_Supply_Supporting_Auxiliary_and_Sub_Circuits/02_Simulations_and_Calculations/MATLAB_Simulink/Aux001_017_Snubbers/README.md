@@ -19,6 +19,5 @@ Run `run_snubbers` in MATLAB (R2026b) to rebuild all 34 models, simulate, check 
 - 004: the series inductor has no separate reset path, so its energy lands on C_s and V_CE reaches about 686 V. Treat that peak as a property of this simplified netlist, not of the real circuit.
 
 ## Differences from the lab formulas
-- 003: the lab adds C_oss and C_snub for the ringing frequency (4.6 MHz). They are in series in the loop; the simulation rings at 78 MHz.
 - 008/009: clamp time is 13-16% longer than L*I/V, because the switch capacitance also takes and returns charge.
 - 016: peak is about 767 V, not 622 V = V_bus + L_loop*di/dt, because C_oss rings with the loop inductance.

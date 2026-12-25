@@ -45,7 +45,7 @@ case '003'
          'S','Q_low','d','0',[0 1; 10e-9 1; 10.1e-9 0],0};
     pr = {'V_DS','d','0'; 'V_snub','p','0'};
     chk = {'Peak V_DS = V_bus + I*sqrt(L/C_oss)','eq',400+I*sqrt(L/Co), @(t,P) max(P(:,1)), 'V'
-           'Ringing frequency (lab formula uses C_oss+C_snub)','eq',1/(2*pi*sqrt(L*(Co+100e-9)))/1e6, @(t,P) ringf(t,P(:,1),30e-9)/1e6, 'MHz'};
+           'Ringing frequency (C_oss in series with C_snub)','eq',1/(2*pi*sqrt(L*Co*100e-9/(Co+100e-9)))/1e6, @(t,P) ringf(t,P(:,1),30e-9)/1e6, 'MHz'};
 case '004'
     c.title = 'Energy-recovery LCD snubber';  c.tstop = 6e-6;
     Vb=400; I=20; Cs=22e-9; Ls=4.5e-6; Lr=15e-6;
