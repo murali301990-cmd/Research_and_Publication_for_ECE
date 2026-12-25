@@ -1,0 +1,398 @@
+<!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/Circuit_006_Two_Switch_Forward/Circuit_006_HandsOn.m -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuit 006: two-switch forward clamp, hands-on MATLAB guide</title>
+<!-- css -->
+</head>
+<body>
+
+<h1>Circuit 006: two-switch forward clamp</h1>
+<p class="sub">Build it yourself in MATLAB, Simulink and Simscape Electrical, one step at a time</p>
+
+<p>A transformer core stores energy while the switch is on. That energy must leave the core before the next cycle. The snubbers and clamps of circuits 001 to 005 all need a capacitor. This clamp is just two diodes, but it needs a second switch. The diodes send the energy straight back to the input, and they hold the voltage of each switch at the input voltage.</p>
+
+<h3>What you need</h3>
+<ul>
+<li>MATLAB R2026a or later with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
+<li>The script <code>Circuit_006_HandsOn.m</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_006_Two_Switch_Forward</code>.</li>
+</ul>
+
+<h3>How to work through it</h3>
+<ol>
+<li>Open the script in MATLAB. Section "Step 4" in the script is Step 4 in this guide.</li>
+<li>Do each step <b>by hand first</b>, using the "With the mouse" list.</li>
+<li>Then compare with the code. To let the script do a step, click inside that section and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</li>
+<li>Check your result against the green box. It shows exactly what MATLAB printed when this guide was made.</li>
+</ol>
+<div class="box"><p><b>Choose one way per model.</b> The script's Step 1 starts a new model called <code>tsf_handson</code> and closes an open one with that name without saving. Give your own model another name.</p></div>
+
+<h3>What is new compared with circuits 001 to 005</h3>
+<ul>
+<li>a <b>forward</b> converter: the load gets its energy while the switches are on, not after they open;</li>
+<li><b>core reset</b>: why the duty cycle must stay below 50 %;</li>
+<li>two switches in series with the transformer, driven by the same gate signal.</li>
+</ul>
+
+<h2 class="new">The circuit in plain words</h2>
+<figure>
+<svg viewBox="0 0 770 424" role="img" aria-label="Circuit diagram: Q1 leads from the 380 V rail to node a, then L_lk and L_m lead to node b, and Q2 leads to the 0 V return. D1 leads from node b up to the rail, D2 from the return up to node a. The output side sits across L_m." font-family="Segoe UI, Arial, sans-serif" font-size="14">
+<g fill="none" stroke="#1c2430" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path d="M50 196V40H710M50 244V390H510"/><circle cx="50" cy="220" r="24"/><path d="M44 209h12M50 203v12M44 232h12"/>
+<path d="M230 40V58M230 58V76H214M214 70V110M206 74V106M206 102H184M214 104H230V122M230 104V90H224M230 66H250V83M240 83H260M250 83l-10 15h20zM250 98V114H230M230 122V160H310a8 8 0 0 1 16 0a8 8 0 0 1 16 0a8 8 0 0 1 16 0a8 8 0 0 1 16 0H465"/>
+<path d="M420 160V183a8 8 0 0 1 0 16a8 8 0 0 1 0 16a8 8 0 0 1 0 16a8 8 0 0 1 0 16V298M420 298V316H404M404 310V350M396 314V346M396 342H374M404 344H420V362M420 344V330H414M420 306H440V323M430 323H450M440 323l-10 15h20zM440 338V354H420M420 362V390"/>
+<path d="M465 149v22l20-11zM485 149v22M485 160H630V194M630 230V270M624 218l6 8 6-8M630 226V200"/><circle cx="630" cy="212" r="18"/>
+<path d="M550 160V202M539 202h22M550 202l-11 20h22zM550 222V270"/>
+<path d="M510 270V326M494 326h32M494 336h32M510 336V390"/>
+<path d="M420 270H710"/><path d="M96 390v12M80 402h32M86 408h20M92 414h8"/></g>
+<g fill="none" stroke="#1f5fae" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M710 270V150M699 130h22M710 130l-11 20h22zM710 130V40M150 390V270M139 250h22M150 250l-11 20h22zM150 250V160H230"/></g>
+<path d="M215 90l9-4v8zM405 330l9-4v8z" fill="#1c2430"/>
+<g fill="#1c2430"><circle cx="230" cy="40" r="4"/><circle cx="230" cy="160" r="4"/><circle cx="420" cy="160" r="4"/><circle cx="420" cy="270" r="4"/><circle cx="510" cy="270" r="4"/><circle cx="550" cy="160" r="4"/><circle cx="550" cy="270" r="4"/><circle cx="630" cy="270" r="4"/><circle cx="96" cy="390" r="4"/><circle cx="150" cy="390" r="4"/><circle cx="420" cy="390" r="4"/></g>
+<g fill="#1c2430">
+<text x="84" y="216">V_in</text><text x="84" y="234">380 V</text>
+<text x="176" y="107" text-anchor="end">gate</text><text x="270" y="95">Q1</text>
+<text x="226" y="184">node a</text><text x="342" y="130" text-anchor="middle">L_lk</text><text x="342" y="147" text-anchor="middle">4 µH</text>
+<text x="406" y="211" text-anchor="end">L_m</text><text x="406" y="229" text-anchor="end">420 µH</text>
+<text x="475" y="138" text-anchor="middle">D_fwd</text><text x="534" y="217" text-anchor="end">D_fw</text>
+<text x="656" y="208">I_load</text><text x="656" y="226">1.6 A</text>
+<text x="410" y="288" text-anchor="end">node b</text>
+<text x="366" y="347" text-anchor="end">gate</text><text x="458" y="352">Q2</text>
+<text x="534" y="329">C_oss</text><text x="534" y="347">250 pF</text><text x="120" y="414">0 V (return)</text></g>
+<g fill="#1f5fae"><text x="694" y="145" text-anchor="end">D1</text><text x="136" y="265" text-anchor="end">D2</text></g>
+</svg>
+<figcaption>The power stage in black, the two reset diodes in blue. The output side is drawn as seen from the primary: D_fwd, D_fw and a constant load current. Q1 also has 250 pF across it, and the model has 2 kΩ across L_lk.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Part</th><th>What it is</th></tr></thead>
+<tr><td>Q1, Q2</td><td>The two switches. Both turn on and off together.</td></tr>
+<tr><td>L_m</td><td>Magnetizing inductance. Its current makes the magnetic field in the core.</td></tr>
+<tr><td>L_lk</td><td>Leakage inductance of the transformer.</td></tr>
+<tr><td>D_fwd, D_fw</td><td>Output diodes. D_fwd carries the load current while the switches are on, D_fw while they are off.</td></tr>
+<tr><td>D1, D2</td><td>The reset diodes. They are the clamp.</td></tr>
+</table>
+<h3>One cycle</h3>
+<ol>
+<li><b>Both switches on.</b> The transformer sees +380 V. The primary carries the load current plus the magnetizing current, which rises.</li>
+<li><b>Both open.</b> The magnetizing current cannot stop. It pulls node a down to 0 V and pushes node b up to 380 V. Then D2 and D1 conduct.</li>
+<li><b>Reset.</b> The transformer now sees −380 V. The current falls to zero and flows back into the input all the way.</li>
+<li><b>Idle.</b> No current is left. The two switches share the input voltage, 190 V each.</li>
+</ol>
+
+<h2 class="new">Step 0. Predict the answer first</h2>
+<p><b>1. Magnetizing current</b> when the switches open. The load adds 1.6 A:</p>
+{{TEX:I_{mag}=\frac{V_{in}DT}{L_m}=\frac{380\times4.2\ \mu\text{s} }{420\ \mu\text{H} }=3.80\ \text{A}\qquad I_{pri}=3.80+1.6=5.40\ \text{A} }}
+<p><b>2. Without D1 and D2</b> the core empties itself into the small capacitance of the switches. The transformer swings to about 7000 V, and each switch gets half:</p>
+{{TEX:V_{DS}=\frac12\left(V_{in}+I_{mag}\sqrt{\frac{L_m+L_{lk} }{C_{oss}/2} }\right)=3689\ \text{V} }}
+<p><b>3. With D1 and D2</b> node b cannot rise more than one diode drop above the rail: {{tex:V_{DS}=V_{in}+V_f=381\ \text{V} }}.</p>
+<p><b>4. Reset time.</b> The reset voltage is as large as the on-voltage, so the reset takes as long as the on-time. The two diode drops help a little:</p>
+{{TEX:t_{reset}=\frac{L_mI_{mag} }{V_{in}+2V_f}=\frac{420\ \mu\text{H}\times3.80}{381.8}=4.18\ \mu\text{s} }}
+<p><b>5. Largest duty cycle.</b> On-time and reset must both fit into one period:</p>
+{{TEX:D_{max}=\frac{V_{in}+2V_f}{2V_{in}+2V_f}=50.1\ \% }}
+<p><b>6. Core energy.</b> {{tex:\tfrac12L_mI_{mag}^2=3.03\ \text{mJ} }} per cycle. At 100 kHz that is 303 W, far too much to burn in a resistor.</p>
+<h3>In MATLAB</h3>
+{{code:0}}
+<h3>You should see</h3>
+{{out:0}}
+
+<h2 class="new">Mask table: every component</h2>
+<p>A <b>mask</b> is the settings window of your own block. This table is for <code>Two_Switch_Forward_Cell</code>, the block that <code>build_Circuit_006</code> creates. It is grouped by component, so you can see where each number ends up.</p>
+<ul>
+<li><b>Block field</b> is the box you see when you double-click the component inside the block.</li>
+<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out by the mask from the other settings.</li>
+<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the result, for example <code>Coss</code>, in the block field.</li>
+</ul>
+<masktable>
+# V_in | Simscape > Electrical > Sources > Voltage Source
+DC voltage | V_in | V_in | 380 | V | DC input voltage | =
+# Q1 and Q2 | Simscape > Electrical > Semiconductors & Converters > MOSFET (Ideal, Switching)
+Drain-source on resistance | R_on | R_on | 0.2 | Ω | Resistance of each switch when on | =
+Off-state conductance | - | G_off | 1e-9 | S | Leakage of the switch when off | -
+Forward voltage, on resistance (body diode) | - | V_b, R_b | 0.8, 0.02 | V, Ω | Body diode, conducts from source to drain | -
+Off conductance (body diode) | - | G_off | 1e-9 | S | Leakage of the body diode | -
+Threshold voltage | - | V_th | 2 | V | On when the gate is above this (library value) | -
+# C_oss1 and C_oss2 | Simscape > Electrical > Passive > Capacitor
+Capacitance | C_oss_pF | C_oss | 250 | pF | Output capacitance of each switch | Coss = C_oss_pF*1e-12
+# L_lk | Simscape > Electrical > Passive > Inductor
+Inductance | L_lk_uH | L_lk | 4 | µH | Leakage inductance of the transformer | L_lk = L_lk_uH*1e-6
+# R_core | Simscape > Electrical > Passive > Resistor
+Resistance | R_core | R_core | 2000 | Ω | Damps the ringing of L_lk with C_oss (assumed) | =
+# L_m | Simscape > Electrical > Passive > Inductor
+Inductance | L_m_uH | L_m | 420 | µH | Magnetizing inductance: stores the core energy | L_m = L_m_uH*1e-6
+# D_fwd and D_fw | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | - | V_fo | 1 | V | Drop of the output diodes, seen from the primary | -
+On resistance | - | R_do | 0.02 | Ω | Extra drop per ampere | -
+Off conductance | - | G_off | 1e-9 | S | Leakage when blocking | -
+# I_load | Simscape > Electrical > Sources > Current Source
+DC current | I_load | I_load | 1.6 | A | Load current, seen from the primary | =
+# D1 and D2 | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | V_f | V_f | 0.9 | V | Drop of the reset diodes | =
+On resistance | R_d_mOhm | R_d | 20 | mΩ | Extra drop per ampere | R_d = R_d_mOhm*1e-3
+Off conductance | - | G_off | 1e-9 | S | Leakage when blocking | -
+# F_D1_switch and F_D2_switch | Simscape > Electrical > Switches & Breakers > SPST Switch: in series with D1 and D2
+Closed resistance | - | R_closed | 1e-3 | Ω | Contact resistance when closed | -
+Open conductance | - | G_open | 1e-9 | S | Leakage when open | -
+Threshold | - |  | 0.5 |  | Closed when the control input is above this | -
+# gate, V_gate_Q1, V_gate_Q2 | Simulink > Sources > Pulse Generator, then a Gain for each switch
+Period | f_sw_kHz | f_sw | 100 | kHz | Switching frequency | T_sw = 1e-3/f_sw_kHz
+Pulse width | duty_pct | D | 42 | % | Share of the period in which both switches are on | =
+Gain | - | V_GS | 10 | V | Gate voltage when on | -
+# VS_DS, VS_DS1, I_D1_sense, I_pri_sense | Simscape > Electrical > Sensors & Transducers, each with a PS-Simulink Converter
+Unit (converter) | - |  | V, V, A, A |  | Drain-source voltage of Q2 and Q1, current of D1, primary current | -
+# Whole block | not a component
+outside only | fault_mode |  | D1 open |  | None, D1 open, D2 open or Q2 stuck on | F_D1_en = double(fault_mode == 2); F_D2_en = double(fault_mode == 3); F_short_en = double(fault_mode == 4)
+</masktable>
+<h3>Make this mask yourself</h3>
+<ol>
+<li>Select the subsystem and press <kbd>Ctrl</kbd>+<kbd>M</kbd>.</li>
+<li>Add one <b>Edit</b> parameter for each parameter name in the table, and one <b>Popup</b> for <code>fault_mode</code>. Enter the default values.</li>
+<li>Paste this into the mask's <b>initialization</b> code. It runs each time you change a setting:</li>
+</ol>
+{{init}}
+<h3>Ports of the block</h3>
+<table>
+<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
+<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
+<tr><td>V_DS_beh, V_DS_ee</td><td>Simulink outputs 1, 2</td><td>Drain-source voltage of Q2, V (equations, Simscape)</td></tr>
+<tr><td>V_GS_Q1, V_GS_Q2</td><td>Simulink outputs 3, 4</td><td>Gate voltages, V</td></tr>
+<tr><td>I_D1_beh, I_D1_ee</td><td>Simulink outputs 5, 6</td><td>Current of D1, A</td></tr>
+<tr><td>I_pri_beh, I_pri_ee</td><td>Simulink outputs 7, 8</td><td>Primary current, A, positive from node a into L_lk</td></tr>
+<tr><td>V_DS1_beh, V_DS1_ee</td><td>Simulink outputs 9, 10</td><td>Drain-source voltage of Q1, V</td></tr>
+<tr><td>+</td><td>Physical conserving port</td><td>V_in rail, left open in the test model</td></tr>
+<tr><td>−</td><td>Physical conserving port</td><td>0 V return and reference ground: connect Electrical Reference and Solver Configuration here</td></tr>
+</table>
+
+<h2>Step 1. Make an empty model</h2>
+<p><b>With the mouse:</b> MATLAB <b>Home</b> tab &gt; <b>Simulink</b> &gt; <b>Blank Model</b>. Save it as <code>my_forward</code>. Open the Library Browser with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>.</p>
+<h3>The same in code</h3>
+{{code:1}}
+
+<h2>Step 2. Input, two switches, transformer and output side</h2>
+<h3>With the mouse</h3>
+<table>
+<thead><tr><th>Name it</th><th>Simscape &gt; Electrical folder and block</th><th>Set</th></tr></thead>
+<tr><td>V_in</td><td>Sources &gt; Voltage Source</td><td>DC voltage = 380</td></tr>
+<tr><td>Q1, Q2</td><td>Semiconductors &amp; Converters &gt; MOSFET (Ideal, Switching)</td><td>On resistance = 0.2, Off-state conductance = 1e-9. Body diode: 0.8 V, 0.02 Ω, 1e-9 S</td></tr>
+<tr><td>C_oss1, C_oss2</td><td>Passive &gt; Capacitor</td><td>Capacitance = 250e-12</td></tr>
+<tr><td>L_lk, L_m</td><td>Passive &gt; Inductor</td><td>Inductance = 4e-6 and 420e-6</td></tr>
+<tr><td>R_core</td><td>Passive &gt; Resistor</td><td>Resistance = 2000</td></tr>
+<tr><td>D_fwd, D_fw</td><td>Semiconductors &amp; Converters &gt; Diode</td><td>Forward voltage = 1, On resistance = 0.02, Off conductance = 1e-9</td></tr>
+<tr><td>I_load</td><td>Sources &gt; Current Source</td><td>DC current = 1.6</td></tr>
+<tr><td>Gate</td><td>Simulink &gt; Sources &gt; Pulse Generator</td><td>Amplitude 10, Period 10e-6, Pulse width 42 (percent)</td></tr>
+<tr><td>S2PS_1, S2PS_2</td><td>Simscape &gt; Utilities &gt; Simulink-PS Converter</td><td>from Gate to the gates of Q1 and Q2</td></tr>
+</table>
+<ol>
+<li>V_in (+) to the drain of Q1. Source of Q1 (node a), L_lk, L_m, drain of Q2 (node b). Source of Q2 to V_in (−).</li>
+<li>C_oss1 goes across Q1, C_oss2 across Q2, and R_core across L_lk.</li>
+<li>Anode of D_fwd to the node between L_lk and L_m. Its cathode to the cathode of D_fw. Anode of D_fw to node b.</li>
+<li>I_load goes across D_fw. Its <b>−</b> pin is on the cathode side. The source pushes current out of its + pin, so the load current flows down through it.</li>
+</ol>
+<h3>The same in code</h3>
+{{code:2}}
+
+<h2>Step 3. Ground, solver, meters and the scope</h2>
+<h3>With the mouse</h3>
+<table>
+<thead><tr><th>Name it</th><th>Library folder and block</th><th>Connect</th></tr></thead>
+<tr><td>GND</td><td>Simscape &gt; Electrical &gt; Connectors &amp; References &gt; Electrical Reference</td><td>to the return wire</td></tr>
+<tr><td>Solver</td><td>Simscape &gt; Utilities &gt; Solver Configuration</td><td>to the return wire</td></tr>
+<tr><td>I_pri_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Current Sensor</td><td>between node a and L_lk, + on the side of node a</td></tr>
+<tr><td>V_DS_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Voltage Sensor</td><td>+ to the drain of Q2, − to the return</td></tr>
+<tr><td>PS_V, PS_I</td><td>Simscape &gt; Utilities &gt; PS-Simulink Converter</td><td>to the meters; Output signal unit = V and A</td></tr>
+<tr><td>Log_V, Log_I</td><td>Simulink &gt; Sinks &gt; To Workspace</td><td>Variable names vds and ipri, Save format = Timeseries</td></tr>
+<tr><td>Scope</td><td>Simulink &gt; Sinks &gt; Scope</td><td>from PS_V</td></tr>
+</table>
+{{fig:m4.png|Your model after Step 3: the power stage without the reset diodes.}}
+<h3>The same in code</h3>
+{{code:3}}
+
+<h2>Step 4. Run it without the diodes</h2>
+<h3>With the mouse</h3>
+<p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, <b>Solver</b> page: Stop time <code>30e-6</code>, Solver <code>ode23t</code>, Max step size <code>2e-9</code>, Relative tolerance <code>1e-6</code>. Then <kbd>Ctrl</kbd>+<kbd>T</kbd> and open the Scope.</p>
+<h3>The same in code, plus measurements</h3>
+{{code:4}}
+<h3>You should see</h3>
+{{out:4}}
+<p><b>What it means.</b> Nobody would build this. The core energy has no way out, and the model shows 3649 V. A real 650 V MOSFET breaks down long before that. It would have to absorb about 3 mJ in every cycle, and it would soon be destroyed.</p>
+<div class="box"><p><b>Reading the code.</b> <code>peak(ts, a, b)</code> is the highest value between two times. <code>before(ts, t0)</code> is the last value before t0.</p></div>
+
+<h2>Step 5. Add the two reset diodes</h2>
+<p><b>Predict:</b> how high will V_DS go now?</p>
+<h3>With the mouse</h3>
+<ol>
+<li>Add D1 and D2: <b>Diode</b>, Forward voltage 0.9, On resistance 0.02, Off conductance 1e-9.</li>
+<li>Add I_D_meter: a <b>Current Sensor</b>.</li>
+<li>Wire the first path: node b, I_D_meter (+), I_D_meter (−), <b>anode</b> of D1. The cathode of D1 goes to V_in (+).</li>
+<li>Wire the second path: V_in (−) to the <b>anode</b> of D2. The cathode of D2 goes to node a.</li>
+<li>Add a PS-Simulink Converter (A) and a To Workspace block named <code>idio</code>.</li>
+</ol>
+{{fig:m5.png|The finished clamp: D1 leads from node b up to the rail, D2 from the return up to node a.}}
+<h3>The same in code</h3>
+{{code:5}}
+<h3>You should see</h3>
+{{out:5}}
+{{fig:w4.png|Two diodes make the difference: 3649 V without them, 381 V with them.}}
+
+<h2 class="new">Step 6. Follow the current through one reset</h2>
+<p>Nothing new to build. <b>With the mouse:</b> connect PS_V, PS_I and PS_D to a Scope with three inputs and zoom in on 14 to 20 µs.</p>
+{{code:6}}
+<h3>You should see</h3>
+{{out:6}}
+{{fig:w5.png|One cycle. Top: V_DS of Q2. Bottom: the primary current and the current of D1.}}
+<p><b>What it means.</b></p>
+<ul>
+<li><b>The direction never changes.</b> The primary current is still +1.76 A in the middle of the reset. An inductor current cannot jump to the other direction. What does turn round is the current <b>at the input</b>: D1 feeds it back into V_in.</li>
+<li><b>The energy is not lost.</b> 2.65 mJ come back in every cycle, which is 265 W. The hand value was 303 W. After the reset, the core rings with C_oss and its current swings to −0.2 A. So every new cycle starts a little below zero and peaks at 5.13 A instead of 5.40 A.</li>
+</ul>
+{{fig:w6.png|The first 60 ns after the switches open. V_DS needs 20 ns to reach 381 V. The load current of 1.6 A moves over to D_fw, and only the magnetizing current is left for D1 and D2.}}
+
+<h2>Step 7. Experiments: the duty cycle and the leakage</h2>
+<p><b>Predict:</b> what happens at 54 % duty cycle? Does more leakage raise the peak of V_DS, as in circuits 001 to 005?</p>
+<p><b>With the mouse:</b> set Stop time to 60e-6 and try six values of Pulse width in Gate. Look at the peaks of the primary current. Then go back to 42 and 30e-6 and try three values of L_lk.</p>
+{{code:7}}
+<h3>You should see</h3>
+{{out:7}}
+{{fig:w7.png|42 % repeats the same cycle for ever. At 54 % the core never gets back to zero, and the current climbs.}}
+<p><b>The duty cycle.</b> Up to 50 % the peak stays the same or falls. At 54 % it grows by about 0.7 A in every cycle, because the off-time is too short for the reset. V_DS looks perfect all the time, so watch the current. The inductor in this model stays linear. A real core would <b>saturate</b>: L_m collapses and the current shoots up. Designers therefore stop at about 45 %.</p>
+<p><b>The leakage.</b> The peak of V_DS does not move at all, even with 15 µH. This is the great strength of the circuit. Leakage only costs time. At turn-on the current needs {{tex:L_{lk}\times1.3\ \text{A}/380\ \text{V} }} to reach 1.3 A: 14 ns with 4 µH, 51 ns with 15 µH. The model needs a little less.</p>
+
+<h2 class="new">Step 8. Build the same circuit from its equations</h2>
+<p>Q1 and Q2 do the same thing at the same time. So one voltage <i>v</i>, the V_DS of both, is enough, and the transformer sees {{tex:V_{in}-2v}}. That leaves three energy stores and three <b>Integrator</b> blocks:</p>
+{{TEX:L_m\frac{di_m}{dt}=V_{in}-2v-v_L\qquad L_{lk}\frac{di_p}{dt}=v_L}}
+{{TEX:C_{oss}\frac{dv}{dt}=i_p+\frac{v_L}{R_{core} }-\frac{g\,v}{R_{on} }-i_D\qquad i_D=\Bigl[\frac{v-V_{in}-V_f}{R_d}\Bigr]_{\ge0}}}
+<p>Here <i>g</i> is 1 while the gates are on. The part {{tex:i_s=i_p-i_m}} of the primary current goes to the output. While the load moves from one output diode to the other, both conduct, and L_lk gets the full voltage:</p>
+{{TEX:v_L=V_{in}-2v-R_{do}(2i_s-I_{load})}}
+<p>But D_fwd can carry neither less than 0 nor more than the load current. So v_L is kept between two limits:</p>
+{{TEX:-R_{core}\,i_s\ \le\ v_L\ \le\ R_{core}\,(I_{load}-i_s)}}
+<h3>With the mouse</h3>
+<p>Work in the free area below the circuit, one row at a time.</p>
+<table>
+<thead><tr><th>Row</th><th>Blocks</th><th>Gives</th></tr></thead>
+<tr><td>Transformer</td><td>Add <code>+--</code>: 380, v_DS, v_DS</td><td>V_in − 2v</td></tr>
+<tr><td>L_m</td><td>Add <code>+-</code>: V_in − 2v, v_L; Gain 1/420e-6; Integrator</td><td>i_m</td></tr>
+<tr><td>Limits</td><td>i_p − i_m; Gain −2000 for the lower limit; add 2000*1.6 for the upper limit</td><td>i_s, limits</td></tr>
+<tr><td>L_lk</td><td>Add <code>++-</code>: V_in − 2v, 0.02*1.6, i_s times 2*0.02; MinMax (max) with the lower limit; MinMax (min) with the upper limit; Gain 1/4e-6; Integrator</td><td>v_L, i_p</td></tr>
+<tr><td>C_oss</td><td>Add <code>++--</code>: i_p, v_L/2000, switch current, i_D; Gain 1/250e-12; Integrator</td><td>v_DS</td></tr>
+<tr><td>Switch</td><td>v_DS times gate (0 or 1); Gain 1/0.2</td><td>switch current</td></tr>
+<tr><td>Diodes</td><td>v_DS − 380.9; Gain 1/0.02; Saturation 0 to inf, zero-crossing detection off</td><td>i_D</td></tr>
+</table>
+{{fig:m8.png|The equation model. Top right: L_m. Middle: L_lk and C_oss. Bottom: the switch and the reset diodes.|0,0.565,1,1}}
+<h3>The same in code</h3>
+{{code:8}}
+<h3>You should see</h3>
+{{out:8}}
+{{fig:w8.png|Both models draw the same curve.}}
+
+<h2>Step 9. Break it on purpose</h2>
+<p><b>Predict:</b> D1 breaks open while the switches are on. D2 is still fine. Which switch is in danger, Q1 or Q2?</p>
+<h3>With the mouse</h3>
+<ol>
+<li>Delete the wire between I_D_meter and D1 and put an <b>SPST Switch</b> (Switches &amp; Breakers) in the gap. Closed resistance 1e-3, Open conductance 1e-9, Threshold 0.5.</li>
+<li>Drive it from a <b>Step</b> block through a Simulink-PS Converter: Step time 12e-6, Initial value 1, Final value 0.</li>
+<li>Add a second Voltage Sensor across Q1, with a PS-Simulink Converter (V) and a To Workspace block named <code>vds1</code>. Run.</li>
+</ol>
+{{fig:m9.png|S_fault can now open the path of D1. V_DS1_meter watches Q1.|0,0,1,0.555}}
+<h3>The same in code</h3>
+{{code:9}}
+<h3>You should see</h3>
+{{out:9}}
+{{fig:w9.png|Q1 stays at 381 V, because D2 still works. Q2 has lost its clamp.}}
+<p><b>What it means.</b> Each diode protects one switch: <b>D1 protects Q2, and D2 protects Q1</b>. The diode sits at the other end of the transformer, which is easy to mix up when you search for a fault. The 4633 V exist only in the model, because its MOSFETs never break down. A real 650 V part would break down at the first turn-off and take the core energy as heat.</p>
+
+<h2>Step 10. Make your own block and a 4-channel scope</h2>
+<h3>With the mouse</h3>
+<ol>
+<li>Select I_D_meter, S_fault, D1 and D2 and press <kbd>Ctrl</kbd>+<kbd>G</kbd>. Rename the subsystem Reset_Clamp.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>M</kbd> and add the two <b>Edit</b> parameters from the table below.</li>
+<li>Put this in the mask's initialization code: <code>R_d = R_d_mOhm*1e-3;</code></li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>V_f</code> and <code>R_d</code> in D1 and in D2.</li>
+<li>Give the Scope 4 input ports and a 4-by-1 layout. Connect PS_V, Gate, PS_D and PS_I to inputs 1 to 4.</li>
+<li>Run. Then set the Step time of Fault to 1, change V_f in your block and run again.</li>
+</ol>
+{{fig:m10.png|The clamp is now a single block with six ports.|0,0,1,0.555}}
+<p>The mask of this small block:</p>
+<table>
+<thead><tr><th>Component</th><th>Parameter name</th><th>Symbol</th><th>Default</th><th>Unit</th><th>Physical meaning</th><th>Mask initialization formula</th></tr></thead>
+<tr><td>D1, D2</td><td><code>V_f</code></td><td>V_f</td><td>0.9</td><td>V</td><td>Forward voltage</td><td>used as it is</td></tr>
+<tr><td>D1, D2</td><td><code>R_d_mOhm</code></td><td>R_d</td><td>20</td><td>mΩ</td><td>On-resistance</td><td><code>R_d = R_d_mOhm*1e-3</code></td></tr>
+</table>
+<h3>The same in code</h3>
+{{code:10}}
+<h3>You should see</h3>
+{{out:10}}
+{{fig:w10.png|The four scope channels, the same as on the lab page: V_DS of Q2, the gate signal, the current of D1 and the primary current. The dashed line marks the fault.}}
+<p><b>How to spot the fault on a scope.</b> Channel 3 has gone flat: D1 no longer carries any current.</p>
+<p>The step also saves <code>tsf_handson.slx</code> in the current folder, replacing an earlier copy.</p>
+
+<h2 class="new">The finished model: build_Circuit_006</h2>
+<p>Run <code>build_Circuit_006</code> in the same folder. It creates <code>Circuit_006_Two_Switch_Forward.slx</code> with both models inside one masked block, Two_Switch_Forward_Cell, opens D1 at 32 µs and prints this comparison:</p>
+<table>
+<thead><tr><th>Quantity</th><th>Hand</th><th>Equations</th><th>Simscape</th></tr></thead>
+<tr><td>Peak V_DS, healthy</td><td>381.0 V</td><td>381.0 V</td><td>381.0 V</td></tr>
+<tr><td>Primary current when the switches open</td><td>5.16 A</td><td>5.13 A</td><td>5.13 A</td></tr>
+<tr><td>Reset time</td><td>3.91 µs</td><td>3.94 µs</td><td>3.94 µs</td></tr>
+<tr><td>V_DS just before turn-on</td><td>190 V</td><td>190 V</td><td>190 V</td></tr>
+<tr><td>Power sent back to V_in</td><td>266 W</td><td>265 W</td><td>265 W</td></tr>
+<tr><td>Peak V_DS of Q2 after D1 opens</td><td>4631 V</td><td>4633 V</td><td>4633 V</td></tr>
+</table>
+<p>These hand values are finer than those of Step 0. They include L_lk and the small negative current {{tex:I_0=(V_{in}+2V_f)\sqrt{\tfrac{C_{oss}/2}{L_m} }=0.21\ \text{A} }} at the start of each cycle. Settings and ports are in the mask table after Step 0. Here Q1 and Q2 have their own equations, so that a fault can hit only one of them.</p>
+<p><b>Try the other two faults.</b> With "D2 open", Q1 gets the 4633 V. With "Q2 stuck on" no voltage gets too high. But while Q1 is off, the current runs round through Q2 and D2 with almost no voltage across the transformer. The core cannot reset, and the current climbs from 5.1 to 8.9 A in the next cycle.</p>
+
+<h3>Where this guide differs from the lab page</h3>
+<table>
+<thead><tr><th></th><th>Lab page</th><th>This guide</th><th>Why</th></tr></thead>
+<tr><td>Primary current during the reset</td><td>negative, from −3.8 A to 0</td><td>positive, from 3.5 A to 0</td><td>The page has the sign wrong. An inductor current cannot jump from +5.4 to −3.8 A.</td></tr>
+<tr><td>Peak primary current</td><td>5.4 A</td><td>5.13 A</td><td>The page starts every cycle at zero. Here it starts at −0.2 A.</td></tr>
+<tr><td>First diode current</td><td>3.8 A</td><td>4.46 A for about 10 ns, then 3.5 A</td><td>The page leaves out the load current, which needs a moment to move over.</td></tr>
+<tr><td>Peak after D1 opens</td><td>741 V</td><td>4633 V</td><td>The page takes 1.95 times V_in as a fixed value. Here it is calculated, without breakdown.</td></tr>
+</table>
+<p><b>Taken from the lab page:</b> 380 V, 42 %, 100 kHz, 420 µH, 4 µH, 1.6 A and V_f = 0.9 V. <b>Assumed here:</b> C_oss 250 pF for each switch, R_on 0.2 Ω, R_core 2 kΩ, 20 mΩ in every diode, 1 V for the output diodes and 0.8 V for the body diodes.</p>
+
+<h2>Practice: three small projects</h2>
+<p>Try each one before you read the answers on the last page. Start from the Step 5 model for 1 and 2, and from the Step 9 model for 3.</p>
+<ol>
+<li><b>Half the inductance.</b> Set L_m to 210 µH. Predict the primary current, the reset time and the peak of V_DS. Then simulate.</li>
+<li><b>Low input.</b> The input drops to 300 V. Which values change, and does the core still reset in time?</li>
+<li><b>The other diode.</b> Set the Step time of Fault to 1, so D1 stays healthy. Right-click D2 and choose Comment Out. Which switch is in danger now?</li>
+</ol>
+
+<h2>When something goes wrong</h2>
+<table>
+<thead><tr><th>What you see</th><th>Cause and fix</th></tr></thead>
+<tr><td>The primary current peaks near 4 A, and V_DS ends the cycle at 373 V, not 190 V</td><td>I_load is upside down. Its − pin goes to the two cathodes.</td></tr>
+<tr><td>After Step 5 the primary current stays below 2 A</td><td>D1 or D2 is reversed and shorts the input through a closed switch. Both arrows point up, towards V_in (+).</td></tr>
+<tr><td>V_DS stays below 30 V, and there is almost no primary current</td><td>Q1 gets no gate signal. Check S2PS_1.</td></tr>
+<tr><td>The current climbs from cycle to cycle</td><td>The duty cycle is above 50 %. Set Pulse width to 42.</td></tr>
+<tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default. Press Stop, then type 30e-6 as the Stop time.</td></tr>
+<tr><td>"Unrecognized function or variable"</td><td>You ran a section before the ones above it. Run Step 0 and Step 1 and go down in order.</td></tr>
+<tr><td>A warning that <code>tsf_handson</code> is "shadowing another name"</td><td>Harmless here. The file you saved in Step 10 has the same name.</td></tr>
+</table>
+
+<div class="box warn"><p><b>Before you try this on a bench.</b> 380 V DC can kill. It is energy class ES3, the highest in IEC 62368-1 and UL 62368-1. The input capacitor stays charged after switch-off, so discharge it and measure it before you touch anything. The source of Q1 jumps between 0 and 380 V: never clip a grounded probe to it. Work with someone qualified, and use differential probes and a current-limited supply.</p></div>
+
+<h3>Choosing real parts</h3>
+<ul>
+<li><b>Q1 and Q2:</b> 600 or 650 V is enough for a 380 V bus. A single-switch forward converter needs far more.</li>
+<li><b>D1 and D2:</b> 600 V, ultrafast. They carry about 3.5 A at the peak, but only 0.7 A on average.</li>
+<li><b>Input capacitor:</b> place it close to Q1, Q2, D1 and D2. It has to take the returning current.</li>
+<li><b>Driver of Q1:</b> its source moves with node a, so it needs a high-side driver or a gate transformer.</li>
+<li><b>Controller:</b> choose one that limits the duty cycle to less than 50 %.</li>
+</ul>
+
+<h2>What to remember</h2>
+<ul>
+<li>Two diodes clamp both switches to the input voltage and send the core energy back.</li>
+<li>The core needs as much reset time as on-time. So the duty cycle must stay below 50 %.</li>
+<li>Leakage does not raise the peak voltage in this circuit.</li>
+<li>D1 protects Q2, and D2 protects Q1.</li>
+</ul>
+
+<h2 class="new">Answers</h2>
+<p><b>1. Half the inductance.</b> The magnetizing current doubles: {{tex:380\times4.2\ \mu\text{s}/210\ \mu\text{H}=7.6\ \text{A} }}, or 9.2 A with the load. The simulation gives 8.7 A, because the cycle starts at −0.3 A and L_lk takes a small share of the voltage. The reset time stays the same, 4.0 µs, and so does the peak of V_DS, 381 V. But the energy going round doubles to about 5.3 mJ, and so does the stress on D1 and D2.</p>
+<p><b>2. Low input.</b> The peak of V_DS follows the input: 301 V. The primary current falls to 4.38 A. The reset time does not change, 3.93 µs, because on-voltage and reset voltage fall together. A real converter would raise its duty cycle to hold the output, and then the 50 % limit comes closer.</p>
+<p><b>3. The other diode.</b> Q1. It sees 4.9 kV at the first turn-off in the model, while Q2 stays at 381 V.</p>
+
+</body>
+</html>
