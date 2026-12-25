@@ -1,0 +1,57 @@
+######## %% Step 0: predict the result with hand formulas
+Turn-off slope: 100000 V/us without C_s, 909 V/us with it
+Turn-on slope with L_s: 88.9 A/us
+Peak V_CE 687 V, C_s at turn-on 516 V, recovery peak 12.1 A, reset 1.80 us
+Energy in C_s 5.20 mJ: a resistor would burn 260 W
+
+######## %% Step 1: make a new, empty model
+
+######## %% Step 2: bus, load, freewheel diode and switch
+
+######## %% Step 3: ground, solver, meters and the scope
+
+######## %% Step 4: solver settings and first run, without any snubber
+Without snubber: V_CE rises at 100000 V/us, peak 402 V
+I_C goes from 2 to 18 A in 0.00 ns
+
+######## %% Step 5: add L_s, D1 and C_s
+First turn-off:     901 V/us, peak 683 V
+Second turn-off: 100000 V/us, peak 797 V
+Turn-on: I_C rises at 88.9 A/us
+
+######## %% Step 6: add the recovery branch D2, L_r and the return winding
+Second turn-off: 901 V/us, peak 683 V
+C_s at turn-on 525 V, lowest value 0.3 V
+Recovery current: peak 12.3 A, gone after 1.99 us
+Q1 carries both currents: I_C rises at 110.0 A/us and peaks at 32.3 A
+Energy per cycle: 5.11 mJ in C_s
+Returned: 3.66 mJ by the winding + 1.38 mJ through L_s and D_fw
+
+######## %% Step 7: experiments - the return winding, then the size of C_s
+    N    V_ret_V    C_s_left_V    I_rec_peak_A    dvdt_V_per_us
+    _    _______    __________    ____________    _____________
+
+    1     401.2       128.8           10.6           1251.2
+    2     200.6         0.3           12.3            900.9
+    3     133.7         0.3           10.4            900.9
+
+    C_s_nF    dvdt_V_per_us    Peak_V_CE_V    Hand_peak_V    I_rec_peak_A
+    ______    _____________    ___________    ___________    ____________
+
+      10         1960.8           814.3          825.5            5.3
+      22          900.9           682.6          687.2           12.3
+      47          423.7           594.8          596.9           21.7
+
+
+######## %% Step 8: the same circuit written as equations (four Integrator blocks)
+Peak: Simscape 682.6 V, equations 682.6 V. RMS difference 0.00 V
+
+######## %% Step 9: fault - D2 fails open at 29 us
+Turn-off at 10 us:    901 V/us, peak 683 V
+Turn-off at 30 us:    901 V/us, peak 683 V
+Turn-off at 50 us: 100000 V/us, peak 797 V
+Turn-off at 70 us: 100000 V/us, peak 884 V
+Turn-off at 90 us: 100000 V/us, peak 956 V
+
+######## %% Step 10: turn the snubber into your own masked block; 4-channel Scope
+With your block: healthy peak 683 V, last peak after the fault 956 V
