@@ -1,0 +1,56 @@
+######## %% Step 0: predict the result with hand formulas
+Balance V_in*D/(1-D) = 188 V, flat level of V_DS 416 V
+Peak current 3.94 A, peak V_DS without clamp 944 V
+C_clamp 681 nF, peak V_DS with 680 nF: 426 V
+To reach 0 V: at least 3.10 A backwards, dead time about 53 ns
+Leakage energy 34.9 uJ per cycle = 3.5 W
+
+######## %% Step 1: make a new, empty model
+
+######## %% Step 2: input, transformer, output side and main switch
+
+######## %% Step 3: ground, solver, meter and the scope
+
+######## %% Step 4: solver settings and first run, without any clamp
+Without clamp: peak V_DS 929 V, V_DS just before the next turn-on 401 V
+
+######## %% Step 5: add the clamp, with the values of the lab page
+68 nF, 120 ns: peak V_DS 448 V
+Clamp current when Q_aux opens -2.05 A, V_DS just before turn-on 418 V
+
+######## %% Step 6: tune it - half a ring in the off-time, and a short dead time
+680 nF, 50 ns: peak V_DS 425 V
+Clamp current: 3.85 A at the start, -3.38 A when Q_aux opens
+V_DS just before turn-on: -0.8 V
+Charge into C_clamp 6.29 uC, back out 6.05 uC
+Heat in Q_aux 0.70 W, hard turn-on at 416 V would cost 2.16 W
+
+######## %% Step 7: experiments - the dead time, then the size of C_clamp
+    dead_time_ns    V_DS_at_turn_on_V
+    ____________    _________________
+
+         20                169
+         35                 36
+         50                 -1
+         65                 25
+        120                302
+
+    C_clamp_nF    rings_in_T_off    Peak_V_DS_V    I_end_A    V_DS_at_turn_on_V
+    __________    ______________    ___________    _______    _________________
+
+        68             1.58            447.6        -2.04          148.57
+       170                1           435.13         1.39          404.77
+       330             0.72            428.4        -2.45           94.19
+       680              0.5           425.36        -3.37           -0.81
+
+
+######## %% Step 8: the same circuit written as equations (four Integrator blocks)
+Peak: Simscape 425.5 V, equations 425.5 V. RMS difference 0.00 V
+
+######## %% Step 9: fault - C_clamp breaks open at 12 us
+Cycle 1: peak V_DS 425 V, V_DS just before the next turn-on -1 V
+Cycle 2: peak V_DS 927 V, V_DS just before the next turn-on 402 V
+Cycle 3: peak V_DS 927 V, V_DS just before the next turn-on 402 V
+
+######## %% Step 10: turn the clamp into your own masked block; 4-channel Scope
+With your block: healthy peak 425 V, peak after the fault 927 V

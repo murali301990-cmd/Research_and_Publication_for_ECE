@@ -1,0 +1,409 @@
+<!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/Circuit_005_Active_Clamp/Circuit_005_HandsOn.m -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuit 005: active clamp, hands-on MATLAB guide</title>
+<!-- css -->
+</head>
+<body>
+
+<h1>Circuit 005: active clamp</h1>
+<p class="sub">Build it yourself in MATLAB, Simulink and Simscape Electrical, one step at a time</p>
+
+<p>Every transformer has some leakage inductance. When the main switch opens, the energy in it has nowhere to go and drives the drain far above the bus. The RCD clamp of circuit 002 catches this energy and burns it in a resistor. The active clamp uses a second MOSFET instead. It stores the energy in a capacitor, sends it back, and uses the returning current to bring the main switch to 0 V before it turns on.</p>
+
+<h3>What you need</h3>
+<ul>
+<li>MATLAB R2026a or later with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
+<li>The script <code>Circuit_005_HandsOn.m</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_005_Active_Clamp</code>.</li>
+<li>Circuit 002 first. It explains the flyback stage and the spike in more detail.</li>
+</ul>
+
+<h3>How to work through it</h3>
+<ol>
+<li>Open the script in MATLAB. Section "Step 4" in the script is Step 4 in this guide.</li>
+<li>Do each step <b>by hand first</b>, using the "With the mouse" list.</li>
+<li>Then compare with the code. To let the script do a step, click inside that section and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</li>
+<li>Check your result against the green box. It shows exactly what MATLAB printed when this guide was made.</li>
+</ol>
+<div class="box"><p><b>Choose one way per model.</b> The script's Step 1 starts a new model called <code>aclamp_handson</code> and closes an open one with that name without saving. Give your own model another name.</p></div>
+
+<h3>What is new compared with circuits 001 to 004</h3>
+<ul>
+<li>two switches that must never be on together, with a <b>dead time</b> between them;</li>
+<li><b>zero-voltage switching</b> (ZVS): turning a switch on when its voltage is already 0;</li>
+<li>a circuit that looks fine with the first values, but only works after tuning.</li>
+</ul>
+
+<h2 class="new">The circuit in plain words</h2>
+<figure>
+<svg viewBox="0 0 740 424" role="img" aria-label="Circuit diagram: L_m and L_lk lead from the 230 V rail down to the drain of Q_main. V_r and D_sec sit across L_m. The clamp, C_clamp in series with Q_aux, leads from the drain back up to the rail." font-family="Segoe UI, Arial, sans-serif" font-size="14">
+<g fill="none" stroke="#1c2430" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path d="M50 196V40H620M50 244V390H520"/><circle cx="50" cy="220" r="24"/><path d="M44 209h12M50 203v12M44 232h12"/>
+<path d="M190 40V66a8 8 0 0 1 0 16a8 8 0 0 1 0 16a8 8 0 0 1 0 16a8 8 0 0 1 0 16V178a8 8 0 0 1 0 16a8 8 0 0 1 0 16a8 8 0 0 1 0 16a8 8 0 0 1 0 16V270H620"/>
+<path d="M290 40V56M290 92V112M290 134V154H190"/><circle cx="290" cy="74" r="18"/><path d="M285 66h10M285 82h10M290 77v10M278 112h24M290 112l-12 22h24z"/>
+<path d="M400 296V314H384M384 308V348M376 312V344M376 340H354M384 342H400V360M400 342V328H394M400 304H420V321M410 321H430M420 321l-10 15h20zM420 336V352H400M400 270V296M400 360V390"/>
+<path d="M520 270V324M504 324h32M504 334h32M520 334V390"/>
+<path d="M120 390v12M104 402h32M110 408h20M116 414h8"/>
+</g>
+<g fill="none" stroke="#1f5fae" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M620 40V78M620 78V96H604M604 90V130M596 94V126M596 122H574M604 124H620V142M620 124V110H614M620 86H640V103M630 103H650M640 103l-10 15h20zM640 118V134H620M620 142V200M602 200h36M602 211h36M620 211V270"/></g>
+<path d="M385 328l9-4v8z" fill="#1c2430"/><path d="M605 110l9-4v8z" fill="#1f5fae"/>
+<g fill="#1c2430"><circle cx="190" cy="40" r="4"/><circle cx="290" cy="40" r="4"/><circle cx="190" cy="154" r="4"/><circle cx="400" cy="270" r="4"/><circle cx="520" cy="270" r="4"/><circle cx="120" cy="390" r="4"/><circle cx="400" cy="390" r="4"/></g>
+<g fill="#1c2430">
+<text x="84" y="216">V_in</text><text x="84" y="234">230 V</text>
+<text x="178" y="94" text-anchor="end">L_m</text><text x="178" y="112" text-anchor="end">370 µH</text>
+<text x="178" y="206" text-anchor="end">L_lk</text><text x="178" y="224" text-anchor="end">4.5 µH</text>
+<text x="318" y="72">V_r</text><text x="318" y="90">185 V</text><text x="312" y="128">D_sec</text>
+<text x="300" y="262" text-anchor="middle">drain</text>
+<text x="346" y="345" text-anchor="end">gate</text><text x="438" y="352">Q_main</text>
+<text x="546" y="326">C_oss</text><text x="546" y="344">250 pF</text>
+<text x="144" y="414">0 V (return)</text></g>
+<g fill="#1f5fae"><text x="566" y="127" text-anchor="end">gate</text><text x="660" y="115">Q_aux</text><text x="650" y="203">C_clamp</text><text x="650" y="221">680 nF</text></g>
+</svg>
+<figcaption>The flyback stage in black, the clamp in blue. The output side is drawn as seen from the primary: V_r is the output voltage and D_sec the output diode. The model also has 5 kΩ across L_lk for the core loss.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Part</th><th>What it is</th></tr></thead>
+<tr><td>L_m</td><td>Magnetizing inductance. It stores the energy that goes to the output.</td></tr>
+<tr><td>L_lk</td><td>Leakage inductance. Its energy does not reach the output. It causes the spike.</td></tr>
+<tr><td>C_oss</td><td>Capacitance at the drain, mostly inside the MOSFETs. It must be emptied before a clean turn-on.</td></tr>
+<tr><td>C_clamp</td><td>Takes in the leakage energy and gives it back.</td></tr>
+<tr><td>Q_aux</td><td>Lets the current flow out of C_clamp again. For the way in, its body diode is enough.</td></tr>
+</table>
+<h3>One cycle</h3>
+<ol>
+<li><b>Q_main is on.</b> The current in L_m and L_lk rises to 3.94 A.</li>
+<li><b>Q_main opens.</b> The current charges C_oss. Then the body diode of Q_aux conducts, and C_clamp catches the current. V_DS stops near 416 V.</li>
+<li><b>Q_aux closes.</b> L_lk and C_clamp ring together. The clamp current falls to zero, turns round and flows back.</li>
+<li><b>Q_aux opens.</b> The backwards current in L_lk cannot stop at once. It empties C_oss, and V_DS falls to 0. Now Q_main closes without loss.</li>
+</ol>
+
+<h2 class="new">Step 0. Predict the answer first</h2>
+<p><b>1. Voltage level.</b> In every cycle L_m must gain and lose the same volt-seconds. That asks for {{tex:V_{in}D/(1-D)=230\times0.45/0.55=188\ \text{V} }} during the off-time. The model uses V_r + V_f = 186 V, because the changeover takes a little time. The drain then sits at 230 + 186 = <b>416 V</b>.</p>
+<p><b>2. Peak current.</b> It starts each cycle at 1.14 A and rises:</p>
+{{TEX:I_{pk}=I_{val}+\frac{V_{in}DT}{L_m}=1.14+\frac{230\times4.5\ \mu\text{s} }{370\ \mu\text{H} }=3.94\ \text{A} }}
+<p><b>3. Without a clamp</b> L_lk rings with C_oss, and a 650 V MOSFET would fail:</p>
+{{TEX:V_{pk}=416+I_{pk}\sqrt{\frac{L_{lk} }{C_{oss} } }=416+3.94\times134=944\ \text{V} }}
+<p><b>4. Size of C_clamp.</b> The current should run through exactly half a ring in the off-time, from +I_pk to nearly −I_pk:</p>
+{{TEX:\pi\sqrt{L_{lk}C_{clamp} }=T_{off}\quad\Rightarrow\quad C_{clamp}=\frac{(5.5\ \mu\text{s}/\pi)^2}{4.5\ \mu\text{H} }=681\ \text{nF} }}
+<p>With 680 nF the peak is only {{tex:416+3.94\times2.57=426\ \text{V} }}.</p>
+<p><b>5. Zero voltage.</b> The backwards current must be large enough to empty C_oss, and it needs about a quarter of a ring:</p>
+{{TEX:I_{back}\ge\frac{416\ \text{V} }{134\ \Omega}=3.10\ \text{A}\qquad t_{dead}\approx\frac{\pi}{2}\sqrt{L_{lk}C_{oss} }=53\ \text{ns} }}
+<h3>In MATLAB</h3>
+{{code:0}}
+<h3>You should see</h3>
+{{out:0}}
+
+<h2 class="new">Mask table: every component</h2>
+<p>A <b>mask</b> is the settings window of your own block. This table is for <code>Active_Clamp_Cell</code>, the block that <code>build_Circuit_005</code> creates. It is grouped by component, so you can see where each number ends up.</p>
+<ul>
+<li><b>Block field</b> is the box you see when you double-click the component inside the block.</li>
+<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out by the mask from the other settings.</li>
+<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the result, for example <code>Cc</code>, in the block field.</li>
+</ul>
+<masktable>
+# V_in | Simscape > Electrical > Sources > Voltage Source
+DC voltage | V_in | V_in | 230 | V | DC input voltage | =
+# L_m | Simscape > Electrical > Passive > Inductor
+Inductance | L_m_uH | L_m | 370 | µH | Magnetizing inductance: stores the output energy | L_m = L_m_uH*1e-6
+Inductor current (Initial Targets) | I_val | I_val | 1.14 | A | Current at the start of a cycle | =
+# L_lk | Simscape > Electrical > Passive > Inductor
+Inductance | L_lk_uH | L_lk | 4.5 | µH | Leakage inductance: source of the spike, helper for ZVS | L_lk = L_lk_uH*1e-6
+Inductor current (Initial Targets) | I_val | I_val | 1.14 | A | Current at the start of a cycle | =
+# R_core | Simscape > Electrical > Passive > Resistor
+Resistance | R_core | R_core | 5000 | Ω | Core loss: damps the ringing with C_oss (assumed) | =
+# V_r | Simscape > Electrical > Sources > Voltage Source
+DC voltage | V_r | V_r | 185 | V | Output voltage, seen from the primary | =
+# D_sec | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | V_f | V_f | 1 | V | Drop of the output diode, seen from the primary | =
+On resistance | R_d_mOhm | R_d | 20 | mΩ | Extra drop per ampere | R_d = R_d_mOhm*1e-3
+Off conductance | - | G_off | 1e-9 | S | Leakage when blocking | -
+# C_oss | Simscape > Electrical > Passive > Capacitor
+Capacitance | C_oss_pF | C_oss | 250 | pF | Capacitance at the drain | Coss = C_oss_pF*1e-12
+# Q_main | Simscape > Electrical > Semiconductors & Converters > MOSFET (Ideal, Switching)
+Drain-source on resistance | R_on | R_on | 0.15 | Ω | Resistance when Q_main is on | =
+Off-state conductance | - | G_off | 1e-9 | S | Leakage of the switch when off | -
+Forward voltage, on resistance (body diode) | - | V_b, R_b | 0.8, 0.02 | V, Ω | Body diode, conducts from source to drain | -
+Off conductance (body diode) | - | G_off | 1e-9 | S | Leakage of the body diode | -
+Threshold voltage | - | V_th | 2 | V | On when the gate is above this (library value) | -
+# Q_aux | Simscape > Electrical > Semiconductors & Converters > MOSFET (Ideal, Switching)
+Drain-source on resistance | R_aux | R_aux | 0.2 | Ω | Resistance of Q_aux and C_clamp together | =
+Off-state conductance | - | G_off | 1e-9 | S | Leakage of the switch when off | -
+Forward voltage, on resistance (body diode) | - | V_b, R_b | 0.8, 0.02 | V, Ω | Body diode, conducts from source to drain | -
+Off conductance (body diode) | - | G_off | 1e-9 | S | Leakage of the body diode | -
+Threshold voltage | - | V_th | 2 | V | On when the gate is above this (library value) | -
+# C_clamp | Simscape > Electrical > Passive > Capacitor
+Capacitance | C_clamp_nF | C_clamp | 680 | nF | Clamp capacitor: takes in the leakage energy and returns it | Cc = C_clamp_nF*1e-9
+Capacitor voltage (Initial Targets) | - | V_c0 | 186 | V | Start value, so the clamp settles at once | V_c0 = V_r + V_f
+# F_open_switch | Simscape > Electrical > Switches & Breakers > SPST Switch: in series with C_clamp
+Closed resistance | - | R_closed | 1e-3 | Ω | Contact resistance when closed | -
+Open conductance | - | G_open | 1e-9 | S | Leakage when open | -
+Threshold | - |  | 0.5 |  | Closed when the control input is above this | -
+# gate_main, V_gate_main | Simulink > Sources > Pulse Generator, then a Gain
+Period | f_sw_kHz | f_sw | 100 | kHz | Switching frequency | T_sw = 1e-3/f_sw_kHz
+Pulse width | duty_pct | D | 45 | % | Share of the period in which Q_main is on | =
+Gain | - | V_GS | 10 | V | Gate voltage when on | -
+# gate_aux, V_gate_aux | Simulink > Sources > Pulse Generator, then a Gain
+Phase delay | t_dead_ns | t_dead | 50 | ns | Gap between the two gates | aux_delay = duty_pct/100*T_sw + t_dead
+Pulse width | - | D_aux | 54 | % | Share of the period in which Q_aux is on | aux_pct = 100 - duty_pct - 200*t_dead/T_sw
+Gain | - | V_GS | 10 | V | Gate voltage when on | -
+# VS_DS, I_sense, VS_clamp | Simscape > Electrical > Sensors & Transducers, each with a PS-Simulink Converter
+Unit (converter) | - |  | V, A, V |  | Drain voltage, clamp current, clamp voltage | -
+# Whole block | not a component
+outside only | fault_mode |  | C_clamp open |  | None, Q_aux drive lost, C_clamp open or Q_aux stuck on | F_gate_en = double(fault_mode == 2); F_open_en = double(fault_mode == 3); F_short_en = double(fault_mode == 4)
+</masktable>
+<h3>Make this mask yourself</h3>
+<ol>
+<li>Select the subsystem and press <kbd>Ctrl</kbd>+<kbd>M</kbd>.</li>
+<li>Add one <b>Edit</b> parameter for each parameter name in the table, and one <b>Popup</b> for <code>fault_mode</code>. Enter the default values.</li>
+<li>Paste this into the mask's <b>initialization</b> code. It runs each time you change a setting:</li>
+</ol>
+{{init}}
+<h3>Ports of the block</h3>
+<table>
+<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
+<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
+<tr><td>V_DS_beh, V_DS_ee</td><td>Simulink outputs 1, 2</td><td>Drain voltage of Q_main, V (equations, Simscape)</td></tr>
+<tr><td>V_GS_main, V_GS_aux</td><td>Simulink outputs 3, 4</td><td>Gate voltages, V</td></tr>
+<tr><td>I_clamp_beh, I_clamp_ee</td><td>Simulink outputs 5, 6</td><td>Clamp current, A, positive from the drain into C_clamp</td></tr>
+<tr><td>V_clamp_beh, V_clamp_ee</td><td>Simulink outputs 7, 8</td><td>Voltage of C_clamp, V</td></tr>
+<tr><td>+</td><td>Physical conserving port</td><td>Drain of Q_main, left open in the test model</td></tr>
+<tr><td>−</td><td>Physical conserving port</td><td>0 V return and reference ground: connect Electrical Reference and Solver Configuration here</td></tr>
+</table>
+
+<h2>Step 1. Make an empty model</h2>
+<p><b>With the mouse:</b> MATLAB <b>Home</b> tab &gt; <b>Simulink</b> &gt; <b>Blank Model</b>. Save it as <code>my_aclamp</code>. Open the Library Browser with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>.</p>
+<h3>The same in code</h3>
+{{code:1}}
+
+<h2>Step 2. Input, transformer, output side and main switch</h2>
+<h3>With the mouse</h3>
+<table>
+<thead><tr><th>Name it</th><th>Simscape &gt; Electrical folder and block</th><th>Set</th></tr></thead>
+<tr><td>V_in, V_r</td><td>Sources &gt; Voltage Source</td><td>DC voltage = 230 and 185</td></tr>
+<tr><td>L_m, L_lk</td><td>Passive &gt; Inductor</td><td>Inductance = 370e-6 and 4.5e-6. Initial Targets: inductor current 1.14, priority High</td></tr>
+<tr><td>R_core</td><td>Passive &gt; Resistor</td><td>Resistance = 5000</td></tr>
+<tr><td>D_sec</td><td>Semiconductors &amp; Converters &gt; Diode</td><td>Forward voltage = 1, On resistance = 0.02, Off conductance = 1e-9</td></tr>
+<tr><td>C_oss</td><td>Passive &gt; Capacitor</td><td>Capacitance = 250e-12</td></tr>
+<tr><td>Q_main</td><td>Semiconductors &amp; Converters &gt; MOSFET (Ideal, Switching)</td><td>On resistance = 0.15, Off-state conductance = 1e-9. Body diode: 0.8 V, 0.02 Ω, 1e-9 S</td></tr>
+<tr><td>Gate_main</td><td>Simulink &gt; Sources &gt; Pulse Generator</td><td>Amplitude 10, Period 10e-6, Pulse width 45 (percent)</td></tr>
+<tr><td>S2PS_m</td><td>Simscape &gt; Utilities &gt; Simulink-PS Converter</td><td>between Gate_main and the gate of Q_main</td></tr>
+</table>
+<ol>
+<li>V_in (+), L_m, L_lk, drain of Q_main. Source of Q_main to V_in (−). R_core goes across L_lk.</li>
+<li>Anode of D_sec to the node between L_m and L_lk. Its cathode to V_r (+). V_r (−) to V_in (+).</li>
+<li>C_oss goes across Q_main.</li>
+</ol>
+<h3>The same in code</h3>
+{{code:2}}
+
+<h2>Step 3. Ground, solver, meter and the scope</h2>
+<h3>With the mouse</h3>
+<table>
+<thead><tr><th>Name it</th><th>Library folder and block</th><th>Connect</th></tr></thead>
+<tr><td>GND</td><td>Simscape &gt; Electrical &gt; Connectors &amp; References &gt; Electrical Reference</td><td>to the return wire</td></tr>
+<tr><td>Solver</td><td>Simscape &gt; Utilities &gt; Solver Configuration</td><td>to the return wire</td></tr>
+<tr><td>V_DS_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Voltage Sensor</td><td>+ to the drain of Q_main, − to the return</td></tr>
+<tr><td>PS_V</td><td>Simscape &gt; Utilities &gt; PS-Simulink Converter</td><td>to the meter; Output signal unit = V</td></tr>
+<tr><td>Log_V</td><td>Simulink &gt; Sinks &gt; To Workspace</td><td>Variable name vds, Save format = Timeseries</td></tr>
+<tr><td>Scope</td><td>Simulink &gt; Sinks &gt; Scope</td><td>from PS_V</td></tr>
+</table>
+{{fig:m4.png|Your model after Step 3: the flyback stage without any clamp.}}
+<h3>The same in code</h3>
+{{code:3}}
+
+<h2>Step 4. Run it without a clamp</h2>
+<h3>With the mouse</h3>
+<p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, <b>Solver</b> page: Stop time <code>30e-6</code>, Solver <code>ode23t</code>, Max step size <code>2e-9</code>, Relative tolerance <code>1e-6</code>. Then <kbd>Ctrl</kbd>+<kbd>T</kbd> and open the Scope.</p>
+<h3>The same in code, plus measurements</h3>
+{{code:4}}
+<h3>You should see</h3>
+{{out:4}}
+<p><b>What it means.</b> Two problems. The spike reaches 929 V. And at the next turn-on there are still 401 V on C_oss. Q_main shorts them, and the energy {{tex:\tfrac12C_{oss}V^2}} turns into heat in every cycle.</p>
+<div class="box"><p><b>Reading the code.</b> <code>peak(ts, a, b)</code> is the highest value between two times. <code>before(ts, t0)</code> is the last value before t0. You will use it to see how much voltage Q_main has to switch.</p></div>
+
+<h2>Step 5. Add the clamp</h2>
+<p>Start with the values of the lab page: 68 nF and 120 ns. <b>Predict:</b> will the spike go away? Will V_DS be zero at turn-on?</p>
+<h3>With the mouse</h3>
+<ol>
+<li>Add Q_aux: a <b>MOSFET (Ideal, Switching)</b> with On resistance 0.2. The other settings are those of Q_main.</li>
+<li>Add C_clamp: a <b>Capacitor</b>, 68e-9. In <b>Initial Targets</b> set its voltage to 186, priority High.</li>
+<li>Add I_clamp_meter: a <b>Current Sensor</b>.</li>
+<li>Wire the chain: drain of Q_main, I_clamp_meter (+), I_clamp_meter (−), C_clamp (+), C_clamp (−), <b>source</b> of Q_aux. The drain of Q_aux goes to V_in (+).</li>
+<li>Add Gate_aux: a <b>Pulse Generator</b>, Amplitude 10, Period 10e-6, Pulse width 52.6, Phase delay 4.62e-6. Connect it through a Simulink-PS Converter.</li>
+<li>Add a PS-Simulink Converter (A) and a To Workspace block named <code>iclamp</code>.</li>
+</ol>
+<div class="box"><p><b>Where do 52.6 and 4.62 come from?</b> Q_main opens at 4.5 µs. Q_aux waits for the dead time: 4.5 + 0.12 = 4.62 µs. It must open 0.12 µs before Q_main closes again, so it is on for 5.5 − 0.24 = 5.26 µs. That is 52.6 percent of 10 µs.</p></div>
+<h3>The same in code</h3>
+{{code:5}}
+<h3>You should see</h3>
+{{out:5}}
+{{fig:w5.png|68 nF and 120 ns. Left: one off-time. Right: the moment of turn-on. V_DS dips to 150 V, then climbs back before Q_main closes.}}
+<p><b>What it means.</b> The spike is gone: 448 V instead of 929 V. But Q_main still closes at 418 V, so there is no zero-voltage switching. The plots show two reasons:</p>
+<ul>
+<li><b>Too little current.</b> 68 nF rings one and a half times in the off-time and loses height on the way. The flat piece near 18 µs shows where. There the clamp takes the whole current of L_m, the output diode blocks, and the ring cannot swing higher. Only 2.05 A are left at the end, but you need 3.10 A.</li>
+<li><b>Too much waiting.</b> The dip comes about 50 ns after Q_aux opens. At 120 ns it is over.</li>
+</ul>
+
+<h2>Step 6. Tune it</h2>
+<p><b>With the mouse:</b> set C_clamp to 680e-9. In Gate_aux set Pulse width 54 and Phase delay 4.55e-6, which gives 50 ns of dead time. Run again.</p>
+{{fig:m6.png|The complete active clamp: from the drain up through the meter, C_clamp and Q_aux to the 230 V rail.}}
+<h3>The same in code</h3>
+{{code:6}}
+<h3>You should see</h3>
+{{out:6}}
+{{fig:w6.png|680 nF and 50 ns. The clamp current makes one clean half ring. V_DS reaches 0 in 40 ns, and only then does Q_main close.}}
+<p><b>What it means.</b> 3.38 A flow backwards, more than the 3.10 A needed. V_DS falls to −0.8 V, where the body diode of Q_main holds it. That is a zero-voltage turn-on. Almost all the charge that goes into C_clamp comes back out, and only 0.70 W turns into heat in Q_aux. An RCD clamp would burn at least the 3.5 W of leakage energy.</p>
+{{fig:w4.png|Before and after: V_DS without a clamp (Step 4) and with the tuned clamp.}}
+<div class="box"><p><b>Do you see a thin spike of about 8 A in the clamp current?</b> It lasts 0.05 ns. The ideal Q_aux takes over from its body diode in no time at all. No real circuit does that, so ignore it.</p></div>
+
+<h2>Step 7. Experiments: the dead time and the size of C_clamp</h2>
+<p><b>Predict:</b> is a longer dead time safer? Is a bigger C_clamp always better than a smaller one?</p>
+<p><b>With the mouse:</b> change the dead time in Gate_aux as in Step 5, run, and read V_DS just before 30 µs. Then go back to 50 ns, set Stop time to 60e-6 and try four values of C_clamp.</p>
+{{code:7}}
+<h3>You should see</h3>
+{{out:7}}
+{{fig:w7.png|Lower is better. Left: the dead time has a narrow best range. Right: 170 nF is the worst choice of the four.}}
+<p><b>The dead time.</b> Too short, and C_oss is not empty yet. Too long, and the current has turned round and charges C_oss again. The best range is only about 15 ns wide around 50 ns. That is why many control chips measure V_DS and adjust the dead time themselves.</p>
+<p><b>The size of C_clamp.</b> What counts is where the ring stands when Q_aux opens. With 170 nF exactly one full ring fits into the off-time. The current is then positive again (+1.39 A), and it cannot empty C_oss. With 680 nF it is half a ring, and the current is at its lowest point.</p>
+
+<h2 class="new">Step 8. Build the same circuit from its equations</h2>
+<p>Four energy stores, four <b>Integrator</b> blocks: <i>i</i><sub>m</sub> in L_m, <i>i</i><sub>p</sub> in L_lk, <i>v</i> is V_DS and <i>v</i><sub>c</sub> the voltage of C_clamp:</p>
+{{TEX:L_m\frac{di_m}{dt}=V_{in}-v-v_L\qquad L_{lk}\frac{di_p}{dt}=v_L\qquad C_{clamp}\frac{dv_c}{dt}=i_c}}
+{{TEX:C_{oss}\frac{dv}{dt}=i_p+\frac{v_L}{R_{core} }-i_c+i_b-\frac{g\,v}{R_{on} }}}
+<p>The output diode D_sec decides the voltage across L_lk. While it conducts, V_r is in charge. When it blocks, only R_core is left. As in circuit 004, the smaller value wins:</p>
+{{TEX:v_L=\min\bigl(V_{in}+V_r+V_f+R_d(i_m-i_p)-v,\ \ R_{core}(i_m-i_p)\bigr)}}
+<p>Q_aux has two paths, its channel and its body diode. {{tex:v_x=v-V_{in}-v_c}} is the voltage across it, and <i>g</i><sub>a</sub> is 1 while its gate is on. Diode currents can never be negative:</p>
+{{TEX:i_c=\frac{g_a\,v_x}{R_{aux} }+\Bigl[\frac{v_x-0.8}{R_b}\Bigr]_{\ge0}\qquad i_b=\Bigl[\frac{-v-0.8}{R_b}\Bigr]_{\ge0}}}
+<h3>With the mouse</h3>
+<p>Work in the free area below the circuit, one row at a time.</p>
+<table>
+<thead><tr><th>Row</th><th>Blocks</th><th>Gives</th></tr></thead>
+<tr><td>L_m</td><td>Add <code>+--</code>: 230, v_DS, v_L; Gain 1/370e-6; Integrator, initial value 1.14</td><td>i_m</td></tr>
+<tr><td>L_lk</td><td>i_m − i_Llk; Gain 0.02; Add <code>++-</code> with 416 and v_DS; Gain 5000 for the second path; MinMax (min); Gain 1/4.5e-6; Integrator, initial value 1.14</td><td>v_L, i_Llk</td></tr>
+<tr><td>C_oss</td><td>Add <code>++-+-</code>: i_Llk, v_L/5000, i_clamp, i_b, current of Q_main; Gain 1/250e-12; Integrator</td><td>v_DS</td></tr>
+<tr><td>Q_main</td><td>v_DS times gate (0 or 1); Gain 1/0.15. Body diode: −v_DS − 0.8; Gain 1/0.02; Saturation 0 to inf</td><td>its current, i_b</td></tr>
+<tr><td>Q_aux</td><td>Add <code>+--</code>: v_DS, 230, v_c. Times gate; Gain 1/0.2. Body diode: minus 0.8; Gain 1/0.02; Saturation 0 to inf. Add both, then a Product with 1</td><td>i_clamp</td></tr>
+<tr><td>C_clamp</td><td>Gain 1/680e-9; Integrator, initial value 186</td><td>v_c</td></tr>
+</table>
+{{fig:m8.png|The equation model. Top: L_m, L_lk and C_oss. Bottom left: Q_aux with C_clamp. Bottom right: Q_main and its body diode.|0,0.51,1,1}}
+<div class="box ask"><p><b>Untick "Enable zero-crossing detection" in the two Saturation blocks.</b> A diode that rests on its threshold can otherwise stop the solver, as you saw in circuit 004.</p></div>
+<h3>The same in code</h3>
+{{code:8}}
+<h3>You should see</h3>
+{{out:8}}
+{{fig:w8.png|Both models draw the same curve.}}
+
+<h2>Step 9. Break it on purpose</h2>
+<p><b>Predict:</b> C_clamp cracks and opens while Q_main is on. How long does Q_main survive?</p>
+<h3>With the mouse</h3>
+<ol>
+<li>Delete the wire between C_clamp and Q_aux and put an <b>SPST Switch</b> (Switches &amp; Breakers) in the gap. Closed resistance 1e-3, Open conductance 1e-9, Threshold 0.5.</li>
+<li>Drive it from a <b>Step</b> block through a Simulink-PS Converter: Step time 12e-6, Initial value 1, Final value 0. Run.</li>
+</ol>
+{{fig:m9.png|S_fault can now open the clamp branch.|0,0,1,0.5}}
+<h3>The same in code</h3>
+{{code:9}}
+<h3>You should see</h3>
+{{out:9}}
+{{fig:w9.png|The very next turn-off goes to 927 V.}}
+<p><b>What it means.</b> There is no warning. Q_main opens at 14.5 µs, and less than 0.1 µs later the drain is at 927 V. A real 650 V MOSFET goes into avalanche on the way and may fail. No control loop is that fast. So use two capacitors in parallel, or a TVS diode as a backup.</p>
+
+<h2>Step 10. Make your own block and a 4-channel scope</h2>
+<h3>With the mouse</h3>
+<ol>
+<li>Select I_clamp_meter, S_fault, C_clamp and Q_aux and press <kbd>Ctrl</kbd>+<kbd>G</kbd>. Rename the subsystem Active_Clamp.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>M</kbd> and add the three <b>Edit</b> parameters from the table below.</li>
+<li>Put this in the mask's initialization code: <code>Cc = C_clamp_nF*1e-9;</code></li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>Cc</code> and <code>V_c0</code> in C_clamp and <code>R_aux</code> in Q_aux.</li>
+<li>Give the Scope 4 input ports and a 4-by-1 layout. Connect PS_V, Gate_main, Gate_aux and PS_I to inputs 1 to 4.</li>
+<li>Run. Then set the Step time of Fault to 1, change C_clamp_nF in your block and run again.</li>
+</ol>
+{{fig:m10.png|The clamp is now a single block with five ports.|0,0,1,0.5}}
+<p>The mask of this small block:</p>
+<table>
+<thead><tr><th>Component</th><th>Parameter name</th><th>Symbol</th><th>Default</th><th>Unit</th><th>Physical meaning</th><th>Mask initialization formula</th></tr></thead>
+<tr><td>C_clamp</td><td><code>C_clamp_nF</code></td><td>C_clamp</td><td>680</td><td>nF</td><td>Clamp capacitance</td><td><code>Cc = C_clamp_nF*1e-9</code></td></tr>
+<tr><td>C_clamp</td><td><code>V_c0</code></td><td>V_c0</td><td>186</td><td>V</td><td>Clamp voltage at t = 0</td><td>used as it is</td></tr>
+<tr><td>Q_aux</td><td><code>R_aux</code></td><td>R_aux</td><td>0.2</td><td>Ω</td><td>On-resistance of Q_aux</td><td>used as it is</td></tr>
+</table>
+<h3>The same in code</h3>
+{{code:10}}
+<h3>You should see</h3>
+{{out:10}}
+{{fig:w10.png|The four scope channels, the same as on the lab page: V_DS, both gates and the clamp current. The dashed line marks the fault.}}
+<p><b>How to spot the fault on a scope.</b> Both gate signals still look perfect. Only channel 4 has gone flat, and channel 1 rings.</p>
+<p>The step also saves <code>aclamp_handson.slx</code> in the current folder, replacing an earlier copy.</p>
+
+<h2 class="new">The finished model: build_Circuit_005</h2>
+<p>Run <code>build_Circuit_005</code> in the same folder. It creates <code>Circuit_005_Active_Clamp.slx</code> with both models inside one masked block, Active_Clamp_Cell, applies a fault at 32 µs and prints this comparison:</p>
+<table>
+<thead><tr><th>Quantity</th><th>Hand</th><th>Equations</th><th>Simscape</th></tr></thead>
+<tr><td>Peak V_DS, healthy</td><td>426.1 V</td><td>425.4 V</td><td>425.4 V</td></tr>
+<tr><td>Mean clamp voltage in the off-time</td><td>192.1 V</td><td>191.9 V</td><td>191.9 V</td></tr>
+<tr><td>Clamp current when Q_aux opens</td><td>−3.48 A</td><td>−3.38 A</td><td>−3.38 A</td></tr>
+<tr><td>V_DS just before turn-on</td><td>0 V</td><td>−0.8 V</td><td>−0.8 V</td></tr>
+<tr><td>Heat in Q_aux</td><td>0.76 W</td><td>0.70 W</td><td>0.70 W</td></tr>
+<tr><td>Peak V_DS after C_clamp opens</td><td>944 V</td><td>925 V</td><td>925 V</td></tr>
+</table>
+<p>The hand value of −3.48 A includes the damping by R_aux: {{tex:-I_{pk}\,e^{-R_{aux}T_{off}/(2L_{lk})} }}. Settings and ports are in the mask table after Step 0. If you change V_in or the duty cycle, change V_r as well: about {{tex:V_{in}D/(1-D)}} minus 3 V. Otherwise the current drifts from cycle to cycle.</p>
+<p><b>Try the other two faults.</b> With "Q_aux drive lost" zero-voltage switching is gone at once, and V_DS climbs slowly. "Q_aux stuck on" is the worst: both switches conduct together, and more than 2000 A flow in the model. Real MOSFETs would be destroyed.</p>
+
+<h3>Where this guide differs from the lab page</h3>
+<table>
+<thead><tr><th></th><th>Lab page</th><th>This guide</th><th>Why</th></tr></thead>
+<tr><td>C_clamp</td><td>68 nF</td><td>680 nF</td><td>Half a ring in the off-time. The page itself names 681 nF as the value without ringing.</td></tr>
+<tr><td>Dead time</td><td>120 ns</td><td>50 ns</td><td>The page itself gives 53 ns as the best value.</td></tr>
+<tr><td>V_DS at turn-on with 68 nF and 120 ns</td><td>0 V, "Full ZVS"</td><td>418 V, no ZVS</td><td>The page lets the ring swing freely and stops at the lowest point of V_DS. Here the output diode limits the ring, and V_DS rises again after the lowest point.</td></tr>
+<tr><td>Peak V_DS with 68 nF</td><td>444 V</td><td>448 V</td><td>The same reasons.</td></tr>
+</table>
+<p><b>Taken from the lab page:</b> 230 V, 45 %, 100 kHz, 4.5 µH, 250 pF, 0.15 Ω for Q_main and 0.2 Ω in the clamp. The page's 250 W load gives the currents 1.14 and 3.94 A, and from them L_m = 370 µH. <b>Assumed here:</b> R_core 5 kΩ, D_sec 1 V and 20 mΩ, body diodes 0.8 V and 20 mΩ.</p>
+
+<h2>Practice: three small projects</h2>
+<p>Try each one before you read the answers on the last page. Start from the Step 6 model.</p>
+<ol>
+<li><b>More leakage.</b> A cheaper transformer has L_lk = 9 µH. Find the new C_clamp, the backwards current you need and the dead time. Then simulate.</li>
+<li><b>Light load.</b> Set the starting current of L_m and L_lk to 0 A, so the peak is only 2.80 A. Does Q_main still turn on at 0 V?</li>
+<li><b>Dead driver.</b> Set the Amplitude of Gate_aux to 0 and the Stop time to 60e-6. What happens to V_DS from cycle to cycle?</li>
+</ol>
+
+<h2>When something goes wrong</h2>
+<table>
+<thead><tr><th>What you see</th><th>Cause and fix</th></tr></thead>
+<tr><td>V_DS climbs above 1300 V, even with the clamp</td><td>D_sec is reversed. Its cathode goes to V_r (+).</td></tr>
+<tr><td>With the clamp, V_DS stays below about 100 V in the off-time</td><td>V_r is reversed. Its + pin goes to D_sec.</td></tr>
+<tr><td>The clamp current reaches thousands of amperes</td><td>Q_aux is upside down: its source goes to C_clamp. Or both gates are on together: check Phase delay and Pulse width of Gate_aux.</td></tr>
+<tr><td>V_DS is not 0 at turn-on</td><td>Check 680e-9 in C_clamp, and 54 and 4.55e-6 in Gate_aux.</td></tr>
+<tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default. Press Stop and set 30e-6.</td></tr>
+<tr><td>"Unrecognized function or variable"</td><td>You ran a section before the ones above it. Run Step 0 and Step 1 and go down in order.</td></tr>
+<tr><td>A warning that <code>aclamp_handson</code> is "shadowing another name"</td><td>Harmless here. The file you saved in Step 10 has the same name.</td></tr>
+</table>
+
+<div class="box warn"><p><b>Before you try this on a bench.</b> 230 V DC can kill, and the drain reaches 425 V. Both are energy class ES3, the highest in IEC 62368-1 and UL 62368-1. C_clamp can stay charged to about 190 V after switch-off, and it sits on top of the 230 V rail, so neither end is near ground. Work with someone qualified. Discharge the input capacitor <b>and</b> C_clamp, and measure both before you touch anything. Use differential probes for V_DS and for the gate of Q_aux, never grounded ones.</p></div>
+
+<h3>Choosing real parts</h3>
+<ul>
+<li><b>Q_main and Q_aux:</b> 650 V. While one is on, the other one blocks about 416 to 425 V.</li>
+<li><b>C_clamp:</b> film or C0G, 400 V or more. It carries about 1.9 A rms. Many ceramic types lose capacitance under DC voltage, and that shifts the ring.</li>
+<li><b>Driver of Q_aux:</b> its source moves with the drain of Q_main, so it needs a high-side driver. The dead time must be built in.</li>
+<li><b>C_oss:</b> in real MOSFETs it changes strongly with voltage. Expect to trim the dead time on the bench.</li>
+</ul>
+
+<h2>What to remember</h2>
+<ul>
+<li>An RCD clamp burns the leakage energy. An active clamp stores it, returns it and uses it for a zero-voltage turn-on.</li>
+<li>Choose C_clamp for half a ring in the off-time: {{tex:\pi\sqrt{L_{lk}C_{clamp} }=T_{off} }}.</li>
+<li>Check the backwards current: at least {{tex:V_{DS}/\sqrt{L_{lk}/C_{oss} } }}.</li>
+<li>The dead time must fit: about {{tex:\tfrac{\pi}{2}\sqrt{L_{lk}C_{oss} } }}. Longer is not safer.</li>
+</ul>
+
+<h2 class="new">Answers</h2>
+<p><b>1. More leakage.</b> {{tex:C_{clamp}=(5.5\ \mu\text{s}/\pi)^2/9\ \mu\text{H}=341\ \text{nF} }}, so take 330 nF. The ring impedance with C_oss is now 190 Ω, so 2.19 A are enough. The dead time grows to 75 ns (Pulse width 53.5, Phase delay 4.575e-6). The simulation gives 3.43 A backwards and V_DS = −0.8 V at turn-on. The peak is 435 V. More leakage makes ZVS easier.</p>
+<p><b>2. Light load.</b> No. Only 2.39 A flow backwards, less than 3.10 A. V_DS stops at 103 V. That is still good: the loss {{tex:\tfrac12C_{oss}V^2f}} is 0.13 W instead of 2.16 W.</p>
+<p><b>3. Dead driver.</b> The body diode still fills C_clamp, but nothing empties it. The peak climbs a little in every cycle: 426, 430, 433, 436, 438, 440 V. As in circuit 004, it follows {{tex:416+3.94\sqrt{n\,L_{lk}/C_{clamp} } }}. That reaches 650 V after about 530 cycles, or 5 ms. Meanwhile Q_main switches on at about 415 V in every cycle and gets hot.</p>
+
+</body>
+</html>
