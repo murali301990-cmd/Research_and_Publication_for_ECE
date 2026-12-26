@@ -1,0 +1,48 @@
+######## %% Step 0: predict the result with hand formulas
+Peak V_DS without the clamp 637 V, with it 523 V
+The Zener conducts only above 1.33 A
+Peak Zener current 1.62 A, pulse length 41 ns
+Energy 6.6 uJ per pulse = 0.66 W average at 100 kHz
+
+######## %% Step 1: make a new, empty model
+
+######## %% Step 2: input, load, stray inductance and switch
+
+######## %% Step 3: ground, solver, meters and the scope
+
+######## %% Step 4: solver settings and first run, without the clamp
+Current in L_lk when Q1 opens: 2.10 A
+Without the clamp: peak V_DS 626 V, before turn-on 319 V
+
+######## %% Step 5: connect the Zener clamp from the drain up to the V_in rail
+With the clamp: peak V_DS 522 V, peak Zener current 1.50 A, Zener voltage 201 V
+
+######## %% Step 6: look inside one pulse
+The Zener starts 57 ns after Q1 opens and conducts for 37 ns
+Peak power 302 W, energy 6.0 uJ per pulse = 0.60 W average
+
+######## %% Step 7: experiments - Zener voltage, then the other end of the clamp
+    V_Z_V    Peak_V_DS_V    Peak_I_Z_A    Energy_uJ    Average_power_W
+    _____    ___________    __________    _________    _______________
+
+     100         423           1.93         9.53            0.95
+     150         473           1.76         8.03             0.8
+     200         522            1.5         5.98             0.6
+     250         572           1.12         3.41            0.34
+
+    V_Z_to_0V_V    Peak_V_DS_V    Energy_uJ    Average_power_W
+    ___________    ___________    _________    _______________
+
+        520            522          16.1              1.6
+        200            203          2523            252.3
+
+
+######## %% Step 8: the same circuit written as equations (two Integrator blocks)
+Peak: Simscape 522.4 V, equations 522.4 V. RMS difference 0.12 V
+
+######## %% Step 9: fault - the Zener breaks open at 12 us
+Cycle 1: peak V_DS 522 V, peak Zener current 1.50 A
+Cycle 2: peak V_DS 626 V, peak Zener current 0.00 A
+
+######## %% Step 10: turn the clamp into your own masked block; 4-channel Scope
+With your block: healthy peak 522 V, peak after the fault 626 V
