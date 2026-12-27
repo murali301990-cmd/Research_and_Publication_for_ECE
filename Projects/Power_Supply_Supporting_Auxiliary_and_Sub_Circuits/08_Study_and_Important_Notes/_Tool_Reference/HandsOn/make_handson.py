@@ -91,13 +91,13 @@ SIM = {"DiscretePulseGenerator": "Sources > Pulse Generator", "Step": "Sources >
        "Sum": "Math Operations > Add", "Gain": "Math Operations > Gain", "Product": "Math Operations > Product",
        "MinMax": "Math Operations > MinMax", "Integrator": "Continuous > Integrator",
        "Saturate": "Discontinuities > Saturation", "Scope": "Sinks > Scope",
-       "Lookup_n-D": "Lookup Tables > 1-D Lookup Table"}
+       "Switch": "Signal Routing > Switch", "Lookup_n-D": "Lookup Tables > 1-D Lookup Table"}
 FL = {"Electrical Reference": "Connectors & References", "Voltage Sensor": "Sensors & Transducers",
       "Current Sensor": "Sensors & Transducers"}
 TWO = {"LConn 1": "(+)", "RConn 1": "(−)"}
 SENSOR = lambda q: {"LConn 1": "(+)", "RConn 1": q, "RConn 2": "(−)"}
 ARRIVES = {"Voltage Source": 1, "Current Source": 1, "Voltage Sensor": 1, "Electrical Reference": 1,
-           "Pulse Voltage Source": 1}            # blocks that come out of the library turned down
+           "Pulse Voltage Source": 1, "Pulse Current Source": 1}            # blocks that come out of the library turned down
 PINS = {"Diode": {"LConn 1": "anode", "RConn 1": "cathode"},
         "MOSFET (Ideal, Switching)": {"LConn 1": "gate", "RConn 1": "drain", "RConn 2": "source"},
         "IGBT (Ideal, Switching)": {"LConn 1": "gate", "RConn 1": "collector", "RConn 2": "emitter"},
@@ -124,6 +124,8 @@ def load_design(path):
             b["set"] = [(f[i], f[k + i], f[2 * k + i]) for i in range(k) if f[i] not in SKIP]
             if b["type"] == "Step":
                 b["set"] = [x for x in b["set"] if x[0] != "SampleTime"]
+            if b["type"] == "Switch":            # the library block already comes with these
+                b["set"] = [x for x in b["set"] if x[0] not in ("Criteria", "InputSameDT", "SaturateOnIntegerOverflow")]
             if b["type"] == "ToWorkspace":
                 b.update(name=b["name"].replace("Log", "Scope"), type="Scope", set=[])
             elif b["name"] == "Scope" and n < 10:

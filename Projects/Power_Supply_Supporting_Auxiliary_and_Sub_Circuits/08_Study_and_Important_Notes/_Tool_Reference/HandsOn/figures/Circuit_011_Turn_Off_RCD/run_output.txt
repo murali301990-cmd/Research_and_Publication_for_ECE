@@ -1,0 +1,56 @@
+######## %% Step 0: predict the result with hand formulas
+Without the snubber: 400 uJ at each turn-off, 10.0 W
+Voltage slope with the snubber 179 V/us, time constant 5.88 us, 3 time constants 17.6 us
+V_CE starts at 15.8 V, turn-off heat 18.8 uJ, 0.47 W
+Discharge current 3.79 A, highest IGBT current 13.8 A, heat in R_s 112 W
+C_n = 2.50 nF, best size 1.11 nF, total heat then 5.56 W
+
+######## %% Step 1: make a new, empty model
+[> In run011 (line 17)] 
+
+######## %% Step 2: bus, load, freewheel diode and the IGBT with its falling current
+
+######## %% Step 3: ground, solver, meters and the scopes
+
+######## %% Step 4: solver settings and first run, without the snubber
+V_CE while on 1.70 V, peak V_CE 401.0 V
+50 ns after the gate goes off: V_CE 401 V, I_C 7.7 A
+Turn-off heat 401 uJ, times 25 kHz: 10.0 W
+
+######## %% Step 5: add the snubber
+50 ns after the gate goes off: V_CE 16.9 V, I_C 7.5 A
+V_CE 1 us after 176 V, 2 us after 355 V, slope 179 V/us
+Highest I_C at turn-on 13.8 A, lowest I_Cs -3.8 A, peak V_CE 401.0 V
+
+######## %% Step 6: where the heat goes
+V_Cs just before turn-off 15.0 V, V_CE just after it 15.8 V
+Turn-off heat in the IGBT 18.8 uJ, times 25 kHz: 0.47 W
+Meter for R_s 0.468 V2s, heat in R_s 4.45 mJ in one cycle, times 25 kHz: 111 W
+
+######## %% Step 7: experiments - the size of C_s, then of R_s
+    C_s_nF    IGBT_W    R_s_W    Sum_W
+    ______    ______    _____    _____
+
+      56       0.5      111.4    111.8
+     4.7       0.9        9.5     10.4
+     2.5       1.7        5.1      6.8
+     1.1       3.4        2.2      5.6
+
+    R_s_Ohm    Peak_I_C_A    V_Cs_left_V    IGBT_W    R_s_W
+    _______    __________    ___________    ______    _____
+
+       20         29.9           1.7         0.1       112 
+      105         13.8            15         0.5       111 
+      250         11.6          97.4         2.5       105 
+
+######## %% Step 8: the same circuit written as equations (one Integrator block)
+V_CE 1 us after the gate goes off: Simscape 176.2 V, equations 176.3 V
+Peak: Simscape 401.0 V, equations 401.0 V. RMS difference 0.05 V
+
+######## %% Step 9: fault - D_s breaks open at 35 us
+Turn-off at 25 us: V_CE after 100 ns 20 V, turn-off heat 19 uJ, times 25 kHz: 0.5 W
+Turn-off at 65 us: V_CE after 100 ns 401 V, turn-off heat 277 uJ, times 25 kHz: 6.9 W
+Heat in R_s: 111 W in the healthy cycle, 215 W in the cycle with the fault
+
+######## %% Step 10: turn the snubber into your own masked block; 4-channel Scope
+With your block: V_CE 100 ns after turn-off, healthy 20 V, with the fault 401 V
