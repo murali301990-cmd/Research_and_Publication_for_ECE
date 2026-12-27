@@ -1,0 +1,59 @@
+######## %% Step 0: predict the result with hand formulas
+Without the snubber: 323 uJ at each turn-on, 12.9 W
+Current slope 11.9 A/us, rise time 0.72 us
+Time constant 3.2 us, 3 time constants 9.6 us, current left 0.09 A
+Turn-on heat 11.0 uJ, 0.44 W. Peak V_CE 466.6 V. Heat in the reset path 46.2 W
+L_n = 4.47 uH, best size 1.99 uH, total heat then 7.18 W
+
+######## %% Step 1: make a new, empty model
+[> In run012 (line 17)] 
+
+######## %% Step 2: bus, load, freewheel diode and the IGBT with its falling voltage
+
+######## %% Step 3: ground, solver, meters and the scopes
+
+######## %% Step 4: solver settings and first run, without the snubber
+V_CE while off 381.0 V, while on 1.67 V
+50 ns after the gate goes on: V_CE 295 V, I_C 8.5 A
+Turn-on heat 324 uJ, times 40 kHz: 13.0 W
+
+######## %% Step 5: add the snubber
+50 ns after the gate goes on: V_CE 288 V, I_C 0.16 A
+I_C 0.3 us after 2.47 A, 0.6 us after 6.03 A, slope 11.9 A/us
+Peak V_CE at turn-off 466.9 V, V_Ls between -86 V and 379 V
+
+######## %% Step 6: where the heat goes
+Reset current just before turn-on 0.09 A
+Turn-on heat in the IGBT 11.2 uJ, times 40 kHz: 0.45 W
+Meter for R_s 0.0001134 A2s, heat in R_s 1.13 mJ in one cycle, times 40 kHz: 45.4 W
+
+######## %% Step 7: experiments - the size of L_s, then of R_s, then a core that saturates
+    L_s_uH    Slope_A_us    IGBT_W    R_s_W    Sum_W
+    ______    __________    ______    _____    _____
+
+      32         11.9        0.4      45.4     45.8 
+     4.7         80.9        2.1       6.7      8.8 
+       2          190        4.4       2.9      7.3 
+
+    R_s_Ohm    Peak_V_CE_V    Current_left_A    IGBT_W    R_s_W
+    _______    ___________    ______________    ______    _____
+
+       5           424             1.06          1.92     43.9 
+      10           467             0.09          0.45     45.4 
+      24           586                0          0.31       46 
+
+Saturating core: I_C 0.2 us after 0.60 A, 0.3 us after 1.0 A, 0.4 us after 8.5 A
+Peak V_CE 467 V, heat in the IGBT 0.46 W, heat in R_s 3.1 W, sum 3.6 W
+
+######## %% Step 8: the same circuit written as equations (one Integrator block)
+V_CE 2 us after turn-off: Simscape 427.0 V, equations 427.0 V
+Peak: Simscape 466.9 V, equations 466.9 V. RMS difference 0.02 V
+
+######## %% Step 9: fault - D_s breaks open at 35 us
+Turn-off at 17.5 us: peak V_CE 467 V, heat in the IGBT 0.00 mJ, times 40 kHz: 0 W
+Turn-off at 42.5 us: peak V_CE 700 V, heat in the IGBT 2.53 mJ, times 40 kHz: 101 W
+With the fault, I_C is 4.5 A after 0.4 us and 0.0 A after 1 us
+RMS difference between the models 0.63 V
+
+######## %% Step 10: turn the snubber into your own masked block; 4-channel Scope
+With your block: peak V_CE healthy 467 V, with the fault 700 V

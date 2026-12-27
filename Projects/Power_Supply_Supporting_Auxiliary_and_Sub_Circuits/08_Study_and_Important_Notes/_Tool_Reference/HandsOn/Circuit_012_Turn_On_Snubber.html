@@ -1,0 +1,501 @@
+<!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/Circuit_012_Turn_On_Snubber/Circuit_012_HandsOn.m -->
+<!-- extra v_fall_eq: Time values = <code>[0 4 4.5 5 5.2 25]*1e-6</code>;;Output values = <code>[0 0 378 378 0 0]</code> -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuit 012: turn-on snubber (series inductor with a reset path), hands-on Simulink and Simscape guide</title>
+<!-- css -->
+</head>
+<body>
+
+<h1>Circuit 012: turn-on snubber</h1>
+<p class="sub">Build it yourself in Simulink and Simscape Electrical, with the mouse, one step at a time</p>
+
+<p>A transistor also gets hot each time it turns on. The load current rushes into it while its voltage is still high. The <b>turn-on snubber</b> is a small inductor in series with the transistor. It holds the current back until the voltage has gone. This circuit is the mirror image of circuit 011: there a capacitor slowed the voltage at turn-off, here an inductor slows the current at turn-on.</p>
+
+<h3>What you need</h3>
+<ul>
+<li>MATLAB R2026a or later with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
+<li>Two finished models to compare with, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_012_Turn_On_Snubber</code>: <code>Circuit_012_HandsOn_Model.slx</code> is what you build in Steps 1 to 10. <code>Circuit_012_Turn_On_Snubber.slx</code> is the full masked block.</li>
+</ul>
+
+<h3>How to work through it</h3>
+<ol>
+<li>Work out the numbers of Step 0 on paper. Every line of the calculation is shown.</li>
+<li>Do the steps in order. You place every block and draw every wire with the mouse. There is no code to type.</li>
+<li>Run the model, measure on the scope, and compare with the green table.</li>
+</ol>
+<div class="box"><p><b>How to read a block table.</b></p>
+<ul>
+<li><b>Name:</b> click the text under the block and type this name.</li>
+<li><b>Library:</b> where the block is in the Library Browser. A quicker way: double-click an empty spot in the model and type the block's name.</li>
+<li><b>Set:</b> double-click the block and enter these values. Everything not listed keeps its default.</li>
+<li><b>Ctrl+R:</b> how many times to press it. Each press turns the selected block a quarter turn clockwise.</li>
+</ul></div>
+<div class="box"><p><b>How to measure on a scope.</b> Double-click the Scope and open its <b>Measurements</b> tab.</p>
+<ul>
+<li><b>Signal Statistics</b> gives Max and Min of the part of the curve you can see. So zoom in on the right time first.</li>
+<li><b>Data Cursors</b> puts two lines on the curve. It shows time and value at each line and the time between them.</li>
+<li><b>Peak Finder</b> lists the peaks with their times.</li>
+</ul></div>
+
+<h3>What is new compared with circuits 001 to 011</h3>
+<ul>
+<li>a transistor whose <b>voltage falls slowly</b>, so you can measure its turn-on heat;</li>
+<li>a <b>series</b> snubber, with a path that empties the inductor again;</li>
+<li>a <b>core that saturates</b>, which saves most of the lost heat.</li>
+</ul>
+
+<h2 class="new">The circuit in plain words</h2>
+<figure>
+<svg viewBox="0 0 700 500" role="img" aria-label="Circuit diagram: the load current source and the freewheel diode sit between the 380 V bus and the load node. L_s joins the load node to the collector of Q1. R_s and D_s form a reset path beside L_s. Q1 connects the collector to 0 V." font-family="Segoe UI, Arial, sans-serif" font-size="14">
+<g fill="none" stroke="#1c2430" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path d="M50 246V40H270M50 294V460H390"/>
+<circle cx="50" cy="270" r="24"/><path d="M44 259h12M50 253v12M44 282h12"/>
+<path d="M170 40V67M170 103V130H520M270 40V76M270 98V130"/><circle cx="170" cy="85" r="18"/><path d="M170 74v20M164 88l6 7 6-7"/>
+<path d="M258 76h24M270 76l-11 21h22z"/>
+<path d="M390 270V326L372 341M372 333v38M365 337v30M365 352H350M372 363L390 378V460"/>
+<path d="M180 460v12M164 472h32M170 478h20M176 484h8"/></g>
+<path d="M389 377l-9-2 6-7z" fill="#1c2430"/>
+<g fill="none" stroke="#1f5fae" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M390 130V160a10 10 0 0 1 0 20a10 10 0 0 1 0 20a10 10 0 0 1 0 20a10 10 0 0 1 0 20V270M520 130V152M508 152h24M520 152l-12 21h24zM520 173V200l8 4-16 7 16 7-16 7 16 7-16 7 8 4V270H390"/></g>
+<g fill="#1c2430"><circle cx="170" cy="40" r="4"/><circle cx="270" cy="130" r="4"/><circle cx="390" cy="130" r="4"/><circle cx="180" cy="460" r="4"/></g><circle cx="390" cy="270" r="4" fill="#1f5fae"/>
+<g fill="#1c2430"><text x="84" y="266">V_bus</text><text x="84" y="284">380 V</text><text x="196" y="82">I_load</text><text x="196" y="100">8.5 A</text><text x="290" y="92">D_fw</text>
+<text x="330" y="118" text-anchor="middle">load node</text><text x="404" y="292">collector</text><text x="344" y="357" text-anchor="end">gate</text><text x="402" y="349">Q1</text><text x="402" y="367">IGBT</text><text x="204" y="488">0 V (return)</text></g>
+<g fill="#1f5fae"><text x="376" y="196" text-anchor="end">L_s</text><text x="376" y="214" text-anchor="end">32 µH</text><text x="546" y="168">D_s</text><text x="546" y="219">R_s</text><text x="546" y="237">10 Ω</text></g>
+</svg>
+<figcaption>The power stage in black, the turn-on snubber in blue.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Part</th><th>What it is</th></tr></thead>
+<tr><td>I_load</td><td>The load. A large inductance keeps its current at 8.5 A, whatever Q1 does.</td></tr>
+<tr><td>Q1</td><td>The IGBT. Its voltage needs about 200 ns to fall after the gate goes on.</td></tr>
+<tr><td>D_fw</td><td>Freewheel diode. It carries the part of the load current that Q1 does not take.</td></tr>
+<tr><td>L_s</td><td>Lets the current in Q1 rise only slowly.</td></tr>
+<tr><td>R_s</td><td>Empties L_s after turn-off. The energy of L_s becomes heat here.</td></tr>
+<tr><td>D_s</td><td>Keeps R_s out of the way at turn-on.</td></tr>
+</table>
+<h3>One cycle</h3>
+<ol>
+<li><b>Q1 turns on.</b> V_CE falls to almost 0 in 200 ns. The bus voltage now sits across L_s, and the current rises in a ramp.</li>
+<li><b>The current reaches 8.5 A.</b> D_fw stops conducting. L_s has no voltage any more.</li>
+<li><b>Q1 turns off.</b> The current of L_s cannot stop at once. It flows through R_s and D_s. V_CE goes above the bus.</li>
+<li><b>Q1 is off.</b> R_s empties L_s, ready for the next turn-on.</li>
+</ol>
+
+<h2 class="new">Step 0. Predict the answer first</h2>
+<h3>Given values</h3>
+<given>
+V | 380 V | Bus voltage | V=380
+I | 8.5 A | Load current | I=8.5
+f_{sw} | 40 kHz | Switching frequency, period 25 µs | f=40e3
+t_{off} | 12.5 µs | Off-time, half of the period | toff=12.5e-6
+t_v | 200 ns | Time in which V_CE falls at turn-on (assumed) | tv=200e-9
+L_s | 32 µH | Snubber inductor | Ls=32e-6
+R_s | 10 Ω | Reset resistor | Rs=10
+</given>
+<h3>Calculation, line by line</h3>
+<calc>
+# Heat without the snubber
+At turn-on the current jumps to 8.5 A, while V_CE falls from 380 V to 0 in a straight line. On average that is 190 V.
+eq: E_{hard} = \frac{V\,I\,t_v}{2} = \frac{380\times8.5\times200\times10^{-9}}{2} = 323\ \mu\text{J}
+chk: Eh = V*I*tv/2 ~ 323e-6
+eq: P_{hard} = E_{hard}\,f_{sw} = 323\times10^{-6}\times40\times10^{3} = 12.9\ \text{W}
+chk: Ph = Eh*f ~ 12.92
+# Current slope with the snubber
+eq: \frac{dI}{dt} = \frac{V}{L_s} = \frac{380}{32\times10^{-6}} = 11.9\ \text{A}/\mu\text{s}
+chk: sl = V/Ls ~ 11.875e6
+eq: t_{rise} = \frac{L_s\,I}{V} = \frac{32\times10^{-6}\times8.5}{380} = 0.72\ \mu\text{s}
+chk: tr = Ls*I/V ~ 0.716e-6
+V_CE is gone after 0.2 µs. So most of the current comes after the voltage has gone.
+# Does L_s empty in time?
+eq: \tau = \frac{L_s}{R_s} = \frac{32\times10^{-6}}{10} = 3.2\ \mu\text{s}
+chk: tau = Ls/Rs ~ 3.2e-6
+eq: 3\tau = 9.6\ \mu\text{s}
+chk: t3 = 3*tau ~ 9.6e-6
+The off-time of 12.5 µs is longer, so the answer is yes. D_s helps with its 0.8 V, which acts like {{tex:0.8/10=0.08\ \text{A} }}. This current is left:
+eq: I_{left} = (8.5+0.08)\,e^{-t_{off}/\tau}-0.08 = 8.58\times0.0201-0.08 = 0.09\ \text{A}
+chk: Il = (I+0.08)*exp(-toff/tau)-0.08 ~ 0.0926
+# Heat in the IGBT with the snubber
+The heat has two parts. The first comes from the current that was left. The second comes from the current that builds up while V_CE falls:
+eq: E_{left} = \frac{I_{left}\,V\,t_v}{2} = \frac{0.0926\times380\times200\times10^{-9}}{2} = 3.5\ \mu\text{J}
+chk: E1 = Il*V*tv/2 ~ 3.52e-6
+eq: E_{ramp} = \frac{V^2 t_v^2}{24\,L_s} = \frac{380^2\times(200\times10^{-9})^2}{24\times32\times10^{-6}} = 7.5\ \mu\text{J}
+chk: E2 = V**2*tv**2/(24*Ls) ~ 7.52e-6
+eq: P_{Q1} = (3.5+7.5)\times10^{-6}\times40\times10^{3} = 0.44\ \text{W}
+chk: Pq = (E1+E2)*f ~ 0.44
+That is 97 % less than 12.9 W.
+# Voltage at turn-off
+At turn-off the 8.5 A of L_s flows through R_s and D_s. Their voltage adds to the bus. D_fw adds 0.8 V too.
+eq: V_{CE,max} = V+0.8+0.8+I\,R_s = 380+1.6+85 = 467\ \text{V}
+chk: Vp = V+1.6+I*Rs ~ 466.6
+# The price: heat in the reset path
+In every cycle the energy of L_s becomes heat. About 2 % of it goes to D_s, the rest to R_s.
+eq: P_{reset} = \frac{L_s I^2}{2}\,f_{sw} = \frac{32\times10^{-6}\times8.5^2}{2}\times40\times10^{3} = 46.2\ \text{W}
+chk: Pr = Ls*I**2/2*f ~ 46.24
+The snubber saves 12.5 W in the IGBT and makes 46 W in the reset path. So 32 µH is too much, if heat is what you want to save.
+# The best size for the least heat
+A useful yardstick is the inductor with which the current reaches 8.5 A exactly when V_CE reaches zero:
+eq: L_n = \frac{V\,t_v}{2I} = \frac{380\times200\times10^{-9}}{2\times8.5} = 4.47\ \mu\text{H}
+chk: Ln = V*tv/(2*I) ~ 4.47e-6
+For an inductor below L_n that empties fully, the heat in Q1 and the reset path together is, with
+eq: s = \sqrt{L_s/L_n}
+eq: P_{sum} = P_{hard}\,\left(1-\tfrac{4}{3}s+s^2\right)
+This is smallest at s = 2/3, just as in circuit 011. That gives
+eq: L_{best} = \left(\tfrac{2}{3}\right)^2 L_n = \frac{4}{9}\times4.47 = 2.0\ \mu\text{H}
+chk: Lb = 4/9*Ln ~ 1.99e-6
+eq: P_{sum} = 12.9\times\left(1-\tfrac{8}{9}+\tfrac{4}{9}\right) = 12.9\times\frac{5}{9} = 7.2\ \text{W}
+chk: Pb = Ph*5/9 ~ 7.18
+</calc>
+
+<h2 class="new">Mask table: every component</h2>
+<p>A <b>mask</b> is the settings window of your own block. This table is for <code>Turn_On_Snubber_Cell</code>, the block in the finished model <code>Circuit_012_Turn_On_Snubber.slx</code>. It is grouped by component, so you can see where each number ends up.</p>
+<ul>
+<li><b>Block field</b> is the box you see when you double-click the component inside the block.</li>
+<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out from the other settings.</li>
+<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the part after the equals sign in the block field.</li>
+</ul>
+<masktable>
+# V_bus | Simscape > Electrical > Sources > Voltage Source
+DC voltage | V_bus | V_bus | 380 | V | Bus voltage | =
+# I_load | Simscape > Electrical > Sources > Current Source
+DC current | I_load | I_load | 8.5 | A | Load current, constant | =
+# Q1 | Simscape > Electrical > Semiconductors & Converters > IGBT (Ideal, Switching)
+Forward voltage | V_on | V_on | 1.5 | V | Voltage drop at small current | =
+On-state resistance | R_on_mOhm | R_on | 20 | mΩ | Extra drop per ampere | R_on = R_on_mOhm*1e-3
+Off-state conductance | - | G_off | 1e-9 | S | Leakage when off | -
+Threshold voltage | - | V_th | 6 | V | On when the gate is above this (library value) | -
+# V_fall | Simscape > Electrical > Sources > Pulse Voltage Source: on top of Q1, the falling voltage
+Pulse value | V_bus | V_bus | 380 | V | Almost the bus voltage; Q1 adds the rest | V_bus - 2
+Pulse delay time | - | T_D | 4 | µs | Starts 1 µs before the gate goes on | t_first - 1e-6
+Pulse rise time, pulse width | - |  | 0.5, 0.5 | µs | Rises while Q1 is still off, so you do not see it | -
+Pulse fall time | t_v_ns | t_v | 200 | ns | Time in which V_CE falls | t_v = t_v_ns*1e-9
+Pulse period | f_sw_kHz | T_sw | 40 | kHz | Repeats with the gate | T_sw = 1e-3/f_sw_kHz
+# D_br | Simscape > Electrical > Semiconductors & Converters > Diode: beside Q1, its breakdown
+Forward voltage | V_br | V_br | 700 | V | Above this voltage the IGBT breaks down and conducts | =
+# D_fw, D_s | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | - | V_f | 0.8 | V | Voltage drop of the diode | -
+On resistance | - | R_d | 0.02 | Ω | Extra drop per ampere (D_br too) | -
+Off conductance | - | G_off | 1e-9 | S | Leakage when blocking (D_br too) | -
+# L_s | Simscape > Electrical > Passive > Inductor
+Inductance | L_s_uH | L_s | 32 | µH | Snubber inductor | L_s = L_s_uH*1e-6
+Parallel conductance | - | G_core | 1e-5 | S | Core loss, the same as 100 kΩ beside L_s | -
+# R_s | Simscape > Electrical > Passive > Resistor
+Resistance | R_s | R_s | 10 | Ω | Empties L_s while Q1 is off | =
+# D_s_sw, L_s_sw | Simscape > Electrical > Switches & Breakers > SPST Switch: in series with D_s, and across L_s
+Closed resistance | - | R_closed | 1e-3 | Ω | Contact resistance when closed | -
+Open conductance | - | G_open | 1e-9 | S | Leakage when open | -
+Threshold | - |  | 0.5 |  | Closed when the control input is above this | -
+# gate, V_gate | Simulink > Sources > Pulse Generator, then a Gain
+Period | f_sw_kHz | T_sw | 40 | kHz | Switching frequency | T_sw = 1e-3/f_sw_kHz
+Pulse width | duty_pct | D | 50 | % | Share of the period in which Q1 is on | =
+Phase delay | - | t_first | 5 | µs | First turn-on | t_first = T_sw/5
+Gain | - | V_GE | 15 | V | Gate voltage when on | -
+# VS_CE, VS_L, I_C_sense, I_S_sense | Simscape > Electrical > Sensors & Transducers, each with a PS-Simulink Converter
+Unit (converter) | - |  | V, V, A, A |  | V_CE, V_Ls, IGBT current, D_s current | -
+# Whole block | not a component
+outside only | fault_mode |  | D_s open |  | None, D_s open or L_s short | F_diode_en = double(fault_mode == 2); F_ind_en = double(fault_mode == 3)
+</masktable>
+<h3>Make this mask yourself</h3>
+<ol>
+<li>Select the subsystem and press <kbd>Ctrl</kbd>+<kbd>M</kbd>.</li>
+<li>Add one <b>Edit</b> parameter for each parameter name in the table, and one <b>Popup</b> for <code>fault_mode</code>. Enter the default values.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. In each block field type the parameter name, or the formula from the last column. Example: for <code>L_s</code> type <code>L_s_uH*1e-6</code>. The block then follows the outside setting.</li>
+<li>If a formula contains another calculated name, type that name's own formula in brackets in its place.</li>
+</ol>
+<h3>Ports of the block</h3>
+<table>
+<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
+<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
+<tr><td>V_CE_beh, V_CE_ee</td><td>Simulink outputs 1, 2</td><td>Collector voltage, V (equations, Simscape)</td></tr>
+<tr><td>I_C_beh, I_C_ee</td><td>Simulink outputs 3, 4</td><td>IGBT current, A</td></tr>
+<tr><td>V_Ls_beh, V_Ls_ee</td><td>Simulink outputs 5, 6</td><td>Voltage across L_s, V</td></tr>
+<tr><td>I_Ds_beh, I_Ds_ee</td><td>Simulink outputs 7, 8</td><td>Reset current through R_s and D_s, A</td></tr>
+<tr><td>+</td><td>Physical conserving port</td><td>V_bus, left open in the test model</td></tr>
+<tr><td>−</td><td>Physical conserving port</td><td>0 V return and reference ground: connect Electrical Reference and Solver Configuration here</td></tr>
+</table>
+
+<h2>Step 1. Make an empty model</h2>
+<ol>
+<li>On the MATLAB <b>Home</b> tab click <b>Simulink</b>, then <b>Blank Model</b>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> and save it as <code>my_turnon</code>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> to open the Library Browser, where all blocks live.</li>
+</ol>
+
+<h2 class="new">Step 2. Bus, load, freewheel diode and the IGBT</h2>
+<h3>Build it</h3>
+{{build:2}}
+<p>Leave the + pin of V_fall open towards the load. A meter goes there in Step 3.</p>
+<div class="box"><p><b>Why V_fall?</b> The ideal IGBT block switches on in zero time, so it would show no turn-on heat at all. V_fall adds what is missing. It stands at 378 V when the gate goes on at 5 µs, and then falls to 0 in 200 ns. Q1 and V_fall together behave like one real IGBT.</p></div>
+<div class="box"><p><b>Why D_br?</b> A real IGBT cannot block any voltage. D_br is a diode that starts to conduct at 700 V, so it plays the <b>breakdown</b> of the IGBT. In normal use it does nothing. You need it in Step 9.</p></div>
+
+<h2 class="new">Step 3. Ground, solver, meters and the scopes</h2>
+<h3>Build it</h3>
+{{build:3}}
+<p>I_C_meter carries the whole current of the IGBT. V_CE_meter measures across V_fall and Q1 together. That is V_CE of the real IGBT.</p>
+{{fig:m4.png|Your model after Step 3. There is no snubber yet.}}
+
+<h2 class="new">Step 4. Run it without the snubber</h2>
+<p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, <b>Solver</b> page: Stop time <code>55e-6</code>, Solver <code>ode23t</code>, Max step size <code>5e-9</code>, Relative tolerance <code>1e-6</code>. Then <kbd>Ctrl</kbd>+<kbd>T</kbd> and open the scopes. Q1 turns on at 5 and 30 µs, and off at 17.5 and 42.5 µs.</p>
+<div class="box"><p><b>A heat meter for Q1.</b> Connect PS_V and PS_I to a <b>Product</b> block (Simulink &gt; Math Operations). Connect it to an <b>Integrator</b> (Simulink &gt; Continuous) and that to a new Scope, Scope_Q. The curve shows the heat in joules since the start. Its rise at a turn-on is the turn-on heat.</p></div>
+<h3>Read it on the scope</h3>
+<read>
+V_CE while Q1 is off | Scope_V, Data Cursor at 29 µs | 381.0 V
+V_CE while Q1 is on | Scope_V, Data Cursor at 40 µs | 1.67 V
+50 ns after the gate goes on | Scope_V and Scope_I, Data Cursors at 30.05 µs | 295 V and 8.5 A
+Turn-on heat | Scope_Q, value at 30.2 µs minus value at 30 µs | 324 µJ
+Turn-on heat in watts | times 40 kHz | 13.0 W
+</read>
+<p><b>What it means.</b> For 200 ns the IGBT carries the full 8.5 A while V_CE is still high. In the first moment that is 3.2 kW.</p>
+
+<h2 class="new">Step 5. Add the snubber</h2>
+<p><b>Predict:</b> how much current will flow 50 ns after the gate goes on?</p>
+<h3>Build it</h3>
+<p>L_s goes into the wire between the load node and I_C_meter. Click the part of this wire that ends at I_C_meter (+) and press <kbd>Delete</kbd>. The wire between I_load and D_fw must stay. If it goes too, draw it again.</p>
+{{build:5}}
+<p>Run again with <kbd>Ctrl</kbd>+<kbd>T</kbd>.</p>
+<div class="box warn"><p><b>Do not forget the parallel conductance of L_s.</b> The value <code>1e-5</code> stands for the losses of a real core. With the library value the simulation gets stuck at the moment D_fw stops conducting.</p></div>
+{{fig:m5.png|The finished circuit. L_s carries the main current. The reset path with I_S_meter, R_s and D_s sits beside it.}}
+<h3>Read it on the scope</h3>
+<read>
+50 ns after the gate goes on | Scope_V and Scope_I, Data Cursors at 30.05 µs | 288 V and 0.16 A
+Slope of I_C | Scope_I, Data Cursors at 30.3 and 30.6 µs: 2.47 A and 6.03 A, difference divided by 0.3 µs | 11.9 A/µs
+Peak of V_CE at turn-off | Scope_V, 17.5 to 18 µs: Max | 466.9 V
+Voltage of L_s | Scope_L: Max, then Min | !379 V, then −86 V
+</read>
+{{fig:w4.png|Turn-on without and with the snubber. The voltage falls in the same way, but now the current waits until it is gone.}}
+
+<h2 class="new">Step 6. Where the heat goes</h2>
+<div class="box"><p><b>A heat meter for R_s.</b> Its heat is current squared times R. Connect PS_S to <b>both</b> inputs of a <b>Product</b> block, then to an <b>Integrator</b>, then to a new Scope, Scope_R. Its rise in one cycle, times 10 Ω, is the heat.</p></div>
+<h3>Read it on the scope</h3>
+<read>
+Reset current just before turn-on | Scope_S, Data Cursor just left of 30 µs | 0.09 A
+Turn-on heat in the IGBT | Scope_Q, 30.2 µs minus 30 µs | 11.2 µJ
+The same in watts | times 40 kHz | 0.45 W
+Rise of Scope_R in one cycle | 30 µs minus 5 µs | !113.3 × 10⁻⁶ A²s
+Heat in R_s | {{tex:113.3\times10^{-6}\times10=1.133\ \text{mJ} }}, times 40 kHz | !45.3 W
+</read>
+{{fig:w5.png|Two cycles. V_Ls is positive while the current rises, and negative while R_s empties L_s. This is when V_CE stands above the bus.}}
+<p><b>What it means.</b></p>
+<ul>
+<li><b>The IGBT stays cool at turn-on:</b> 0.45 W instead of 13 W.</li>
+<li><b>The heat has not gone away.</b> R_s now makes 45 W, more than three times what the snubber was meant to save.</li>
+<li><b>V_CE rises to 467 V at turn-off.</b> The IGBT must stand this in every cycle.</li>
+</ul>
+
+<h2 class="new">Step 7. Experiments: L_s, R_s and the core</h2>
+<p><b>Predict:</b> which inductor gives the least heat in total?</p>
+<h3>Experiment 1: L_s</h3>
+<p>Set L_s as in the table, one run each. For 4.7 µH type <code>4.7e-6</code>. Read Scope_Q and Scope_R as in Step 6.</p>
+{{runs:1|L_s (µH)|Current slope V/L_s (A/µs)|Turn-on heat in the IGBT (W)|Heat in R_s (W)|Sum (W)}}
+<ul>
+<li><b>No snubber: 13 W,</b> all in the IGBT.</li>
+<li><b>4.7 µH: 8.8 W in total,</b> with only 2.1 W of it in the IGBT.</li>
+<li><b>2 µH: 7.3 W in total.</b> This is close to the least heat possible with a plain inductor.</li>
+</ul>
+
+<h3>Experiment 2: R_s</h3>
+<p>Set L_s back to <code>32e-6</code>. Now change R_s. Read the peak of V_CE at 17.5 to 18 µs and the current in Scope_S just left of 30 µs.</p>
+{{runs:2|R_s (Ω)|Peak of V_CE (V)|Current left (A)|Turn-on heat in the IGBT (W)|Heat in R_s (W)}}
+<ul>
+<li><b>Too small (5 Ω).</b> L_s keeps 1.06 A. This current flows at once at turn-on, and the IGBT heat is four times higher.</li>
+<li><b>Too large (24 Ω).</b> L_s empties fully, but V_CE reaches 586 V. A 600 V IGBT has no margin left.</li>
+<li><b>The heat in R_s hardly changes.</b> It depends on L_s, not on R_s.</li>
+</ul>
+<p>Set R_s back to <code>10</code>.</p>
+
+<h3>Experiment 3: a core that saturates</h3>
+<p>L_s is needed only while V_CE falls. After that it just stores energy that R_s must burn. A <b>saturable core</b> solves this: it is a large inductor at small current, and almost no inductor at large current.</p>
+<ol>
+<li>Click L_s and press <kbd>Delete</kbd>. Put a <b>Nonlinear Inductor</b> in its place (Simscape &gt; Electrical &gt; Passive). Turn it with <kbd>Ctrl</kbd>+<kbd>R</kbd>, so that + is on top.</li>
+<li>Set Number of turns = <code>1</code>, Unsaturated inductance = <code>100e-6</code>, Saturated inductance = <code>1e-6</code>, Saturation magnetic flux = <code>100e-6</code>, Parasitic parallel conductance = <code>1e-5</code>.</li>
+<li>Run.</li>
+</ol>
+<calc>
+# When does the core saturate?
+The voltage of L_s times the time is the magnetic flux. While V_CE falls, L_s has half of the bus voltage on average:
+eq: \Phi_1 = \frac{380\times200\times10^{-9}}{2} = 38\ \mu\text{Wb}
+chk: F1 = V*tv/2 ~ 38e-6
+The other 62 µWb come at full bus voltage:
+eq: t_{sat} = 200\ \text{ns}+\frac{62\times10^{-6}}{380} = 363\ \text{ns}
+chk: ts = tv+62e-6/V ~ 363e-9
+The model saturates a little earlier, at about 0.3 µs. The reason is a small current of about 0.2 A, left in the core from the cycle before.
+# Stored energy
+Up to 1 A the energy is that of 100 µH. Above 1 A only 1 µH counts:
+eq: E = \frac{100\times10^{-6}\times1^2}{2}+\frac{1\times10^{-6}\times(8.5^2-1^2)}{2} = 86\ \mu\text{J}
+chk: Es = 100e-6/2+1e-6*(I**2-1)/2 ~ 85.6e-6
+eq: P = 86\times10^{-6}\times40\times10^{3} = 3.4\ \text{W}
+chk: Ps = Es*f ~ 3.42
+</calc>
+<read>
+I_C 0.3 µs after the gate goes on | Scope_I, Data Cursor at 30.3 µs | 1.0 A
+I_C 0.4 µs after the gate goes on | Scope_I, Data Cursor at 30.4 µs | 8.5 A
+Peak of V_CE at turn-off | Scope_V, 17.5 to 18 µs: Max | 467 V
+Heat in the IGBT | Scope_Q, times 40 kHz | 0.46 W
+Heat in R_s | Scope_R, times 10 Ω, times 40 kHz | 3.1 W
+</read>
+{{fig:w7.png|Left: the saturating core first holds the current near 1 A or less, then lets it go. Right: with a plain inductor the total heat is smallest near 2 µH, as calculated in Step 0.}}
+<div class="box"><p><b>The lesson of this circuit.</b> The saturating core gives 3.6 W in total. The best plain inductor gives 7.3 W, and no snubber gives 13 W. But after saturation the current rises very fast, about 380 A/µs. If you need a slow rise to protect the freewheel diode, you need a plain inductor, and you pay for it in R_s.</p></div>
+<p>Put the plain Inductor back before you go on: <code>32e-6</code> H and <code>1e-5</code> parallel conductance.</p>
+
+<h2 class="new">Step 8. Build the same circuit from its equations</h2>
+<p>Only L_s stores energy, so one <b>Integrator</b> block is enough. It gives the current <i>i</i> of L_s. While Q1 is on, V_CE is the falling voltage plus the drop of Q1:</p>
+{{TEX:v_{on}=v_{fall}+1.5+0.02\times8.5=v_{fall}+1.67}}
+<p>While Q1 is off, the current flows through R_s and D_s. Their voltage adds to the load node, which sits at {{tex:380+0.8+0.02\times8.5=380.97\ \text{V} }}. A <b>MinMax</b> block set to <b>min</b> plays the breakdown at 700 V:</p>
+{{TEX:v_{off}=\min(380.97+10.02\,i+v_{Ds},\ \ 700)}}
+<p>D_s needs 0.8 V, but only when there is a current. A second <b>min</b> does this:</p>
+{{TEX:v_{Ds}=\min(0.8,\ \ 10^5\,i)}}
+<p>A <b>Switch</b> block chooses between the two. Then the voltage of L_s changes the current:</p>
+{{TEX:L_s\frac{di}{dt}=380.97-v_{CE} }}
+<p>When i reaches 8.5 A, D_fw stops conducting and the current stays there. The Integrator does this by itself, with its <b>Limit output</b> setting.</p>
+<h3>Plan the blocks from the equations</h3>
+<table>
+<thead><tr><th>Row</th><th>Blocks</th><th>Gives</th></tr></thead>
+<tr><td>On</td><td>Repeating Sequence v_fall_eq plus Constant 1.67</td><td>v_on</td></tr>
+<tr><td>Off</td><td>Gain 1e5 and V_Ds into MinMax; Gain 10.02; Add with 380.97; MinMax with 700</td><td>v_off</td></tr>
+<tr><td>Switch</td><td>v_on while Gate_eq is 1, else v_off</td><td>v_CE</td></tr>
+<tr><td>Inductor</td><td>Add <code>+-</code>: 380.97, v_CE; Gain 1/32e-6; Integrator with limits 0 and 8.5</td><td>i</td></tr>
+</table>
+<p>V_Ds is a Step block that stays at 0.8 for now. In Step 9 it breaks the diode.</p>
+{{fig:m8.png|The equation model. Top left: Q1 on. Bottom left: Q1 off. Right: the switch, the voltage of L_s and the Integrator.|bottom}}
+<h3 style="break-before:page">Build it</h3>
+{{build:8}}
+<h3>Compare the two models</h3>
+<p>Give Scope_eq a second input: open its settings and set <b>Number of input ports</b> to 2. Connect PS_V to input 2.</p>
+<read>
+V_CE at 19.5 µs, Simscape | PS_V curve, Data Cursor | 427.0 V
+V_CE at 19.5 µs, equations | v_CE curve, Data Cursor | 427.0 V
+Peak, both | Max | 466.9 V
+</read>
+{{fig:w8.png|Both models draw the same curve.}}
+
+<h2 class="new">Step 9. Break it on purpose</h2>
+<p><b>Predict:</b> D_s breaks open while Q1 is on. What happens at the next turn-off?</p>
+<h3>Build it</h3>
+<p>Click the wire between R_s and D_s and press <kbd>Delete</kbd>. Put the switch in the gap. The Step block controls it: 1 closes the switch, 0 opens it.</p>
+{{build:9}}
+<p>Run.</p>
+{{fig:m9.png|S_fault can now open the reset path.|top}}
+<h3>Read it on the scope</h3>
+<read>
+Peak of V_CE, healthy | Scope_V, 17.5 to 18.5 µs: Max | 467 V
+Peak of V_CE, D_s open | Scope_V, 42.5 to 43.5 µs: Max | 700 V
+I_C after the gate goes off, D_s open | Scope_I, Data Cursors at 42.9 and 43.5 µs | 4.5 A, then 0.0 A
+Turn-off heat in the IGBT, D_s open | Scope_Q, value at 44 µs minus value at 42.5 µs | 2.53 mJ
+The same in watts | times 40 kHz | 101 W
+</read>
+{{fig:w9.png|With D_s open, V_CE jumps to the breakdown voltage. The IGBT still carries current after its gate has gone off.}}
+<p><b>What it means.</b> The current of L_s has no path left except through the IGBT itself. It forces the IGBT into breakdown at 700 V. You can check the heat by hand. The energy of L_s goes into the IGBT, and the bus adds some more:</p>
+{{TEX:E=\frac{L_s I^2}{2}\cdot\frac{V_{br} }{V_{br}-V_{node} }=1.156\ \text{mJ}\times\frac{700}{700-381}=2.54\ \text{mJ} }}
+<p>That is 101 W, eight times the heat without any snubber. Most IGBTs are not made for repeated breakdown and fail within a short time. <b>So a turn-on snubber with a broken reset path is worse than no snubber at all.</b></p>
+
+<h2 class="new">Step 10. Make your own block and a 4-channel scope</h2>
+<h3>Build it</h3>
+<ol>
+<li>Select S_fault, D_s, R_s, I_S_meter, L_s and V_Ls_meter and press <kbd>Ctrl</kbd>+<kbd>G</kbd>. Rename the subsystem TurnOn_Snubber.</li>
+<li>Double-click it. Simulink named its ports Conn1 to Conn5. Follow the wire of each port and rename it, as in the table below. Go back up with <kbd>Esc</kbd>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>M</kbd> and add the two <b>Edit</b> parameters from the mask table below.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>L_s_uH*1e-6</code> as the inductance of L_s and <code>R_s</code> as the resistance of R_s.</li>
+<li>Add one more <b>Scope</b> block and name it Scope. In its settings set <b>Number of input ports</b> = 4 and <b>Layout</b> = 4 rows by 1 column. Connect PS_V, PS_I, PS_L and PS_S to inputs 1 to 4.</li>
+<li>Run. Then set the Step time of Fault to 1, change L_s_uH in your block and run again.</li>
+</ol>
+<h3>The five ports of TurnOn_Snubber</h3>
+<table class="mask short"><thead><tr><th style="width:13%">Port</th><th style="width:17%">Wire</th><th style="width:36%">Connect it to</th><th>What it does</th></tr></thead>
+<tr><td><b>load</b></td><td>blue, electrical</td><td>I_load (+), D_fw anode</td><td>top of the snubber, the load node</td></tr>
+<tr><td><b>collector</b></td><td>blue, electrical</td><td>I_C_meter (+)</td><td>bottom of the snubber, towards the IGBT</td></tr>
+<tr><td><b>fault</b></td><td>brown, signal in</td><td>Fault → S2PS_fault → fault</td><td>1 = reset path connected, 0 = open</td></tr>
+<tr><td><b>V_out</b></td><td>brown, signal out</td><td>PS_L</td><td>voltage across L_s, from V_Ls_meter</td></tr>
+<tr><td><b>I_out</b></td><td>brown, signal out</td><td>PS_S</td><td>reset current, from I_S_meter</td></tr>
+</table>
+<p>Blue joins only to blue, and brown only to brown. The wires stay connected when you press <kbd>Ctrl</kbd>+<kbd>G</kbd>, so check them against the table.</p>
+<p>The mask of this small block:</p>
+<table>
+<thead><tr><th>Component</th><th>Parameter name</th><th>Symbol</th><th>Default</th><th>Unit</th><th>Physical meaning</th><th>Mask initialization formula</th></tr></thead>
+<tr><td>L_s</td><td><code>L_s_uH</code></td><td>L_s</td><td>32</td><td>µH</td><td>Snubber inductor</td><td><code>L_s = L_s_uH*1e-6</code></td></tr>
+<tr><td>R_s</td><td><code>R_s</code></td><td>R_s</td><td>10</td><td>Ω</td><td>Reset resistor</td><td>used as it is, must be above 0</td></tr>
+</table>
+{{fig:m11.png|Inside TurnOn_Snubber: L_s between load and collector, with the reset path and V_Ls_meter beside it.}}
+<h3>The complete circuit</h3>
+{{fig:m10.png|The finished circuit. The snubber is now a single block with five ports.|top}}
+<div class="box"><p><b>Compare with the finished model.</b> Open <code>Circuit_012_HandsOn_Model.slx</code> and press Run. It holds this circuit and the equation model of Step 8.</p></div>
+<h3>Read it on the scope</h3>
+<read>
+Peak of V_CE, healthy | Scope channel 1, 17.5 to 18.5 µs: Max | 467 V
+Peak of V_CE, D_s open | Channel 1, 42.5 to 43.5 µs: Max | 700 V
+</read>
+{{fig:w10.png|The four scope channels: collector voltage, IGBT current, voltage of L_s and reset current. The dashed line marks the fault.}}
+<p><b>How to spot the fault on a scope.</b> Channel 1 shows a flat, high block instead of a curve that dies away. Channel 2 falls in a ramp after the gate has gone off. Channel 4 stays at zero.</p>
+
+<h2 class="new">The finished model</h2>
+<p>Open <code>Circuit_012_Turn_On_Snubber.slx</code> and press <kbd>Ctrl</kbd>+<kbd>T</kbd>. Both models sit inside one masked block, Turn_On_Snubber_Cell. The test model breaks D_s at 60 µs. Open the Scope: each channel shows both models. You should read:</p>
+<table>
+<thead><tr><th>Quantity</th><th>Hand</th><th>Equations</th><th>Simscape</th></tr></thead>
+<tr><td>Slope of I_C at turn-on</td><td>11.9 A/µs</td><td>11.8 A/µs</td><td>11.8 A/µs</td></tr>
+<tr><td>Highest V_CE at turn-off</td><td>467 V</td><td>467 V</td><td>467 V</td></tr>
+<tr><td>Reset current left at turn-on</td><td>0.09 A</td><td>0.09 A</td><td>0.09 A</td></tr>
+<tr><td>Turn-on heat in the IGBT</td><td>11.0 µJ</td><td>11.2 µJ</td><td>11.2 µJ</td></tr>
+<tr><td>Heat in R_s</td><td>45.3 W</td><td>45.3 W</td><td>45.3 W</td></tr>
+<tr><td>Turn-off heat with D_s open</td><td>2.54 mJ</td><td>2.54 mJ</td><td>2.53 mJ</td></tr>
+</table>
+<p><b>Try the other fault.</b> With "L_s short", nothing slows the current any more. The IGBT turns on hard again, with about 13 W in the Simscape model (11.7 W in the equation model). V_CE no longer rises above the bus at turn-off, and R_s stays cold. This fault is quiet: only the scope shows it, on channels 3 and 4.</p>
+
+<h3>Where this guide differs from the lab page</h3>
+<table>
+<thead><tr><th></th><th>Lab page</th><th>This guide</th><th>Why</th></tr></thead>
+<tr><td>Load and D_fw</td><td>load drawn from the bus to 0 V, D_fw from 0 V to the snubber</td><td>both between the bus and the snubber</td><td>As drawn, the load current would never flow through Q1. The page's formulas are for this guide's connection.</td></tr>
+<tr><td>Loss cut</td><td>"&gt; 80 %", a fixed text</td><td>97 %, measured</td><td>Here the falling voltage of the IGBT is part of the model.</td></tr>
+<tr><td>Inductor</td><td>called saturable, calculated as a constant 32 µH</td><td>32 µH constant; a saturating core in Step 7</td><td>The two behave very differently: 45.4 W against 3.1 W in R_s.</td></tr>
+<tr><td>D_s open</td><td>a spike of 280 V above the bus, 660 V</td><td>breakdown at 700 V</td><td>The page uses a fixed number. Here the IGBT sets the limit.</td></tr>
+<tr><td>Preset "4.7µH Fast"</td><td>sets 5 µH, 22 Ω and 80 kHz</td><td>4.7 µH in Step 7</td><td>The slider of the page has steps of 1 µH.</td></tr>
+</table>
+<p><b>Taken from the lab page:</b> 380 V, 8.5 A, 40 kHz, 50 %, L_s 32 µH, R_s 10 Ω. <b>Assumed here:</b> voltage fall time 200 ns, breakdown at 700 V, IGBT 1.5 V and 20 mΩ, diodes 0.8 V and 20 mΩ, core loss 100 kΩ, and the values of the saturating core. <b>Left out:</b> stray inductance, the capacitance of the IGBT, the recovery of the diodes and the turn-off heat of the IGBT. A real IGBT also gets hotter at turn-off with this snubber, because V_CE goes to 467 V.</p>
+
+<h2 class="new">Practice: three small projects</h2>
+<p>Try each one before you read the answers on the last page. Start from the Step 5 model.</p>
+<ol>
+<li><b>Short pauses.</b> Pulse width 80 %, so Q1 is off for only 5 µs. What goes wrong, and which R_s repairs it?</li>
+<li><b>A bigger stage.</b> 600 V and 20 A, the same 200 ns and 40 kHz. Which L_s gives the least heat, and how much? How high does V_CE get? Set the pulse value of V_fall to 598 and the forward voltage of D_br to 1300.</li>
+<li><b>Design for a slope.</b> The freewheel diode allows 50 A/µs. V_CE must stay below 500 V. Choose L_s and R_s. How much heat do you get?</li>
+</ol>
+
+<h2>When something goes wrong</h2>
+<table>
+<thead><tr><th>What you see</th><th>Cause and fix</th></tr></thead>
+<tr><td>With the snubber the run stands still at about 5.8 µs, or warns that the solver has difficulty</td><td>The parallel conductance of L_s is still <code>1e-9</code>. Type <code>1e-5</code>.</td></tr>
+<tr><td>I_C jumps to 8.5 A at once, and V_CE reaches 700 V at turn-off</td><td>D_s is the wrong way round. Its arrow must point to the load node.</td></tr>
+<tr><td>I_C stays near 0 A, although V_CE falls to 1.5 V</td><td>L_s is 32, not <code>32e-6</code>. The block wants henries.</td></tr>
+<tr><td>V_CE stays at 381 V and I_C at 0</td><td>Q1 gets no gate signal. The Amplitude of Gate must be 15, above the threshold of 6 V.</td></tr>
+<tr><td>V_CE falls in zero time, and the turn-on heat is almost 0</td><td>The pulse value of V_fall is still 0. Type 378.</td></tr>
+<tr><td>V_CE shows a hump of 380 V while Q1 is on</td><td>The Phase delay of Gate is still 0, so V_fall comes at the wrong time. Type <code>5e-6</code>.</td></tr>
+<tr><td>The run may stop with a "zero crossing" error</td><td>The pulse value of V_fall is 380. Type 378, so that Q1 switches on cleanly.</td></tr>
+<tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default. Press Stop, then type <code>55e-6</code> as the Stop time.</td></tr>
+</table>
+
+<div class="box warn"><p><b>Before you try this on a bench.</b> 380 V DC can kill. It is energy class ES3, the highest in IEC 62368-1 and UL 62368-1. The bus capacitor stays charged after switch-off. Discharge it and measure before you touch anything. Never open the reset path while the circuit runs: the voltage jumps up and can destroy the IGBT with a bang. R_s gets hot enough to burn you. Use a high-voltage differential probe. Work with someone qualified.</p></div>
+
+<h2 class="new">Choosing real parts</h2>
+<ul>
+<li><b>L_s:</b> a plain inductor must carry 8.5 A without saturating. A saturable core is chosen by its flux: it must hold more than 38 µWb here, so that V_CE is gone before it saturates.</li>
+<li><b>R_s:</b> non-inductive and pulse-rated. For 45 W take a 100 W type on a heat sink. With the saturating core, 10 W is enough.</li>
+<li><b>D_s:</b> an ultrafast diode for 600 V or more, that carries 8.5 A pulses.</li>
+<li><b>Q1:</b> must stand 467 V with margin. 650 V gives 72 %, below the common 80 % limit.</li>
+<li><b>Place:</b> R_s and D_s right at L_s. Stray inductance in this loop makes V_CE jump higher.</li>
+</ul>
+
+<h2>What to remember</h2>
+<ul>
+<li>The current slope is {{tex:V/L_s}}. The snubber works when the voltage is gone before the current is high.</li>
+<li>L_s must empty while Q1 is off: {{tex:t_{off}\ge3L_s/R_s}}. But a large R_s costs voltage: {{tex:V_{CE,max}\approx V+I R_s}}.</li>
+<li>The heat moves to R_s: {{tex:\tfrac12 L_sI^2f_{sw} }}. The least total heat with a plain inductor is at {{tex:\tfrac49 L_n}}. A saturating core does better.</li>
+<li>If the reset path breaks, the IGBT takes all the energy of L_s.</li>
+</ul>
+
+<h2 class="new">Answers</h2>
+<p><b>1. Short pauses.</b> L_s has only 5 µs to empty. 1.7 A is left at the next turn-on, and the turn-on heat rises from 0.45 W to 2.9 W. You need {{tex:R_s\ge\frac{3\times32\ \mu\text{H} }{5\ \mu\text{s} }=19.2\ \Omega}}, so take 22 Ω. Then 0.24 A is left and the heat falls to 0.67 W. The price is a higher peak: 569 V.</p>
+<p><b>2. A bigger stage.</b> {{tex:L_n=\frac{600\times200\times10^{-9} }{2\times20}=3.0\ \mu\text{H} }}, so the best size is {{tex:\tfrac49\times3.0=1.33\ \mu\text{H} }}. Without a snubber the heat is {{tex:\tfrac12\times600\times20\times200\times10^{-9}\times40000=48\ \text{W} }}. With it, 5/9 of that remains: 26.7 W by hand. The model shows 16.2 W in the IGBT and 10.6 W in R_s, 26.8 W in all. V_CE reaches 802 V, because {{tex:20\ \text{A}\times10\ \Omega=200\ \text{V} }}. That is why you need a 1200 V IGBT here.</p>
+<p><b>3. Design for a slope.</b> {{tex:L_s=\frac{380}{50\times10^{6} }=7.6\ \mu\text{H} }}. V_CE may rise by {{tex:500-381.8=118\ \text{V} }}, so {{tex:R_s\le\frac{118}{8.5}=13.9\ \Omega}}. Take 13 Ω. The model shows 50 A/µs, a peak of 492 V, 1.3 W in the IGBT and 10.9 W in R_s. The sum is close to the 13 W without a snubber. So this design does not save heat. It protects the freewheel diode.</p>
+
+</body>
+</html>
