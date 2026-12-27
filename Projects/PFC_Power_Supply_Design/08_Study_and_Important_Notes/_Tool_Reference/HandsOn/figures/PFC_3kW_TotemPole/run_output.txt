@@ -1,0 +1,83 @@
+######## %% Step 0: predict the result with hand formulas
+    V_ac    I_rms_A    I_peak_A    Duty     Ripple_A    Choke_peak_A
+    ____    _______    ________    _____    ________    ____________
+
+    180      17.01      24.05      0.364      6.17         27.14    
+    230      13.31      18.82      0.187      4.05         20.85    
+    264       11.6       16.4      0.067      1.66         17.23    
+
+Largest ripple 6.67 A at 200 V
+Bus ripple 21.7 V peak to peak, hold-up to 320 V 10.6 ms
+Current loop: Kp 5.65 V/A, Ki 21318 V/(A s)
+
+######## %% Step 1: make a new, empty model
+
+######## %% Step 2: the power stage
+
+######## %% Step 3: meters, signal names and scopes
+
+######## %% Step 4: first run with all gates off: a plain diode rectifier
+Gates off: P 1884 W, I_rms 16.1 A, highest I_L 57 A, power factor 0.51
+THD 167 %, bus 291 to 336 V, harmonic 3 7.8 A
+
+######## %% Step 5: polarity, current loop and PWM, with a fixed current command
+PWM on: P 3054 W, I_rms 13.37 A, highest I_L 20.7 A, power factor 0.9934
+THD 1.35 %, bus 390.1 to 412.9 V
+
+######## %% Step 6: the voltage loop sets the current command
+Both loops: average bus 400.1 V, bus 388.8 to 411.3 V, ripple 22.5 V
+Input 3027 W, 13.25 A, highest I_L 20.5 A, power factor 0.9933, THD 1.36 %
+
+######## %% Step 7: power meter and harmonic meter
+Scope_E_in rises 60.54 J, Scope_E_out rises 60.06 J, Scope_Q_i rises 3.511 A2s
+P_in 3027 W, I_rms 13.25 A, power factor 0.993, P_out 3003 W, efficiency 99.2 %
+n = 1: a 18.61 A, b -0.19 A, RMS 13.16 A
+    n     Measured_A    Limit_A
+    __    __________    _______
+
+     3      0.129         2.3  
+     5      0.053        1.14  
+     7      0.047        0.77  
+     9      0.044         0.4  
+    11      0.041        0.33  
+    13      0.038        0.21  
+
+All harmonics 2 to 40: closest to its limit is n = 21, at 24 % of the limit. THD 1.36 %
+
+######## %% Step 8: experiments - line voltage, load, and a voltage loop that is too nervous
+    V_ac    P_in_W    I_rms_A    Peak_I_L_A     PF      THD_pct
+    ____    ______    _______    __________    _____    _______
+
+    180      3038      16.96        26.9       0.995      1.1  
+    230      3027      13.25        20.5       0.993      1.4  
+    264      3023      11.53        16.9       0.993      1.6  
+
+    R_load_Ohm    P_out_W    I_rms_A     PF      THD_pct
+    __________    _______    _______    _____    _______
+
+       53.33       3000       13.24     0.993      1.4  
+      106.67       1500        6.73     0.974      1.5  
+      213.33        750        3.61     0.908      3.2  
+      533.33        300           2     0.658      3.3  
+
+Bus sampled every 10 us: harmonic 3 0.58 A, THD 4.5 %
+
+######## %% Step 9: the same converter written as an energy balance, and a load step
+Bus, Simscape 388.8 to 411.3 V, equations 389.5 to 411.2 V
+    From_W    To_W    Lowest_V    Highest_V    Lowest_eq_V    Highest_eq_V
+    ______    ____    ________    _________    ___________    ____________
+
+     3000     1500      396          449           396            450     
+     1500     3000      351          409           352            409     
+     3000      300      376          491           374            493     
+
+
+######## %% Step 10: break it on purpose, then protect it
+3000 W to 300 W with over-voltage protection: highest bus 431 V
+Slow leg 20 us late, pause of 10 V kept: highest current 20.5 A
+Slow leg 20 us late, no pause: highest current 51.8 A
+
+######## %% Step 11: turn the power stage into your own masked block; 4-channel Scope
+Your block with a choke of 150 uH: highest current 20.5 A, THD 1.4 %
+Your block with a choke of 75 uH: highest current 22.7 A, THD 1.1 %
+
