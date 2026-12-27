@@ -294,17 +294,30 @@ Peak with the snubber open | Scope_V, zoom on 500 to 800 ns: Max | 542.4 V
 {{fig:w9.png|The same turn-off, healthy at 100 ns and with the snubber open at 600 ns.}}
 <p><b>What it means.</b> With a 650 V MOSFET (assumed here; the lab names no part), 376 V is 58 % of the rating. 542 V is 83 %, above the common 80 % derating target.</p>
 
-<h2>Step 10. Make your own block and a 4-channel scope</h2>
+<h2 class="new">Step 10. Make your own block and a 4-channel scope</h2>
 <p>Now pack the snubber into one block with its own settings window, so you can reuse it.</p>
 <h3>Build it</h3>
 <ol>
 <li>Drag a selection box around S_fault, I_meter, R_s, C_s and V_Cs_meter. Press <kbd>Ctrl</kbd>+<kbd>G</kbd>. They become one <b>subsystem</b>. Rename it RC_Snubber.</li>
+<li>Double-click the block to open it. Simulink named its ports Conn1 to Conn5. Follow the wire of each port and rename it: drain, fault, I_out, Vcs_out or return, as in the table below. Go back up with <kbd>Esc</kbd>.</li>
 <li>Select it and press <kbd>Ctrl</kbd>+<kbd>M</kbd> to open the <b>Mask Editor</b>. Add two <b>Edit</b> parameters: <code>R_s</code> with value 10, and <code>C_s</code> with value 2.2e-9.</li>
 <li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>R_s</code> as the resistance of the resistor and <code>C_s</code> as the capacitance of the capacitor. The inside now uses the values typed on the outside.</li>
 <li>Add one more <b>Scope</b> block and name it Scope. In its settings set <b>Number of input ports</b> = 4 and <b>Layout</b> = 4 rows by 1 column. Connect PS_V, Gate, PS_I and PS_Vcs to inputs 1 to 4.</li>
 <li>Run. Then double-click your block, try 33 Ω, and run again.</li>
 </ol>
-{{fig:m10.png|The snubber is now a single block.|top}}
+<h3>The five ports of RC_Snubber</h3>
+<table class="mask short"><thead><tr><th style="width:13%">Port</th><th style="width:17%">Wire</th><th style="width:36%">Connect it to</th><th>What it does</th></tr></thead>
+<tr><td><b>drain</b></td><td>blue, electrical</td><td>L_loop (−), C_oss (+), drain of Q1</td><td>top of the snubber</td></tr>
+<tr><td><b>return</b></td><td>blue, electrical</td><td>V_edge (−), C_oss (−), source of Q1, GND</td><td>bottom of the snubber</td></tr>
+<tr><td><b>fault</b></td><td>brown, signal in</td><td>Fault → S2PS_fault → fault</td><td>1 = snubber connected, 0 = snubber open</td></tr>
+<tr><td><b>I_out</b></td><td>brown, signal out</td><td>PS_I</td><td>snubber current, from I_meter</td></tr>
+<tr><td><b>Vcs_out</b></td><td>brown, signal out</td><td>PS_Vcs</td><td>voltage on C_s, from V_Cs_meter</td></tr>
+</table>
+<p>Blue joins only to blue, and brown only to brown. The wires stay connected when you press <kbd>Ctrl</kbd>+<kbd>G</kbd>, so check them against the table.</p>
+{{fig:m11.png|Inside RC_Snubber: drain, S_fault, I_meter, R_s and C_s in series, then return. V_Cs_meter sits across C_s.}}
+<h3>The complete circuit</h3>
+{{fig:m10.png|The finished circuit. The snubber is now a single block.|top}}
+<div class="box"><p><b>Compare with the finished model.</b> Open <code>Circuit_001_HandsOn_Model.slx</code> in the project folder <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_001_RC_Snubber</code> and press Run. It holds this circuit and the equation model of Step 8.</p></div>
 <h3>Read it on the scope</h3>
 <read>
 Peak, healthy | Scope channel 1, zoom on 0 to 300 ns: Max | 376.3 V
