@@ -1,0 +1,452 @@
+<!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/Circuit_010_RC_Zobel/Circuit_010_HandsOn.m -->
+<!-- extra L_s: Inductance = <code>1e-6</code> (already the default) -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuit 010: RC Zobel network, hands-on Simulink and Simscape guide</title>
+<!-- css -->
+</head>
+<body>
+
+<h1>Circuit 010: RC Zobel network</h1>
+<p class="sub">Build it yourself in Simulink and Simscape Electrical, with the mouse, one step at a time</p>
+
+<p>A load with inductance is hard to drive. At first it takes almost no current, and at the end of a cable the voltage overshoots and rings. A <b>Zobel network</b> is one resistor and one capacitor across the load. With the right values, the load and the network together behave like a plain resistor, at every frequency. You find Zobel networks in audio amplifiers, across the loudspeaker, and at the end of cables.</p>
+
+<h3>What you need</h3>
+<ul>
+<li>MATLAB R2026a or later with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
+<li>The finished model <code>Circuit_010_RC_Zobel.slx</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_010_RC_Zobel</code>, to compare with at the end.</li>
+</ul>
+
+<h3>How to work through it</h3>
+<ol>
+<li>Work out the numbers of Step 0 on paper. Every line of the calculation is shown.</li>
+<li>Do the steps in order. You place every block and draw every wire with the mouse. There is no code to type.</li>
+<li>Run the model, measure on the scope, and compare with the green table.</li>
+</ol>
+<div class="box"><p><b>How to read a block table.</b></p>
+<ul>
+<li><b>Name:</b> click the text under the block and type this name.</li>
+<li><b>Library:</b> where the block is in the Library Browser. A quicker way: double-click an empty spot in the model and type the block's name.</li>
+<li><b>Set:</b> double-click the block and enter these values. Everything not listed keeps its default.</li>
+<li><b>Ctrl+R:</b> how many times to press it. Each press turns the selected block a quarter turn clockwise.</li>
+</ul></div>
+<div class="box"><p><b>How to measure on a scope.</b> Double-click the Scope and open its <b>Measurements</b> tab.</p>
+<ul>
+<li><b>Signal Statistics</b> gives Max and Min of the part of the curve you can see. So zoom in on the right time first.</li>
+<li><b>Data Cursors</b> puts two lines on the curve. It shows time and value at each line and the time between them.</li>
+<li><b>Peak Finder</b> lists the peaks with their times.</li>
+</ul></div>
+
+<h3>What is new compared with circuits 001 to 009</h3>
+<ul>
+<li>a <b>half-bridge</b>: two switches that take turns;</li>
+<li><b>matching</b>: choosing parts so that two currents add up to a constant;</li>
+<li><b>impedance over frequency</b>, measured with a sine wave.</li>
+</ul>
+
+<h2 class="new">The circuit in plain words</h2>
+<figure>
+<svg viewBox="0 0 720 482" role="img" aria-label="Circuit diagram: a 320 V bus feeds a half-bridge of Q1 and Q2. The cable inductance L_s leads from the bridge to the load node. Between the load node and 0 V are three branches: the stray capacitance C_p, the Zobel branch R_Z and C_Z in series, and the load L_load and R_L in series." font-family="Segoe UI, Arial, sans-serif" font-size="14">
+<g fill="none" stroke="#1c2430" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path d="M50 216V40H190V80M50 264V440H620"/><circle cx="50" cy="240" r="24"/><path d="M44 229h12M50 223v12M44 252h12"/>
+<g transform="translate(-250 -218)"><path d="M440 298V316H424M424 310V350M416 314V346M416 342H394M424 344H440V362M440 344V330H434M440 306H460V323M450 323H470M460 323l-10 15h20zM460 338V354H440"/><path d="M425 330l9-4v8z" fill="#1c2430" stroke="none"/></g><g transform="translate(-250 2)"><path d="M440 298V316H424M424 310V350M416 314V346M416 342H394M424 344H440V362M440 344V330H434M440 306H460V323M450 323H470M460 323l-10 15h20zM460 338V354H440"/><path d="M425 330l9-4v8z" fill="#1c2430" stroke="none"/></g>
+<path d="M190 144V300M190 364V440M190 200H250a12 12 0 0 1 24 0a12 12 0 0 1 24 0a12 12 0 0 1 24 0a12 12 0 0 1 24 0H620"/>
+<path d="M400 200V296M386 296h28M386 306h28M400 306V440"/>
+<path d="M620 200V225a12 12 0 0 1 0 24a12 12 0 0 1 0 24a12 12 0 0 1 0 24a12 12 0 0 1 0 24V350l8 4-16 7 16 7-16 7 16 7-16 7 8 4V440"/>
+<path d="M96 440v12M80 452h32M86 458h20M92 464h8"/></g>
+<g fill="none" stroke="#1f5fae" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M500 200V240l8 4-16 7 16 7-16 7 16 7-16 7 8 4V340M486 340h28M486 350h28M500 350V440"/></g>
+<g fill="#1c2430"><circle cx="190" cy="200" r="4"/><circle cx="400" cy="200" r="4"/><circle cx="500" cy="200" r="4"/><circle cx="96" cy="440" r="4"/><circle cx="190" cy="440" r="4"/><circle cx="400" cy="440" r="4"/><circle cx="500" cy="440" r="4"/></g>
+<g fill="#1c2430"><text x="84" y="236">V_bus</text><text x="84" y="254">320 V</text>
+<text x="136" y="129" text-anchor="end">gate 1</text><text x="136" y="349" text-anchor="end">gate 2</text><text x="238" y="118">Q1</text><text x="238" y="338">Q2</text>
+<text x="298" y="178" text-anchor="middle">L_s 1 µH (cable)</text><text x="500" y="186" text-anchor="middle">load node</text>
+<text x="422" y="297">C_p</text><text x="422" y="315">10 pF</text>
+<text x="644" y="270">L_load</text><text x="644" y="288">25 µH</text><text x="644" y="368">R_L</text><text x="644" y="386">50 Ω</text><text x="120" y="464">0 V (return)</text></g>
+<g fill="#1f5fae"><text x="520" y="258">R_Z</text><text x="520" y="276">50 Ω</text><text x="524" y="341">C_Z</text><text x="524" y="359">10 nF</text></g>
+</svg>
+<figcaption>The power stage and the load in black, the Zobel network in blue.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Part</th><th>What it is</th></tr></thead>
+<tr><td>Q1, Q2</td><td>The half-bridge. Q1 connects the cable to 320 V, Q2 connects it to 0 V. One is always on.</td></tr>
+<tr><td>L_s</td><td>Inductance of the cable, about 1 µH for one metre of wire pair.</td></tr>
+<tr><td>C_p</td><td>Stray capacitance at the load.</td></tr>
+<tr><td>L_load, R_L</td><td>The load: a resistor with inductance, for example a coil or a loudspeaker.</td></tr>
+<tr><td>R_Z, C_Z</td><td>The Zobel network. C_Z blocks steady current, so it works only after each edge.</td></tr>
+</table>
+<h3>One cycle</h3>
+<ol>
+<li><b>Q1 turns on.</b> The load node jumps to 320 V. The load current starts at zero, but the Zobel branch takes current at once.</li>
+<li><b>Hand-over.</b> C_Z charges, so its current fades. The load current rises by the same amount.</li>
+<li><b>Steady.</b> C_Z is full at 320 V. The load carries 6.4 A alone.</li>
+<li><b>Q2 turns on.</b> The same again, the other way: C_Z empties while the load current fades.</li>
+</ol>
+
+<h2 class="new">Step 0. Predict the answer first</h2>
+<h3>Given values</h3>
+<given>
+V | 320 V | Bus voltage | V=320
+f_{sw} | 50 kHz | Switching frequency, period 20 µs | f=50e3
+L | 25 µH | Load inductance | L=25e-6
+R_L | 50 Ω | Load resistance | RL=50
+L_s | 1 µH | Cable inductance (assumed) | Ls=1e-6
+R_p | 3000 Ω | Losses of the cable (assumed) | Rp=3000
+C_p | 10 pF | Stray capacitance at the load | Cp=10e-12
+</given>
+<h3>Calculation, line by line</h3>
+<calc>
+# The load alone
+eq: I = \frac{V}{R_L} = \frac{320}{50} = 6.4\ \text{A}
+chk: I = V/RL ~ 6.4
+It rises slowly, with the time constant
+eq: \tau = \frac{L}{R_L} = \frac{25\times10^{-6}}{50} = 0.5\ \mu\text{s}
+chk: tau = L/RL ~ 0.5e-6
+# Choose the Zobel network
+The load current must rise exactly as fast as the Zobel current fades. So both need the same resistance and the same time constant.
+eq: R_Z = R_L = 50\ \Omega
+chk: RZ = RL ~ 50
+eq: C_Z = \frac{\tau}{R_Z} = \frac{L}{R_L^2} = \frac{25\times10^{-6}}{2500} = 10\ \text{nF}
+chk: CZ = L/RL**2 ~ 10e-9
+# Check that the two currents add up
+Take the time 0.5 µs after the edge, which is one time constant, and leave out the cable.
+eq: I_{load} = I\,(1-e^{-t/\tau}) = 6.4\times(1-0.368) = 4.05\ \text{A}
+chk: a = I*(1-exp(-1)) ~ 4.05
+eq: I_{Zobel} = I\,e^{-t/\tau} = 6.4\times0.368 = 2.35\ \text{A}
+chk: b = I*exp(-1) ~ 2.35
+eq: I_{total} = 4.05+2.35 = 6.4\ \text{A}
+chk: c = a+b ~ 6.4
+The sum is 6.4 A at any time. The source sees 50 Ω and nothing else.
+# Without the Zobel network
+At the edge, L_s and L share the voltage. The load node aims for
+eq: V_0 = V\,\frac{L}{L+L_s} = 320\times\frac{25}{26} = 308\ \text{V}
+chk: V0 = V*L/(L+Ls) ~ 308
+Both inductances ring with C_p.
+eq: L_r = \frac{L\,L_s}{L+L_s} = \frac{25\times1}{26} = 0.962\ \mu\text{H}
+chk: Lr = L*Ls/(L+Ls) ~ 0.962e-6
+eq: f_r = \frac{1}{2\pi\sqrt{L_r C_p}} = \frac{1}{2\pi\sqrt{0.962\times10^{-6}\times10\times10^{-12}}} = 51.3\ \text{MHz}
+chk: fr = 1/(2*pi*sqrt(Lr*Cp)) ~ 51.3e6
+eq: Z_0 = \sqrt{\frac{L_r}{C_p}} = \sqrt{\frac{0.962\times10^{-6}}{10\times10^{-12}}} = 310\ \Omega
+chk: Z0 = sqrt(Lr/Cp) ~ 310
+The losses leave this part of the first swing:
+eq: k = e^{-\pi Z_0/(2R_p)} = e^{-0.162} = 0.850
+chk: k = exp(-pi*Z0/(2*Rp)) ~ 0.850
+eq: V_{peak} = V_0\,(1+k) = 308\times1.85 = 569\ \text{V}
+chk: Vp = V0*(1+k) ~ 569
+# With the Zobel network
+A resistance across the ringing parts stops the ringing when it is below half of Z₀, here 155 Ω. The matched load is 50 Ω, so the voltage rises without overshoot, with
+eq: \tau_s = \frac{L_s}{R_L} = \frac{10^{-6}}{50} = 20\ \text{ns}
+chk: ts = Ls/RL ~ 20e-9
+# Peak Zobel current
+Without the cable it would jump to 6.4 A. The cable slows it down. The peak comes at
+eq: t_{pk} = \frac{\ln(\tau/\tau_s)}{1/\tau_s-1/\tau} = \frac{\ln 25}{50\times10^6-2\times10^6} = 67\ \text{ns}
+chk: tk = log(tau/ts)/(1/ts-1/tau) ~ 67e-9
+eq: I_{pk} = \frac{V\,C_Z}{\tau-\tau_s}\,\bigl(e^{-t_{pk}/\tau}-e^{-t_{pk}/\tau_s}\bigr) = \frac{320\times10\times10^{-9}}{0.48\times10^{-6}}\times(0.875-0.035) = 5.60\ \text{A}
+chk: Ik = V*CZ/(tau-ts)*(exp(-tk/tau)-exp(-tk/ts)) ~ 5.60
+# Heat in R_Z
+Charging C_Z costs ½CV² in the resistor, and so does emptying it. That is CV² in each cycle.
+eq: P = C_Z V^2 f_{sw} = 10\times10^{-9}\times320^2\times50\times10^3 = 51.2\ \text{W}
+chk: P = CZ*V**2*f ~ 51.2
+The cable makes the pulses a little softer:
+eq: P' = P\,\frac{\tau}{\tau+\tau_s} = 51.2\times\frac{0.50}{0.52} = 49.2\ \text{W}
+chk: P2 = P*tau/(tau+ts) ~ 49.2
+</calc>
+
+<h2 class="new">Mask table: every component</h2>
+<p>A <b>mask</b> is the settings window of your own block. This table is for <code>RC_Zobel_Cell</code>, the block in the finished model <code>Circuit_010_RC_Zobel.slx</code>. It is grouped by component, so you can see where each number ends up.</p>
+<ul>
+<li><b>Block field</b> is the box you see when you double-click the component inside the block.</li>
+<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out from the other settings.</li>
+<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the part after the equals sign in the block field.</li>
+</ul>
+<masktable>
+# V_bus | Simscape > Electrical > Sources > Voltage Source
+DC voltage | V_bus | V_bus | 320 | V | Bus voltage | =
+# Q1 and Q2 | Simscape > Electrical > Semiconductors & Converters > MOSFET (Ideal, Switching)
+Drain-source on resistance | R_on_mOhm | R_on | 50 | mΩ | Switch resistance when on | R_on = R_on_mOhm*1e-3
+Off-state conductance | - | G_off | 1e-9 | S | Leakage of the switch when off | -
+Forward voltage, on resistance (body diode) | - | V_b, R_b | 0.8, 0.02 | V, Ω | Body diode, conducts from source to drain | -
+Off conductance (body diode) | - | G_off | 1e-9 | S | Leakage of the body diode | -
+Threshold voltage | - | V_th | 2 | V | On when the gate is above this (library value) | -
+# L_s | Simscape > Electrical > Passive > Inductor
+Inductance | L_s_uH | L_s | 1 | µH | Inductance of the cable | L_s = L_s_uH*1e-6
+Parallel conductance | R_p | R_p | 3000 | Ω | Losses that damp the ringing | 1/R_p
+Series resistance | - | R_s | 0 | Ω | Left out | -
+# C_p | Simscape > Electrical > Passive > Capacitor
+Capacitance | C_p_pF | C_p | 10 | pF | Stray capacitance at the load | C_p = C_p_pF*1e-12
+# L_load | Simscape > Electrical > Passive > Inductor
+Inductance | L_load_uH | L_load | 25 | µH | Load inductance | L_load = L_load_uH*1e-6
+Parallel conductance | - | G_L | 1e-9 | S | Practically none | -
+# R_L | Simscape > Electrical > Passive > Resistor
+Resistance | R_L | R_L | 50 | Ω | Load resistance | =
+# R_Z | Simscape > Electrical > Passive > Resistor
+Resistance | R_Z | R_Z | 50 | Ω | Zobel resistor. Matched when equal to R_L | =
+# C_Z | Simscape > Electrical > Passive > Capacitor
+Capacitance | C_Z_nF | C_Z | 10 | nF | Zobel capacitor. Matched at L_load/R_L² | C_Z = C_Z_nF*1e-9
+# F_open_sw | Simscape > Electrical > Switches & Breakers > SPST Switch: in series with the Zobel branch
+Closed resistance | - | R_closed | 1e-3 | Ω | Contact resistance when closed | -
+Open conductance | - | G_open | 1e-9 | S | Leakage when open | -
+Threshold | - |  | 0.5 |  | Closed when the control input is above this | -
+# F_short_sw | Simscape > Electrical > Switches & Breakers > SPST Switch: across R_Z
+Closed resistance | - | R_short | 0.5 | Ω | What is left of a burnt-through resistor | -
+# gate, V_gate1, V_gate2 | Simulink > Sources > Pulse Generator, then a Gain for each switch
+Period | f_sw_kHz | f_sw | 50 | kHz | Switching frequency | T_sw = 1e-3/f_sw_kHz
+Pulse width | duty_pct | D | 50 | % | Share of the period in which Q1 is on | =
+Gain | - | V_GS | 10 | V | Gate voltage when on. Q2 gets the opposite signal | -
+# VS_load, I_L_sense, I_Z_sense, I_T_sense | Simscape > Electrical > Sensors & Transducers, each with a PS-Simulink Converter
+Unit (converter) | - |  | V, A, A, A |  | Load voltage; load, Zobel and total current | -
+# Whole block | not a component
+outside only | fault_mode |  | C_Z open |  | None, C_Z open or R_Z short | F_open_en = double(fault_mode == 2); F_short_en = double(fault_mode == 3)
+</masktable>
+<h3>Make this mask yourself</h3>
+<ol>
+<li>Select the subsystem and press <kbd>Ctrl</kbd>+<kbd>M</kbd>.</li>
+<li>Add one <b>Edit</b> parameter for each parameter name in the table, and one <b>Popup</b> for <code>fault_mode</code>. Enter the default values.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. In each block field type the parameter name, or the formula from the last column. Example: for <code>C_Z</code> type <code>C_Z_nF*1e-9</code>. The block then follows the outside setting.</li>
+<li>If a formula contains another calculated name, type that name's own formula in brackets in its place.</li>
+</ol>
+<h3>Ports of the block</h3>
+<table>
+<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
+<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
+<tr><td>V_load_beh, V_load_ee</td><td>Simulink outputs 1, 2</td><td>Load voltage, V (equations, Simscape)</td></tr>
+<tr><td>I_load_beh, I_load_ee</td><td>Simulink outputs 3, 4</td><td>Load current, A</td></tr>
+<tr><td>I_Zobel_beh, I_Zobel_ee</td><td>Simulink outputs 5, 6</td><td>Current in the Zobel branch, A</td></tr>
+<tr><td>I_total_beh, I_total_ee</td><td>Simulink outputs 7, 8</td><td>Current from the bridge, A</td></tr>
+<tr><td>+</td><td>Physical conserving port</td><td>V_bus, left open in the test model</td></tr>
+<tr><td>−</td><td>Physical conserving port</td><td>0 V return and reference ground: connect Electrical Reference and Solver Configuration here</td></tr>
+</table>
+
+<h2>Step 1. Make an empty model</h2>
+<ol>
+<li>On the MATLAB <b>Home</b> tab click <b>Simulink</b>, then <b>Blank Model</b>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> and save it as <code>my_zobel</code>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> to open the Library Browser, where all blocks live.</li>
+</ol>
+
+<h2 class="new">Step 2. Half-bridge, cable and load</h2>
+<h3>Build it</h3>
+{{build:2}}
+<p>Leave the − pin of L_s and the + pins of C_p and L_load open. The meters go there in Step 3.</p>
+<div class="box"><p><b>Two gates that take turns.</b> Gate_low calculates 10 minus Gate. When Q1 gets 10 V, Q2 gets 0 V, and the other way round. A real bridge needs a short pause between them (dead time), and a special driver for Q1.</p></div>
+<h2 class="new">Step 3. Ground, solver, meters and the scopes</h2>
+<h3>Build it</h3>
+{{build:3}}
+{{fig:m4.png|Your model after Step 3: the bridge drives the load through the cable. There is no Zobel network yet.}}
+<h2>Step 4. Run it without the Zobel network</h2>
+<p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, <b>Solver</b> page: Stop time <code>50e-6</code>, Solver <code>ode23t</code>, Max step size <code>1e-9</code>, Relative tolerance <code>1e-6</code>. Then <kbd>Ctrl</kbd>+<kbd>T</kbd> and open the scope.</p>
+<h3>Read it on the scope</h3>
+<read>
+Peak of V_load | Scope_V: Max | 571 V
+Ringing frequency | Scope_V, 20 to 20.3 µs: Data Cursors on two neighbouring peaks, 1 divided by the time between them | 51.2 MHz
+Load current 0.5 µs after the edge | Scope_L, Data Cursor at 20.5 µs | 3.95 A
+Load current at the end of the pulse | Scope_L, Data Cursor just left of 30 µs | 6.39 A
+</read>
+<p><b>What it means.</b> The bus has 320 V, but the load sees 571 V at every edge. Step 0 said 569 V. The ringing at 51 MHz also disturbs radios and nearby circuits.</p>
+
+<h2 class="new">Step 5. Add the Zobel network</h2>
+<p><b>Predict:</b> how high will V_load go now?</p>
+<h3>Build it</h3>
+{{build:5}}
+<p>Run again with <kbd>Ctrl</kbd>+<kbd>T</kbd>.</p>
+{{fig:m5.png|The finished circuit. The Zobel network is the branch with I_Z_meter, R_Z and C_Z.}}
+<h3>Read it on the scope</h3>
+<read>
+Peak of V_load | Scope_V: Max | 319.7 V
+Peak Zobel current | Scope_Z, 20 to 30 µs: Max | 5.60 A
+Total current, highest and lowest | Scope_T, 20.2 to 30 µs: Max and Min | 6.39 A, 6.39 A
+</read>
+{{fig:w4.png|Left: one pulse. Right: the first 250 ns after the edge. With the Zobel network the voltage rises to 320 V and stays there.}}
+
+<h2 class="new">Step 6. Two currents that make a flat line</h2>
+<p>Connect PS_L, PS_Z and PS_T to a Scope with three inputs and zoom in on 20 to 23 µs.</p>
+<div class="box"><p><b>A heat meter.</b> Connect PS_Z to <b>both</b> inputs of a <b>Product</b> block (Simulink &gt; Math Operations). That gives current squared. Connect it to an <b>Integrator</b> (Simulink &gt; Continuous) and that to a new Scope, Scope_H. Its rise in one cycle, times R_Z, is the energy that heats the resistor.</p></div>
+<h3>Read it on the scope</h3>
+<read>
+Load current at 20.5 µs | PS_L, Data Cursor | 3.94 A
+Zobel current at 20.5 µs | PS_Z, Data Cursor | 2.45 A
+Total current at 20.5 µs | PS_T, Data Cursor | 6.39 A
+Rise of the heat meter | Scope_H, 40 µs minus 20 µs, in millionths | 19.66
+Heat in R_Z | {{tex:P=19.66\times10^{-6}\times50\ \Omega\times50\ \text{kHz} }} | 49.1 W
+</read>
+{{fig:w5.png|After the edge. The Zobel current fades exactly as fast as the load current rises. Their sum is flat.}}
+<p><b>What it means.</b></p>
+<ul>
+<li><b>The load looks like a resistor.</b> The total current goes to 6.4 A in about 0.1 µs and stays there.</li>
+<li><b>The cable shifts everything a little.</b> It delays the currents by about 20 ns. So you read 3.94 A and 2.45 A, not 4.05 A and 2.35 A.</li>
+<li><b>The price is heat.</b> 49 W, all the time. The load itself takes about 1 kW. In the first moments R_Z takes 1.6 kW.</li>
+</ul>
+
+<h2 class="new">Step 7. Experiments: other values, then the impedance</h2>
+<p><b>Predict:</b> does a bigger capacitor damp better? And do you really need 10 nF to stop the overshoot?</p>
+<h3>Experiment 1: other values</h3>
+<p>Set R_Z and C_Z as in the table, one run each. For 2 nF type <code>2e-9</code>. Read the peaks between 20 and 30 µs. Heat: rise of Scope_H × R_Z × 50 kHz.</p>
+{{runs:1|R_Z (Ω)|C_Z (nF)|Peak V_load (V)|Peak total current (A)|Total current at 20.5 µs (A)|Heat in R_Z (W)}}
+{{fig:w7.png|Only 50 Ω and 10 nF make the total current flat.}}
+<ul>
+<li><b>Too big (50 nF).</b> The voltage is no better, but the heat is five times higher: 243 W. The total current overshoots to 9.7 A.</li>
+<li><b>Too small (2 nF).</b> The total current is not flat, yet the voltage peak is only 344 V. And the heat falls to 9.6 W.</li>
+<li><b>Wrong resistor (15 Ω, 2 nF).</b> The voltage overshoots to 435 V.</li>
+</ul>
+<div class="box"><p><b>The lesson of this circuit.</b> A flat impedance and a quiet voltage are two different goals. For flat impedance you need the matching values. If you only want less ringing, a much smaller capacitor does most of the work and stays much cooler.</p></div>
+
+<h3>Experiment 2: the impedance at one frequency after the other</h3>
+<p>Now the source gives a small sine wave, not pulses. First set R_Z back to 50 and C_Z to <code>10e-9</code>.</p>
+<ol>
+<li>In Gate set Period to <code>1</code>. Q1 now stays on.</li>
+<li>In V_bus set DC voltage to <code>0</code>, AC voltage (peak) to <code>0.5</code> and AC frequency to the test frequency. 0.5 V is too low to open the body diode of Q2, which needs 0.8 V.</li>
+<li>Set Stop time and Max step size from the table below.</li>
+<li>Run with R_Z = <code>1e9</code>, which is as good as no Zobel network. Then run with R_Z = <code>50</code>.</li>
+<li>Read Max of V_load and Max of the total current in the last cycle. The impedance is V divided by I.</li>
+<li><b>At the end put everything back:</b> V_bus DC voltage 320, AC voltage 0, Gate Period <code>20e-6</code>, Stop time <code>50e-6</code>, Max step size <code>1e-9</code>.</li>
+</ol>
+<table class="mask short"><thead><tr><th>Test frequency</th><th>AC frequency</th><th>Stop time</th><th>Max step size</th></tr></thead>
+<tr><td>10 kHz</td><td><code>10e3</code></td><td><code>306e-6</code></td><td><code>250e-9</code></td></tr>
+<tr><td>100 kHz</td><td><code>100e3</code></td><td><code>36e-6</code></td><td><code>25e-9</code></td></tr>
+<tr><td>1 MHz</td><td><code>1e6</code></td><td><code>9e-6</code></td><td><code>2.5e-9</code></td></tr>
+<tr><td>5 MHz</td><td><code>5e6</code></td><td><code>6.6e-6</code></td><td><code>0.5e-9</code></td></tr>
+</table>
+<p>The hand value for the load alone, at 1 MHz:</p>
+<calc>
+eq: |Z| = \sqrt{R_L^2+(2\pi f L)^2} = \sqrt{50^2+157^2} = 165\ \Omega
+chk: Zh = sqrt(RL**2+(2*pi*1e6*L)**2) ~ 165
+</calc>
+{{runs:2|Frequency (kHz)|Load alone, by hand (Ω)|Load alone, measured (Ω)|With the Zobel network (Ω)}}
+<p><b>What it means.</b> Alone, the load goes from 50 Ω to more than 1000 Ω. With the Zobel network it stays at 50 Ω. At 5 MHz the measured 1045 Ω is above the hand value of 787 Ω, because the hand formula leaves out C_p.</p>
+{{fig:w7b.png|Impedance from 10 kHz to 10 MHz. The dots are the measured values. With the matching network the line is flat at 50 Ω.}}
+
+<h2 class="new">Step 8. Build the same circuit from its equations</h2>
+<p>Four things store energy, so there are four <b>Integrator</b> blocks: the cable current {{tex:i_s}}, the load voltage <i>v</i>, the load current {{tex:i_L}} and the voltage {{tex:v_C}} on C_Z.</p>
+{{TEX:v_{Ls}=320\,g-R_{on}\,i_s-v\qquad L_s\frac{di_s}{dt}=v_{Ls} }}
+{{TEX:C_p\frac{dv}{dt}=i_s+\frac{v_{Ls} }{R_p}-i_L-i_Z\qquad L\frac{di_L}{dt}=v-R_L\,i_L}}
+{{TEX:i_Z=\frac{v-v_C}{R_Z}\qquad C_Z\frac{dv_C}{dt}=i_Z}}
+<p>Here <i>g</i> is 1 while Q1 is on. When Q2 is on, <i>g</i> is 0 and the cable is connected to 0 V.</p>
+<h3>Plan the blocks from the equations</h3>
+<p>Work in the free area below the circuit, one row at a time.</p>
+<table>
+<thead><tr><th>Row</th><th>Blocks</th><th>Gives</th></tr></thead>
+<tr><td>Cable</td><td>Add <code>+--</code>: V_sw, 0.05 times i_s, v_load; Gain 1/1e-6; Integrator. Also Gain 1/3000</td><td>i_s, v_Ls/R_p</td></tr>
+<tr><td>C_p</td><td>Add <code>++--</code>: i_s, v_Ls/R_p, i_L, i_Z; Gain 1/10e-12; Integrator</td><td>v_load</td></tr>
+<tr><td>Load</td><td>Add <code>+-</code>: v_load, 50 times i_L; Gain 1/25e-6; Integrator</td><td>i_L</td></tr>
+<tr><td>Zobel</td><td>Add <code>+-</code>: v_load, v_CZ; Gain 1/50; Product with Zobel_ok; Gain 1/10e-9; Integrator</td><td>i_Z, v_CZ</td></tr>
+</table>
+<p>Zobel_ok is 1 now. In Step 9 it goes to 0 and removes the branch.</p>
+{{fig:m8.png|The equation model. Top: cable and C_p. Middle: the load. Bottom: the Zobel network.|bottom}}
+<h3 style="break-before:page">Build it</h3>
+{{build:8}}
+<h3>Compare the two models</h3>
+<p>Give Scope_eq a second input: open its settings and set <b>Number of input ports</b> to 2. Connect PS_V to input 2. Then put an <b>Add</b> block with signs <code>+-</code> on the two signals and a Scope behind it. It shows the difference.</p>
+<read>
+Peak, Simscape | PS_V curve: Max | 319.7 V
+Peak, equations | v_load curve: Max | 319.7 V
+</read>
+{{fig:w8.png|Both models draw the same curve.}}
+
+<h2 class="new">Step 9. Break it on purpose</h2>
+<p><b>Predict:</b> C_Z breaks open while the converter runs. What will the load see at the next edges?</p>
+<h3>Build it</h3>
+<p>Click the wire between the load node and I_Z_meter and press <kbd>Delete</kbd>. Put the switch in the gap. The Step block controls it: 1 closes the switch, 0 opens it.</p>
+{{build:9}}
+<p>Run.</p>
+{{fig:m9.png|S_fault can now open the Zobel branch.|top}}
+<h3>Read it on the scope</h3>
+<read>
+Edge at 20 µs: peaks of V_load and total current | Scope_V and Scope_T, 20 to 25 µs: Max | 319.7 V, 6.39 A
+Edge at 30 µs: lowest V_load | Scope_V, 30 to 35 µs: Min | !−251 V
+Edge at 40 µs: peaks of V_load and Zobel current | Scope_V and Scope_Z, 40 to 45 µs: Max | 571 V, 0.00 A
+</read>
+{{fig:w9.png|The branch opens at 26 µs. Nothing happens until the next edge. Then the ringing is back.}}
+<p><b>What it means.</b> An open Zobel branch is a silent fault. The converter keeps working, and only a scope shows the 571 V peaks and the −251 V dips. Insulation or transistors at the load end can fail later.</p>
+
+<h2 class="new">Step 10. Make your own block and a 4-channel scope</h2>
+<h3>Build it</h3>
+<ol>
+<li>Select S_fault, I_Z_meter, R_Z and C_Z and press <kbd>Ctrl</kbd>+<kbd>G</kbd>. Rename the subsystem RC_Zobel.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>M</kbd> and add the two <b>Edit</b> parameters from the table below.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>R_Z</code> as the resistance of R_Z and <code>C_Z_nF*1e-9</code> as the capacitance of C_Z. You can also rename the ports: fault, node, I_out and return.</li>
+<li>Add one more <b>Scope</b> block and name it Scope. In its settings set <b>Number of input ports</b> = 4 and <b>Layout</b> = 4 rows by 1 column. Connect PS_V, PS_L, PS_Z and PS_T to inputs 1 to 4.</li>
+<li>Run. Then set the Step time of Fault to 1, change C_Z_nF in your block and run again.</li>
+</ol>
+{{fig:m10.png|The Zobel network is now a single block with four ports.|top}}
+<p>The mask of this small block:</p>
+<table>
+<thead><tr><th>Component</th><th>Parameter name</th><th>Symbol</th><th>Default</th><th>Unit</th><th>Physical meaning</th><th>Mask initialization formula</th></tr></thead>
+<tr><td>R_Z</td><td><code>R_Z</code></td><td>R_Z</td><td>50</td><td>Ω</td><td>Zobel resistor</td><td>used as it is, must be above 0</td></tr>
+<tr><td>C_Z</td><td><code>C_Z_nF</code></td><td>C_Z</td><td>10</td><td>nF</td><td>Zobel capacitor</td><td><code>C_Z = C_Z_nF*1e-9</code></td></tr>
+</table>
+<h3>Read it on the scope</h3>
+<read>
+Healthy peak | Scope channel 1, 20 to 25 µs: Max | 319.7 V
+Peak after the fault | Channel 1, 40 to 45 µs: Max | 571 V
+</read>
+{{fig:w10.png|The four scope channels: load voltage, load current, Zobel current and total current. The dashed line marks the fault.}}
+<p><b>How to spot the fault on a scope.</b> Channel 3 is flat. Channel 4 now rises as slowly as the load current, and channel 1 shows spikes.</p>
+
+<h2 class="new">The finished model</h2>
+<p>Open <code>Circuit_010_RC_Zobel.slx</code> and press <kbd>Ctrl</kbd>+<kbd>T</kbd>. Both models sit inside one masked block, RC_Zobel_Cell. The test model opens the Zobel branch at 46 µs. Open the Scope: each channel shows both models. You should read:</p>
+<table>
+<thead><tr><th>Quantity</th><th>Hand</th><th>Equations</th><th>Simscape</th></tr></thead>
+<tr><td>Peak of V_load</td><td>320 V</td><td>320 V</td><td>320 V</td></tr>
+<tr><td>Highest load current</td><td>6.40 A</td><td>6.39 A</td><td>6.39 A</td></tr>
+<tr><td>Peak Zobel current</td><td>5.60 A</td><td>5.60 A</td><td>5.60 A</td></tr>
+<tr><td>Total current 0.5 µs after the edge</td><td>6.40 A</td><td>6.39 A</td><td>6.39 A</td></tr>
+<tr><td>Average heat in R_Z</td><td>49.2 W</td><td>49.1 W</td><td>49.1 W</td></tr>
+<tr><td>Peak V_load after the branch opens</td><td>569 V</td><td>571 V</td><td>571 V</td></tr>
+</table>
+<p><b>Try the other fault.</b> With "R_Z short", only 0.5 Ω is left of the resistor. The Zobel network cannot damp any more. C_Z rings with the cable, V_load swings between −272 V and 589 V, and the bridge must carry current peaks of 30 A. That is worse than an open branch.</p>
+
+<h3>Where this guide differs from the lab page</h3>
+<table>
+<thead><tr><th></th><th>Lab page</th><th>This guide</th><th>Why</th></tr></thead>
+<tr><td>Zobel network and C_p</td><td>drawn after R_L</td><td>across the whole load, L_load and R_L</td><td>The page's own formulas are for this connection. As drawn, the load has no path to 0 V for steady current.</td></tr>
+<tr><td>Load current</td><td>triangle, ±3.2 A</td><td>0 to 6.4 A, rounded</td><td>The time constant is only 0.5 µs, so the current settles in every half cycle.</td></tr>
+<tr><td>Ringing without the network</td><td>always 35 %</td><td>571 V, about 80 %</td><td>The page uses a fixed value. Here it is calculated from L_s, C_p and the losses.</td></tr>
+<tr><td>Heat in R_Z</td><td>51.2 W</td><td>49.1 W</td><td>The page leaves out the cable.</td></tr>
+<tr><td>Channel 4</td><td>impedance</td><td>total current</td><td>A scope shows signals over time. The impedance has its own experiment in Step 7.</td></tr>
+</table>
+<p><b>Taken from the lab page:</b> 320 V, 50 kHz, 50 %, 25 µH, 50 Ω, R_Z 50 Ω, C_Z 10 nF and C_p 10 pF. <b>Assumed here:</b> cable 1 µH with 3000 Ω across it, R_on 0.05 Ω, body diodes 0.8 V and 20 mΩ, no dead time.</p>
+
+<h2 class="new">Practice: three small projects</h2>
+<p>Try each one before you read the answers on the last page. Start from the Step 5 model.</p>
+<ol>
+<li><b>High bus.</b> The bus rises to 400 V. Do you need other values for R_Z and C_Z? What is the heat now?</li>
+<li><b>A loudspeaker.</b> V_bus 48 V, R_L 8 Ω, L_load 12 µH, 40 kHz (Period <code>25e-6</code>). Calculate R_Z and C_Z, then test them.</li>
+<li><b>A longer cable.</b> Set L_s to 3 µH. Does the voltage overshoot now?</li>
+</ol>
+
+<h2>When something goes wrong</h2>
+<table>
+<thead><tr><th>What you see</th><th>Cause and fix</th></tr></thead>
+<tr><td>V_load goes only to 160 V</td><td>The list of signs in Gate_low is still <code>++</code>. Q2 is always on and shorts the bus through Q1. On a bench, both would explode. Set it to <code>+-</code>.</td></tr>
+<tr><td>The total current goes to 12.8 A and stays there</td><td>C_Z is 10, not <code>10e-9</code>. The block wants farads.</td></tr>
+<tr><td>V_load stays at 0 V</td><td>Q1 gets no gate signal. Check Gate (Amplitude 10) and S2PS_1.</td></tr>
+<tr><td>V_load still reaches 571 V after Step 5</td><td>The Zobel branch has no contact. Check the wires at I_Z_meter and at the − pin of C_Z.</td></tr>
+<tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default. Press Stop, then type 50e-6 as the Stop time.</td></tr>
+</table>
+
+<div class="box warn"><p><b>Before you try this on a bench.</b> 320 V DC can kill. It is energy class ES3, the highest in IEC 62368-1 and UL 62368-1, and the load end reaches more than 500 V without the network. If the 320 V comes from rectified mains without isolation, the "0 V" side is live too. The bus capacitor and C_Z can stay charged after switch-off, so discharge them and measure before you touch anything. R_Z gets hot enough to burn you. Use a high-voltage differential probe. Work with someone qualified.</p></div>
+
+<h2>Choosing real parts</h2>
+<ul>
+<li><b>R_Z:</b> it must carry 49 W, so take a 100 W type on a heat sink. It must be <b>non-inductive</b>, so not wire-wound.</li>
+<li><b>C_Z:</b> a film capacitor for pulses, for example polypropylene, 630 V. The voltage changes by {{tex:5.6\ \text{A}/10\ \text{nF}=560\ \text{V}/\mu\text{s} }}, and the current is 1 A rms. Compare both with the datasheet.</li>
+<li><b>Place:</b> right at the load, with short wires. The network must see the load, not the cable.</li>
+<li><b>Real loads:</b> R_L and L_load change with frequency and temperature, so measure your load first.</li>
+</ul>
+
+<h2>What to remember</h2>
+<ul>
+<li>Match with {{tex:R_Z=R_L}} and {{tex:C_Z=L/R_L^2}}. Then the load looks like a resistor.</li>
+<li>The heat is {{tex:C_Z V^2 f_{sw} }}. It does not depend on R_Z, as long as C_Z has time to charge fully.</li>
+<li>For less ringing alone, a much smaller capacitor is often enough. A bigger one is only hotter.</li>
+</ul>
+
+<h2 class="new">Answers</h2>
+<p><b>1. High bus.</b> No. The match depends only on L_load and R_L, not on the voltage. The peak is 400 V and the Zobel current 7.0 A. The heat rises with the square of the voltage: {{tex:49.1\times(400/320)^2=76.8\ \text{W} }}, and the model shows the same.</p>
+<p><b>2. A loudspeaker.</b> {{tex:R_Z=8\ \Omega}} and {{tex:C_Z=12\ \mu\text{H}/8^2=187.5\ \text{nF} }}. The total current goes to 5.96 A and stays flat. The hand value is {{tex:48/8=6\ \text{A} }}, less a little for R_on. The heat is 15.8 W.</p>
+<p><b>3. A longer cable.</b> No. The matched load still damps it, and V_load stays at 320 V. But it rises three times more slowly, with 60 ns. The Zobel current peak falls to 4.78 A and the heat to 45.6 W.</p>
+
+</body>
+</html>

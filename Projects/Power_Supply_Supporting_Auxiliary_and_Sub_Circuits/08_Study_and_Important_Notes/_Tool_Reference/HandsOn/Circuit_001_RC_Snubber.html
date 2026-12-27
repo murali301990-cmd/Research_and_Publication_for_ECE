@@ -1,33 +1,45 @@
 <!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/Circuit_001_RC_Snubber/Circuit_001_HandsOn.m -->
+<!-- extra v_in: Time values = <code>[0 100e-9 108e-9 300e-9 300.001e-9 500e-9]</code>;;Output values = <code>[0 0 300 300 0 0]</code> -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Circuit 001: RC snubber, hands-on MATLAB guide</title>
+<title>Circuit 001: RC snubber, hands-on Simulink and Simscape guide</title>
 <!-- css -->
 </head>
 <body>
 
 <h1>Circuit 001: RC snubber</h1>
-<p class="sub">Build it yourself in MATLAB, Simulink and Simscape Electrical, one step at a time</p>
+<p class="sub">Build it yourself in Simulink and Simscape Electrical, with the mouse, one step at a time</p>
 
 <p>A MOSFET that switches off quickly makes its own drain voltage overshoot and ring. In this guide you build that circuit, watch it reach 542 V on a 300 V bus, then add one resistor and one capacitor and bring the peak down to 376 V. Each step adds a few blocks, runs the model and tells you what number to expect.</p>
 
 <h3>What you need</h3>
 <ul>
 <li>MATLAB R2026a or later with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
-<li>The script <code>Circuit_001_HandsOn.m</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_001_RC_Snubber</code>.</li>
+<li>The finished model <code>Circuit_001_RC_Snubber.slx</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_001_RC_Snubber</code>, to compare with at the end.</li>
 </ul>
 
 <h3>How to work through it</h3>
 <ol>
-<li>In MATLAB, open the folder above and then open <code>Circuit_001_HandsOn.m</code>. It is divided into sections by lines that start with <code>%%</code>. Section "Step 4" in the script is Step 4 in this guide.</li>
-<li>Do each step <b>by hand first</b>, using the "With the mouse" list. That is how you learn where things are.</li>
-<li>Then compare with the code. To let the script do a step for you, click inside that section and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (Run Section).</li>
-<li>Check your result against the green box. It shows exactly what MATLAB printed when this guide was made.</li>
+<li>Work out the numbers of Step 0 on paper. Every line of the calculation is shown.</li>
+<li>Do the steps in order. You place every block and draw every wire with the mouse. There is no code to type.</li>
+<li>Run the model, measure on the scope, and compare with the green table.</li>
 </ol>
-<div class="box"><p><b>Choose one way per model.</b> If you built Steps 1 to 3 by hand and then run the script's Step 1, it closes your model without saving and starts a new one. Save your own copy under another name first. To run only the measuring lines on your own model, type <code>mdl = 'my_snubber'</code> and then those lines.</p></div>
+<div class="box"><p><b>How to read a block table.</b></p>
+<ul>
+<li><b>Name:</b> click the text under the block and type this name.</li>
+<li><b>Library:</b> where the block is in the Library Browser. A quicker way: double-click an empty spot in the model and type the block's name.</li>
+<li><b>Set:</b> double-click the block and enter these values. Everything not listed keeps its default.</li>
+<li><b>Ctrl+R:</b> how many times to press it. Each press turns the selected block a quarter turn clockwise.</li>
+</ul></div>
+<div class="box"><p><b>How to measure on a scope.</b> Double-click the Scope and open its <b>Measurements</b> tab.</p>
+<ul>
+<li><b>Signal Statistics</b> gives Max and Min of the part of the curve you can see. So zoom in on the right time first.</li>
+<li><b>Data Cursors</b> puts two lines on the curve. It shows time and value at each line and the time between them.</li>
+<li><b>Peak Finder</b> lists the peaks with their times.</li>
+</ul></div>
 
 <h2 class="new">The circuit in plain words</h2>
 <figure>
@@ -70,29 +82,56 @@
 <tr><td>Q1</td><td>The switch. When it turns on, it also empties C_s, ready for the next turn-off.</td></tr>
 </table>
 
-<h2>Step 0. Predict the answer first</h2>
+<h2 class="new">Step 0. Predict the answer first</h2>
 <p>Always have a number in mind before you simulate. Without one you cannot tell a right answer from a wrong one.</p>
-<p><b>1. Characteristic impedance</b> of the ringing pair. It also tells you which snubber resistor to try:</p>
-{{TEX:Z_0=\sqrt{\frac{L}{C_{oss} } }=\sqrt{\frac{45\ \text{nH} }{450\ \text{pF} } }=10\ \Omega}}
-<p><b>2. Ring frequency:</b></p>
-{{TEX:f_0=\frac{1}{2\pi\sqrt{L\,C_{oss} } }=35.4\ \text{MHz}\qquad\text{(one period = 28.3 ns)}}}
-<p><b>3. Peak without a snubber.</b> The loop damping is only {{tex:\zeta=R_{par}/(2Z_0)=0.025}}, so an instant step would overshoot by 92 %. The real edge takes 8 ns, which is {{tex:x=t_r f_0=0.283}} of a period, and that softens the kick by {{tex:\sin(\pi x)/(\pi x)=0.873}}:</p>
-{{TEX:V_{pk}=300\left(1+0.873\times0.924\right)=542\ \text{V} }}
-<p><b>4. Snubber values.</b> Take {{tex:R_s\approx Z_0=10\ \Omega}} and make C_s at least 3 to 4 times C_oss: 2.2 nF is 4.9 times.</p>
-<p><b>5. The price.</b> C_s is charged and emptied every cycle, so at 100 kHz the resistor burns</p>
-{{TEX:P=C_s V^2 f_{sw}=2.2\ \text{nF}\times(300\ \text{V})^2\times100\ \text{kHz}=19.8\ \text{W} }}
-<h3>In MATLAB</h3>
-{{code:0}}
-<h3>You should see</h3>
-{{out:0}}
-<div class="box"><p><b>MATLAB notes.</b> <code>45e-9</code> means 45 × 10⁻⁹. A semicolon hides the result of a line; delete one and run again to see the value. <code>%</code> starts a comment. In <code>fprintf</code>, <code>%.1f</code> prints a number with one decimal and <code>\n</code> ends the line. The three dots <code>...</code> continue a command on the next line.</p></div>
-
+<h3>Given values</h3>
+<given>
+V_{bus} | 300 V | Bus voltage | V=300
+L | 45 nH | Inductance of the copper loop, L_loop | L=45e-9
+C_{oss} | 450 pF | Output capacitance of the MOSFET | C=450e-12
+R_{par} | 0.5 Ω | Resistance of the loop | Rp=0.5
+t_r | 8 ns | Rise time of the edge | tr=8e-9
+C_s | 2.2 nF | Snubber capacitor | Cs=2.2e-9
+f_{sw} | 100 kHz | Switching frequency | f=100e3
+</given>
+<h3>Calculation, line by line</h3>
+<calc>
+# Characteristic impedance of the ringing pair
+It also tells you which snubber resistor to try.
+eq: Z_0 = \sqrt{\frac{L}{C_{oss}}} = \sqrt{\frac{45\times10^{-9}\ \text{H}}{450\times10^{-12}\ \text{F}}} = \sqrt{100} = 10\ \Omega
+chk: Z0 = sqrt(L/C) ~ 10
+# Ring frequency
+eq: \sqrt{L\,C_{oss}} = \sqrt{45\times10^{-9}\times450\times10^{-12}} = 4.5\times10^{-9}\ \text{s}
+eq: f_0 = \frac{1}{2\pi\sqrt{L\,C_{oss}}} = \frac{1}{6.283\times4.5\times10^{-9}} = 35.4\ \text{MHz}
+chk: f0 = 1/(2*pi*sqrt(L*C)) ~ 35.4e6
+One period is 1 / 35.4 MHz = 28.3 ns.
+# Peak without a snubber
+Damping of the loop, and what it leaves of the first overshoot:
+eq: \zeta = \frac{R_{par}}{2Z_0} = \frac{0.5}{2\times10} = 0.025
+eq: k = e^{-\pi\zeta} = e^{-0.0785} = 0.924
+chk: k = exp(-pi*Rp/(2*Z0)) ~ 0.924
+The edge is not instant. It takes a part x of one period, and that softens the kick:
+eq: x = t_r\,f_0 = 8\ \text{ns}\times35.4\ \text{MHz} = 0.283
+eq: s = \frac{\sin(\pi x)}{\pi x} = \frac{\sin(0.889)}{0.889} = 0.873
+chk: x = tr*f0 ~ 0.283
+chk: s = sin(pi*x)/(pi*x) ~ 0.873
+eq: V_{pk} = V_{bus}\,(1+s\,k) = 300\times(1+0.873\times0.924) = 542\ \text{V}
+chk: Vpk = V*(1+s*k) ~ 542
+# Snubber values
+Take R_s ≈ Z₀ = 10 Ω, and C_s at least 3 to 4 times C_oss:
+eq: \frac{C_s}{C_{oss}} = \frac{2.2\ \text{nF}}{0.45\ \text{nF}} = 4.9
+chk: rr = Cs/C ~ 4.9
+# The price: heat in R_s
+C_s is charged and emptied in every cycle.
+eq: P = C_s\,V_{bus}^2\,f_{sw} = 2.2\times10^{-9}\times300^2\times100\times10^{3} = 19.8\ \text{W}
+chk: P = Cs*V**2*f ~ 19.8
+</calc>
 <h2 class="new">Mask table: every component</h2>
-<p>A <b>mask</b> is the settings window of your own block. This table is for <code>RC_Snubber_Cell</code>, the block that <code>build_Circuit_001</code> creates. It is grouped by component, so you can see where each number ends up.</p>
+<p>A <b>mask</b> is the settings window of your own block. This table is for <code>RC_Snubber_Cell</code>, the block in the finished model <code>Circuit_001_RC_Snubber.slx</code>. It is grouped by component, so you can see where each number ends up.</p>
 <ul>
 <li><b>Block field</b> is the box you see when you double-click the component inside the block.</li>
-<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out by the mask from the other settings.</li>
-<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the result, for example <code>Cs</code>, in the block field.</li>
+<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out from the other settings.</li>
+<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the part after the equals sign in the block field.</li>
 </ul>
 <masktable>
 # V_edge | Simscape > Electrical > Sources > Pulse Voltage Source
@@ -125,16 +164,16 @@ Pulse width, Phase delay | - | duty | 40 | % | Q1 is off between t_off and t_on 
 # VS_DS, VS_Cs, I_sense | Simscape > Electrical > Sensors & Transducers, each with a PS-Simulink Converter
 Unit (converter) | - |  | V, V, A |  | Voltage of the drain and of C_snub; snubber current | -
 # Whole block | not a component
-outside only | f_sw_kHz | f_sw | 100 | kHz | Switching frequency, only for the power calculation | read by the script
+outside only | f_sw_kHz | f_sw | 100 | kHz | Switching frequency, only for the power calculation | -
 outside only | fault_mode |  | Snubber open |  | None, Snubber open or Capacitor shorted | F_open_en = double(fault_mode == 2); F_short_en = double(fault_mode == 3)
 </masktable>
 <h3>Make this mask yourself</h3>
 <ol>
 <li>Select the subsystem and press <kbd>Ctrl</kbd>+<kbd>M</kbd>.</li>
 <li>Add one <b>Edit</b> parameter for each parameter name in the table, and one <b>Popup</b> for <code>fault_mode</code>. Enter the default values.</li>
-<li>Paste this into the mask's <b>initialization</b> code. It runs each time you change a setting:</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. In each block field type the parameter name, or the formula from the last column. Example: for <code>C_s</code> type <code>C_s_nF*1e-9</code>. The block then follows the outside setting.</li>
+<li>If a formula contains another calculated name, type that name's own formula in brackets in its place.</li>
 </ol>
-{{init}}
 <h3>Ports of the block</h3>
 <table>
 <thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
@@ -148,112 +187,71 @@ outside only | fault_mode |  | Snubber open |  | None, Snubber open or Capacitor
 </table>
 
 <h2>Step 1. Make an empty model</h2>
-<h3>With the mouse</h3>
 <ol>
 <li>On the MATLAB <b>Home</b> tab click <b>Simulink</b>, then <b>Blank Model</b>.</li>
 <li>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> and save it as <code>my_snubber</code>.</li>
 <li>Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> to open the Library Browser, where all blocks live.</li>
 </ol>
-<h3>The same in code</h3>
-{{code:1}}
-<p>The last two lines define two small helper functions used in every later step: <code>pos</code> turns "left, top, width, height" into the corner coordinates Simulink wants, and <code>wire</code> draws one connection. Nothing is printed; an empty window opens.</p>
 
 <h2>Step 2. Build the power loop</h2>
-<h3>With the mouse</h3>
-<ol>
-<li>Drag these blocks into the model from <b>Simscape &gt; Electrical</b>. A quicker way: click an empty spot in the model and type the block's name.</li>
-<li>Double-click each block and set the values in the table.</li>
-<li>Select V_edge and C_oss and press <kbd>Ctrl</kbd>+<kbd>R</kbd> until + is at the top.</li>
-<li>Connect them by dragging from port to port: V_edge (+) to R_par, to L_loop, to C_oss (+). Then C_oss (−) back to V_edge (−).</li>
-</ol>
-<table>
-<thead><tr><th>Name it</th><th>Library folder and block</th><th>Set</th></tr></thead>
-<tr><td>V_edge</td><td>Sources &gt; Pulse Voltage Source</td><td>Initial value, V1 = 0<br>Pulse value, V2 = 300<br>Pulse delay time, TD = 100e-9<br>Pulse rise time, TR = 8e-9<br>Pulse fall time, TF = 1e-12<br>Pulse width, PW = 192e-9<br>Pulse period, PER = 500e-9</td></tr>
-<tr><td>R_par</td><td>Passive &gt; Resistor</td><td>Resistance = 0.5</td></tr>
-<tr><td>L_loop</td><td>Passive &gt; Inductor</td><td>Inductance = 45e-9</td></tr>
-<tr><td>C_oss</td><td>Passive &gt; Capacitor</td><td>Capacitance = 450e-12</td></tr>
-</table>
-<h3>The same in code</h3>
-{{code:2}}
-<div class="box"><p><b>Reading the code.</b> <code>add_block(source, destination, 'Setting', 'value', ...)</code> copies a library block into your model. Values are written as text, in quotes. In <code>add_line</code>, <code>LConn 1</code> and <code>RConn 1</code> are the first physical ports on a block's left and right side, before you rotate it. For the source and the passive parts, <code>LConn 1</code> is +.</p></div>
-
+<h3>Build it</h3>
+{{build:2}}
+<p>To join a wire that already exists, drag from the block's pin and drop on the wire. A dot marks the joint.</p>
 <h2>Step 3. Add ground, solver, meter and scope</h2>
 <p>A Simscape circuit does not run until it has two extra blocks: an <b>Electrical Reference</b> (where 0 V is) and a <b>Solver Configuration</b> (one for each separate circuit).</p>
-<h3>With the mouse</h3>
-<table>
-<thead><tr><th>Name it</th><th>Library folder and block</th><th>Connect</th></tr></thead>
-<tr><td>GND</td><td>Simscape &gt; Electrical &gt; Connectors &amp; References &gt; Electrical Reference</td><td>to the bottom (return) wire</td></tr>
-<tr><td>Solver</td><td>Simscape &gt; Utilities &gt; Solver Configuration</td><td>to the return wire</td></tr>
-<tr><td>V_DS_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Voltage Sensor</td><td>+ to the drain wire, − to the return wire</td></tr>
-<tr><td>PS_V</td><td>Simscape &gt; Utilities &gt; PS-Simulink Converter</td><td>input from the meter's V port; Output signal unit = V</td></tr>
-<tr><td>Scope</td><td>Simulink &gt; Sinks &gt; Scope</td><td>from PS_V</td></tr>
-<tr><td>Log_V</td><td>Simulink &gt; Sinks &gt; To Workspace</td><td>from PS_V; Variable name = vds, Save format = Timeseries</td></tr>
-</table>
-<p>To join a wire that already exists, drag from the block's port and drop on the wire. A dot marks the joint.</p>
+<h3>Build it</h3>
+{{build:3}}
 {{fig:m4.png|Your model after Step 3. Blue lines are the electrical circuit, brown lines carry a measured value, black lines are ordinary Simulink signals.}}
 <div class="box"><p><b>Two kinds of line.</b> A blue Simscape wire works like real copper: current can flow either way and the solver finds it. A black Simulink line is a one-way number. They cannot be joined directly, so <b>PS-Simulink</b> and <b>Simulink-PS</b> converters sit between them.</p></div>
-<h3>The same in code</h3>
-{{code:3}}
-
 <h2>Step 4. Set the solver and run</h2>
-<h3>With the mouse</h3>
 <ol>
 <li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd> (Model Settings) and open the <b>Solver</b> page.</li>
 <li>Set Stop time <code>300e-9</code>, Type Variable-step, Solver <code>ode23t</code>, Max step size <code>2e-10</code>, Relative tolerance <code>1e-6</code>.</li>
-<li>Press <kbd>Ctrl</kbd>+<kbd>T</kbd> to run, then double-click the Scope.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>T</kbd> to run, then double-click the scope.</li>
 </ol>
 <p><b>Why these numbers?</b> The fastest event is the 8 ns edge. A 0.2 ns maximum step puts 40 points on it. <code>ode23t</code> suits circuits that mix fast and slow parts.</p>
-<h3>The same in code, plus measurements</h3>
-{{code:4}}
-<h3>You should see</h3>
-{{out:4}}
+<h3>Read it on the scope</h3>
+<read>
+Peak of V_DS | Scope_V, Signal Statistics: Max | 542.2 V
+Time of the peak | Peak Finder, first peak | 118.1 ns
+Ring frequency | Data Cursors on two neighbouring peaks: Δt = 28.3 ns. Then {{tex:f=1/\Delta t}} | 35.4 MHz
+</read>
 {{fig:w4.png|V_DS with no snubber. The hand calculation said 542 V and 35.4 MHz.}}
-<div class="box"><p><b>Reading the code.</b> <code>out = sim(mdl)</code> runs the model and collects the logged signals; <code>out.vds.Time</code> and <code>out.vds.Data</code> are the two columns of the waveform. <code>[Vpk, k] = max(v)</code> returns the largest value and its position. <code>find(...)</code> lists the points where the voltage crosses 300 V going up, and the average gap between them is the ringing period.</p></div>
 <div class="box ask"><p><b>Is the answer converged?</b> Change the relative tolerance to 1e-4 and run again: the peak stays at 542.2 V but the ringing reads 35.3 MHz. Always tighten the tolerance once and see whether your number moves. In an earlier version of this lab, 1e-4 put one fault result 1.2 V off.</p></div>
 
 <h2>Step 5. Add the snubber</h2>
 <p><b>Predict:</b> will the peak drop to 300 V, or only part of the way?</p>
-<h3>With the mouse</h3>
-<ol>
-<li>Add a <b>Current Sensor</b> (Sensors &amp; Transducers), a <b>Resistor</b> and a <b>Capacitor</b>. Name them I_meter, R_s and C_s. Set 10 and 2.2e-9.</li>
-<li>Connect them in a chain: drain wire to I_meter (+), I_meter (−) to R_s, R_s to C_s, C_s to the return wire.</li>
-<li>Add a second <b>PS-Simulink Converter</b> (unit A) from the sensor's I port to a To Workspace block with variable name <code>isn</code>.</li>
-<li>Run again.</li>
-</ol>
+<h3>Build it</h3>
+{{build:5}}
+<p>Run again with <kbd>Ctrl</kbd>+<kbd>T</kbd>.</p>
 {{fig:m5.png|The snubber branch hangs between drain and return, in parallel with C_oss.}}
-<h3>The same in code</h3>
-{{code:5}}
-<h3>You should see</h3>
-{{out:5}}
+<h3>Read it on the scope</h3>
+<read>
+Peak of V_DS | Scope_V: Max | 376.3 V
+Peak snubber current | Scope_I: Max | 25.6 A
+</read>
 {{fig:w5.png|One bump, then flat. The snubber cannot remove the overshoot, but it stops the ringing and cuts 542 V to 376 V.}}
 
 <h2>Step 6. Experiment: what does R_s do?</h2>
 <p><b>Predict:</b> if 10 Ω works, does a bigger resistor damp more? Write down your guess, then test it.</p>
-<h3>With the mouse</h3>
-<p>Double-click R_s, change the resistance, run, and note the peak. Repeat for 2, 5, 10, 20 and 50 Ω. Then see how a loop does the same work:</p>
-{{code:6}}
-<h3>You should see</h3>
-{{out:6}}
+<p>Double-click R_s, change the resistance, run, and note the peak. Repeat for 2, 5, 10, 20 and 50 Ω.</p>
+<h3>Read it on the scope</h3>
+<p>After each run, read Max on Scope_V.</p>
+{{runs:1|R_s (Ω)|Peak V_DS (V)}}
 {{fig:w6.png|Too small and too large are both bad. The best value is close to Z₀ = 10 Ω.}}
 <p><b>Why the curve has a minimum.</b> With almost no resistance, C_s is just more capacitance: the ringing slows to 14.5 MHz but still reaches 542 V. With a huge resistance, C_s is cut off and you are back to 542 V at 35.4 MHz. Only in between does R_s absorb the energy.</p>
-<div class="box"><p><b>Reading the code.</b> <code>for k = 1:numel(R_values)</code> repeats the block once per value. <code>set_param</code> changes a setting in the model, just like the dialog. <code>num2str</code> turns the number into the text that <code>set_param</code> needs.</p></div>
-
 <h2>Step 7. Add the MOSFET and its gate drive</h2>
 <p>So far C_s only charged. In a real converter Q1 turns on again and empties it through R_s. That discharge is where the heat and a large current pulse come from.</p>
-<h3>With the mouse</h3>
-<table>
-<thead><tr><th>Name it</th><th>Library folder and block</th><th>Set and connect</th></tr></thead>
-<tr><td>Q1</td><td>Simscape &gt; Electrical &gt; Semiconductors &amp; Converters &gt; MOSFET (Ideal, Switching)</td><td>Drain-source on resistance = 0.05. Drain to the drain wire, source to the return wire.</td></tr>
-<tr><td>Gate</td><td>Simulink &gt; Sources &gt; Pulse Generator</td><td>Amplitude 12, Period 500e-9, Pulse width 60 (percent), Phase delay 300e-9</td></tr>
-<tr><td>S2PS_g</td><td>Simscape &gt; Utilities &gt; Simulink-PS Converter</td><td>between Gate and the gate of Q1</td></tr>
-<tr><td>V_Cs_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Voltage Sensor</td><td>across C_s, then a converter (unit V) and a To Workspace block named <code>vcs</code></td></tr>
-</table>
-<p>Change Stop time to <code>500e-9</code> and run. Q1 is off until 300 ns, then on.</p>
+<h3>Build it</h3>
+{{build:7}}
+<p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd> and change Stop time to <code>500e-9</code>. Run. Q1 is off until 300 ns, then on.</p>
 {{fig:m7.png|The complete circuit.}}
-<h3>The same in code</h3>
-{{code:7}}
-<h3>You should see</h3>
-{{out:7}}
+<h3>Read it on the scope</h3>
+<read>
+Turn-off: peak of V_DS | Scope_V: Max | 376.3 V
+Turn-off: charging current | Scope_I: Max | 25.6 A
+Turn-on: discharge current | Scope_I: Min (it flows the other way) | −29.6 A
+</read>
 {{fig:w7.png|Turn-off edge at 100 ns, turn-on at 300 ns.}}
 <p><b>Check by hand.</b> At turn-on, the full 300 V of C_s is across R_s and Q1: {{tex:300/(10+0.05)=29.9\ \text{A} }}. The model gives 29.6 A. C_s then empties with a time constant {{tex:R_sC_s=22\ \text{ns} }}, so Q1 must stay on for at least 5 × 22 = 110 ns.</p>
 
@@ -261,7 +259,7 @@ outside only | fault_mode |  | Snubber open |  | None, Snubber open or Capacitor
 <p>This is the other way to model a circuit: write its differential equations and solve them with <b>Integrator</b> blocks. If both models agree, you can trust both.</p>
 <p>Each energy store gives one equation (<i>g</i> is 1 when Q1 is on, otherwise 0):</p>
 {{TEX:L\frac{di}{dt}=v_{in}-R_{par}\,i-v\qquad C_{oss}\frac{dv}{dt}=i-i_s-\frac{g\,v}{R_{on} }\qquad C_s\frac{dv_c}{dt}=i_s=\frac{v-v_c}{R_s} }}
-<h3>With the mouse</h3>
+<h3>Plan the blocks from the equations</h3>
 <p>Work on one equation at a time, in a free area below the circuit. The recipe never changes: <b>Add</b> block for the right-hand side, <b>Gain</b> to divide by L or C, <b>Integrator</b> to get the current or voltage.</p>
 <table>
 <thead><tr><th>Equation</th><th>Add block (signs)</th><th>Gain</th><th>Integrator gives</th></tr></thead>
@@ -270,53 +268,56 @@ outside only | fault_mode |  | Snubber open |  | None, Snubber open or Capacitor
 <tr><td>C_s</td><td><code>+-</code> : v, v_c, then Gain 1/10 gives i_s</td><td>1/2.2e-9</td><td>v_c, capacitor voltage (v_Cs)</td></tr>
 </table>
 <p>The source v_in is a <b>Repeating Sequence</b> with Time values <code>[0 100e-9 108e-9 300e-9 300.001e-9 500e-9]</code> and Output values <code>[0 0 300 300 0 0]</code>. Blocks are in Simulink &gt; Sources, Math Operations and Continuous.</p>
-{{fig:m8.png|The equation model. Follow one loop with your finger: v_DS leaves its integrator and returns to the Add blocks that need it.|0,0.655,0.945,1}}
-<h3>The same in code</h3>
-{{code:8}}
-<h3>You should see</h3>
-{{out:8}}
+{{fig:m8.png|The equation model. Follow one loop with your finger: v_DS leaves its integrator and returns to the Add blocks that need it.|bottom}}
+<h3>Build it</h3>
+{{build:8}}
+<p><b>Snubber_ok</b> is for Step 9: it applies the fault (snubber open) in this model too. Its Step time is still 1 second, far after the end of the run.</p>
+<h3>Compare the two models</h3>
+<p>Give Scope_eq a second input: open its settings and set <b>Number of input ports</b> to 2. Connect PS_V to input 2. Then put an <b>Add</b> block with signs <code>+-</code> on the two signals and a Scope behind it. It shows the difference.</p>
+<read>
+Largest difference | Scope of the difference: Max and Min | 0.02 V
+</read>
 {{fig:w8.png|Both models give the same curve.}}
 
 <h2>Step 9. Break it on purpose</h2>
 <p><b>Predict:</b> the snubber's solder joint cracks. What does V_DS do at the next turn-off?</p>
-<h3>With the mouse</h3>
-<ol>
-<li>Click the wire between the drain and I_meter and press <kbd>Delete</kbd>.</li>
-<li>Put an <b>SPST Switch</b> (Switches &amp; Breakers) in the gap. Set Closed resistance 1e-3, Open conductance 1e-9, Threshold 0.5.</li>
-<li>Drive its control port from a <b>Step</b> block (Simulink &gt; Sources) through a Simulink-PS Converter. Step time 500e-9, Initial value 1, Final value 0. A 1 closes the switch.</li>
-<li>Set Stop time to <code>1e-6</code> and run. The first 500 ns are healthy, the second 500 ns are faulty.</li>
-</ol>
-{{fig:m9.png|The switch S_fault can now disconnect the snubber.|0,0,1,0.63}}
-<h3>The same in code</h3>
-{{code:9}}
-<h3>You should see</h3>
-{{out:9}}
+<h3>Build it</h3>
+<p>Click the wire between the drain and I_meter and press <kbd>Delete</kbd>. Put the switch in the gap. The Step block controls it: 1 closes the switch, 0 opens it.</p>
+{{build:9}}
+<p>Set Stop time to <code>1e-6</code> and run. The first 500 ns are healthy, the second 500 ns are faulty.</p>
+{{fig:m9.png|The switch S_fault can now disconnect the snubber.|top}}
+<h3>Read it on the scope</h3>
+<read>
+Peak with the snubber | Scope_V, zoom on 0 to 300 ns: Max | 376.3 V
+Peak with the snubber open | Scope_V, zoom on 500 to 800 ns: Max | 542.4 V
+</read>
 {{fig:w9.png|The same turn-off, healthy at 100 ns and with the snubber open at 600 ns.}}
 <p><b>What it means.</b> With a 650 V MOSFET (assumed here; the lab names no part), 376 V is 58 % of the rating. 542 V is 83 %, above the common 80 % derating target.</p>
 
 <h2>Step 10. Make your own block and a 4-channel scope</h2>
 <p>Now pack the snubber into one block with its own settings window, so you can reuse it.</p>
-<h3>With the mouse</h3>
+<h3>Build it</h3>
 <ol>
 <li>Drag a selection box around S_fault, I_meter, R_s, C_s and V_Cs_meter. Press <kbd>Ctrl</kbd>+<kbd>G</kbd>. They become one <b>subsystem</b>. Rename it RC_Snubber.</li>
 <li>Select it and press <kbd>Ctrl</kbd>+<kbd>M</kbd> to open the <b>Mask Editor</b>. Add two <b>Edit</b> parameters: <code>R_s</code> with value 10, and <code>C_s</code> with value 2.2e-9.</li>
 <li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>R_s</code> as the resistance of the resistor and <code>C_s</code> as the capacitance of the capacitor. The inside now uses the values typed on the outside.</li>
-<li>Open the Scope's configuration properties. Set 4 input ports and a 4-by-1 layout. Connect PS_V, Gate, PS_I and PS_Vcs to inputs 1 to 4.</li>
+<li>Add one more <b>Scope</b> block and name it Scope. In its settings set <b>Number of input ports</b> = 4 and <b>Layout</b> = 4 rows by 1 column. Connect PS_V, Gate, PS_I and PS_Vcs to inputs 1 to 4.</li>
 <li>Run. Then double-click your block, try 33 Ω, and run again.</li>
 </ol>
-{{fig:m10.png|The snubber is now a single block.|0,0,1,0.63}}
-<h3>The same in code</h3>
-{{code:10}}
-<h3>You should see</h3>
-{{out:10}}
+{{fig:m10.png|The snubber is now a single block.|top}}
+<h3>Read it on the scope</h3>
+<read>
+Peak, healthy | Scope channel 1, zoom on 0 to 300 ns: Max | 376.3 V
+Peak, snubber open | Channel 1, zoom on 500 to 800 ns: Max | 542.4 V
+</read>
 {{fig:w10.png|The four scope channels: drain voltage, gate, snubber current, snubber capacitor voltage. The dashed line marks the fault.}}
-<p>With R_s = 33 Ω the healthy peak rises to 450.7 V. The step also saves <code>snubber_handson.slx</code> in the current folder, replacing an earlier copy.</p>
+<p>With R_s = 33 Ω the healthy peak rises to 450.7 V.</p>
 
 <h2>Practice: three small projects</h2>
 <p>Try each one before you read the answers on the last page.</p>
 <ol>
 <li><b>Better layout.</b> The loop inductance drops from 45 nH to 20 nH. Which R_s do you choose? Predict the peak without a snubber, then simulate both.</li>
-<li><b>Size of C_s.</b> Copy the loop from Step 6 and sweep C_s over 1, 2.2, 4.7 and 10 nF with R_s = 10 Ω. Add a column for the power C_s·V²·f. Is a bigger capacitor worth it?</li>
+<li><b>Size of C_s.</b> Start from Step 6 with R_s = 10 Ω. Set C_s to 1, 2.2, 4.7 and 10 nF, one run each. For each value also calculate the power C_s·V²·f. Is a bigger capacitor worth it?</li>
 <li><b>Shorted capacitor.</b> Start from Step 7. Put an SPST switch across C_s and close it at 500 ns with a Step from 0 to 1. Set Stop time to 1e-6. What does V_DS settle at, and what happens to R_s?</li>
 </ol>
 
@@ -328,25 +329,22 @@ outside only | fault_mode |  | Snubber open |  | None, Snubber open or Capacitor
 <tr><td>"The points input cannot lie on objects that do not share the same Physical Modeling domain"</td><td>You tried to join a Simulink signal to a Simscape port. Put a converter between them.</td></tr>
 <tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default. At 0.2 ns per step that is 50 billion steps. Press Stop and set 300e-9.</td></tr>
 <tr><td>Voltages are wildly wrong</td><td>Check the powers of ten. 2.2 in the capacitance field is 2.2 farads; 2.2 nF is 2.2e-9.</td></tr>
-<tr><td>"Unrecognized function or variable"</td><td>You ran a section before the ones above it. Run Step 1 and go down in order.</td></tr>
-<tr><td>A warning that <code>snubber_handson</code> is "shadowing another name"</td><td>Harmless here. You ran Step 1 again and the file you saved in Step 10 has the same name.</td></tr>
 <tr><td>Wrong waveforms after Auto Arrange</td><td>In R2026b, auto-arranging this kind of circuit left some parts disconnected. Place Simscape blocks by hand and check each joint has a dot.</td></tr>
 </table>
 
 <div class="box warn"><p><b>Before you try this on a bench.</b> A 300 V bus can kill. It is energy class ES3, the highest in IEC 62368-1 and UL 62368-1. Work with someone qualified, discharge the bus and measure it before you touch anything, and use a differential probe across the MOSFET, never a grounded one. The snubber resistor dissipates about 20 W and gets very hot.</p></div>
 
-<h2>MATLAB commands you have used</h2>
+<h2>Keys you have used</h2>
 <table>
-<thead><tr><th>Command</th><th>What it does</th><th>Step</th></tr></thead>
-<tr><td><code>new_system</code>, <code>open_system</code>, <code>save_system</code></td><td>create, show and save a model</td><td>1, 10</td></tr>
-<tr><td><code>add_block</code>, <code>add_line</code></td><td>place a block, draw a wire</td><td>2 on</td></tr>
-<tr><td><code>delete_line</code></td><td>remove a wire</td><td>9</td></tr>
-<tr><td><code>set_param</code>, <code>get_param</code></td><td>change or read any setting of a block or model</td><td>4, 6, 9</td></tr>
-<tr><td><code>sim</code></td><td>run the model and return the logged signals</td><td>4 on</td></tr>
-<tr><td><code>max</code>, <code>find</code>, <code>diff</code>, <code>mean</code></td><td>measure a waveform</td><td>4</td></tr>
-<tr><td><code>for ... end</code></td><td>repeat a run with different values</td><td>6</td></tr>
-<tr><td><code>table</code>, <code>disp</code>, <code>fprintf</code>, <code>plot</code></td><td>show results</td><td>0, 6, 8</td></tr>
-<tr><td><code>createSubsystem</code>, <code>Simulink.Mask.create</code></td><td>pack blocks into one block with a settings window</td><td>10</td></tr>
+<thead><tr><th>Key</th><th>What it does</th><th>Step</th></tr></thead>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></td><td>open the Library Browser</td><td>1</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>R</kbd></td><td>turn the selected block clockwise</td><td>2 on</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>open the model settings (solver, stop time)</td><td>4, 7, 9</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>T</kbd></td><td>run the model</td><td>4 on</td></tr>
+<tr><td><kbd>Delete</kbd></td><td>remove the selected wire or block</td><td>9</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>pack the selected blocks into a subsystem</td><td>10</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>create or edit the mask of a subsystem</td><td>10</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>U</kbd></td><td>look under the mask</td><td>10</td></tr>
 </table>
 
 <h2>What to remember</h2>
@@ -355,7 +353,7 @@ outside only | fault_mode |  | Snubber open |  | None, Snubber open or Capacitor
 <li>C_s must be several times C_oss, and you pay for it in heat: {{tex:C_sV^2f_{sw} }}.</li>
 <li>Predict, simulate, compare. Then tighten the tolerance and check that the answer stays put.</li>
 </ul>
-<p>To see a finished version with both models side by side, run <code>build_Circuit_001</code> in the same folder. It should report the same peaks: 376.3 V healthy and 542.4 V with the snubber open.</p>
+<p>To see a finished version with both models side by side, open <code>Circuit_001_RC_Snubber.slx</code> and press <kbd>Ctrl</kbd>+<kbd>T</kbd>. Its scope shows the same peaks: 376.3 V healthy and 542.4 V with the snubber open.</p>
 
 <h2>Answers</h2>
 <p><b>1. Better layout.</b> {{tex:Z_0=\sqrt{20\ \text{nH}/450\ \text{pF} }=6.7\ \Omega}}, so choose 6.8 Ω. Without a snubber the peak is 494 V instead of 542 V; with 6.8 Ω it is 361 V. Shortening the loop is the first fix, the snubber is the second.</p>

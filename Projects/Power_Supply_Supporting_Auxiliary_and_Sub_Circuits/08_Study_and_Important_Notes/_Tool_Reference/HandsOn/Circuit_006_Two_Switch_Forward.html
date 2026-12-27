@@ -4,30 +4,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Circuit 006: two-switch forward clamp, hands-on MATLAB guide</title>
+<title>Circuit 006: two-switch forward clamp, hands-on Simulink and Simscape guide</title>
 <!-- css -->
 </head>
 <body>
 
 <h1>Circuit 006: two-switch forward clamp</h1>
-<p class="sub">Build it yourself in MATLAB, Simulink and Simscape Electrical, one step at a time</p>
+<p class="sub">Build it yourself in Simulink and Simscape Electrical, with the mouse, one step at a time</p>
 
 <p>A transformer core stores energy while the switch is on. That energy must leave the core before the next cycle. The snubbers and clamps of circuits 001 to 005 all need a capacitor. This clamp is just two diodes, but it needs a second switch. The diodes send the energy straight back to the input, and they hold the voltage of each switch at the input voltage.</p>
 
 <h3>What you need</h3>
 <ul>
 <li>MATLAB R2026a or later with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
-<li>The script <code>Circuit_006_HandsOn.m</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_006_Two_Switch_Forward</code>.</li>
+<li>The finished model <code>Circuit_006_Two_Switch_Forward.slx</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_006_Two_Switch_Forward</code>, to compare with at the end.</li>
 </ul>
 
 <h3>How to work through it</h3>
 <ol>
-<li>Open the script in MATLAB. Section "Step 4" in the script is Step 4 in this guide.</li>
-<li>Do each step <b>by hand first</b>, using the "With the mouse" list.</li>
-<li>Then compare with the code. To let the script do a step, click inside that section and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</li>
-<li>Check your result against the green box. It shows exactly what MATLAB printed when this guide was made.</li>
+<li>Work out the numbers of Step 0 on paper. Every line of the calculation is shown.</li>
+<li>Do the steps in order. You place every block and draw every wire with the mouse. There is no code to type.</li>
+<li>Run the model, measure on the scope, and compare with the green table.</li>
 </ol>
-<div class="box"><p><b>Choose one way per model.</b> The script's Step 1 starts a new model called <code>tsf_handson</code> and closes an open one with that name without saving. Give your own model another name.</p></div>
+<div class="box"><p><b>How to read a block table.</b></p>
+<ul>
+<li><b>Name:</b> click the text under the block and type this name.</li>
+<li><b>Library:</b> where the block is in the Library Browser. A quicker way: double-click an empty spot in the model and type the block's name.</li>
+<li><b>Set:</b> double-click the block and enter these values. Everything not listed keeps its default.</li>
+<li><b>Ctrl+R:</b> how many times to press it. Each press turns the selected block a quarter turn clockwise.</li>
+</ul></div>
+<div class="box"><p><b>How to measure on a scope.</b> Double-click the Scope and open its <b>Measurements</b> tab.</p>
+<ul>
+<li><b>Signal Statistics</b> gives Max and Min of the part of the curve you can see. So zoom in on the right time first.</li>
+<li><b>Data Cursors</b> puts two lines on the curve. It shows time and value at each line and the time between them.</li>
+<li><b>Peak Finder</b> lists the peaks with their times.</li>
+</ul></div>
 
 <h3>What is new compared with circuits 001 to 005</h3>
 <ul>
@@ -82,27 +93,59 @@
 </ol>
 
 <h2 class="new">Step 0. Predict the answer first</h2>
-<p><b>1. Magnetizing current</b> when the switches open. The load adds 1.6 A:</p>
-{{TEX:I_{mag}=\frac{V_{in}DT}{L_m}=\frac{380\times4.2\ \mu\text{s} }{420\ \mu\text{H} }=3.80\ \text{A}\qquad I_{pri}=3.80+1.6=5.40\ \text{A} }}
-<p><b>2. Without D1 and D2</b> the core empties itself into the small capacitance of the switches. The transformer swings to about 7000 V, and each switch gets half:</p>
-{{TEX:V_{DS}=\frac12\left(V_{in}+I_{mag}\sqrt{\frac{L_m+L_{lk} }{C_{oss}/2} }\right)=3689\ \text{V} }}
-<p><b>3. With D1 and D2</b> node b cannot rise more than one diode drop above the rail: {{tex:V_{DS}=V_{in}+V_f=381\ \text{V} }}.</p>
-<p><b>4. Reset time.</b> The reset voltage is as large as the on-voltage, so the reset takes as long as the on-time. The two diode drops help a little:</p>
-{{TEX:t_{reset}=\frac{L_mI_{mag} }{V_{in}+2V_f}=\frac{420\ \mu\text{H}\times3.80}{381.8}=4.18\ \mu\text{s} }}
-<p><b>5. Largest duty cycle.</b> On-time and reset must both fit into one period:</p>
-{{TEX:D_{max}=\frac{V_{in}+2V_f}{2V_{in}+2V_f}=50.1\ \% }}
-<p><b>6. Core energy.</b> {{tex:\tfrac12L_mI_{mag}^2=3.03\ \text{mJ} }} per cycle. At 100 kHz that is 303 W, far too much to burn in a resistor.</p>
-<h3>In MATLAB</h3>
-{{code:0}}
-<h3>You should see</h3>
-{{out:0}}
+<h3>Given values</h3>
+<given>
+V_{in} | 380 V | Input voltage | Vin=380
+D | 0.42 | Duty cycle | D=0.42
+T | 10 µs | Period, at 100 kHz | T=10e-6
+L_m | 420 µH | Magnetizing inductance | Lm=420e-6
+L_{lk} | 4 µH | Leakage inductance | Llk=4e-6
+I_{load} | 1.6 A | Load current, seen from the primary | Il=1.6
+C_{oss} | 250 pF | Capacitance of each switch | C=250e-12
+V_f | 0.9 V | Drop of each reset diode | Vf=0.9
+</given>
+<h3>Calculation, line by line</h3>
+<calc>
+# Magnetizing current when the switches open
+They are on for D·T = 4.2 µs.
+eq: I_{mag} = \frac{V_{in}\,D\,T}{L_m} = \frac{380\times4.2\times10^{-6}}{420\times10^{-6}} = 3.80\ \text{A}
+chk: Im = Vin*D*T/Lm ~ 3.80
+The load adds 1.6 A:
+eq: I_{pri} = I_{mag}+I_{load} = 3.80+1.6 = 5.40\ \text{A}
+chk: Ipri = Im+Il ~ 5.40
+# Without D1 and D2
+The core empties itself into the small capacitance of the switches. The two are in series, so C_oss/2 = 125 pF counts.
+eq: Z = \sqrt{\frac{L_m+L_{lk}}{C_{oss}/2}} = \sqrt{\frac{424\times10^{-6}}{125\times10^{-12}}} = 1842\ \Omega
+chk: Z = sqrt((Lm+Llk)/(C/2)) ~ 1842
+Each switch gets half of the total:
+eq: V_{DS} = \tfrac12\,(V_{in}+I_{mag}\,Z) = \tfrac12\,(380+3.80\times1842) = 3689\ \text{V}
+chk: Vn = 0.5*(Vin+Im*Z) ~ 3689
+# With D1 and D2
+Node b cannot rise more than one diode drop above the rail.
+eq: V_{DS} = V_{in}+V_f = 380+0.9 = 381\ \text{V}
+chk: Vc = Vin+Vf ~ 381
+# Reset time
+The reset voltage is as large as the on-voltage, plus two diode drops.
+eq: t_{reset} = \frac{L_m\,I_{mag}}{V_{in}+2V_f} = \frac{420\times10^{-6}\times3.80}{381.8} = 4.18\ \mu\text{s}
+chk: tr = Lm*Im/(Vin+2*Vf) ~ 4.18e-6
+# Largest duty cycle
+On-time and reset must both fit into one period.
+eq: D_{max} = \frac{V_{in}+2V_f}{2V_{in}+2V_f} = \frac{381.8}{761.8} = 50.1\ \%
+chk: Dm = (Vin+2*Vf)/(2*Vin+2*Vf) ~ 0.501
+# Core energy
+eq: E = \tfrac12 L_m I_{mag}^2 = \tfrac12\times420\times10^{-6}\times3.80^2 = 3.03\ \text{mJ}
+chk: E = 0.5*Lm*Im**2 ~ 3.03e-3
+eq: P = E\,f_{sw} = 3.03\times10^{-3}\times100\times10^{3} = 303\ \text{W}
+chk: P = E/T ~ 303
+That is far too much to burn in a resistor. So the circuit sends it back.
+</calc>
 
 <h2 class="new">Mask table: every component</h2>
-<p>A <b>mask</b> is the settings window of your own block. This table is for <code>Two_Switch_Forward_Cell</code>, the block that <code>build_Circuit_006</code> creates. It is grouped by component, so you can see where each number ends up.</p>
+<p>A <b>mask</b> is the settings window of your own block. This table is for <code>Two_Switch_Forward_Cell</code>, the block in the finished model <code>Circuit_006_Two_Switch_Forward.slx</code>. It is grouped by component, so you can see where each number ends up.</p>
 <ul>
 <li><b>Block field</b> is the box you see when you double-click the component inside the block.</li>
-<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out by the mask from the other settings.</li>
-<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the result, for example <code>Coss</code>, in the block field.</li>
+<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out from the other settings.</li>
+<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the part after the equals sign in the block field.</li>
 </ul>
 <masktable>
 # V_in | Simscape > Electrical > Sources > Voltage Source
@@ -148,9 +191,9 @@ outside only | fault_mode |  | D1 open |  | None, D1 open, D2 open or Q2 stuck o
 <ol>
 <li>Select the subsystem and press <kbd>Ctrl</kbd>+<kbd>M</kbd>.</li>
 <li>Add one <b>Edit</b> parameter for each parameter name in the table, and one <b>Popup</b> for <code>fault_mode</code>. Enter the default values.</li>
-<li>Paste this into the mask's <b>initialization</b> code. It runs each time you change a setting:</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. In each block field type the parameter name, or the formula from the last column. Example: for <code>Coss</code> type <code>C_oss_pF*1e-12</code>. The block then follows the outside setting.</li>
+<li>If a formula contains another calculated name, type that name's own formula in brackets in its place.</li>
 </ol>
-{{init}}
 <h3>Ports of the block</h3>
 <table>
 <thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
@@ -165,81 +208,55 @@ outside only | fault_mode |  | D1 open |  | None, D1 open, D2 open or Q2 stuck o
 </table>
 
 <h2>Step 1. Make an empty model</h2>
-<p><b>With the mouse:</b> MATLAB <b>Home</b> tab &gt; <b>Simulink</b> &gt; <b>Blank Model</b>. Save it as <code>my_forward</code>. Open the Library Browser with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>.</p>
-<h3>The same in code</h3>
-{{code:1}}
+<ol>
+<li>On the MATLAB <b>Home</b> tab click <b>Simulink</b>, then <b>Blank Model</b>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> and save it as <code>my_forward</code>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> to open the Library Browser, where all blocks live.</li>
+</ol>
 
 <h2>Step 2. Input, two switches, transformer and output side</h2>
-<h3>With the mouse</h3>
-<table>
-<thead><tr><th>Name it</th><th>Simscape &gt; Electrical folder and block</th><th>Set</th></tr></thead>
-<tr><td>V_in</td><td>Sources &gt; Voltage Source</td><td>DC voltage = 380</td></tr>
-<tr><td>Q1, Q2</td><td>Semiconductors &amp; Converters &gt; MOSFET (Ideal, Switching)</td><td>On resistance = 0.2, Off-state conductance = 1e-9. Body diode: 0.8 V, 0.02 Ω, 1e-9 S</td></tr>
-<tr><td>C_oss1, C_oss2</td><td>Passive &gt; Capacitor</td><td>Capacitance = 250e-12</td></tr>
-<tr><td>L_lk, L_m</td><td>Passive &gt; Inductor</td><td>Inductance = 4e-6 and 420e-6</td></tr>
-<tr><td>R_core</td><td>Passive &gt; Resistor</td><td>Resistance = 2000</td></tr>
-<tr><td>D_fwd, D_fw</td><td>Semiconductors &amp; Converters &gt; Diode</td><td>Forward voltage = 1, On resistance = 0.02, Off conductance = 1e-9</td></tr>
-<tr><td>I_load</td><td>Sources &gt; Current Source</td><td>DC current = 1.6</td></tr>
-<tr><td>Gate</td><td>Simulink &gt; Sources &gt; Pulse Generator</td><td>Amplitude 10, Period 10e-6, Pulse width 42 (percent)</td></tr>
-<tr><td>S2PS_1, S2PS_2</td><td>Simscape &gt; Utilities &gt; Simulink-PS Converter</td><td>from Gate to the gates of Q1 and Q2</td></tr>
-</table>
-<ol>
-<li>V_in (+) to the drain of Q1. Source of Q1 (node a), L_lk, L_m, drain of Q2 (node b). Source of Q2 to V_in (−).</li>
-<li>C_oss1 goes across Q1, C_oss2 across Q2, and R_core across L_lk.</li>
-<li>Anode of D_fwd to the node between L_lk and L_m. Its cathode to the cathode of D_fw. Anode of D_fw to node b.</li>
-<li>I_load goes across D_fw. Its <b>−</b> pin is on the cathode side. The source pushes current out of its + pin, so the load current flows down through it.</li>
-</ol>
-<h3>The same in code</h3>
-{{code:2}}
-
+<h3>Build it</h3>
+{{build:2}}
+<p>The <b>−</b> pin of I_load is on the cathode side. The source pushes current out of its + pin, so the load current flows down through it.</p>
 <h2>Step 3. Ground, solver, meters and the scope</h2>
-<h3>With the mouse</h3>
-<table>
-<thead><tr><th>Name it</th><th>Library folder and block</th><th>Connect</th></tr></thead>
-<tr><td>GND</td><td>Simscape &gt; Electrical &gt; Connectors &amp; References &gt; Electrical Reference</td><td>to the return wire</td></tr>
-<tr><td>Solver</td><td>Simscape &gt; Utilities &gt; Solver Configuration</td><td>to the return wire</td></tr>
-<tr><td>I_pri_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Current Sensor</td><td>between node a and L_lk, + on the side of node a</td></tr>
-<tr><td>V_DS_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Voltage Sensor</td><td>+ to the drain of Q2, − to the return</td></tr>
-<tr><td>PS_V, PS_I</td><td>Simscape &gt; Utilities &gt; PS-Simulink Converter</td><td>to the meters; Output signal unit = V and A</td></tr>
-<tr><td>Log_V, Log_I</td><td>Simulink &gt; Sinks &gt; To Workspace</td><td>Variable names vds and ipri, Save format = Timeseries</td></tr>
-<tr><td>Scope</td><td>Simulink &gt; Sinks &gt; Scope</td><td>from PS_V</td></tr>
-</table>
+<h3>Build it</h3>
+{{build:3}}
+<p>I_pri_meter closes the gap between the source of Q1 (node a) and L_lk.</p>
 {{fig:m4.png|Your model after Step 3: the power stage without the reset diodes.}}
-<h3>The same in code</h3>
-{{code:3}}
-
 <h2>Step 4. Run it without the diodes</h2>
-<h3>With the mouse</h3>
-<p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, <b>Solver</b> page: Stop time <code>30e-6</code>, Solver <code>ode23t</code>, Max step size <code>2e-9</code>, Relative tolerance <code>1e-6</code>. Then <kbd>Ctrl</kbd>+<kbd>T</kbd> and open the Scope.</p>
-<h3>The same in code, plus measurements</h3>
-{{code:4}}
-<h3>You should see</h3>
-{{out:4}}
+<p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, <b>Solver</b> page: Stop time <code>30e-6</code>, Solver <code>ode23t</code>, Max step size <code>2e-9</code>, Relative tolerance <code>1e-6</code>. Then <kbd>Ctrl</kbd>+<kbd>T</kbd> and open the scope.</p>
+<h3>Read it on the scope</h3>
+<read>
+Primary current when the switches open | Scope_I, Data Cursor just left of 4.2 µs | 5.33 A
+Peak of V_DS | Scope_V: Max | 3649 V
+</read>
 <p><b>What it means.</b> Nobody would build this. The core energy has no way out, and the model shows 3649 V. A real 650 V MOSFET breaks down long before that. It would have to absorb about 3 mJ in every cycle, and it would soon be destroyed.</p>
-<div class="box"><p><b>Reading the code.</b> <code>peak(ts, a, b)</code> is the highest value between two times. <code>before(ts, t0)</code> is the last value before t0.</p></div>
-
 <h2>Step 5. Add the two reset diodes</h2>
 <p><b>Predict:</b> how high will V_DS go now?</p>
-<h3>With the mouse</h3>
-<ol>
-<li>Add D1 and D2: <b>Diode</b>, Forward voltage 0.9, On resistance 0.02, Off conductance 1e-9.</li>
-<li>Add I_D_meter: a <b>Current Sensor</b>.</li>
-<li>Wire the first path: node b, I_D_meter (+), I_D_meter (−), <b>anode</b> of D1. The cathode of D1 goes to V_in (+).</li>
-<li>Wire the second path: V_in (−) to the <b>anode</b> of D2. The cathode of D2 goes to node a.</li>
-<li>Add a PS-Simulink Converter (A) and a To Workspace block named <code>idio</code>.</li>
-</ol>
+<h3>Build it</h3>
+{{build:5}}
+<p>Run again with <kbd>Ctrl</kbd>+<kbd>T</kbd>.</p>
 {{fig:m5.png|The finished clamp: D1 leads from node b up to the rail, D2 from the return up to node a.}}
-<h3>The same in code</h3>
-{{code:5}}
-<h3>You should see</h3>
-{{out:5}}
+<h3>Read it on the scope</h3>
+<read>
+Peak of V_DS | Scope_V: Max | 381.0 V
+V_DS just before turn-on | Scope_V, Data Cursor just left of 20 µs | 190 V
+</read>
 {{fig:w4.png|Two diodes make the difference: 3649 V without them, 381 V with them.}}
 
 <h2 class="new">Step 6. Follow the current through one reset</h2>
-<p>Nothing new to build. <b>With the mouse:</b> connect PS_V, PS_I and PS_D to a Scope with three inputs and zoom in on 14 to 20 µs.</p>
-{{code:6}}
-<h3>You should see</h3>
-{{out:6}}
+<p>Connect PS_V, PS_I and PS_D to a Scope with three inputs and zoom in on 14 to 20 µs.</p>
+<div class="box"><p><b>A charge meter.</b> Connect PS_D to an <b>Integrator</b> (Simulink &gt; Continuous) and that to a new Scope, Scope_Q. It adds up amperes × seconds. The charge that flows into V_in, times 380 V, is the energy that goes back.</p></div>
+<h3>Read it on the scope</h3>
+<read>
+Primary current when the switches open | PS_I, Data Cursor just left of 14.2 µs | 5.13 A
+Current of D1, first peak | PS_D, 14.2 to 14.3 µs: Max | 4.46 A
+Current of D1 after 50 ns | PS_D, Data Cursor at 14.25 µs | 3.52 A
+Reset time | Data Cursors at 14.2 µs and where PS_D reaches zero | 3.94 µs
+Primary current in mid-reset | PS_I, Data Cursor half-way | +1.76 A
+Energy sent back per cycle | Scope_Q, 20 µs minus 14 µs: Q = 6.98 µC. Then {{tex:E=380\ \text{V}\times Q}} | 2.65 mJ
+Power sent back | {{tex:P=E\,f_{sw} }} | 265 W
+</read>
 {{fig:w5.png|One cycle. Top: V_DS of Q2. Bottom: the primary current and the current of D1.}}
 <p><b>What it means.</b></p>
 <ul>
@@ -250,10 +267,12 @@ outside only | fault_mode |  | D1 open |  | None, D1 open, D2 open or Q2 stuck o
 
 <h2>Step 7. Experiments: the duty cycle and the leakage</h2>
 <p><b>Predict:</b> what happens at 54 % duty cycle? Does more leakage raise the peak of V_DS, as in circuits 001 to 005?</p>
-<p><b>With the mouse:</b> set Stop time to 60e-6 and try six values of Pulse width in Gate. Look at the peaks of the primary current. Then go back to 42 and 30e-6 and try three values of L_lk.</p>
-{{code:7}}
-<h3>You should see</h3>
-{{out:7}}
+<p>Set Stop time to 60e-6 and try the six values of Pulse width in Gate that the table shows. Look at the peaks of the primary current. Then go back to 42 and 30e-6 and try three values of L_lk.</p>
+<h3>Read it on the scope</h3>
+<p>Duty cycle: read the peaks of the first and the sixth cycle on Scope_I, and Max on Scope_V.</p>
+{{runs:1|Pulse width (%)|Primary current, cycle 1 (A)|Primary current, cycle 6 (A)|Peak V_DS (V)}}
+<p>Leakage, with 42 % and 30e-6: read the time from 20 µs until the primary current reaches 1.3 A.</p>
+{{runs:2|L_lk (µH)|Peak V_DS (V)|Time to 1.3 A (ns)}}
 {{fig:w7.png|42 % repeats the same cycle for ever. At 54 % the core never gets back to zero, and the current climbs.}}
 <p><b>The duty cycle.</b> Up to 50 % the peak stays the same or falls. At 54 % it grows by about 0.7 A in every cycle, because the off-time is too short for the reset. V_DS looks perfect all the time, so watch the current. The inductor in this model stays linear. A real core would <b>saturate</b>: L_m collapses and the current shoots up. Designers therefore stop at about 45 %.</p>
 <p><b>The leakage.</b> The peak of V_DS does not move at all, even with 15 µH. This is the great strength of the circuit. Leakage only costs time. At turn-on the current needs {{tex:L_{lk}\times1.3\ \text{A}/380\ \text{V} }} to reach 1.3 A: 14 ns with 4 µH, 51 ns with 15 µH. The model needs a little less.</p>
@@ -266,7 +285,7 @@ outside only | fault_mode |  | D1 open |  | None, D1 open, D2 open or Q2 stuck o
 {{TEX:v_L=V_{in}-2v-R_{do}(2i_s-I_{load})}}
 <p>But D_fwd can carry neither less than 0 nor more than the load current. So v_L is kept between two limits:</p>
 {{TEX:-R_{core}\,i_s\ \le\ v_L\ \le\ R_{core}\,(I_{load}-i_s)}}
-<h3>With the mouse</h3>
+<h3>Plan the blocks from the equations</h3>
 <p>Work in the free area below the circuit, one row at a time.</p>
 <table>
 <thead><tr><th>Row</th><th>Blocks</th><th>Gives</th></tr></thead>
@@ -278,56 +297,59 @@ outside only | fault_mode |  | D1 open |  | None, D1 open, D2 open or Q2 stuck o
 <tr><td>Switch</td><td>v_DS times gate (0 or 1); Gain 1/0.2</td><td>switch current</td></tr>
 <tr><td>Diodes</td><td>v_DS − 380.9; Gain 1/0.02; Saturation 0 to inf, zero-crossing detection off</td><td>i_D</td></tr>
 </table>
-{{fig:m8.png|The equation model. Top right: L_m. Middle: L_lk and C_oss. Bottom: the switch and the reset diodes.|0,0.565,1,1}}
-<h3>The same in code</h3>
-{{code:8}}
-<h3>You should see</h3>
-{{out:8}}
+{{fig:m8.png|The equation model. Top right: L_m. Middle: L_lk and C_oss. Bottom: the switch and the reset diodes.|bottom}}
+<h3>Build it</h3>
+{{build:8}}
+<h3>Compare the two models</h3>
+<p>Give Scope_eq a second input: open its settings and set <b>Number of input ports</b> to 2. Connect PS_V to input 2. Then put an <b>Add</b> block with signs <code>+-</code> on the two signals and a Scope behind it. It shows the difference.</p>
+<read>
+Peak, Simscape | PS_V curve: Max | 381.0 V
+Peak, equations | v_DS curve: Max | 381.0 V
+</read>
 {{fig:w8.png|Both models draw the same curve.}}
 
 <h2>Step 9. Break it on purpose</h2>
 <p><b>Predict:</b> D1 breaks open while the switches are on. D2 is still fine. Which switch is in danger, Q1 or Q2?</p>
-<h3>With the mouse</h3>
-<ol>
-<li>Delete the wire between I_D_meter and D1 and put an <b>SPST Switch</b> (Switches &amp; Breakers) in the gap. Closed resistance 1e-3, Open conductance 1e-9, Threshold 0.5.</li>
-<li>Drive it from a <b>Step</b> block through a Simulink-PS Converter: Step time 12e-6, Initial value 1, Final value 0.</li>
-<li>Add a second Voltage Sensor across Q1, with a PS-Simulink Converter (V) and a To Workspace block named <code>vds1</code>. Run.</li>
-</ol>
-{{fig:m9.png|S_fault can now open the path of D1. V_DS1_meter watches Q1.|0,0,1,0.555}}
-<h3>The same in code</h3>
-{{code:9}}
-<h3>You should see</h3>
-{{out:9}}
+<h3>Build it</h3>
+<p>Click the wire between I_D_meter and D1 and press <kbd>Delete</kbd>. Put the switch in the gap. The Step block controls it: 1 closes the switch, 0 opens it.</p>
+{{build:9}}
+<p>V_DS1_meter goes across Q1, so you can watch both switches. Run.</p>
+{{fig:m9.png|S_fault can now open the path of D1. V_DS1_meter watches Q1.|top}}
+<h3>Read it on the scope</h3>
+<read>
+Q1, cycles 1 and 2 | Scope_V1: Max | 381 V
+Q2, cycle 1 | Scope_V, 0 to 10 µs: Max | 381 V
+Q2, cycle 2 | Scope_V, 10 to 20 µs: Max | 4633 V
+</read>
 {{fig:w9.png|Q1 stays at 381 V, because D2 still works. Q2 has lost its clamp.}}
 <p><b>What it means.</b> Each diode protects one switch: <b>D1 protects Q2, and D2 protects Q1</b>. The diode sits at the other end of the transformer, which is easy to mix up when you search for a fault. The 4633 V exist only in the model, because its MOSFETs never break down. A real 650 V part would break down at the first turn-off and take the core energy as heat.</p>
 
 <h2>Step 10. Make your own block and a 4-channel scope</h2>
-<h3>With the mouse</h3>
+<h3>Build it</h3>
 <ol>
 <li>Select I_D_meter, S_fault, D1 and D2 and press <kbd>Ctrl</kbd>+<kbd>G</kbd>. Rename the subsystem Reset_Clamp.</li>
 <li>Press <kbd>Ctrl</kbd>+<kbd>M</kbd> and add the two <b>Edit</b> parameters from the table below.</li>
-<li>Put this in the mask's initialization code: <code>R_d = R_d_mOhm*1e-3;</code></li>
-<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>V_f</code> and <code>R_d</code> in D1 and in D2.</li>
-<li>Give the Scope 4 input ports and a 4-by-1 layout. Connect PS_V, Gate, PS_D and PS_I to inputs 1 to 4.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>V_f</code> as the forward voltage and <code>R_d_mOhm*1e-3</code> as the on resistance, in D1 and in D2.</li>
+<li>Add one more <b>Scope</b> block and name it Scope. In its settings set <b>Number of input ports</b> = 4 and <b>Layout</b> = 4 rows by 1 column. Connect PS_V, Gate, PS_D and PS_I to inputs 1 to 4.</li>
 <li>Run. Then set the Step time of Fault to 1, change V_f in your block and run again.</li>
 </ol>
-{{fig:m10.png|The clamp is now a single block with six ports.|0,0,1,0.555}}
+{{fig:m10.png|The clamp is now a single block with six ports.|top}}
 <p>The mask of this small block:</p>
 <table>
 <thead><tr><th>Component</th><th>Parameter name</th><th>Symbol</th><th>Default</th><th>Unit</th><th>Physical meaning</th><th>Mask initialization formula</th></tr></thead>
 <tr><td>D1, D2</td><td><code>V_f</code></td><td>V_f</td><td>0.9</td><td>V</td><td>Forward voltage</td><td>used as it is</td></tr>
 <tr><td>D1, D2</td><td><code>R_d_mOhm</code></td><td>R_d</td><td>20</td><td>mΩ</td><td>On-resistance</td><td><code>R_d = R_d_mOhm*1e-3</code></td></tr>
 </table>
-<h3>The same in code</h3>
-{{code:10}}
-<h3>You should see</h3>
-{{out:10}}
+<h3>Read it on the scope</h3>
+<read>
+Healthy peak | Scope channel 1, 0 to 10 µs: Max | 381 V
+Peak after the fault | Channel 1, 10 to 20 µs: Max | 4633 V
+</read>
 {{fig:w10.png|The four scope channels, the same as on the lab page: V_DS of Q2, the gate signal, the current of D1 and the primary current. The dashed line marks the fault.}}
 <p><b>How to spot the fault on a scope.</b> Channel 3 has gone flat: D1 no longer carries any current.</p>
-<p>The step also saves <code>tsf_handson.slx</code> in the current folder, replacing an earlier copy.</p>
 
-<h2 class="new">The finished model: build_Circuit_006</h2>
-<p>Run <code>build_Circuit_006</code> in the same folder. It creates <code>Circuit_006_Two_Switch_Forward.slx</code> with both models inside one masked block, Two_Switch_Forward_Cell, opens D1 at 32 µs and prints this comparison:</p>
+<h2 class="new">The finished model</h2>
+<p>Open <code>Circuit_006_Two_Switch_Forward.slx</code> and press <kbd>Ctrl</kbd>+<kbd>T</kbd>. Both models sit inside one masked block, Two_Switch_Forward_Cell. The test model opens D1 at 32 µs. Open the Scope: each channel shows both models. You should read:</p>
 <table>
 <thead><tr><th>Quantity</th><th>Hand</th><th>Equations</th><th>Simscape</th></tr></thead>
 <tr><td>Peak V_DS, healthy</td><td>381.0 V</td><td>381.0 V</td><td>381.0 V</td></tr>
@@ -366,8 +388,6 @@ outside only | fault_mode |  | D1 open |  | None, D1 open, D2 open or Q2 stuck o
 <tr><td>V_DS stays below 30 V, and there is almost no primary current</td><td>Q1 gets no gate signal. Check S2PS_1.</td></tr>
 <tr><td>The current climbs from cycle to cycle</td><td>The duty cycle is above 50 %. Set Pulse width to 42.</td></tr>
 <tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default. Press Stop, then type 30e-6 as the Stop time.</td></tr>
-<tr><td>"Unrecognized function or variable"</td><td>You ran a section before the ones above it. Run Step 0 and Step 1 and go down in order.</td></tr>
-<tr><td>A warning that <code>tsf_handson</code> is "shadowing another name"</td><td>Harmless here. The file you saved in Step 10 has the same name.</td></tr>
 </table>
 
 <div class="box warn"><p><b>Before you try this on a bench.</b> 380 V DC can kill. It is energy class ES3, the highest in IEC 62368-1 and UL 62368-1. The input capacitor stays charged after switch-off, so discharge it and measure it before you touch anything. The source of Q1 jumps between 0 and 380 V: never clip a grounded probe to it. Work with someone qualified, and use differential probes and a current-limited supply.</p></div>

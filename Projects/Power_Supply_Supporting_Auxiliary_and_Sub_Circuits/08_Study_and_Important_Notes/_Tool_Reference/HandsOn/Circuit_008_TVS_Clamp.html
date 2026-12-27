@@ -4,30 +4,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Circuit 008: TVS diode clamp, hands-on MATLAB guide</title>
+<title>Circuit 008: TVS diode clamp, hands-on Simulink and Simscape guide</title>
 <!-- css -->
 </head>
 <body>
 
 <h1>Circuit 008: TVS diode clamp</h1>
-<p class="sub">Build it yourself in MATLAB, Simulink and Simscape Electrical, one step at a time</p>
+<p class="sub">Build it yourself in Simulink and Simscape Electrical, with the mouse, one step at a time</p>
 
 <p>When a switch opens, the current in the stray inductance of the wiring has nowhere to go, and the voltage shoots up. A <b>TVS diode</b> (transient voltage suppressor) stops it at a fixed level. It blocks up to its breakdown voltage and conducts hard above it. It is the simplest clamp in this series: no capacitor and no resistor. But all the energy turns into heat in one small chip, and that sets its limits.</p>
 
 <h3>What you need</h3>
 <ul>
 <li>MATLAB R2026a or later with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
-<li>The script <code>Circuit_008_HandsOn.m</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_008_TVS_Clamp</code>.</li>
+<li>The finished model <code>Circuit_008_TVS_Clamp.slx</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_008_TVS_Clamp</code>, to compare with at the end.</li>
 </ul>
 
 <h3>How to work through it</h3>
 <ol>
-<li>Open the script in MATLAB. Section "Step 4" in the script is Step 4 in this guide.</li>
-<li>Do each step <b>by hand first</b>, using the "With the mouse" list.</li>
-<li>Then compare with the code. To let the script do a step, click inside that section and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</li>
-<li>Check your result against the green box. It shows exactly what MATLAB printed when this guide was made.</li>
+<li>Work out the numbers of Step 0 on paper. Every line of the calculation is shown.</li>
+<li>Do the steps in order. You place every block and draw every wire with the mouse. There is no code to type.</li>
+<li>Run the model, measure on the scope, and compare with the green table.</li>
 </ol>
-<div class="box"><p><b>Choose one way per model.</b> The script's Step 1 starts a new model called <code>tvs_handson</code> and closes an open one with that name without saving. Give your own model another name.</p></div>
+<div class="box"><p><b>How to read a block table.</b></p>
+<ul>
+<li><b>Name:</b> click the text under the block and type this name.</li>
+<li><b>Library:</b> where the block is in the Library Browser. A quicker way: double-click an empty spot in the model and type the block's name.</li>
+<li><b>Set:</b> double-click the block and enter these values. Everything not listed keeps its default.</li>
+<li><b>Ctrl+R:</b> how many times to press it. Each press turns the selected block a quarter turn clockwise.</li>
+</ul></div>
+<div class="box"><p><b>How to measure on a scope.</b> Double-click the Scope and open its <b>Measurements</b> tab.</p>
+<ul>
+<li><b>Signal Statistics</b> gives Max and Min of the part of the curve you can see. So zoom in on the right time first.</li>
+<li><b>Data Cursors</b> puts two lines on the curve. It shows time and value at each line and the time between them.</li>
+<li><b>Peak Finder</b> lists the peaks with their times.</li>
+</ul></div>
 
 <h3>What is new compared with circuits 001 to 007</h3>
 <ul>
@@ -79,27 +90,54 @@
 </ol>
 
 <h2 class="new">Step 0. Predict the answer first</h2>
-<p><b>1. Without the TVS</b> the energy of L_lk goes into C_oss:</p>
-{{TEX:V_{open}=V_{in}+I_{load}\sqrt{\frac{L_{lk} }{C_{oss} } }=200+3.2\times151=682\ \text{V} }}
-<p><b>2. With the TVS.</b> A TVS is not perfectly flat. Its voltage rises by {{tex:R_{dyn} }} for every ampere. V_f is the drop of D_block:</p>
-{{TEX:V_C=V_f+V_{BR}+I\,R_{dyn}=0.9+380+3.2\times10.9=416\ \text{V} }}
-<p><b>3. Pulse length.</b> L_lk sees the difference between clamp voltage and input:</p>
-{{TEX:t_p=\frac{L_{lk}\,I}{V_C-V_{in} }=\frac{5\ \mu\text{H}\times3.2\ \text{A} }{216\ \text{V} }=74\ \text{ns} }}
-<p><b>4. Peak power:</b> {{tex:P_{PP}=V_C\,I=1330\ \text{W} }}.</p>
-<p><b>5. Energy per pulse.</b> While the TVS conducts, the input also pushes energy through L_lk. That is the last factor:</p>
-{{TEX:E=\tfrac12L_{lk}I^2\,\frac{V_C}{V_C-V_{in} }=25.6\ \mu\text{J}\times1.93=49\ \mu\text{J} }}
-<p><b>6. Average power</b> at 100 kHz: {{tex:P=E\,f_{sw}=4.9\ \text{W} }}.</p>
-<h3>In MATLAB</h3>
-{{code:0}}
-<h3>You should see</h3>
-{{out:0}}
+<h3>Given values</h3>
+<given>
+V_{in} | 200 V | Input voltage | Vin=200
+I | 3.2 A | Load current | I=3.2
+L_{lk} | 5 µH | Stray inductance | Llk=5e-6
+C_{oss} | 220 pF | Capacitance of Q1 at the drain | C=220e-12
+V_{BR} | 380 V | Breakdown voltage of the TVS | Vbr=380
+R_{dyn} | 10.9 Ω | Voltage rise of the TVS per ampere | Rd=10.9
+V_f | 0.9 V | Drop of D_block | Vf=0.9
+f_{sw} | 100 kHz | Switching frequency | f=100e3
+</given>
+<h3>Calculation, line by line</h3>
+<calc>
+# Without the TVS
+The energy of L_lk goes into C_oss.
+eq: Z_0 = \sqrt{\frac{L_{lk}}{C_{oss}}} = \sqrt{\frac{5\times10^{-6}}{220\times10^{-12}}} = 151\ \Omega
+chk: Z = sqrt(Llk/C) ~ 151
+eq: V_{open} = V_{in}+I\,Z_0 = 200+3.2\times150.8 = 682\ \text{V}
+chk: Vo = Vin+I*Z ~ 682
+# With the TVS
+A TVS is not perfectly flat. Its voltage rises by R_dyn for every ampere.
+eq: V_C = V_f+V_{BR}+I\,R_{dyn} = 0.9+380+3.2\times10.9 = 0.9+380+34.9 = 416\ \text{V}
+chk: Vc = Vf+Vbr+I*Rd ~ 416
+# Pulse length
+L_lk sees the difference between clamp voltage and input: 416 − 200 = 216 V.
+eq: t_p = \frac{L_{lk}\,I}{V_C-V_{in}} = \frac{5\times10^{-6}\times3.2}{216} = 74\ \text{ns}
+chk: tp = Llk*I/(Vc-Vin) ~ 74e-9
+# Peak power
+eq: P_{PP} = V_C\,I = 416\times3.2 = 1330\ \text{W}
+chk: Pp = Vc*I ~ 1330
+# Energy per pulse
+First the energy stored in L_lk:
+eq: E_{lk} = \tfrac12 L_{lk}I^2 = \tfrac12\times5\times10^{-6}\times3.2^2 = 25.6\ \mu\text{J}
+chk: El = 0.5*Llk*I**2 ~ 25.6e-6
+While the TVS conducts, the input also pushes energy through L_lk. That gives a factor:
+eq: E = E_{lk}\,\frac{V_C}{V_C-V_{in}} = 25.6\times\frac{416}{216} = 25.6\times1.93 = 49\ \mu\text{J}
+chk: E = El*Vc/(Vc-Vin) ~ 49.3e-6
+# Average power
+eq: P = E\,f_{sw} = 49\times10^{-6}\times100\times10^{3} = 4.9\ \text{W}
+chk: P = E*f ~ 4.93
+</calc>
 
 <h2 class="new">Mask table: every component</h2>
-<p>A <b>mask</b> is the settings window of your own block. This table is for <code>TVS_Clamp_Cell</code>, the block that <code>build_Circuit_008</code> creates. It is grouped by component, so you can see where each number ends up.</p>
+<p>A <b>mask</b> is the settings window of your own block. This table is for <code>TVS_Clamp_Cell</code>, the block in the finished model <code>Circuit_008_TVS_Clamp.slx</code>. It is grouped by component, so you can see where each number ends up.</p>
 <ul>
 <li><b>Block field</b> is the box you see when you double-click the component inside the block.</li>
-<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out by the mask from the other settings.</li>
-<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the result, for example <code>Coss</code>, in the block field.</li>
+<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out from the other settings.</li>
+<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the part after the equals sign in the block field.</li>
 </ul>
 <masktable>
 # V_in | Simscape > Electrical > Sources > Voltage Source
@@ -147,9 +185,9 @@ outside only | fault_mode |  | TVS open |  | None, TVS open or TVS short | F_ope
 <ol>
 <li>Select the subsystem and press <kbd>Ctrl</kbd>+<kbd>M</kbd>.</li>
 <li>Add one <b>Edit</b> parameter for each parameter name in the table, and one <b>Popup</b> for <code>fault_mode</code>. Enter the default values.</li>
-<li>Paste this into the mask's <b>initialization</b> code. It runs each time you change a setting:</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. In each block field type the parameter name, or the formula from the last column. Example: for <code>Coss</code> type <code>C_oss_pF*1e-12</code>. The block then follows the outside setting.</li>
+<li>If a formula contains another calculated name, type that name's own formula in brackets in its place.</li>
 </ol>
-{{init}}
 <h3>Ports of the block</h3>
 <table>
 <thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
@@ -163,81 +201,55 @@ outside only | fault_mode |  | TVS open |  | None, TVS open or TVS short | F_ope
 </table>
 
 <h2>Step 1. Make an empty model</h2>
-<p><b>With the mouse:</b> MATLAB <b>Home</b> tab &gt; <b>Simulink</b> &gt; <b>Blank Model</b>. Save it as <code>my_tvs</code>. Open the Library Browser with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>.</p>
-<h3>The same in code</h3>
-{{code:1}}
+<ol>
+<li>On the MATLAB <b>Home</b> tab click <b>Simulink</b>, then <b>Blank Model</b>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> and save it as <code>my_tvs</code>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> to open the Library Browser, where all blocks live.</li>
+</ol>
 
 <h2 class="new">Step 2. Input, load, stray inductance and switch</h2>
-<h3>With the mouse</h3>
-<table>
-<thead><tr><th>Name it</th><th>Simscape &gt; Electrical folder and block</th><th>Set</th></tr></thead>
-<tr><td>V_in</td><td>Sources &gt; Voltage Source</td><td>DC voltage = 200</td></tr>
-<tr><td>I_load</td><td>Sources &gt; Current Source</td><td>DC current = 3.2</td></tr>
-<tr><td>D_fw</td><td>Semiconductors &amp; Converters &gt; Diode</td><td>Forward voltage = 1, On resistance = 0.02, Off conductance = 1e-9</td></tr>
-<tr><td>L_lk</td><td>Passive &gt; Inductor</td><td>Inductance = 5e-6, Series resistance = 0, Parallel conductance = 1/3000</td></tr>
-<tr><td>Q1</td><td>Semiconductors &amp; Converters &gt; MOSFET (Ideal, Switching)</td><td>On resistance = 0.3, Off-state conductance = 1e-9. Body diode: 0.8 V, 0.02 Ω, 1e-9 S</td></tr>
-<tr><td>C_oss</td><td>Passive &gt; Capacitor</td><td>Capacitance = 220e-12</td></tr>
-<tr><td>Gate</td><td>Simulink &gt; Sources &gt; Pulse Generator</td><td>Amplitude 10, Period 10e-6, Pulse width 40 (percent)</td></tr>
-<tr><td>S2PS</td><td>Simscape &gt; Utilities &gt; Simulink-PS Converter</td><td>from Gate to the gate of Q1</td></tr>
-</table>
-<ol>
-<li>Cathode of D_fw to V_in (+). I_load goes across D_fw, with its <b>−</b> pin at V_in (+). The source pushes current out of its + pin, so the load current flows down through it.</li>
-<li>Anode of D_fw to L_lk. The other end of L_lk to the drain of Q1.</li>
-<li>Source of Q1 to V_in (−). C_oss goes across Q1.</li>
-</ol>
+<h3>Build it</h3>
+{{build:2}}
+<p>The <b>−</b> pin of I_load goes to V_in (+). The source pushes current out of its + pin, so the load current flows down through it.</p>
 <div class="box"><p><b>Why a parallel conductance?</b> 3000 Ω across L_lk stands for the small losses that make real ringing die out. Without it the model would ring for the whole off-time.</p></div>
-<h3>The same in code</h3>
-{{code:2}}
-
 <h2>Step 3. Ground, solver, meters and the scope</h2>
-<h3>With the mouse</h3>
-<table>
-<thead><tr><th>Name it</th><th>Library folder and block</th><th>Connect</th></tr></thead>
-<tr><td>GND</td><td>Simscape &gt; Electrical &gt; Connectors &amp; References &gt; Electrical Reference</td><td>to the return wire</td></tr>
-<tr><td>Solver</td><td>Simscape &gt; Utilities &gt; Solver Configuration</td><td>to the return wire</td></tr>
-<tr><td>I_L_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Current Sensor</td><td>in the wire from the load to L_lk, + on the side of the load</td></tr>
-<tr><td>V_DS_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Voltage Sensor</td><td>+ to the drain, − to the return</td></tr>
-<tr><td>PS_V, PS_L</td><td>Simscape &gt; Utilities &gt; PS-Simulink Converter</td><td>to the meters; Output signal unit = V and A</td></tr>
-<tr><td>Log_V, Log_L</td><td>Simulink &gt; Sinks &gt; To Workspace</td><td>Variable names vds and iL, Save format = Timeseries</td></tr>
-<tr><td>Scope</td><td>Simulink &gt; Sinks &gt; Scope</td><td>from PS_V</td></tr>
-</table>
+<h3>Build it</h3>
+{{build:3}}
+<p>I_L_meter sits in the wire from the load to L_lk. Delete the direct wire first.</p>
 {{fig:m4.png|Your model after Step 3: a switch with an inductive load, and no protection yet.}}
-<h3>The same in code</h3>
-{{code:3}}
-
 <h2>Step 4. Run it without the TVS</h2>
-<h3>With the mouse</h3>
-<p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, <b>Solver</b> page: Stop time <code>30e-6</code>, Solver <code>ode23t</code>, Max step size <code>2e-9</code>, Relative tolerance <code>1e-6</code>. Then <kbd>Ctrl</kbd>+<kbd>T</kbd> and open the Scope.</p>
-<h3>The same in code, plus measurements</h3>
-{{code:4}}
-<h3>You should see</h3>
-{{out:4}}
+<p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, <b>Solver</b> page: Stop time <code>30e-6</code>, Solver <code>ode23t</code>, Max step size <code>2e-9</code>, Relative tolerance <code>1e-6</code>. Then <kbd>Ctrl</kbd>+<kbd>T</kbd> and open the scope.</p>
+<h3>Read it on the scope</h3>
+<read>
+Current in L_lk when Q1 opens | Scope_L, Data Cursor just left of 14 µs | 3.20 A
+Peak of V_DS | Scope_V: Max | 665 V
+V_DS just before turn-on | Scope_V, Data Cursor just left of 20 µs | 200 V
+</read>
 <p><b>What it means.</b> The peak is 665 V. The hand value was 682 V, because it leaves out the losses. A 600 V MOSFET would break down in every cycle.</p>
-<div class="box"><p><b>Reading the code.</b> <code>peak(ts, a, b)</code> is the highest value between two times. <code>before(ts, t0)</code> is the last value before t0.</p></div>
-
 <h2 class="new">Step 5. Connect the TVS</h2>
 <p><b>Predict:</b> how high will V_DS go now?</p>
-<h3>With the mouse</h3>
-<ol>
-<li>Add D_block: a <b>Diode</b>, Forward voltage 0.9, On resistance 0.02, Off conductance 1e-9.</li>
-<li>Add D_TVS: a second <b>Diode</b> with the same values. Turn on <b>Model Zener diode</b>. Set <b>Reverse breakdown voltage</b> = 380 and <b>Zener resistance</b> = 10.9.</li>
-<li>Add I_TVS_meter: a <b>Current Sensor</b>.</li>
-<li>Wire the path: drain, <b>anode</b> of D_block, cathode of D_block, I_TVS_meter (+), I_TVS_meter (−), <b>cathode</b> of D_TVS. The anode of D_TVS goes to the return.</li>
-<li>Add a PS-Simulink Converter (A) and a To Workspace block named <code>itvs</code>.</li>
-<li>For the power, add a <b>Product</b> block (Simulink &gt; Math Operations). Its inputs are PS_T and PS_V. Log it as <code>ptvs</code>.</li>
-</ol>
+<h3>Build it</h3>
+{{build:5}}
+<p>P_TVS multiplies current by voltage, so Scope_P shows the power in the clamp. Run.</p>
 {{fig:m5.png|The finished circuit. The clamp is the branch on the right.}}
-<h3>The same in code</h3>
-{{code:5}}
-<h3>You should see</h3>
-{{out:5}}
+<h3>Read it on the scope</h3>
+<read>
+Peak of V_DS | Scope_V, 10 to 20 µs: Max | 409 V
+Peak TVS current | Scope_T: Max | 2.57 A
+Peak power | Scope_P: Max | 1050 W
+</read>
 {{fig:w4.png|The TVS cuts off the top of the spike. The ringing after it stays.}}
 
 <h2 class="new">Step 6. Look inside one pulse</h2>
-<p>Nothing new to build. <b>With the mouse:</b> connect PS_V, PS_T and P_TVS to a Scope with three inputs and zoom in on 14.0 to 14.2 µs.</p>
-{{code:6}}
-<h3>You should see</h3>
-{{out:6}}
+<p>Connect PS_V, PS_T and P_TVS to a Scope with three inputs and zoom in on 14.0 to 14.2 µs.</p>
+<div class="box"><p><b>An energy meter.</b> Connect P_TVS to an <b>Integrator</b> (Simulink &gt; Continuous) and that to a new Scope, Scope_E. It adds up watts × seconds, which is joules. The curve is a staircase: each step is the energy of one pulse.</p></div>
+<h3>Read it on the scope</h3>
+<read>
+The TVS starts | Data Cursors at 14 µs and where PS_T leaves zero | 27 ns
+It conducts for | Data Cursors at the start and end of the PS_T pulse | 75 ns
+Energy per pulse | Scope_E, 20 µs minus 14 µs | 42.2 µJ
+Average power | {{tex:P=E\,f_{sw}=42.2\ \mu\text{J}\times100\ \text{kHz} }} | 4.2 W
+</read>
 {{fig:w5.png|The first 200 ns after Q1 opens. Top: V_DS. Middle: the current in L_lk and in the TVS. Bottom: the power in the clamp.}}
 <p><b>What it means.</b></p>
 <ul>
@@ -249,10 +261,12 @@ outside only | fault_mode |  | TVS open |  | None, TVS open or TVS short | F_ope
 
 <h2>Step 7. Experiments: breakdown voltage and stray inductance</h2>
 <p><b>Predict:</b> a TVS with a lower breakdown voltage protects the MOSFET better. Does it also get less hot?</p>
-<p><b>With the mouse:</b> change Reverse breakdown voltage in D_TVS and run. Then go back to 380 V and change the Inductance of L_lk.</p>
-{{code:7}}
-<h3>You should see</h3>
-{{out:7}}
+<p>Set Reverse breakdown voltage in D_TVS to 250, 300, 380 and 450 V, one run each. Then go back to 380 V and set the Inductance of L_lk to 1e-6, 5e-6 and 12e-6. Afterwards set it back to 5e-6.</p>
+<h3>Read it on the scope</h3>
+<p>Energy: Scope_E, 30 µs minus 20 µs. Average power: energy × 100 kHz.</p>
+{{runs:1|V_BR (V)|Peak V_DS (V)|Peak power (W)|Energy (µJ)|Average power (W)}}
+<p>Stray inductance, with 380 V:</p>
+{{runs:2|L_lk (µH)|Peak V_DS (V)|Peak TVS current (A)|Energy (µJ)|Average power (W)}}
 {{fig:w7.png|250 V against 380 V. The lower clamp voltage gives a lower peak but a much longer pulse, and more than twice the energy.}}
 <p><b>Breakdown voltage.</b> It gets <b>hotter</b>. At 250 V only about 70 V are left to push the current in L_lk down, so the pulse lasts longer. All that time the input feeds the TVS as well. Choose the highest breakdown voltage that still protects the MOSFET.</p>
 <p><b>Stray inductance.</b> 12 µH give 11 W, 1 µH gives 0.3 W. The best clamp is a short, tight layout, because then there is less to clamp.</p>
@@ -264,7 +278,7 @@ outside only | fault_mode |  | TVS open |  | None, TVS open or TVS short | F_ope
 <p>The TVS conducts only above its clamp voltage, and never backwards. A <b>Saturation</b> block with lower limit 0 does that:</p>
 {{TEX:i_T=\frac{v-(V_{BR}+V_f)}{R_{dyn}+R_d}\ \ge 0\qquad C_{oss}\frac{dv}{dt}=i_L+\frac{v_L}{R_p}-i_T-\frac{g\,v}{R_{on} } }}
 <p>Here <i>g</i> is 1 while the gate is on.</p>
-<h3>With the mouse</h3>
+<h3>Plan the blocks from the equations</h3>
 <p>Work in the free area below the circuit, one row at a time.</p>
 <table>
 <thead><tr><th>Row</th><th>Blocks</th><th>Gives</th></tr></thead>
@@ -275,38 +289,42 @@ outside only | fault_mode |  | TVS open |  | None, TVS open or TVS short | F_ope
 <tr><td>Switch</td><td>v_DS times gate (0 or 1); Gain 1/0.3</td><td>switch current</td></tr>
 <tr><td>C_oss</td><td>Add <code>++--</code>: i_L, v_L/R_p, i_T, switch current; Gain 1/220e-12; Integrator</td><td>v_DS</td></tr>
 </table>
-{{fig:m8.png|The equation model. Top: L_lk and C_oss. Below: the TVS and the switch.|0,0.6,0.76,1}}
-<h3>The same in code</h3>
-{{code:8}}
-<h3>You should see</h3>
-{{out:8}}
+{{fig:m8.png|The equation model. Top: L_lk and C_oss. Below: the TVS and the switch.|bottom}}
+<h3>Build it</h3>
+{{build:8}}
+<h3>Compare the two models</h3>
+<p>Give Scope_eq a second input: open its settings and set <b>Number of input ports</b> to 2. Connect PS_V to input 2. Then put an <b>Add</b> block with signs <code>+-</code> on the two signals and a Scope behind it. It shows the difference.</p>
+<read>
+Peak, Simscape | PS_V curve: Max | 408.9 V
+Peak, equations | v_DS curve: Max | 408.9 V
+</read>
 {{fig:w8.png|Both models draw the same curve, ringing included.}}
 
 <h2>Step 9. Break it on purpose</h2>
 <p><b>Predict:</b> the TVS cracks and becomes an open circuit. Will anyone notice?</p>
-<h3>With the mouse</h3>
-<ol>
-<li>Delete the wire between D_block and I_TVS_meter and put an <b>SPST Switch</b> (Switches &amp; Breakers) in the gap. Closed resistance 1e-3, Open conductance 1e-9, Threshold 0.5.</li>
-<li>Drive it from a <b>Step</b> block through a Simulink-PS Converter: Step time 12e-6, Initial value 1, Final value 0. Run.</li>
-</ol>
-{{fig:m9.png|S_fault can now open the clamp.|0,0,1,0.56}}
-<h3>The same in code</h3>
-{{code:9}}
-<h3>You should see</h3>
-{{out:9}}
+<h3>Build it</h3>
+<p>Click the wire between D_block and I_TVS_meter and press <kbd>Delete</kbd>. Put the switch in the gap. The Step block controls it: 1 closes the switch, 0 opens it.</p>
+{{build:9}}
+<p>Run.</p>
+{{fig:m9.png|S_fault can now open the clamp.|top}}
+<h3>Read it on the scope</h3>
+<read>
+Cycle 1: peak of V_DS, TVS current | Scope_V and Scope_T, 0 to 10 µs: Max | 409 V, 2.57 A
+Cycle 2: peak of V_DS, TVS current | the same, 10 to 20 µs | 665 V, 0.00 A
+</read>
 {{fig:w9.png|After the fault the spike is back: 665 V.}}
 <p><b>What it means.</b> An open TVS is a silent fault. The circuit keeps working, but Q1 now takes the spike in every cycle, until it fails too. An overloaded TVS usually fails the other way, as a <b>short circuit</b>. You can try that with the finished model at the end.</p>
 
 <h2>Step 10. Make your own block and a 4-channel scope</h2>
-<h3>With the mouse</h3>
+<h3>Build it</h3>
 <ol>
 <li>Select D_block, S_fault, I_TVS_meter and D_TVS and press <kbd>Ctrl</kbd>+<kbd>G</kbd>. Rename the subsystem TVS_Clamp.</li>
 <li>Press <kbd>Ctrl</kbd>+<kbd>M</kbd> and add the three <b>Edit</b> parameters from the table below.</li>
-<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>V_BR</code> and <code>R_dyn</code> in D_TVS, and <code>V_f</code> in D_block.</li>
-<li>Give the Scope 4 input ports and a 4-by-1 layout. Connect PS_V, Gate, PS_T and P_TVS to inputs 1 to 4.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>V_BR</code> as the reverse breakdown voltage and <code>R_dyn</code> as the Zener resistance of D_TVS, and <code>V_f</code> as the forward voltage of D_block.</li>
+<li>Add one more <b>Scope</b> block and name it Scope. In its settings set <b>Number of input ports</b> = 4 and <b>Layout</b> = 4 rows by 1 column. Connect PS_V, Gate, PS_T and P_TVS to inputs 1 to 4.</li>
 <li>Run. Then set the Step time of Fault to 1, change V_BR in your block and run again.</li>
 </ol>
-{{fig:m10.png|The clamp is now a single block with four ports.|0,0,1,0.56}}
+{{fig:m10.png|The clamp is now a single block with four ports.|top}}
 <p>The mask of this small block:</p>
 <table>
 <thead><tr><th>Component</th><th>Parameter name</th><th>Symbol</th><th>Default</th><th>Unit</th><th>Physical meaning</th><th>Mask initialization formula</th></tr></thead>
@@ -314,16 +332,16 @@ outside only | fault_mode |  | TVS open |  | None, TVS open or TVS short | F_ope
 <tr><td>D_TVS</td><td><code>R_dyn</code></td><td>R_dyn</td><td>10.9</td><td>Ω</td><td>Voltage rise per ampere</td><td>used as it is, must be above 0</td></tr>
 <tr><td>D_block</td><td><code>V_f</code></td><td>V_f</td><td>0.9</td><td>V</td><td>Forward voltage</td><td>used as it is</td></tr>
 </table>
-<h3>The same in code</h3>
-{{code:10}}
-<h3>You should see</h3>
-{{out:10}}
+<h3>Read it on the scope</h3>
+<read>
+Healthy peak | Scope channel 1, 0 to 10 µs: Max | 409 V
+Peak after the fault | Channel 1, 10 to 20 µs: Max | 665 V
+</read>
 {{fig:w10.png|The four scope channels, the same as on the lab page: V_DS, the gate signal, the TVS current and the TVS power. The dashed line marks the fault.}}
 <p><b>How to spot the fault on a scope.</b> The pulses on channels 3 and 4 are gone, and the spike on channel 1 is taller.</p>
-<p>The step also saves <code>tvs_handson.slx</code> in the current folder, replacing an earlier copy.</p>
 
-<h2 class="new">The finished model: build_Circuit_008</h2>
-<p>Run <code>build_Circuit_008</code> in the same folder. It creates <code>Circuit_008_TVS_Clamp.slx</code> with both models inside one masked block, TVS_Clamp_Cell, opens the TVS at 32 µs and prints this comparison:</p>
+<h2 class="new">The finished model</h2>
+<p>Open <code>Circuit_008_TVS_Clamp.slx</code> and press <kbd>Ctrl</kbd>+<kbd>T</kbd>. Both models sit inside one masked block, TVS_Clamp_Cell. The test model opens the TVS at 32 µs. Open the Scope: each channel shows both models. You should read:</p>
 <table>
 <thead><tr><th>Quantity</th><th>Hand</th><th>Equations</th><th>Simscape</th></tr></thead>
 <tr><td>Peak of V_DS</td><td>413 V</td><td>409 V</td><td>409 V</td></tr>
@@ -368,8 +386,6 @@ outside only | fault_mode |  | TVS open |  | None, TVS open or TVS short | F_ope
 <tr><td>V_DS stays slightly below 0 V</td><td>I_load is upside down. Its − pin goes to V_in (+).</td></tr>
 <tr><td>V_DS rings once at the start, then stays at 200 V</td><td>Q1 gets no gate signal. Check S2PS.</td></tr>
 <tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default. Press Stop, then type 30e-6 as the Stop time.</td></tr>
-<tr><td>"Unrecognized function or variable"</td><td>You ran a section before the ones above it. Run Step 0 and Step 1 and go down in order.</td></tr>
-<tr><td>A warning that <code>tvs_handson</code> is "shadowing another name"</td><td>Harmless here. The file you saved in Step 10 has the same name.</td></tr>
 </table>
 
 <div class="box warn"><p><b>Before you try this on a bench.</b> 200 V DC can kill. It is energy class ES3, the highest in IEC 62368-1 and UL 62368-1, and the drain reaches more than twice that voltage. The input capacitor stays charged after switch-off, so discharge it and measure it before you touch anything. An overloaded TVS can burst: wear eye protection. Use a high-voltage differential probe. Work with someone qualified.</p></div>

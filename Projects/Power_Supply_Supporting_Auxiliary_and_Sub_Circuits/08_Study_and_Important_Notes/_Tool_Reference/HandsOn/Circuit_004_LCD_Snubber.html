@@ -4,31 +4,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Circuit 004: energy-recovery LCD snubber, hands-on MATLAB guide</title>
+<title>Circuit 004: energy-recovery LCD snubber, hands-on Simulink and Simscape guide</title>
 <!-- css -->
 </head>
 <body>
 
 <h1>Circuit 004: energy-recovery LCD snubber</h1>
-<p class="sub">Build it yourself in MATLAB, Simulink and Simscape Electrical, one step at a time</p>
+<p class="sub">Build it yourself in Simulink and Simscape Electrical, with the mouse, one step at a time</p>
 
 <p>An IGBT switches 20 A on a 400 V bus, 50 000 times a second. Without help it takes full voltage and full current at the same moment, and gets hot. This snubber slows the current at turn-on and the voltage at turn-off. A resistor snubber would burn 260 W to do that. This one sends about 99 % of that energy back to the bus.</p>
 
 <h3>What you need</h3>
 <ul>
 <li>MATLAB R2026a or later with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
-<li>The script <code>Circuit_004_HandsOn.m</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_004_LCD_Snubber</code>.</li>
+<li>The finished model <code>Circuit_004_LCD_Snubber.slx</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_004_LCD_Snubber</code>, to compare with at the end.</li>
 <li>Circuit 001 first, if you are new to Simulink.</li>
 </ul>
 
 <h3>How to work through it</h3>
 <ol>
-<li>Open the script in MATLAB. Section "Step 4" in the script is Step 4 in this guide.</li>
-<li>Do each step <b>by hand first</b>, using the "With the mouse" list.</li>
-<li>Then compare with the code. To let the script do a step, click inside that section and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</li>
-<li>Check your result against the green box. It shows exactly what MATLAB printed when this guide was made.</li>
+<li>Work out the numbers of Step 0 on paper. Every line of the calculation is shown.</li>
+<li>Do the steps in order. You place every block and draw every wire with the mouse. There is no code to type.</li>
+<li>Run the model, measure on the scope, and compare with the green table.</li>
 </ol>
-<div class="box"><p><b>Choose one way per model.</b> The script's Step 1 starts a new model called <code>lcd_handson</code> and closes an open one with that name without saving. Give your own model another name.</p></div>
+<div class="box"><p><b>How to read a block table.</b></p>
+<ul>
+<li><b>Name:</b> click the text under the block and type this name.</li>
+<li><b>Library:</b> where the block is in the Library Browser. A quicker way: double-click an empty spot in the model and type the block's name.</li>
+<li><b>Set:</b> double-click the block and enter these values. Everything not listed keeps its default.</li>
+<li><b>Ctrl+R:</b> how many times to press it. Each press turns the selected block a quarter turn clockwise.</li>
+</ul></div>
+<div class="box"><p><b>How to measure on a scope.</b> Double-click the Scope and open its <b>Measurements</b> tab.</p>
+<ul>
+<li><b>Signal Statistics</b> gives Max and Min of the part of the curve you can see. So zoom in on the right time first.</li>
+<li><b>Data Cursors</b> puts two lines on the curve. It shows time and value at each line and the time between them.</li>
+<li><b>Peak Finder</b> lists the peaks with their times.</li>
+</ul></div>
 
 <h3>What is new compared with circuits 001 to 003</h3>
 <ul>
@@ -102,29 +113,62 @@
 </figure>
 <p>While D3 conducts, the second winding is held at 400 V. The first winding has half the turns, so it shows half: about 200 V, whatever the current. That is exactly how a voltage source behaves. So V_ret replaces T1 and D3, and the energy that flows into V_ret is the energy that reaches the bus.</p>
 
-<h2>Step 0. Predict the answer first</h2>
-<p><b>1. Slopes.</b> At turn-off the current charges a capacitor. At turn-on the voltage magnetizes an inductor:</p>
-{{TEX:\frac{dV}{dt}=\frac{I}{C_s}=\frac{20\ \text{A} }{22\ \text{nF} }=909\ \text{V}/\mu\text{s}\qquad\frac{dI}{dt}=\frac{V_{bus} }{L_s}=\frac{400\ \text{V} }{4.5\ \mu\text{H} }=88.9\ \text{A}/\mu\text{s} }}
-<p><b>2. Peak voltage.</b> At turn-off L_s still carries 20 A. Its energy ends up in C_s, on top of the bus voltage:</p>
-{{TEX:V_{pk}=V_{bus}+V_f+I\sqrt{\frac{L_s}{C_s} }=400+1.2+20\times14.3=687\ \text{V} }}
-<p><b>3. Return voltage:</b> {{tex:V_{ret}=(V_{bus}+V_f)/N=401.2/2=200.6\ \text{V} }}.</p>
-<p><b>4. Between the pulses.</b> C_s stands at 687 V, more than V_bus + V_ret. So a first part of its energy flows back while Q1 is still off, and C_s swings down as far as it was above that sum:</p>
-{{TEX:V_{on}=2\,(V_{bus}+V_f+V_{ret})-V_{pk}=2\times601.8-687=516\ \text{V} }}
-<p><b>5. Recovery at turn-on.</b> C_s and L_r swing around V_ret. The peak current and the time are</p>
-{{TEX:I_{pk}=\frac{V_{on}-V_{ret} }{\sqrt{L_r/C_s} }=\frac{316\ \text{V} }{26.1\ \Omega}=12.1\ \text{A}\qquad t_{res}=\pi\sqrt{L_rC_s}=1.80\ \mu\text{s} }}
-<p><b>6. Energy at stake:</b> {{tex:\tfrac12C_sV_{pk}^2=5.2\ \text{mJ} }} in every cycle. At 50 kHz a resistor would have to burn 260 W.</p>
-<h3>In MATLAB</h3>
-{{code:0}}
-<h3>You should see</h3>
-{{out:0}}
+<h2 class="new">Step 0. Predict the answer first</h2>
+<h3>Given values</h3>
+<given>
+V_{bus} | 400 V | Bus voltage | V=400
+I | 20 A | Load current | I=20
+C_s | 22 nF | Turn-off capacitor | Cs=22e-9
+L_s | 4.5 µH | Turn-on inductor | Ls=4.5e-6
+L_r | 15 µH | Recovery inductor | Lr=15e-6
+V_f | 1.2 V | Forward voltage of each diode | Vf=1.2
+N | 2 | Turns ratio of the return winding, 1:N | N=2
+f_{sw} | 50 kHz | Switching frequency | f=50e3
+</given>
+<h3>Calculation, line by line</h3>
+<calc>
+# Slopes
+At turn-off the current charges a capacitor. At turn-on the voltage magnetizes an inductor.
+eq: \frac{dV}{dt} = \frac{I}{C_s} = \frac{20}{22\times10^{-9}} = 909\times10^{6}\ \text{V/s} = 909\ \text{V}/\mu\text{s}
+chk: a = I/Cs ~ 909e6
+eq: \frac{dI}{dt} = \frac{V_{bus}}{L_s} = \frac{400}{4.5\times10^{-6}} = 88.9\ \text{A}/\mu\text{s}
+chk: b = V/Ls ~ 88.9e6
+# Peak voltage
+At turn-off L_s still carries 20 A. Its energy ends up in C_s, on top of the bus voltage.
+eq: \sqrt{\frac{L_s}{C_s}} = \sqrt{\frac{4.5\times10^{-6}}{22\times10^{-9}}} = 14.3\ \Omega
+chk: Zs = sqrt(Ls/Cs) ~ 14.3
+eq: V_{pk} = V_{bus}+V_f+I\sqrt{\frac{L_s}{C_s}} = 400+1.2+20\times14.3 = 687\ \text{V}
+chk: Vpk = V+Vf+I*Zs ~ 687
+# Return voltage
+eq: V_{ret} = \frac{V_{bus}+V_f}{N} = \frac{401.2}{2} = 200.6\ \text{V}
+chk: Vret = (V+Vf)/N ~ 200.6
+# Between the pulses
+C_s stands at 687 V, more than V_bus + V_f + V_ret = 601.8 V. So a first part of its energy flows back while Q1 is still off. C_s swings down as far as it was above that sum:
+eq: V_{on} = 2\,(V_{bus}+V_f+V_{ret})-V_{pk} = 2\times601.8-687 = 516\ \text{V}
+chk: Von = 2*(V+Vf+Vret)-Vpk ~ 516
+# Recovery at turn-on
+C_s and L_r swing around V_ret.
+eq: \sqrt{\frac{L_r}{C_s}} = \sqrt{\frac{15\times10^{-6}}{22\times10^{-9}}} = 26.1\ \Omega
+chk: Zr = sqrt(Lr/Cs) ~ 26.1
+eq: I_{pk} = \frac{V_{on}-V_{ret}}{\sqrt{L_r/C_s}} = \frac{516-200.6}{26.1} = 12.1\ \text{A}
+chk: Ir = (Von-Vret)/Zr ~ 12.1
+eq: t_{res} = \pi\sqrt{L_r\,C_s} = 3.142\times\sqrt{15\times10^{-6}\times22\times10^{-9}} = 1.80\ \mu\text{s}
+chk: tr = pi*sqrt(Lr*Cs) ~ 1.80e-6
+# Energy at stake
+eq: E = \tfrac12 C_s V_{pk}^2 = \tfrac12\times22\times10^{-9}\times687^2 = 5.2\ \text{mJ}
+chk: E = 0.5*Cs*Vpk**2 ~ 5.2e-3
+A resistor would have to burn this in every cycle:
+eq: P = E\,f_{sw} = 5.2\times10^{-3}\times50\times10^{3} = 260\ \text{W}
+chk: P = E*f ~ 260
+</calc>
 <div class="box"><p><b>Why slow slopes save the IGBT.</b> Assume that its current takes 100 ns to fall. Without a snubber each switching edge costs about {{tex:\tfrac12VIt=0.4\ \text{mJ} }}, or 40 W for both edges at 50 kHz. With this snubber the voltage is still low when the current is gone, and the same estimate gives about 1 W. The switches in this model are ideal, so you will see the slopes, not this heat.</p></div>
 
 <h2 class="new">Mask table: every component</h2>
-<p>A <b>mask</b> is the settings window of your own block. This table is for <code>LCD_Snubber_Cell</code>, the block that <code>build_Circuit_004</code> creates. It is grouped by component, so you can see where each number ends up.</p>
+<p>A <b>mask</b> is the settings window of your own block. This table is for <code>LCD_Snubber_Cell</code>, the block in the finished model <code>Circuit_004_LCD_Snubber.slx</code>. It is grouped by component, so you can see where each number ends up.</p>
 <ul>
 <li><b>Block field</b> is the box you see when you double-click the component inside the block.</li>
-<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out by the mask from the other settings.</li>
-<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the result, for example <code>Cs</code>, in the block field.</li>
+<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out from the other settings.</li>
+<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the part after the equals sign in the block field.</li>
 </ul>
 <masktable>
 # V_bus | Simscape > Electrical > Sources > Voltage Source
@@ -172,9 +216,9 @@ outside only | fault_mode |  | D2 open |  | None, D2 open or C_s open | F_d2_en 
 <ol>
 <li>Select the subsystem and press <kbd>Ctrl</kbd>+<kbd>M</kbd>.</li>
 <li>Add one <b>Edit</b> parameter for each parameter name in the table, and one <b>Popup</b> for <code>fault_mode</code>. Enter the default values.</li>
-<li>Paste this into the mask's <b>initialization</b> code. It runs each time you change a setting:</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. In each block field type the parameter name, or the formula from the last column. Example: for <code>Cs</code> type <code>C_s_nF*1e-9</code>. The block then follows the outside setting.</li>
+<li>If a formula contains another calculated name, type that name's own formula in brackets in its place.</li>
 </ol>
-{{init}}
 <h3>Ports of the block</h3>
 <table>
 <thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
@@ -188,86 +232,65 @@ outside only | fault_mode |  | D2 open |  | None, D2 open or C_s open | F_d2_en 
 </table>
 
 <h2>Step 1. Make an empty model</h2>
-<p><b>With the mouse:</b> MATLAB <b>Home</b> tab &gt; <b>Simulink</b> &gt; <b>Blank Model</b>. Save it as <code>my_lcd</code>. Open the Library Browser with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>.</p>
-<h3>The same in code</h3>
-{{code:1}}
+<ol>
+<li>On the MATLAB <b>Home</b> tab click <b>Simulink</b>, then <b>Blank Model</b>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> and save it as <code>my_lcd</code>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> to open the Library Browser, where all blocks live.</li>
+</ol>
 
 <h2>Step 2. Bus, load, freewheel diode and switch</h2>
-<h3>With the mouse</h3>
-<table>
-<thead><tr><th>Name it</th><th>Simscape &gt; Electrical folder and block</th><th>Set</th></tr></thead>
-<tr><td>V_bus</td><td>Sources &gt; Voltage Source</td><td>DC voltage = 400</td></tr>
-<tr><td>I_load</td><td>Sources &gt; Current Source</td><td>DC current = 20</td></tr>
-<tr><td>D_fw, D_Q1</td><td>Semiconductors &amp; Converters &gt; Diode</td><td>Forward voltage = 1.2, On resistance = 0.02, Off conductance = 1e-9</td></tr>
-<tr><td>Q1</td><td>Semiconductors &amp; Converters &gt; IGBT (Ideal, Switching)</td><td>Forward voltage = 1.3, On-state resistance = 0.02, Off-state conductance = 1e-9</td></tr>
-<tr><td>C_oss</td><td>Passive &gt; Capacitor</td><td>Capacitance = 200e-12</td></tr>
-<tr><td>I_C_meter</td><td>Sensors &amp; Transducers &gt; Current Sensor</td><td></td></tr>
-<tr><td>Gate</td><td>Simulink &gt; Sources &gt; Pulse Generator</td><td>Amplitude 15, Period 20e-6, Pulse width 50 (percent)</td></tr>
-<tr><td>S2PS_g</td><td>Simscape &gt; Utilities &gt; Simulink-PS Converter</td><td>between Gate and the gate of Q1</td></tr>
-</table>
-<ol>
-<li>I_load and D_fw sit side by side between V_bus (+) and the load node. The <b>+</b> pin of I_load goes to the load node. The cathode of D_fw goes to V_bus (+).</li>
-<li>Load node, I_C_meter (+), I_C_meter (−), collector of Q1. Emitter of Q1 to V_bus (−).</li>
-<li>D_Q1 (cathode up) and C_oss go across Q1.</li>
-</ol>
-<h3>The same in code</h3>
-{{code:2}}
+<h3>Build it</h3>
+{{build:2}}
+<p>The <b>+</b> pin of I_load goes to the load node, the point where its current comes out.</p>
 <div class="box"><p><b>Why C_oss sits behind the meter.</b> C_oss is inside the real IGBT. When Q1 closes, it discharges inside the package, and a current probe on the collector lead does not see that.</p></div>
 
 <h2>Step 3. Ground, solver, meters and the scope</h2>
-<h3>With the mouse</h3>
-<table>
-<thead><tr><th>Name it</th><th>Library folder and block</th><th>Connect</th></tr></thead>
-<tr><td>GND</td><td>Simscape &gt; Electrical &gt; Connectors &amp; References &gt; Electrical Reference</td><td>to the return wire</td></tr>
-<tr><td>Solver</td><td>Simscape &gt; Utilities &gt; Solver Configuration</td><td>to the return wire</td></tr>
-<tr><td>V_CE_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Voltage Sensor</td><td>+ to the collector of Q1, − to the return</td></tr>
-<tr><td>PS_V, PS_I</td><td>Simscape &gt; Utilities &gt; PS-Simulink Converter</td><td>one for each meter; Output signal unit = V and A</td></tr>
-<tr><td>Log_V, Log_I</td><td>Simulink &gt; Sinks &gt; To Workspace</td><td>Variable names vce and ic, Save format = Timeseries</td></tr>
-<tr><td>Scope</td><td>Simulink &gt; Sinks &gt; Scope</td><td>from PS_V</td></tr>
-</table>
+<h3>Build it</h3>
+{{build:3}}
 {{fig:m4.png|Your model after Step 3: a plain hard-switched stage.}}
-<h3>The same in code</h3>
-{{code:3}}
-
 <h2>Step 4. Run it without a snubber</h2>
-<h3>With the mouse</h3>
-<p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, <b>Solver</b> page: Stop time <code>30e-6</code>, Solver <code>ode23t</code>, Max step size <code>2e-9</code>, Relative tolerance <code>1e-6</code>. Then <kbd>Ctrl</kbd>+<kbd>T</kbd> and open the Scope. Q1 is on from 0 to 10 µs and from 20 to 30 µs.</p>
-<h3>The same in code, plus measurements</h3>
-{{code:4}}
-<h3>You should see</h3>
-{{out:4}}
+<p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, <b>Solver</b> page: Stop time <code>30e-6</code>, Solver <code>ode23t</code>, Max step size <code>2e-9</code>, Relative tolerance <code>1e-6</code>. Then <kbd>Ctrl</kbd>+<kbd>T</kbd> and open the scope. Q1 is on from 0 to 10 µs and from 20 to 30 µs.</p>
+<h3>Read it on the scope</h3>
+<read>
+Slope of V_CE at 10 µs | Scope_V, Data Cursors at 40 V and at 360 V: Δt = 3.2 ns. Then 320 V / Δt | 100000 V/µs
+Peak of V_CE | Scope_V: Max | 402 V
+Rise time of I_C at 20 µs | Scope_I, Data Cursors at 2 A and at 18 A | !about 0 ns
+</read>
 <p><b>What it means.</b> The voltage jumps to 400 V in 4 ns, and the current rises in no time at all, because nothing in this model limits it. A real IGBT and real wiring are slower, but the edges are still far too steep: they cause heat in Q1 and radio interference.</p>
-<div class="box"><p><b>Reading the code.</b> <code>slope(ts, a, b, t0)</code> finds the first moments after t0 when a waveform passes the levels a and b, and divides the difference by the time between them. <code>line</code> works out the exact crossing time between two samples.</p></div>
-
 <h2>Step 5. Add L_s, D1 and C_s</h2>
 <p><b>Predict:</b> the first turn-off should be gentle. Will the second one be the same?</p>
-<h3>With the mouse</h3>
-<ol>
-<li>Delete the wire between the load node and I_C_meter. Put an <b>Inductor</b> L_s (4.5e-6) in the gap, and a <b>Resistor</b> R_core (1000) across it.</li>
-<li>Add a <b>Diode</b> D1 with the same settings as before. Its anode goes to the collector side of L_s.</li>
-<li>Add a <b>Capacitor</b> C_s (22e-9) from the cathode of D1 to the return. In <b>Initial Targets</b> set its voltage to 0, priority High.</li>
-<li>Put a <b>Voltage Sensor</b> V_Cs_meter across C_s, with a PS-Simulink Converter (V) and a To Workspace block named <code>vcs</code>. Set Stop time to <code>40e-6</code>.</li>
-</ol>
+<h3>Build it</h3>
+{{build:5}}
+<p>First delete the old wire between the load node and I_C_meter: L_s goes in that gap. Set Stop time to <code>40e-6</code> and run.</p>
 {{fig:m5.png|L_s sits between the load node and the collector. D1 and C_s catch the current at turn-off.}}
-<h3>The same in code</h3>
-{{code:5}}
-<h3>You should see</h3>
-{{out:5}}
+<h3>Read it on the scope</h3>
+<read>
+First turn-off, slope | Scope_V near 10 µs, Data Cursors at 40 V and at 360 V: 320 V / Δt | 901 V/µs
+First turn-off, peak | Scope_V, 10 to 20 µs: Max | 683 V
+Second turn-off, slope | the same near 30 µs | 100000 V/µs
+Second turn-off, peak | Scope_V, 30 to 40 µs: Max | 797 V
+Turn-on slope | Scope_I near 20 µs, Data Cursors at 2 A and 18 A: 16 A / Δt | 88.9 A/µs
+</read>
 {{fig:w5.png|C_s catches the first turn-off and then stays full. At the second turn-off it cannot help any more.}}
 <p><b>What went wrong?</b> D1 lets current into C_s but not out again. After the first cycle C_s stays at 683 V. At the next turn-off the voltage shoots up as if there were no snubber, and L_s adds even more on top. C_s must be emptied in every cycle.</p>
 
 <h2>Step 6. Add the recovery branch</h2>
-<h3>With the mouse</h3>
-<ol>
-<li>Add D2 (a <b>Diode</b> with the same settings), L_r (<b>Inductor</b>, 15e-6), R_r (<b>Resistor</b>, 0.05), V_ret (<b>Voltage Source</b>, 200.6) and I_rec_meter (<b>Current Sensor</b>).</li>
-<li>Wire the chain: C_s (+), anode of D2, L_r, R_r, V_ret (+), V_ret (−), I_rec_meter (+), I_rec_meter (−), collector side of L_s.</li>
-<li>Add a PS-Simulink Converter (A) and a To Workspace block named <code>irec</code>. Run again.</li>
-</ol>
+<h3>Build it</h3>
+{{build:6}}
+<p>Run again with <kbd>Ctrl</kbd>+<kbd>T</kbd>.</p>
+<div class="box"><p><b>A charge meter.</b> Connect PS_Ir to an <b>Integrator</b> (Simulink &gt; Continuous) and the Integrator to a new Scope, Scope_Q. The Integrator adds up amperes × seconds. Read it at the start and the end of one cycle and subtract: that is the charge that flowed.</p></div>
 {{fig:m6.png|The complete snubber. The recovery branch runs along the top, from C_s back to the collector.}}
-<h3>The same in code</h3>
-{{code:6}}
-<h3>You should see</h3>
-{{out:6}}
+<h3>Read it on the scope</h3>
+<read>
+Second turn-off, slope and peak | Scope_V near 30 µs, as in Step 5 | 901 V/µs, 683 V
+C_s at turn-on, and lowest value | Scope_Vc: value at 20 µs, then Min of 20 to 30 µs | 525 V, 0.3 V
+Recovery current, peak | Scope_Ir, 20 to 30 µs: Max | 12.3 A
+Time until it is zero | Data Cursors at 20 µs and where the pulse ends | 1.99 µs
+Collector current, slope and peak | Scope_I near 20 µs | 110.0 A/µs, 32.3 A
+Energy in C_s | V = Max of Scope_Vc, 10 to 20 µs: {{tex:\tfrac12C_sV^2}} | 5.11 mJ
+Energy back through the winding | Scope_Q, 40 µs minus 20 µs: Q = 18.3 µC. The bus gets Q/2: {{tex:400\times Q/2}} | 3.66 mJ
+Energy back through L_s and D_fw | C_s falls from its peak to 525 V: {{tex:400\times C_s\,\Delta V}} | 1.38 mJ
+</read>
 {{fig:w4.png|Before and after. Top: the voltage at turn-off. Bottom: the current at turn-on (L_s only, from Step 5).}}
 {{fig:w6.png|One full cycle. At 20 µs C_s empties in 1.3 µs, and L_r delivers the rest. A smaller pulse near 12 µs is the first part of the recovery.}}
 <p><b>Read the energy balance.</b> 5.11 mJ goes into C_s and 5.04 mJ comes back. The missing 0.07 mJ is heat in the diodes, about 3.5 W instead of 260 W.</p>
@@ -275,10 +298,12 @@ outside only | fault_mode |  | D2 open |  | None, D2 open or C_s open | F_d2_en 
 
 <h2>Step 7. Experiments: the return winding and the size of C_s</h2>
 <p><b>Predict:</b> with a 1:1 winding, V_ret would be 401 V. Can C_s still empty itself?</p>
-<p><b>With the mouse:</b> set V_ret to 401.2, 200.6 and 133.7. Put 200.6 back, then set C_s to 10e-9, 22e-9 and 47e-9. Note the results. The loops do the same work.</p>
-{{code:7}}
-<h3>You should see</h3>
-{{out:7}}
+<p>Set V_ret to 401.2, 200.6 and 133.7. Put 200.6 back, then set C_s to 10e-9, 22e-9 and 47e-9. Note the results.</p>
+<h3>Read it on the scope</h3>
+<p>First table, V_ret. Read C_s left over as Min of Scope_Vc after 20 µs, and the slope near 30 µs as in Step 5.</p>
+{{runs:1|Winding 1:N|V_ret (V)|Left in C_s (V)|Recovery peak (A)|Turn-off slope (V/µs)}}
+<p>Second table, size of C_s, with V_ret = 200.6 V.</p>
+{{runs:2|C_s (nF)|Turn-off slope (V/µs)|Peak V_CE (V)|Peak by hand (V)|Recovery peak (A)}}
 <p><b>The winding.</b> C_s swings around V_ret, as far below it as it started above. To reach zero it must start at 2·V_ret or more. At a light load C_s starts near 400 V, so V_ret may be at most 200 V. That is why the winding needs a ratio of 1:2 or more. With 1:1, 129 V stays behind and the next turn-off is 40 % steeper.</p>
 {{fig:w7.png|A bigger C_s gives a lower peak and a gentler slope.}}
 <p><b>The size of C_s.</b> Bigger looks better, but look at the last column of the table: with 47 nF, Q1 must carry 22 A of recovery current on top of the load. Emptying C_s also takes longer.</p>
@@ -292,7 +317,7 @@ outside only | fault_mode |  | D2 open |  | None, D2 open or C_s open | F_d2_en 
 <p>The currents in D1, Q1 and the diode of Q1 follow from the voltage across each part. They can never be negative:</p>
 {{TEX:i_1=\frac{v-v_c-V_f}{R_d}\ge0\qquad i_Q=\frac{v-1.3}{R_{on} }\ge0\qquad i_{Qd}=\frac{-v-V_f}{R_d}\ge0}}
 <div class="box"><p><b>Three ways to make a diode.</b> A <b>MinMax</b> block for D_fw, a <b>Saturation</b> block with lower limit 0 for D1 and Q1, and an Integrator with lower limit 0 for D2.</p></div>
-<h3>With the mouse</h3>
+<h3>Plan the blocks from the equations</h3>
 <p>Work in the free area below the circuit, one row at a time.</p>
 <table>
 <thead><tr><th>Row</th><th>Blocks</th><th>Gives</th></tr></thead>
@@ -303,41 +328,43 @@ outside only | fault_mode |  | D2 open |  | None, D2 open or C_s open | F_d2_en 
 <tr><td>C_s</td><td>v_CE − v_Cs − 1.2; Gain 1/0.02; Saturation 0 to inf (this is i_D1); minus i_rec; Gain 1/22e-9; Integrator</td><td>v_Cs</td></tr>
 <tr><td>L_r</td><td>Add <code>+---</code>: v_Cs, v_CE, 201.8, 0.07·i_rec; Product with 1; Gain 1/15e-6; Integrator with lower limit 0</td><td>i_rec</td></tr>
 </table>
-{{fig:m8.png|The equation model. Top left: L_s. Centre: the collector node. Right: Q1 and its diode. Bottom: D1 with C_s, then D2 with L_r.|0,0.46,1,1}}
+{{fig:m8.png|The equation model. Top left: L_s. Centre: the collector node. Right: Q1 and its diode. Bottom: D1 with C_s, then D2 with L_r.|bottom}}
+<h3>Build it</h3>
+{{build:8}}
+<p><b>D2_ok</b> is for Step 9: it applies the fault (D2 open) in this model too. Its Step time is still 1 second, far after the end of the run.</p>
 <div class="box ask"><p><b>Untick "Enable zero-crossing detection" in the three Saturation blocks.</b> While Q1 is on, D1 comes to rest exactly at its threshold. With detection on, the solver keeps looking for the same crossing. With a 35 A load the run then almost stops.</p></div>
-<h3>The same in code</h3>
-{{code:8}}
-<h3>You should see</h3>
-{{out:8}}
+<h3>Compare the two models</h3>
+<p>Give Scope_eq a second input: open its settings and set <b>Number of input ports</b> to 2. Connect PS_V to input 2. Then put an <b>Add</b> block with signs <code>+-</code> on the two signals and a Scope behind it. It shows the difference.</p>
+<read>
+Peak, Simscape | PS_V curve: Max | 682.6 V
+Peak, equations | v_CE curve: Max | 682.6 V
+</read>
 {{fig:w8.png|Both models draw the same curve, including the ringing of L_s with C_oss after the peak.}}
 
 <h2>Step 9. Break it on purpose</h2>
 <p><b>Predict:</b> D2 fails open. The first turn-off after that still looks perfect. Why? And what comes next?</p>
-<h3>With the mouse</h3>
-<ol>
-<li>Delete the wire between C_s and D2 and put an <b>SPST Switch</b> (Switches &amp; Breakers) in the gap. Closed resistance 1e-3, Open conductance 1e-9, Threshold 0.5.</li>
-<li>Drive it from a <b>Step</b> block through a Simulink-PS Converter: Step time 29e-6, Initial value 1, Final value 0.</li>
-<li>Set Stop time to <code>100e-6</code> and run.</li>
-</ol>
-{{fig:m9.png|S_fault can now cut the recovery branch.|0,0,1,0.45}}
-<h3>The same in code</h3>
-{{code:9}}
-<h3>You should see</h3>
-{{out:9}}
+<h3>Build it</h3>
+<p>Click the wire between C_s and D2 and press <kbd>Delete</kbd>. Put the switch in the gap. The Step block controls it: 1 closes the switch, 0 opens it.</p>
+{{build:9}}
+<p>Set Stop time to <code>100e-6</code> and run.</p>
+{{fig:m9.png|S_fault can now cut the recovery branch.|top}}
+<h3>Read it on the scope</h3>
+<p>Zoom Scope_V on one turn-off after the other. Read the slope with Data Cursors and the peak with Max.</p>
+<table class="read"><thead><tr><th>Turn-off at</th><th>Slope (V/µs)</th><th>Peak V_CE (V)</th></tr></thead>
+<tr><td>10 µs</td><td>901</td><td>683</td></tr><tr><td>30 µs</td><td>901</td><td>683</td></tr><tr><td>50 µs</td><td>100000</td><td>797</td></tr><tr><td>70 µs</td><td>100000</td><td>884</td></tr><tr><td>90 µs</td><td>100000</td><td>956</td></tr></table>
 {{fig:w9.png|A staircase to disaster: C_s never empties, and each turn-off adds the energy of L_s once more.}}
 <p><b>What it means.</b> At 29 µs C_s had just been emptied, so the turn-off at 30 µs is still healthy. From then on nothing takes energy out. After <i>n</i> turn-offs the peak is about {{tex:V_{bus}+V_f+I\sqrt{n\,L_s/C_s} }}. For <i>n</i> = 4 that gives 973 V; the model shows 956 V. The formula passes 1200 V at the eighth turn-off, less than 0.2 ms after the fault. The protection must switch the converter off at once.</p>
 
 <h2>Step 10. Make your own block and a 4-channel scope</h2>
-<h3>With the mouse</h3>
+<h3>Build it</h3>
 <ol>
 <li>Select D1, C_s, V_Cs_meter, S_fault, D2, L_r, R_r, V_ret and I_rec_meter and press <kbd>Ctrl</kbd>+<kbd>G</kbd>. Rename the subsystem LCD_Snubber.</li>
 <li>Press <kbd>Ctrl</kbd>+<kbd>M</kbd> and add the four <b>Edit</b> parameters from the table below.</li>
-<li>Put this in the mask's initialization code: <code>Cs = C_s_nF*1e-9; Lr = L_r_uH*1e-6; Vret = (V_bus + 1.2)/N_ret;</code></li>
-<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>Cs</code>, <code>Lr</code> and <code>Vret</code> in C_s, L_r and V_ret.</li>
-<li>Give the Scope 4 input ports and a 4-by-1 layout. Connect PS_V, PS_I, PS_Ir and PS_Vc to inputs 1 to 4.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>C_s_nF*1e-9</code> as the capacitance of C_s, <code>L_r_uH*1e-6</code> as the inductance of L_r and <code>(V_bus + 1.2)/N_ret</code> as the DC voltage of V_ret.</li>
+<li>Add one more <b>Scope</b> block and name it Scope. In its settings set <b>Number of input ports</b> = 4 and <b>Layout</b> = 4 rows by 1 column. Connect PS_V, PS_I, PS_Ir and PS_Vc to inputs 1 to 4.</li>
 <li>Run. Then double-click your block, try N_ret = 1 and run again.</li>
 </ol>
-{{fig:m10.png|The snubber is now a single block with five ports.|0,0,1,0.45}}
+{{fig:m10.png|The snubber is now a single block with five ports.|top}}
 <p>The mask of this small block:</p>
 <table>
 <thead><tr><th>Component</th><th>Parameter name</th><th>Symbol</th><th>Default</th><th>Unit</th><th>Physical meaning</th><th>Mask initialization formula</th></tr></thead>
@@ -346,16 +373,16 @@ outside only | fault_mode |  | D2 open |  | None, D2 open or C_s open | F_d2_en 
 <tr><td>V_ret</td><td><code>N_ret</code></td><td>N</td><td>2</td><td></td><td>Turns ratio of the return winding</td><td><code>Vret = (V_bus + 1.2)/N_ret</code></td></tr>
 <tr><td>V_ret</td><td><code>V_bus</code></td><td>V_bus</td><td>400</td><td>V</td><td>Bus voltage</td><td>part of Vret</td></tr>
 </table>
-<h3>The same in code</h3>
-{{code:10}}
-<h3>You should see</h3>
-{{out:10}}
+<h3>Read it on the scope</h3>
+<read>
+Healthy peak | Scope channel 1, 10 to 20 µs: Max | 683 V
+Last peak after the fault | Channel 1, 90 to 100 µs: Max | 956 V
+</read>
 {{fig:w10.png|The four scope channels: collector voltage, collector current, recovery current, voltage of C_s. The dashed line marks the fault.}}
 <p><b>How to spot the fault on a scope.</b> The recovery pulse on channel 3 is missing, and channel 4 no longer returns to zero. Channel 1 shows the danger only later.</p>
-<p>The step also saves <code>lcd_handson.slx</code> in the current folder, replacing an earlier copy.</p>
 
-<h2 class="new">The finished model: build_Circuit_004</h2>
-<p>Run <code>build_Circuit_004</code> in the same folder. It creates <code>Circuit_004_LCD_Snubber.slx</code> with both models inside one masked block, LCD_Snubber_Cell, applies a fault at 29 µs and prints this comparison:</p>
+<h2 class="new">The finished model</h2>
+<p>Open <code>Circuit_004_LCD_Snubber.slx</code> and press <kbd>Ctrl</kbd>+<kbd>T</kbd>. Both models sit inside one masked block, LCD_Snubber_Cell. The test model opens D2 at 29 µs. Open the Scope: each channel shows both models. You should read:</p>
 <table>
 <thead><tr><th>Quantity</th><th>Hand</th><th>Equations</th><th>Simscape</th></tr></thead>
 <tr><td>Turn-off slope</td><td>900.9 V/µs</td><td>900.9 V/µs</td><td>900.9 V/µs</td></tr>
@@ -394,8 +421,6 @@ outside only | fault_mode |  | D2 open |  | None, D2 open or C_s open | F_d2_en 
 <tr><td>The recovery current never dies out</td><td>V_ret is 0. Nothing takes the energy out of L_r.</td></tr>
 <tr><td>The run almost stops after Step 8</td><td>Switch off zero-crossing detection in the three Saturation blocks.</td></tr>
 <tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default. Press Stop and set 40e-6.</td></tr>
-<tr><td>"Unrecognized function or variable"</td><td>You ran a section before the ones above it. Run Step 0 and Step 1 and go down in order.</td></tr>
-<tr><td>A warning that <code>lcd_handson</code> is "shadowing another name"</td><td>Harmless here. The file you saved in Step 10 has the same name.</td></tr>
 </table>
 
 <div class="box warn"><p><b>Before you try this on a bench.</b> A 400 V bus can kill, and the collector reaches 683 V. Both are energy class ES3, the highest in IEC 62368-1 and UL 62368-1. C_s can stay charged after switch-off, and after a D2 fault it holds far more than the bus voltage. Work with someone qualified, discharge the bus <b>and</b> C_s, and measure both before you touch anything. Use a differential probe rated for the peak, never a grounded one.</p></div>

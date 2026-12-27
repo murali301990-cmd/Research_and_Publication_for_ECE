@@ -1,33 +1,46 @@
 <!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/Circuit_007_Tertiary_Reset/Circuit_007_HandsOn.m -->
+<!-- extra I_mag: List of signs = <code>++</code> (already the default) -->
+<!-- extra by_n: Gain = <code>1</code> (already the default). It stands for 1/n -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Circuit 007: tertiary reset winding, hands-on MATLAB guide</title>
+<title>Circuit 007: tertiary reset winding, hands-on Simulink and Simscape guide</title>
 <!-- css -->
 </head>
 <body>
 
 <h1>Circuit 007: tertiary reset winding</h1>
-<p class="sub">Build it yourself in MATLAB, Simulink and Simscape Electrical, one step at a time</p>
+<p class="sub">Build it yourself in Simulink and Simscape Electrical, with the mouse, one step at a time</p>
 
 <p>In circuit 006 two switches and two diodes emptied the transformer core. This circuit does the same job with <b>one</b> switch. A third ("tertiary") winding on the core sends the stored energy back to the input through a single diode. The price is a higher voltage on the switch: about twice the input, plus a spike.</p>
 
 <h3>What you need</h3>
 <ul>
 <li>MATLAB R2026a or later with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
-<li>The script <code>Circuit_007_HandsOn.m</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_007_Tertiary_Reset</code>.</li>
+<li>The finished model <code>Circuit_007_Tertiary_Reset.slx</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_007_Tertiary_Reset</code>, to compare with at the end.</li>
 </ul>
 
 <h3>How to work through it</h3>
 <ol>
-<li>Open the script in MATLAB. Section "Step 4" in the script is Step 4 in this guide.</li>
-<li>Do each step <b>by hand first</b>, using the "With the mouse" list.</li>
-<li>Then compare with the code. To let the script do a step, click inside that section and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>.</li>
-<li>Check your result against the green box. It shows exactly what MATLAB printed when this guide was made.</li>
+<li>Work out the numbers of Step 0 on paper. Every line of the calculation is shown.</li>
+<li>Do the steps in order. You place every block and draw every wire with the mouse. There is no code to type.</li>
+<li>Run the model, measure on the scope, and compare with the green table.</li>
 </ol>
-<div class="box"><p><b>Choose one way per model.</b> The script's Step 1 starts a new model called <code>trw_handson</code> and closes an open one with that name without saving. Give your own model another name.</p></div>
+<div class="box"><p><b>How to read a block table.</b></p>
+<ul>
+<li><b>Name:</b> click the text under the block and type this name.</li>
+<li><b>Library:</b> where the block is in the Library Browser. A quicker way: double-click an empty spot in the model and type the block's name.</li>
+<li><b>Set:</b> double-click the block and enter these values. Everything not listed keeps its default.</li>
+<li><b>Ctrl+R:</b> how many times to press it. Each press turns the selected block a quarter turn clockwise.</li>
+</ul></div>
+<div class="box"><p><b>How to measure on a scope.</b> Double-click the Scope and open its <b>Measurements</b> tab.</p>
+<ul>
+<li><b>Signal Statistics</b> gives Max and Min of the part of the curve you can see. So zoom in on the right time first.</li>
+<li><b>Data Cursors</b> puts two lines on the curve. It shows time and value at each line and the time between them.</li>
+<li><b>Peak Finder</b> lists the peaks with their times.</li>
+</ul></div>
 
 <h3>What is new compared with circuits 001 to 006</h3>
 <ul>
@@ -80,28 +93,63 @@
 </ol>
 
 <h2 class="new">Step 0. Predict the answer first</h2>
-<p>The turns ratio is {{tex:n=N_p/N_r=1}}.</p>
-<p><b>1. Magnetizing current</b> when Q1 opens. Q1 also carries the load, 3.30 A in total:</p>
-{{TEX:I_{mag}=\frac{V_{in}DT}{L_m}=\frac{320\times4\ \mu\text{s} }{710\ \mu\text{H} }=1.80\ \text{A} }}
-<p><b>2. Without the reset winding</b> the core empties into C_oss:</p>
-{{TEX:V_{DS}=V_{in}+I_{mag}\sqrt{\frac{L_m}{C_{oss} } }=3358\ \text{V} }}
-<p><b>3. With it,</b> V_DS stops at a flat level. The leakage inductance adds a short spike on top:</p>
-{{TEX:V_{flat}=V_{in}+n(V_{in}+V_f)=641\ \text{V}\qquad V_{peak}=641+I_{mag}\sqrt{\frac{L_{lk} }{C_{oss} } }=755\ \text{V} }}
-<p><b>4. Reset time and largest duty cycle:</b></p>
-{{TEX:t_{reset}=\frac{L_mI_{mag} }{n(V_{in}+V_f)}=3.99\ \mu\text{s}\qquad D_{max}\approx\frac{n}{1+n}=50\ \% }}
-<p><b>5. Core energy.</b> {{tex:\tfrac12L_mI_{mag}^2=1.15\ \text{mJ} }} per cycle, or 115 W at 100 kHz.</p>
-<p><b>6. Reverse voltage of D_reset</b> while Q1 is on: {{tex:V_{in}(1+1/n)=640\ \text{V} }}.</p>
-<h3>In MATLAB</h3>
-{{code:0}}
-<h3>You should see</h3>
-{{out:0}}
+<h3>Given values</h3>
+<given>
+V_{in} | 320 V | Input voltage | Vin=320
+D | 0.4 | Duty cycle | D=0.4
+T | 10 µs | Period, at 100 kHz | T=10e-6
+L_m | 710 µH | Magnetizing inductance | Lm=710e-6
+L_{lk} | 1 µH | Leakage inductance (assumed) | Llk=1e-6
+C_{oss} | 250 pF | Capacitance at the drain | C=250e-12
+I_{load} | 1.5 A | Load current, seen from the primary | Il=1.5
+V_f | 0.9 V | Drop of D_reset | Vf=0.9
+n | 1 | Turns ratio N_p/N_r | n=1
+</given>
+<h3>Calculation, line by line</h3>
+<calc>
+# Magnetizing current when Q1 opens
+Q1 is on for D·T = 4 µs.
+eq: I_{mag} = \frac{V_{in}\,D\,T}{L_m} = \frac{320\times4\times10^{-6}}{710\times10^{-6}} = 1.80\ \text{A}
+chk: Im = Vin*D*T/Lm ~ 1.80
+Q1 also carries the load:
+eq: I_{Q1} = I_{mag}+I_{load} = 1.80+1.5 = 3.30\ \text{A}
+chk: Iq = Im+Il ~ 3.30
+# Without the reset winding
+The core empties into C_oss.
+eq: \sqrt{\frac{L_m}{C_{oss}}} = \sqrt{\frac{710\times10^{-6}}{250\times10^{-12}}} = 1685\ \Omega
+chk: Z = sqrt(Lm/C) ~ 1685
+eq: V_{DS} = V_{in}+I_{mag}\sqrt{\frac{L_m}{C_{oss}}} = 320+1.803\times1685 = 3358\ \text{V}
+chk: Vn = Vin+Im*Z ~ 3358
+# With the reset winding
+V_DS stops at a flat level:
+eq: V_{flat} = V_{in}+n\,(V_{in}+V_f) = 320+1\times320.9 = 641\ \text{V}
+chk: Vl = Vin+n*(Vin+Vf) ~ 641
+The leakage inductance adds a short spike on top:
+eq: V_{peak} = V_{flat}+I_{mag}\sqrt{\frac{L_{lk}}{C_{oss}}} = 641+1.80\times63.2 = 755\ \text{V}
+chk: Vp = Vl+Im*sqrt(Llk/C) ~ 755
+# Reset time
+eq: t_{reset} = \frac{L_m\,I_{mag}}{n\,(V_{in}+V_f)} = \frac{710\times10^{-6}\times1.803}{320.9} = 3.99\ \mu\text{s}
+chk: tr = Lm*Im/(n*(Vin+Vf)) ~ 3.99e-6
+# Largest duty cycle
+On-time and reset must fit into one period.
+eq: D_{max} \approx \frac{n}{1+n}
+eq: D_{max} = \frac{1}{1+1} = 50\ \%
+chk: Dm = n/(1+n) ~ 0.5
+# Core energy
+eq: E = \tfrac12 L_m I_{mag}^2 = \tfrac12\times710\times10^{-6}\times1.803^2 = 1.15\ \text{mJ}
+chk: E = 0.5*Lm*Im**2 ~ 1.15e-3
+At 100 kHz that is 115 W.
+# Reverse voltage of D_reset while Q1 is on
+eq: V_R = V_{in}\left(1+\frac1n\right) = 320\times2 = 640\ \text{V}
+chk: VR = Vin*(1+1/n) ~ 640
+</calc>
 
 <h2 class="new">Mask table: every component</h2>
-<p>A <b>mask</b> is the settings window of your own block. This table is for <code>Tertiary_Reset_Cell</code>, the block that <code>build_Circuit_007</code> creates. It is grouped by component, so you can see where each number ends up.</p>
+<p>A <b>mask</b> is the settings window of your own block. This table is for <code>Tertiary_Reset_Cell</code>, the block in the finished model <code>Circuit_007_Tertiary_Reset.slx</code>. It is grouped by component, so you can see where each number ends up.</p>
 <ul>
 <li><b>Block field</b> is the box you see when you double-click the component inside the block.</li>
-<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out by the mask from the other settings.</li>
-<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the result, for example <code>Coss</code>, in the block field.</li>
+<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out from the other settings.</li>
+<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the part after the equals sign in the block field.</li>
 </ul>
 <masktable>
 # V_in | Simscape > Electrical > Sources > Voltage Source
@@ -148,9 +196,9 @@ outside only | fault_mode |  | D_reset open |  | None, D_reset open or Q1 stuck 
 <ol>
 <li>Select the subsystem and press <kbd>Ctrl</kbd>+<kbd>M</kbd>.</li>
 <li>Add one <b>Edit</b> parameter for each parameter name in the table, and one <b>Popup</b> for <code>fault_mode</code>. Enter the default values.</li>
-<li>Paste this into the mask's <b>initialization</b> code. It runs each time you change a setting:</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. In each block field type the parameter name, or the formula from the last column. Example: for <code>Coss</code> type <code>C_oss_pF*1e-12</code>. The block then follows the outside setting.</li>
+<li>If a formula contains another calculated name, type that name's own formula in brackets in its place.</li>
 </ol>
-{{init}}
 <h3>Ports of the block</h3>
 <table>
 <thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
@@ -164,82 +212,57 @@ outside only | fault_mode |  | D_reset open |  | None, D_reset open or Q1 stuck 
 </table>
 
 <h2>Step 1. Make an empty model</h2>
-<p><b>With the mouse:</b> MATLAB <b>Home</b> tab &gt; <b>Simulink</b> &gt; <b>Blank Model</b>. Save it as <code>my_reset</code>. Open the Library Browser with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>.</p>
-<h3>The same in code</h3>
-{{code:1}}
+<ol>
+<li>On the MATLAB <b>Home</b> tab click <b>Simulink</b>, then <b>Blank Model</b>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> and save it as <code>my_reset</code>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> to open the Library Browser, where all blocks live.</li>
+</ol>
 
 <h2 class="new">Step 2. Input, transformer, output side and switch</h2>
-<h3>With the mouse</h3>
-<table>
-<thead><tr><th>Name it</th><th>Simscape &gt; Electrical folder and block</th><th>Set</th></tr></thead>
-<tr><td>V_in</td><td>Sources &gt; Voltage Source</td><td>DC voltage = 320</td></tr>
-<tr><td>T1</td><td>Passive &gt; Transformers &gt; Mutual Inductor</td><td>Both inductances = 710e-6, coefficient of coupling = sqrt(1 - 1/710), winding resistances = [0.001, 2]</td></tr>
-<tr><td>Q1</td><td>Semiconductors &amp; Converters &gt; MOSFET (Ideal, Switching)</td><td>On resistance = 0.3, Off-state conductance = 1e-9. Body diode: 0.8 V, 0.02 Ω, 1e-9 S</td></tr>
-<tr><td>C_oss</td><td>Passive &gt; Capacitor</td><td>Capacitance = 250e-12</td></tr>
-<tr><td>D_fwd, D_fw</td><td>Semiconductors &amp; Converters &gt; Diode</td><td>Forward voltage = 1, On resistance = 0.02, Off conductance = 1e-9</td></tr>
-<tr><td>I_load</td><td>Sources &gt; Current Source</td><td>DC current = 1.5</td></tr>
-<tr><td>Gate</td><td>Simulink &gt; Sources &gt; Pulse Generator</td><td>Amplitude 10, Period 10e-6, Pulse width 40 (percent)</td></tr>
-<tr><td>S2PS</td><td>Simscape &gt; Utilities &gt; Simulink-PS Converter</td><td>from Gate to the gate of Q1</td></tr>
-</table>
-<ol>
-<li>V_in (+) to pin <b>1+</b> of T1. Pin <b>1−</b> to the drain of Q1. Source of Q1 to V_in (−). C_oss goes across Q1.</li>
-<li>Anode of D_fwd to V_in (+). Its cathode to the cathode of D_fw. Anode of D_fw to the drain.</li>
-<li>I_load goes across D_fw. Its <b>−</b> pin is on the cathode side. The source pushes current out of its + pin, so the load current flows down through it.</li>
-<li>Pin <b>2+</b> of T1 to the 0 V return. Leave pin <b>2−</b> open for now.</li>
-</ol>
+<h3>Build it</h3>
+{{build:2}}
+<p>The <b>−</b> pin of I_load is on the cathode side. Leave pin <b>2−</b> of T1 open for now.</p>
 <div class="box"><p><b>The dots.</b> Pins 1+ and 2+ carry the dots. The primary has its dot at V_in (+), the reset winding has its dot at 0 V. That is why the drawing shows the second dot at the bottom.</p></div>
 <div class="box"><p><b>The coupling factor.</b> {{tex:k=\sqrt{1-L_{lk}/L_m}=0.9993}} means that 1 µH of the 710 µH is not shared by the two windings. This leakage makes the spike. The block accepts only values below 1.</p></div>
-<h3>The same in code</h3>
-{{code:2}}
-
 <h2>Step 3. Ground, solver, meters and the scope</h2>
-<h3>With the mouse</h3>
-<table>
-<thead><tr><th>Name it</th><th>Library folder and block</th><th>Connect</th></tr></thead>
-<tr><td>GND</td><td>Simscape &gt; Electrical &gt; Connectors &amp; References &gt; Electrical Reference</td><td>to the return wire</td></tr>
-<tr><td>Solver</td><td>Simscape &gt; Utilities &gt; Solver Configuration</td><td>to the return wire</td></tr>
-<tr><td>I_1_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Current Sensor</td><td>in the wire from V_in (+) to pin 1+, + on the side of V_in</td></tr>
-<tr><td>V_DS_meter</td><td>Simscape &gt; Electrical &gt; Sensors &amp; Transducers &gt; Voltage Sensor</td><td>+ to the drain, − to the return</td></tr>
-<tr><td>PS_V, PS_1</td><td>Simscape &gt; Utilities &gt; PS-Simulink Converter</td><td>to the meters; Output signal unit = V and A</td></tr>
-<tr><td>Log_V, Log_1</td><td>Simulink &gt; Sinks &gt; To Workspace</td><td>Variable names vds and i1, Save format = Timeseries</td></tr>
-<tr><td>Scope</td><td>Simulink &gt; Sinks &gt; Scope</td><td>from PS_V</td></tr>
-</table>
+<h3>Build it</h3>
+{{build:3}}
+<p>I_1_meter sits in the wire from V_in (+) to pin 1+. Delete the direct wire first.</p>
 {{fig:m4.png|Your model after Step 3: pin 2− of the reset winding is still open.}}
-<h3>The same in code</h3>
-{{code:3}}
-
 <h2>Step 4. Run it without the reset diode</h2>
-<h3>With the mouse</h3>
-<p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, <b>Solver</b> page: Stop time <code>30e-6</code>, Solver <code>ode23t</code>, Max step size <code>2e-9</code>, Relative tolerance <code>1e-6</code>. Then <kbd>Ctrl</kbd>+<kbd>T</kbd> and open the Scope.</p>
-<h3>The same in code, plus measurements</h3>
-{{code:4}}
-<h3>You should see</h3>
-{{out:4}}
+<p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, <b>Solver</b> page: Stop time <code>30e-6</code>, Solver <code>ode23t</code>, Max step size <code>2e-9</code>, Relative tolerance <code>1e-6</code>. Then <kbd>Ctrl</kbd>+<kbd>T</kbd> and open the scope.</p>
+<h3>Read it on the scope</h3>
+<read>
+Primary current when Q1 opens | Scope_1, Data Cursor just left of 4 µs | 1.80 A
+Peak of V_DS | Scope_V: Max | 3360 V
+</read>
 <p><b>What it means.</b> The core energy has no way out except into C_oss. The model shows 3360 V. A real 900 V MOSFET breaks down long before that, in every cycle, and would soon be destroyed.</p>
-<div class="box"><p><b>Reading the code.</b> <code>peak(ts, a, b)</code> is the highest value between two times. <code>before(ts, t0)</code> is the last value before t0.</p></div>
-
 <h2>Step 5. Connect the reset winding</h2>
 <p><b>Predict:</b> how high will V_DS go now?</p>
-<h3>With the mouse</h3>
-<ol>
-<li>Add D_reset: <b>Diode</b>, Forward voltage 0.9, On resistance 0.02, Off conductance 1e-9.</li>
-<li>Add I_rst_meter: a <b>Current Sensor</b>.</li>
-<li>Wire pin 2− of T1, I_rst_meter (+), I_rst_meter (−), <b>anode</b> of D_reset. Its cathode goes to V_in (+).</li>
-<li>Add a PS-Simulink Converter (A) and a To Workspace block named <code>irst</code>.</li>
-<li>Calculate {{tex:I_{mag}=I_1+I_{rst}/n}} with a <b>Gain</b> (by_n, value 1) and an <b>Add</b> block. Log it as <code>imag</code>.</li>
-</ol>
+<h3>Build it</h3>
+{{build:5}}
+<p>The two last blocks calculate the current in the core: {{tex:I_{mag}=I_1+I_{rst}/n}}. Run.</p>
 {{fig:m5.png|The finished circuit. The reset current flows from pin 2− up through D_reset to the rail.}}
-<h3>The same in code</h3>
-{{code:5}}
-<h3>You should see</h3>
-{{out:5}}
+<h3>Read it on the scope</h3>
+<read>
+First peak of V_DS | Scope_V, 14.0 to 14.3 µs: Max | 743 V
+Flat level | Scope_V, the middle of the small waves near 16 µs | 644 V
+V_DS just before turn-on | Scope_V, Data Cursor just left of 20 µs | 320 V
+</read>
 {{fig:w4.png|One winding and one diode make the difference: 3360 V without them, about 750 V with them.}}
 
 <h2 class="new">Step 6. Follow the current through one reset</h2>
-<p>Nothing new to build. <b>With the mouse:</b> connect PS_V, PS_R and I_mag to a Scope with three inputs and zoom in on 14 to 20 µs.</p>
-{{code:6}}
-<h3>You should see</h3>
-{{out:6}}
+<p>Connect PS_V, PS_R and I_mag to a Scope with three inputs and zoom in on 14 to 20 µs.</p>
+<div class="box"><p><b>A charge meter.</b> Connect PS_R to an <b>Integrator</b> (Simulink &gt; Continuous) and that to a new Scope, Scope_Q. It adds up amperes × seconds. The charge that flows into V_in, times 320 V, is the energy that goes back.</p></div>
+<h3>Read it on the scope</h3>
+<read>
+I_mag when Q1 opens | I_mag, Data Cursor just left of 14 µs | 1.61 A
+I_mag just before turn-on | I_mag, Data Cursor just left of 20 µs | −0.19 A
+Reset current, first peak | PS_R: Max | 3.11 A
+Reset time | Data Cursors at 14 µs and where PS_R reaches zero | 3.62 µs
+Energy sent back per cycle | Scope_Q, 20 µs minus 14 µs: Q = 2.82 µC. Then {{tex:E=320\ \text{V}\times Q}} | 0.90 mJ
+Power sent back | {{tex:P=E\,f_{sw} }} | 90 W
+</read>
 {{fig:w5.png|One cycle. Top: V_DS. Bottom: the reset current and the magnetizing current.}}
 <p><b>What it means.</b></p>
 <ul>
@@ -251,10 +274,12 @@ outside only | fault_mode |  | D_reset open |  | None, D_reset open or Q1 stuck 
 
 <h2>Step 7. Experiments: turns ratio, duty cycle and leakage</h2>
 <p><b>Predict:</b> what happens at 52 % duty cycle? Can another turns ratio help?</p>
-<p><b>With the mouse:</b> set Stop time to 60e-6. For another turns ratio, set the second inductance of T1 to {{tex:710\ \mu\text{H}/n^2}} and the gain by_n to {{tex:1/n}}. Set Pulse width in Gate. Then go back to the design values and try three coupling factors.</p>
-{{code:7}}
-<h3>You should see</h3>
-{{out:7}}
+<p>Set Stop time to 60e-6. For n = 1.4 type <code>710e-6/1.4^2</code> as the second inductance of T1 and <code>1/1.4</code> in the gain by_n. For n = 0.7 type <code>710e-6/0.7^2</code> and <code>1/0.7</code>. Set Pulse width in Gate. Then go back to the design values and Stop time <code>30e-6</code>. For the leakage type <code>sqrt(1 - 0.25/710)</code>, <code>sqrt(1 - 1/710)</code> and <code>sqrt(1 - 3/710)</code> as coefficient of coupling.</p>
+<h3>Read it on the scope</h3>
+<p>Turns ratio and duty cycle: read the peaks of the first and the sixth cycle of I_mag, and the peak of V_DS in the last cycle.</p>
+{{runs:1|N_p/N_r|Pulse width (%)|D_max by hand (%)|I_mag, cycle 1 (A)|I_mag, cycle 6 (A)|Peak V_DS (V)}}
+<p>Leakage, with n = 1 and 40 %:</p>
+{{runs:2|L_lk (µH)|Coupling k|Peak V_DS (V)}}
 {{fig:w7.png|Turns ratio 1. At 40 % every cycle is the same. At 52 % the core never gets back to zero, and the current climbs.}}
 <p><b>Duty cycle.</b> With n = 1 and 52 %, the current grows in every cycle. This model has a linear inductor. A real core would <b>saturate</b>: L_m collapses and the current shoots up.</p>
 <p><b>Turns ratio.</b> Fewer turns on the reset winding (n = 1.4) reset the core faster, so 52 % is allowed. But V_DS rises to 901 V. More turns (n = 0.7) keep V_DS at 639 V, but allow only 41 %. This is the trade of the whole circuit.</p>
@@ -267,7 +292,7 @@ outside only | fault_mode |  | D_reset open |  | None, D_reset open or Q1 stuck 
 <p>Here <i>g</i> is 1 while the gate is on. {{tex:i_s}} is the part of the load current that still flows through D_fwd:</p>
 {{TEX:i_s=\frac12\left(\frac{v_1}{R_{do} }+I_{load}\right)\quad\text{kept between 0 and } I_{load} }}
 <div class="box"><p><b>The diode is a tick box.</b> D_reset never lets {{tex:i_r}} go below zero. In the Integrator block, tick <b>Limit output</b> and set the lower limit to 0. That is the whole diode.</p></div>
-<h3>With the mouse</h3>
+<h3>Plan the blocks from the equations</h3>
 <p>Work in the free area below the circuit, one row at a time.</p>
 <table>
 <thead><tr><th>Row</th><th>Blocks</th><th>Gives</th></tr></thead>
@@ -278,39 +303,42 @@ outside only | fault_mode |  | D_reset open |  | None, D_reset open or Q1 stuck 
 <tr><td>Switch</td><td>v_DS times gate (0 or 1); Gain 1/0.3</td><td>switch current</td></tr>
 <tr><td>C_oss</td><td>Add <code>++--</code>: i_m, i_s, k times i_r, switch current; Gain 1/250e-12; Integrator</td><td>v_DS</td></tr>
 </table>
-{{fig:m8.png|The equation model. Top: L_m. Middle: the load and C_oss. Bottom: the reset winding and the switch.|0,0.575,1,1}}
-<h3>The same in code</h3>
-{{code:8}}
-<h3>You should see</h3>
-{{out:8}}
+{{fig:m8.png|The equation model. Top: L_m. Middle: the load and C_oss. Bottom: the reset winding and the switch.|bottom}}
+<h3>Build it</h3>
+{{build:8}}
+<h3>Compare the two models</h3>
+<p>Give Scope_eq a second input: open its settings and set <b>Number of input ports</b> to 2. Connect PS_V to input 2. Then put an <b>Add</b> block with signs <code>+-</code> on the two signals and a Scope behind it. It shows the difference.</p>
+<read>
+Peak, Simscape | PS_V curve: Max | 754.9 V
+Peak, equations | v_DS curve: Max | 754.9 V
+</read>
 {{fig:w8.png|Both models draw the same curve, ringing included.}}
 
 <h2>Step 9. Break it on purpose</h2>
 <p><b>Predict:</b> D_reset breaks open while Q1 is on. What will Q1 see when it opens next?</p>
-<h3>With the mouse</h3>
-<ol>
-<li>Delete the wire between I_rst_meter and D_reset and put an <b>SPST Switch</b> (Switches &amp; Breakers) in the gap. Closed resistance 1e-3, Open conductance 1e-9, Threshold 0.5.</li>
-<li>Drive it from a <b>Step</b> block through a Simulink-PS Converter: Step time 12e-6, Initial value 1, Final value 0. Run.</li>
-</ol>
-{{fig:m9.png|S_fault can now open the reset path.|0,0,1,0.56}}
-<h3>The same in code</h3>
-{{code:9}}
-<h3>You should see</h3>
-{{out:9}}
+<h3>Build it</h3>
+<p>Click the wire between I_rst_meter and D_reset and press <kbd>Delete</kbd>. Put the switch in the gap. The Step block controls it: 1 closes the switch, 0 opens it.</p>
+{{build:9}}
+<p>Run.</p>
+{{fig:m9.png|S_fault can now open the reset path.|top}}
+<h3>Read it on the scope</h3>
+<read>
+Cycle 1: peak of V_DS, reset current | Scope_V and Scope_R, 0 to 10 µs: Max | 755 V, 3.48 A
+Cycle 2: peak of V_DS, reset current | the same, 10 to 20 µs | 3042 V, 0.00 A
+</read>
 {{fig:w9.png|The first turn-off after the fault reaches 3042 V.}}
 <p><b>What it means.</b> One open diode, or one broken solder joint in the reset winding, and Q1 has no protection at all. The 3042 V exist only in the model, because its MOSFET never breaks down. A real one would break down at the first turn-off and take the core energy as heat.</p>
 
 <h2>Step 10. Make your own block and a 4-channel scope</h2>
-<h3>With the mouse</h3>
+<h3>Build it</h3>
 <ol>
 <li>Select T1, I_rst_meter, S_fault and D_reset and press <kbd>Ctrl</kbd>+<kbd>G</kbd>. Rename the subsystem Reset_Transformer.</li>
 <li>Press <kbd>Ctrl</kbd>+<kbd>M</kbd> and add the four <b>Edit</b> parameters from the table below.</li>
-<li>Put the three formulas from the table in the mask's initialization code.</li>
-<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>L_m</code>, <code>L_r</code> and <code>k</code> in T1, and <code>V_f</code> in D_reset.</li>
-<li>Give the Scope 4 input ports and a 4-by-1 layout. Connect PS_V, Gate, PS_R and I_mag to inputs 1 to 4.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. In T1 type <code>L_m_uH*1e-6</code> as inductance L1, <code>L_m_uH*1e-6/n^2</code> as inductance L2 and <code>sqrt(1 - L_lk_uH/L_m_uH)</code> as coefficient of coupling. In D_reset type <code>V_f</code> as forward voltage.</li>
+<li>Add one more <b>Scope</b> block and name it Scope. In its settings set <b>Number of input ports</b> = 4 and <b>Layout</b> = 4 rows by 1 column. Connect PS_V, Gate, PS_R and I_mag to inputs 1 to 4.</li>
 <li>Run. Then set the Step time of Fault to 1, change L_lk_uH in your block and run again.</li>
 </ol>
-{{fig:m10.png|The transformer and its reset path are now a single block with six ports.|0,0,1,0.56}}
+{{fig:m10.png|The transformer and its reset path are now a single block with six ports.|top}}
 <p>The mask of this small block:</p>
 <table>
 <thead><tr><th>Component</th><th>Parameter name</th><th>Symbol</th><th>Default</th><th>Unit</th><th>Physical meaning</th><th>Mask initialization formula</th></tr></thead>
@@ -320,16 +348,16 @@ outside only | fault_mode |  | D_reset open |  | None, D_reset open or Q1 stuck 
 <tr><td>D_reset</td><td><code>V_f</code></td><td>V_f</td><td>0.9</td><td>V</td><td>Forward voltage</td><td>used as it is</td></tr>
 </table>
 <p>If you change <code>n</code>, change the gain by_n outside the block to 1/n as well.</p>
-<h3>The same in code</h3>
-{{code:10}}
-<h3>You should see</h3>
-{{out:10}}
+<h3>Read it on the scope</h3>
+<read>
+Healthy peak | Scope channel 1, 0 to 10 µs: Max | 755 V
+Peak after the fault | Channel 1, 10 to 20 µs: Max | 3042 V
+</read>
 {{fig:w10.png|The four scope channels, the same as on the lab page: V_DS, the gate signal, the reset current and the magnetizing current. The dashed line marks the fault.}}
 <p><b>How to spot the fault on a scope.</b> Channel 3 has gone flat: D_reset no longer carries any current.</p>
-<p>The step also saves <code>trw_handson.slx</code> in the current folder, replacing an earlier copy.</p>
 
-<h2 class="new">The finished model: build_Circuit_007</h2>
-<p>Run <code>build_Circuit_007</code> in the same folder. It creates <code>Circuit_007_Tertiary_Reset.slx</code> with both models inside one masked block, Tertiary_Reset_Cell, opens D_reset at 32 µs and prints this comparison:</p>
+<h2 class="new">The finished model</h2>
+<p>Open <code>Circuit_007_Tertiary_Reset.slx</code> and press <kbd>Ctrl</kbd>+<kbd>T</kbd>. Both models sit inside one masked block, Tertiary_Reset_Cell. The test model opens D_reset at 32 µs. Open the Scope: each channel shows both models. You should read:</p>
 <table>
 <thead><tr><th>Quantity</th><th>Hand</th><th>Equations</th><th>Simscape</th></tr></thead>
 <tr><td>Magnetizing current when Q1 opens</td><td>1.61 A</td><td>1.61 A</td><td>1.61 A</td></tr>
@@ -371,8 +399,6 @@ outside only | fault_mode |  | D_reset open |  | None, D_reset open or Q1 stuck 
 <tr><td>The current climbs from cycle to cycle</td><td>The duty cycle is above the limit n/(1 + n). Set Pulse width to 40.</td></tr>
 <tr><td>"Magnitude of Coefficient of coupling must be less than 1"</td><td>k is 1 or more in T1. Type sqrt(1 - 1/710).</td></tr>
 <tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default. Press Stop, then type 30e-6 as the Stop time.</td></tr>
-<tr><td>"Unrecognized function or variable"</td><td>You ran a section before the ones above it. Run Step 0 and Step 1 and go down in order.</td></tr>
-<tr><td>A warning that <code>trw_handson</code> is "shadowing another name"</td><td>Harmless here. The file you saved in Step 10 has the same name.</td></tr>
 </table>
 
 <div class="box warn"><p><b>Before you try this on a bench.</b> 320 V DC can kill. It is energy class ES3, the highest in IEC 62368-1 and UL 62368-1, and the drain reaches more than twice that voltage. The input capacitor stays charged after switch-off, so discharge it and measure it before you touch anything. Many probes take only 300 to 600 V: use a high-voltage differential probe. Work with someone qualified.</p></div>

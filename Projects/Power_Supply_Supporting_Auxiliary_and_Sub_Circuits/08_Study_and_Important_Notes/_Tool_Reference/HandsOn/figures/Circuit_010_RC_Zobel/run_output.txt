@@ -1,0 +1,54 @@
+######## %% Step 0: predict the result with hand formulas
+Matching capacitor 10.0 nF
+Without the Zobel branch: ringing at 51.3 MHz, peak 569 V
+Load current settles at 6.4 A, time constant 0.5 us
+Zobel current peak 5.60 A after 67 ns
+Heat in the Zobel resistor 51.2 W, with the cable 49.2 W
+
+######## %% Step 1: make a new, empty model
+[> In run010 (line 17)] 
+
+######## %% Step 2: half-bridge, cable and load
+
+######## %% Step 3: ground, solver, meters and the scopes
+
+######## %% Step 4: solver settings and first run, without the Zobel branch
+Peak voltage 571 V, ringing at 51.2 MHz
+Load current: 3.95 A after 0.5 us, 6.39 A at the end
+
+######## %% Step 5: add the Zobel branch
+With the Zobel branch: peak voltage 319.7 V, peak Zobel current 5.60 A
+Total current from 0.2 us after the edge: highest 6.39 A, lowest 6.39 A
+
+######## %% Step 6: two currents that add up to a flat line, and the heat in R_Z
+0.5 us after the edge: load 3.94 A, Zobel 2.45 A, total 6.39 A
+Heat meter 19.66 uA2s in one cycle, heat in R_Z 49.1 W
+Peak power in R_Z 1566 W
+
+######## %% Step 7: experiments - other values, then the impedance over frequency
+    R_Z_Ohm    C_Z_nF    Peak_V    Peak_total_A    Total_after_500ns_A    Heat_W
+    _______    ______    ______    ____________    ___________________    ______
+
+      50          2       344          6.39               4.01              9.6 
+      50         10       320          6.39               6.39             49.1 
+      50         50       320          9.72               9.02              243 
+      15          2       435          9.36               3.72              9.4 
+
+    f_kHz    By_hand_R_and_L    Z_without_Zobel_Ohm    Z_with_Zobel_Ohm
+    _____    _______________    ___________________    ________________
+
+      10            50                    50                  50       
+     100            52                  52.4                  50       
+    1000           165                 166.5                  50       
+    5000           787                1044.6                  50       
+
+######## %% Step 8: the same circuit written as equations (four Integrator blocks)
+Peak: Simscape 319.7 V, equations 319.7 V. Largest difference 0.00 V
+
+######## %% Step 9: fault - the Zobel branch breaks open at 26 us
+Edge at 20 us, healthy: peak voltage 319.7 V, peak total current 6.39 A
+Edge at 30 us, branch open: lowest voltage -251 V
+Edge at 40 us, branch open: peak voltage 571 V, peak Zobel current 0.00 A
+
+######## %% Step 10: turn the branch into your own masked block; 4-channel Scope
+With your block: healthy peak 319.7 V, peak after the fault 571 V
