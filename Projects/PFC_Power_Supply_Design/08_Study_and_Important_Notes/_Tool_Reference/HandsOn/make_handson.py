@@ -97,16 +97,18 @@ SIM = {"DiscretePulseGenerator": "Sources > Pulse Generator", "Step": "Sources >
        "DiscreteIntegrator": "Discrete > Discrete-Time Integrator", "Relay": "Discontinuities > Relay",
        "Sin": "Sources > Sine Wave", "Sqrt": "Math Operations > Sqrt", "TransportDelay": "Continuous > Transport Delay", "Lookup_n-D": "Lookup Tables > 1-D Lookup Table",
        "Display": "Sinks > Display", "Mux": "Signal Routing > Mux", "Demux": "Signal Routing > Demux",
-       "Selector": "Signal Routing > Selector", "Abs": "Math Operations > Abs", "Signum": "Math Operations > Sign"}
+       "Selector": "Signal Routing > Selector", "Abs": "Math Operations > Abs", "Delay": "Discrete > Delay", "TransferFcn": "Continuous > Transfer Fcn",
+       "ManualSwitch": "Signal Routing > Manual Switch", "SumOfElements": "Math Operations > Sum of Elements", "Signum": "Math Operations > Sign"}
 FL = {"Electrical Reference": "Connectors & References", "Voltage Sensor": "Sensors & Transducers",
-      "Current Sensor": "Sensors & Transducers"}
+      "Current Sensor": "Sensors & Transducers", "Controlled Voltage Source": "Electrical Sources"}
 TWO = {"LConn 1": "(+)", "RConn 1": "(−)"}
 SENSOR = lambda q: {"LConn 1": "(+)", "RConn 1": q, "RConn 2": "(−)"}
-ARRIVES = {"Voltage Source": 1, "Current Source": 1, "Voltage Sensor": 1, "Electrical Reference": 1,
+ARRIVES = {"Voltage Source": 1, "Controlled Voltage Source": 1, "Current Source": 1, "Voltage Sensor": 1, "Electrical Reference": 1,
            "Pulse Voltage Source": 1, "Pulse Current Source": 1}            # blocks that come out of the library turned down
 PINS = {"Diode": {"LConn 1": "anode", "RConn 1": "cathode"},
         "MOSFET (Ideal, Switching)": {"LConn 1": "gate", "RConn 1": "drain", "RConn 2": "source"},
         "IGBT (Ideal, Switching)": {"LConn 1": "gate", "RConn 1": "collector", "RConn 2": "emitter"},
+        "Controlled Voltage Source": {"LConn 1": "(+)", "RConn 1": "control", "RConn 2": "(−)"},
         "Voltage Sensor": SENSOR("V"), "Current Sensor": SENSOR("I"),
         "SPST Switch": {"LConn 1": "control", "LConn 2": "contact 1", "RConn 1": "contact 2"},
         "Mutual Inductor": {"LConn 1": "1+", "LConn 2": "1−", "RConn 1": "2+", "RConn 2": "2−"},
@@ -132,6 +134,8 @@ def load_design(path):
                 b["lib"] = "nesl_utility/Connection Label"
             if b["type"] in ("Step", "Sin"):
                 b["set"] = [x for x in b["set"] if x[0] != "SampleTime"]
+            if b["type"] == "Sum" and ("Inputs", "+") in [(x[0], x[2]) for x in b["set"]]:   # one input, a whole list
+                b.update(type="SumOfElements", set=[])
             if b["type"] == "Switch":            # the library block already comes with these
                 b["set"] = [x for x in b["set"] if x[0] not in ("Criteria", "InputSameDT", "SaturateOnIntegerOverflow")]
             have = {x[0] for x in b["set"]}
@@ -332,7 +336,7 @@ def calc(text, env):
             row = lambda a, b: f"<tr><td>{a}</td><td>{b}</td></tr>"
             tex = lambda x: "{{tex:" + re.sub(r"\}(?=\})", "} ", r"\displaystyle " + x) + (" }}" if x.endswith("}") else "}}")
             if not rest:                                      # a formula with another sign, such as "about equal"
-                lhs, sign, right = re.split(r" (\\approx|\\ge) ", lhs)
+                lhs, sign, right = re.split(r" (\\approx|\\ge|\\le) ", lhs)
                 out.append(f'<table class="calc">{row(tex(lhs), tex(sign + " " + right))}</table>')
                 continue
             out.append('<table class="calc">' + "".join(row(tex(lhs) if not i else "", tex("= " + x))
@@ -340,7 +344,7 @@ def calc(text, env):
         elif line.startswith("chk: "):
             name, expr = line[5:].split(" = ", 1)
             expr, want = expr.split(" ~ ")
-            env[name] = eval(expr, {"sqrt": math.sqrt, "pi": math.pi, "exp": math.exp, "log": math.log, "sin": math.sin, "cos": math.cos, "tan": math.tan, "asin": math.asin, "acos": math.acos, "min": min}, env)
+            env[name] = eval(expr, {"sqrt": math.sqrt, "pi": math.pi, "exp": math.exp, "log": math.log, "sin": math.sin, "cos": math.cos, "tan": math.tan, "asin": math.asin, "acos": math.acos, "atan": math.atan, "min": min}, env)
             assert abs(env[name] - float(want)) <= 0.006 * abs(float(want)), f"{line}: got {env[name]}"
         else:
             out.append(f"<p>{line}</p>")

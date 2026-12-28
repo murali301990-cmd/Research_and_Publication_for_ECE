@@ -1,0 +1,1044 @@
+<!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/PFC_G2_Boost_CCM/PFC_G2_Boost_CCM_HandsOn.m -->
+<!-- extra sin_n: Sample time = <code>1e-5</code> -->
+<!-- extra cos_n: Sample time = <code>1e-5</code> -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PFC guide 2: the boost PFC in continuous conduction, hands-on Simulink and Simscape guide</title>
+<!-- css -->
+<style>.tight td,.tight th{padding-top:.18em!important;padding-bottom:.18em!important}</style>
+</head>
+<body>
+
+<h1>PFC guide 2: the boost PFC</h1>
+<p class="sub">Calculate it by hand, then build it in Simulink and Simscape Electrical, with the mouse, one step at a time</p>
+
+<p>Guide 1 ended with a problem: no passive circuit gets a power factor above about 0.9. This guide builds the circuit that solved it. A choke, a transistor and a diode sit behind the bridge, and a controller makes the mains current follow the mains voltage.</p>
+<table>
+<thead><tr><th>Specification</th><th>Value</th></tr></thead>
+<tr><td>Mains</td><td>90 V to 264 V AC, 50 Hz</td></tr>
+<tr><td>Output</td><td>400 V DC, 300 W</td></tr>
+<tr><td>Switching frequency</td><td>100 kHz</td></tr>
+<tr><td>Hold-up time</td><td>20 ms at full load, down to 320 V</td></tr>
+<tr><td>Choke, bus capacitor</td><td>600 µH, 270 µF</td></tr>
+</table>
+<p>What you will measure in your own model at 300 W:</p>
+<table>
+<thead><tr><th>Mains</th><th>Current, A RMS</th><th>Power factor</th><th>THD</th><th>Highest harmonic, share of its Class D limit</th></tr></thead>
+<tr><td>230 V, plain rectifier with the same parts</td><td>2.680</td><td>0.498</td><td>174 %</td><td>588 %, fails</td></tr>
+<tr><td>90 V, boost PFC</td><td>3.459</td><td>0.999</td><td>3.3 %</td><td>11 %</td></tr>
+<tr><td>230 V, boost PFC</td><td>1.317</td><td>0.998</td><td>5.8 %</td><td>17 %</td></tr>
+<tr><td>264 V, boost PFC</td><td>1.148</td><td>0.996</td><td>8.3 %</td><td>19 %</td></tr>
+</table>
+<p>The same 300 W need half the current. And the supply passes the limits at every mains voltage, with a lot of room.</p>
+
+<h3>What this guide covers</h3>
+<table>
+<thead><tr><th>Topic</th><th>Idea</th><th>Calculation</th><th>In the model</th></tr></thead>
+<tr><td>Conventional boost PFC</td><td>1</td><td>Parts A, D</td><td>Step 2</td></tr>
+<tr><td>Continuous conduction mode</td><td>2</td><td>Part B</td><td>Steps 5 and 8</td></tr>
+<tr><td>Average current mode control</td><td>3</td><td>Part F</td><td>Step 5</td></tr>
+<tr><td>Peak current mode control</td><td>4</td><td>Part H</td><td>Step 10</td></tr>
+<tr><td>Multiplier and feed-forward</td><td>5</td><td>Part G</td><td>Steps 6 and 7</td></tr>
+<tr><td>Boost inductor and core</td><td>6</td><td>Parts B, C</td><td>Step 8</td></tr>
+<tr><td>Bulk capacitor and hold-up</td><td>7</td><td>Part E</td><td>Step 9</td></tr>
+</table>
+
+<h3>What you need</h3>
+<ul>
+<li>MATLAB with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
+<li>The finished model <code>PFC_G2_Boost_CCM.slx</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / PFC_G2_Boost_CCM</code>, to compare with at the end.</li>
+<li>Patience: the transistor switches 6000 times in one run, so a run takes about half a minute. Save after every step.</li>
+</ul>
+
+<h3>How to work through it</h3>
+<ol>
+<li>Read the seven ideas. They need no formula.</li>
+<li>Work out the numbers of Step 0 on paper. Every line of the calculation is shown.</li>
+<li>Read the chapter about the ten modules. It explains every part, with a worked example.</li>
+<li>Do the steps in order. You place every block and draw every wire with the mouse. There is no code to type.</li>
+<li>Run the model, read the displays, and compare with the green table.</li>
+</ol>
+<div class="box"><p><b>How to read a block table.</b></p>
+<ul>
+<li><b>Name:</b> click the text under the block and type this name. Several names in one row are several blocks with the same settings.</li>
+<li><b>Library:</b> where the block is in the Library Browser. A quicker way: double-click an empty spot in the model and type the block's name.</li>
+<li><b>Set:</b> double-click the block and enter these values. Everything not listed keeps its default.</li>
+<li><b>Ctrl+R:</b> how many times to press it. Each press turns the selected block a quarter turn clockwise.</li>
+</ul></div>
+
+<h2 class="new">Seven ideas in plain words</h2>
+<figure>
+<svg viewBox="0 0 760 330" role="img" aria-label="Circuit of the boost PFC. Mains, diode bridge, choke, transistor to the minus rail, boost diode, bus capacitor and load. Below it the controller: the bus voltage is compared with 400 V in the voltage loop, the multiplier makes the current command from the error voltage, the rectified mains and its RMS value, and the current loop drives the transistor through the pulse width modulator." font-family="Segoe UI, Arial, sans-serif" font-size="12.500" fill="#1c2430">
+<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#46525f"/></marker></defs>
+<g stroke="#143f78" stroke-width="2" fill="none"><circle cx="40" cy="92" r="18"/><path d="M30 92q5 -10 10 0t10 0"/><path d="M40 74V40H110M40 110V146H110"/><rect x="110" y="28" width="76" height="130" rx="4" fill="#f1f6fc"/><path d="M186 44H236"/><path d="M236 44q7 -14 14 0q7 -14 14 0q7 -14 14 0q7 -14 14 0"/><path d="M292 44H436M462 44H690"/><path d="M186 146H690"/><path d="M370 44V74M370 112V146"/><path d="M436 34V54L456 44zM458 34V54" fill="#fff"/><path d="M560 44V88M546 88H574M546 96H574M560 96V146"/><path d="M690 44V68M690 122V146"/><rect x="668" y="68" width="44" height="54" fill="#fff"/></g>
+<rect x="352" y="74" width="36" height="38" rx="3" fill="#fff" stroke="#143f78" stroke-width="2"/>
+<g text-anchor="middle"><text x="148" y="90">diode</text><text x="148" y="106">bridge</text><text x="264" y="24" font-weight="600">L1, 600 µH</text><text x="370" y="98" font-weight="600">Q1</text><text x="448" y="24" font-weight="600">D5</text><text x="690" y="92">load</text><text x="690" y="108">300 W</text></g>
+<text x="582" y="90" font-weight="600">C_bus</text><text x="582" y="106">270 µF</text><text x="716" y="48" font-weight="600">+400 V</text><text x="16" y="66">v</text><text x="302" y="36">i_L →</text>
+<g fill="#fff" stroke="#b07600" stroke-width="1.600"><rect x="540" y="214" width="130" height="50" rx="4"/><rect x="376" y="214" width="130" height="50" rx="4"/><rect x="212" y="214" width="130" height="50" rx="4"/><rect x="376" y="286" width="130" height="36" rx="4"/></g>
+<g text-anchor="middle"><text x="605" y="235" font-weight="600">Voltage loop</text><text x="605" y="252">slow, 10 Hz</text><text x="441" y="235" font-weight="600">Multiplier</text><text x="441" y="252">V_ea · |v| / V_rms²</text><text x="277" y="235" font-weight="600">Current loop</text><text x="277" y="252">fast, 8 kHz, and PWM</text><text x="441" y="309">V_rms of the mains</text></g>
+<g stroke="#46525f" stroke-width="1.500" fill="none" marker-end="url(#ar)"><path d="M640 146V212" stroke-dasharray="4 3"/><path d="M540 239H508"/><path d="M376 239H344"/><path d="M441 286V266"/><path d="M320 146V212" stroke-dasharray="4 3"/><path d="M212 239H190V190H346V93"/><path d="M210 146V178H420V212" stroke-dasharray="4 3"/></g>
+<text x="646" y="190">bus voltage</text><text x="518" y="230">V_ea</text><text x="348" y="230">i_ref</text><text x="426" y="190">|v|</text><text x="260" y="206">i_L</text><text x="150" y="206">gate</text>
+</svg>
+<figcaption>The boost PFC. Blue is the power stage, brown is the controller. Dashed lines are measured signals.</figcaption>
+</figure>
+
+<h3>Idea 1. The boost converter: a ram pump</h3>
+<p>A ram pump lifts water from a stream into a tank that is <b>higher than the stream</b>, without a motor. Water runs down a long pipe. A valve slams shut. The heavy water cannot stop at once, so it pushes itself through a one-way valve up into the tank.</p>
+<table class="tight">
+<thead><tr><th>Ram pump</th><th>Boost PFC</th></tr></thead>
+<tr><td>Stream, its pressure rises and falls</td><td>Rectified mains, 0 to 325 V, 100 times a second</td></tr>
+<tr><td>Moving water in the pipe</td><td>Current in the choke L1</td></tr>
+<tr><td>Fast valve, open: water runs freely</td><td>Transistor Q1, on</td></tr>
+<tr><td>One-way valve</td><td>Boost diode D5</td></tr>
+<tr><td>High tank</td><td>Bus capacitor at 400 V</td></tr>
+</table>
+<p><b>What happens.</b> With Q1 on, the choke lies directly across the rectified mains. Its current rises and its magnetic field fills with energy. With Q1 off, the current must continue. The voltage of the choke turns around and adds to the mains until D5 opens into the 400 V bus. One difference to the pump: a real pump spills water while its valve is open. The choke spills nothing, it stores.</p>
+<div class="box"><p><b>Remember:</b> the momentum of the choke current lets the mains deliver power at any voltage, even at 20 V. So the current can follow the voltage all the time.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “The boost stage is there because we need 400 V.” Its real job is to shape the current. The bus must be above the mains peak because only then can the choke current be forced to fall. If the mains rises above the bus, current flows straight through L1 and D5, and Q1 cannot stop it.</p></div>
+
+<h3>Idea 2. Continuous conduction: a flywheel that never stops</h3>
+<p>A potter kicks a heavy wheel again and again. If the kicks come often enough, the wheel only slows a little between them. That is <b>continuous conduction</b> (CCM). If the wheel is light or the kicks are weak, it stops before the next kick. That is <b>discontinuous conduction</b> (DCM).</p>
+<table class="tight">
+<thead><tr><th>Wheel</th><th>Converter</th></tr></thead>
+<tr><td>Speed</td><td>Choke current</td></tr>
+<tr><td>Weight</td><td>Inductance</td></tr>
+<tr><td>Kick</td><td>Q1 on</td></tr>
+<tr><td>Average speed</td><td>Current that the mains sees behind its filter</td></tr>
+<tr><td>Wobble of the speed</td><td>Ripple current</td></tr>
+</table>
+<p><b>What happens.</b> In CCM the ripple rides on a large average current. In DCM the current falls to zero in every period and waits. Both happen in the same converter: near the zero crossing of the mains the average current is small, so the wheel stops there.</p>
+<div class="box"><p><b>Remember:</b> CCM is not a property of the choke. It depends on L, the load, and the moment in the line cycle.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “A CCM PFC is always in CCM.” At 230 V and full load this converter is in DCM for about a quarter of the time. In CCM the duty cycle hardly depends on the current. In DCM it does, so the control loop behaves differently, and you see a small kink in the current.</p></div>
+
+<h3>Idea 3. Average current mode: cruise control</h3>
+<p>The road goes up and down, but the car keeps the wanted speed. Cruise control compares the wanted with the real speed and corrects the throttle until the difference is gone.</p>
+<table class="tight">
+<thead><tr><th>Car</th><th>Converter</th></tr></thead>
+<tr><td>Wanted speed</td><td>Current command i_ref, a rectified sine wave</td></tr>
+<tr><td>Real speed</td><td>Choke current</td></tr>
+<tr><td>Throttle</td><td>Duty cycle of Q1</td></tr>
+<tr><td>Hills</td><td>The changing mains voltage</td></tr>
+<tr><td>Map that knows the hills in advance</td><td>Duty feed-forward, 1 − v/V<sub>o</sub></td></tr>
+</table>
+<p><b>What happens.</b> The error between i_ref and i_L goes through an amplifier with a proportional and an integral part. The integral part removes the average error, so the <b>average</b> current follows the command, and the ripple does not matter. The amplifier output is compared with a sawtooth, and that makes the pulses.</p>
+<div class="box"><p><b>Remember:</b> the current loop makes the choke behave like a current source. What the mains sees is the average, so control the average.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “A faster current loop is always better.” The ripple also passes the amplifier. If its slope becomes steeper than the sawtooth, the comparator loses its order, and the pulses become irregular.</p></div>
+
+<h3>Idea 4. Peak current mode: a cable car with a height limit</h3>
+<p>Every 10 µs a clock lets the current rise. When it touches the limit, it is sent down. That is all. No amplifier, no waiting, and every pulse is checked.</p>
+<table class="tight">
+<thead><tr><th>Cable car</th><th>Converter</th></tr></thead>
+<tr><td>Departure by the clock</td><td>100 kHz clock turns Q1 on</td></tr>
+<tr><td>Height limit</td><td>Current command</td></tr>
+<tr><td>Sent down at the limit</td><td>Comparator resets the latch, Q1 off</td></tr>
+<tr><td>Limit that sinks during the trip</td><td>Slope compensation</td></tr>
+</table>
+<p><b>What happens.</b> A small error at the start of a period changes the time until the limit is reached. If the way down is steeper than the way up, that is, above 50 % duty, the error becomes <b>larger</b> from period to period. Long and short pulses alternate. An added ramp cures this.</p>
+<div class="box"><p><b>Remember:</b> peak control is fast and protects every pulse, but it controls the wrong value. The mains sees the average, and the distance between peak and average changes along the sine wave.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “Slope compensation makes peak current mode as good as average current mode.” It makes it stable. It also moves the average further away from the command, so the current of a PFC becomes more distorted.</p></div>
+
+<h3>Idea 5. Multiplier and feed-forward: shape times size</h3>
+<p>Think of a photocopier with a zoom button. The original gives the shape, the zoom gives the size. Here the original is the rectified mains voltage, and the zoom is set by the power that the load needs.</p>
+<table class="tight">
+<thead><tr><th>Copier</th><th>Controller</th></tr></thead>
+<tr><td>Original</td><td>|v|, the rectified mains</td></tr>
+<tr><td>Zoom, moved slowly</td><td>Error voltage V_ea of the bus voltage loop</td></tr>
+<tr><td>Copy</td><td>Current command i_ref</td></tr>
+<tr><td>Correction for a larger original</td><td>Division by V_rms²</td></tr>
+</table>
+<p><b>What happens.</b> At 264 V the original is almost three times as large as at 90 V. For the same power the current must be three times <b>smaller</b>. So the zoom must change by three times three, that is nine. Dividing by the square of the RMS voltage does this at once. V_ea is then a pure power command: here 1 V means 100 W, at any mains voltage.</p>
+<div class="box"><p><b>Remember:</b> the first factor 1/V_rms corrects the larger voltage, the second one the smaller current.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “Divide by V_rms once, then the current no longer depends on the mains.” The current then stays the same, but the power still rises with the voltage. A constant <b>power</b> needs the square.</p></div>
+
+<h3>Idea 6. The boost inductor: a spring with a soft end</h3>
+<p>A choke stores energy like a spring. A longer spring moves less for the same push: more inductance, less ripple. Pull harder, and the spring gets softer. A powder core does the same: at high current its inductance falls.</p>
+<table class="tight">
+<thead><tr><th>Spring</th><th>Choke</th></tr></thead>
+<tr><td>Tension</td><td>Current</td></tr>
+<tr><td>Stored energy</td><td>½ L I²</td></tr>
+<tr><td>Spring that gets softer under load</td><td>Powder core: L falls slowly with the current</td></tr>
+<tr><td>String that suddenly snaps</td><td>Ferrite core without enough air gap: L collapses</td></tr>
+</table>
+<p><b>What happens.</b> The energy is stored mostly in gaps: in one air gap of a ferrite core, or in countless tiny gaps between the grains of a powder core. Turns multiply the inductance by their square, but they also push the core closer to its limit.</p>
+<div class="box"><p><b>Remember:</b> design a PFC choke at the peak current of the lowest mains voltage. The inductance on the label is the value without current.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “I need 600 µH, so I choose the turns for 600 µH.” Here that gives 86 turns, and only about 440 µH remain under load. The design needs 110 turns.</p></div>
+
+<h3>Idea 7. The bulk capacitor: a water tower</h3>
+<p>The town uses water steadily. The pump delivers in waves. The tower in between takes the waves, and it feeds the town when the pump stops.</p>
+<table class="tight">
+<thead><tr><th>Water tower</th><th>Bus capacitor</th></tr></thead>
+<tr><td>Pump in waves</td><td>Mains power, 0 to 600 W, 100 times a second</td></tr>
+<tr><td>Steady use</td><td>Load, 300 W</td></tr>
+<tr><td>Water level</td><td>Bus voltage</td></tr>
+<tr><td>Small waves of the level</td><td>100 Hz ripple</td></tr>
+<tr><td>Time until the tower is too low</td><td>Hold-up time</td></tr>
+</table>
+<p><b>What happens.</b> A perfect sine current means that the power must pulse. The capacitor takes the surplus at the top and gives it back in the valley. The controller must <b>ignore</b> this ripple. If it tries to remove it, it bends the current.</p>
+<div class="box"><p><b>Remember:</b> the 100 Hz ripple of the bus is not a fault. It is the price of a power factor of 1. That is why the voltage loop is slow.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “A higher switching frequency makes the bus capacitor smaller.” It makes the choke smaller. The capacitor has to bridge 100 Hz and a mains failure, and neither knows the switching frequency.</p></div>
+
+<h2 class="new">Step 0. Predict the answer first</h2>
+<h3>Given values</h3>
+<given>
+P | 300 W | Load power | P=300
+V_o | 400 V | Bus voltage | Vo=400
+V_{ac} | 90 V | Lowest line voltage, RMS. The highest is 264 V | U=90
+f_l | 50 Hz | Line frequency | fl=50
+f_s | 100 kHz | Switching frequency | fs=100e3
+\eta | 95 % | Efficiency, a first guess | eta=0.95
+K_m | 100 W/V | Multiplier gain: 1 V of V_ea means 100 W | Km=100
+</given>
+<h3>How each calculation is written</h3>
+<p>Every calculation has the same order: what you look for, the formula, the numbers put in, one line of arithmetic at a time, and the result with its unit. Put every value in basic units first: 600 µH is 600 × 10<sup>−6</sup> H.</p>
+<h3>Part A. Mains current and duty cycle</h3>
+<p>The lowest mains voltage needs the highest current. So the power stage is designed at 90 V.</p>
+<calc>
+# Input power
+eq: P_{in} = \frac{P}{\eta} = \frac{300}{0.95} = 316\ \text{W}
+chk: Pin = P/eta ~ 316
+# Mains current at 90 V
+eq: I = \frac{P_{in} }{V_{ac} } = \frac{316}{90} = 3.51\ \text{A RMS}
+chk: I = Pin/U ~ 3.51
+eq: \hat I = \sqrt2\times3.51 = 4.96\ \text{A}
+chk: Ip = sqrt(2)*I ~ 4.96
+# Peak of the mains
+eq: V_{pk} = \sqrt2\times90 = 127.3\ \text{V}
+chk: Vp = sqrt(2)*U ~ 127.3
+At 264 V it is 373 V. The bus of 400 V is above it, as a boost converter needs.
+chk: Vph = sqrt(2)*264 ~ 373.4
+# Duty cycle at the peak
+In a steady state, the choke gains as many volt-seconds in the on-time as it loses in the off-time:
+eq: v\,D = (V_o-v)\,(1-D)
+Solve for D:
+eq: D = 1-\frac{v}{V_o}
+At the peak of 90 V:
+eq: D = 1-\frac{127.3}{400} = 1-0.318 = 0.682
+chk: D = 1-Vp/Vo ~ 0.682
+At the peak of 230 V:
+eq: D = 1-\frac{325.3}{400} = 0.187
+chk: D230 = 1-sqrt(2)*230/Vo ~ 0.187
+At the zero crossing it is 1. The transistor then stays on almost all the time.
+</calc>
+<h3>Part B. Inductance, ripple, and where CCM ends</h3>
+<calc>
+# Wanted ripple
+Choose 30 % of the peak current, from the lowest to the highest point:
+eq: \Delta I = 0.30\times4.96 = 1.49\ \text{A}
+chk: dIw = 0.3*Ip ~ 1.49
+# Inductance
+While Q1 is on, the choke sees the mains voltage for the time D/f<sub>s</sub>:
+eq: L = \frac{V_{pk}\,D}{\Delta I\,f_s} = \frac{127.3\times0.682}{1.49\times100\,000} = 583\ \mu\text{H}
+chk: Lmin = Vp*D/(dIw*fs) ~ 583e-6
+Take <b>L = 600 µH</b>.
+chk: L = 600e-6 ~ 600e-6
+# Real ripple and highest choke current at 90 V
+eq: \Delta I = \frac{127.3\times0.682}{600\times10^{-6}\times100\,000} = \frac{86.8}{60} = 1.45\ \text{A}
+chk: dI = Vp*D/(L*fs) ~ 1.45
+eq: \hat I_L = 4.96+\frac{1.45}{2} = 5.69\ \text{A}
+chk: ILp = Ip+dI/2 ~ 5.69
+# Where is the ripple largest?
+v × (1 − v/400) is largest at half the bus voltage, v = 200 V, where D = 0.5:
+eq: \Delta I_{max} = \frac{200\times0.5}{60} = 1.67\ \text{A}
+chk: dImx = 200*0.5/(L*fs) ~ 1.667
+# When does the current stay continuous?
+The average must be larger than half of the ripple. The current follows the voltage, i = g × v. So
+eq: g\,v \ge \frac{v\,(1-v/V_o)}{2\,L\,f_s}
+v cancels out. The voltage above which CCM begins is
+eq: v_{CCM} = V_o\,(1-2\,L\,f_s\,g)
+with
+eq: 2\,L\,f_s = 2\times600\times10^{-6}\times100\,000 = 120\ \Omega
+chk: Zc = 2*L*fs ~ 120
+# At 90 V
+eq: g = \frac{P_{in} }{V_{ac}^2} = \frac{316}{8100} = 0.0390\ \text{A/V}
+chk: g90 = Pin/U**2 ~ 0.0390
+120 × 0.0390 = 4.7 is above 1, so v<sub>CCM</sub> is negative: <b>CCM all the time.</b>
+chk: c90 = Zc*g90 ~ 4.68
+# At 230 V
+eq: g = \frac{316}{230^2} = \frac{316}{52\,900} = 0.00597\ \text{A/V}
+chk: g230 = Pin/230**2 ~ 0.00597
+eq: v_{CCM} = 400\times(1-120\times0.00597) = 400\times0.284 = 113\ \text{V}
+chk: vc = Vo*(1-Zc*g230) ~ 113.5
+eq: \theta = \arcsin\frac{113}{325} = 20.4^\circ = 1.13\ \text{ms after the zero crossing}
+chk: tc = asin(vc/(sqrt(2)*230))*180/pi/18 ~ 1.134
+Below 113 V the converter is in DCM. That is 2.3 ms of every 10 ms.
+# How large would L have to be for CCM everywhere at 230 V?
+eq: L \ge \frac{1}{2\,f_s\,g} = \frac{1}{200\,000\times0.00597} = 837\ \mu\text{H}
+chk: Lcc = 1/(2*fs*g230) ~ 837e-6
+</calc>
+<h3>Part C. A real core for the choke</h3>
+<p>The core is a toroid of the powder material Kool Mµ, part number <b>0077083A7</b> from Magnetics. Its data sheet [1] gives:</p>
+<table class="given"><thead><tr><th>Quantity</th><th>Value</th><th>Meaning</th></tr></thead>
+<tr><td>A<sub>L</sub></td><td>81 nH per turn², ± 8 %</td><td>Inductance of one turn, without current</td></tr>
+<tr><td>A<sub>e</sub></td><td>107 mm²</td><td>Cross-section of the core</td></tr>
+<tr><td>l<sub>e</sub></td><td>98.4 mm</td><td>Length of the magnetic path</td></tr>
+<tr><td>V<sub>e</sub></td><td>10 600 mm³</td><td>Volume</td></tr>
+<tr><td>Window</td><td>427 mm²</td><td>Room for the wire in the hole</td></tr></table>
+<calc>
+# First guess for the turns, without current
+eq: N = \sqrt{\frac{L}{A_L} } = \sqrt{\frac{600}{0.081} } = \sqrt{7407} = 86
+chk: N0 = sqrt(600/0.081) ~ 86
+# Field at the peak current
+The maker's formulas use the old unit oersted, with the path length in centimetres:
+eq: H = \frac{0.4\pi\,N\,\hat I}{l_e} = \frac{1.257\times86\times4.96}{9.84} = 54.5\ \text{Oe}
+chk: H86 = 0.4*pi*86*Ip/9.84 ~ 54.5
+# What is left of the inductance?
+The maker's curve [2] for this material (60µ) is, with H in oersted,
+eq: k = \frac{0.01}{0.01+2.142\times10^{-6}\,H^{1.855} }
+eq: H^{1.855} = 54.5^{1.855} = 1660
+chk: h86 = H86**1.855 ~ 1663
+eq: k = \frac{0.01}{0.01+0.00356} = 0.737
+chk: k86 = 0.01/(0.01+2.142e-6*h86) ~ 0.737
+eq: L = 0.737\times600 = 442\ \mu\text{H}
+chk: L86 = k86*600 ~ 442.4
+Too little. More turns are needed.
+# Second try: 110 turns
+eq: L_0 = 110^2\times81\ \text{nH} = 12\,100\times81\ \text{nH} = 980\ \mu\text{H}
+chk: L0 = 110**2*81e-9 ~ 980e-6
+eq: H = \frac{1.257\times110\times4.96}{9.84} = 69.7\ \text{Oe}
+chk: H110 = 0.4*pi*110*Ip/9.84 ~ 69.7
+eq: H^{1.855} = 69.7^{1.855} = 2625
+chk: h110 = H110**1.855 ~ 2625
+eq: k = \frac{0.01}{0.01+0.00562} = 0.640
+chk: k110 = 0.01/(0.01+2.142e-6*h110) ~ 0.640
+eq: L = 0.640\times980 = 627\ \mu\text{H}
+chk: L110 = k110*L0 ~ 627.4e-6
+<b>110 turns.</b> With the lowest tolerance, −8 %, 577 µH are left, and the ripple is 4 % larger. That is fine.
+chk: Lt = 0.92*L110 ~ 577e-6
+# Does the wire fit?
+Copper wire of 1.0 mm diameter has 0.785 mm²:
+eq: \frac{110\times0.785}{427} = \frac{86.4}{427} = 20\ \%
+chk: wf = 110*0.7854/427 ~ 0.202
+of the window. That is easy to wind by hand. At this filling one turn is 54.3 mm long [1].
+# Resistance of the winding
+eq: l_{Cu} = 110\times0.0543 = 5.97\ \text{m}
+chk: lcu = 110*0.0543 ~ 5.973
+eq: R_{20} = \frac{0.0175\times5.97}{0.785} = 0.133\ \Omega
+chk: R20 = 0.0175*lcu/0.7854 ~ 0.133
+Hot copper at 100 °C has 31 % more:
+eq: R_L = 1.31\times0.133 = 0.174\ \Omega
+chk: Rh = 1.31*R20 ~ 0.1743
+The model uses <b>0.18 Ω</b>.
+# Copper loss at 90 V
+eq: P_{Cu} = I^2 R_L = 3.51^2\times0.18 = 12.3\times0.18 = 2.2\ \text{W}
+chk: Pcu = I**2*0.18 ~ 2.217
+# Core loss
+Only the ripple counts, not the slow 50 Hz part. Swing of the flux density at the peak of 90 V:
+eq: \Delta B = \frac{V_{pk}\,D}{f_s\,N\,A_e} = \frac{86.8}{100\,000\times110\times107\times10^{-6} } = 0.0738\ \text{T}
+chk: dB = Vp*D/(fs*110*107e-6) ~ 0.0738
+The maker's formula takes half of the swing, in tesla, and the frequency in kilohertz:
+eq: P_v = 44.30\,B^{1.988}\,f^{1.541} = 44.30\times0.0369^{1.988}\times100^{1.541} = 44.30\times0.00142\times1208 = 76\ \text{mW/cm}^3
+chk: Pv = 44.30*(dB/2)**1.988*100**1.541 ~ 75.8
+eq: P_{core} = 76\times10.6 = 0.80\ \text{W}
+chk: Pco = Pv*10.6e-3 ~ 0.803
+# Temperature
+A common estimate for toroids uses the loss in mW and the surface in cm², here 73 cm²:
+eq: \Delta T = \left(\frac{2217+803}{73}\right)^{0.833} = 41.4^{0.833} = 22\ ^\circ\text{C}
+chk: dT = ((Pcu+Pco)*1000/73)**0.833 ~ 22.2
+The core runs cool. A smaller one would also work, but with less inductance at full current.
+</calc>
+<h3>Part D. Transistor, diodes and losses</h3>
+<calc>
+# Voltage rating
+Both Q1 and D5 see the bus: 400 V, up to 430 V before the protection acts. Take <b>600 V or 650 V</b> types.
+# RMS current of the transistor at 90 V
+The choke current flows through Q1 for the share D of the time. Averaged over a sine wave:
+eq: I_Q = I\,\sqrt{1-\frac{8\sqrt2\,V_{ac} }{3\pi\,V_o} } = 3.51\times\sqrt{1-0.270} = 3.00\ \text{A}
+chk: IQ = I*sqrt(1-8*sqrt(2)*U/(3*pi*Vo)) ~ 3.0
+eq: P_Q = 3.00^2\times0.15 = 1.35\ \text{W}
+chk: PQ = IQ**2*0.15 ~ 1.348
+# Boost diode
+Its average current is the load current:
+eq: \bar I_D = \frac{300}{400} = 0.75\ \text{A}
+chk: Id = P/Vo ~ 0.75
+The rest of the RMS current is
+eq: I_D = \sqrt{3.51^2-3.00^2} = 1.82\ \text{A}
+chk: Idr = sqrt(I**2-IQ**2) ~ 1.824
+eq: P_D = 0.75\times1+1.82^2\times0.1 = 1.08\ \text{W}
+chk: PD = Id*1+Idr**2*0.1 ~ 1.083
+# Bridge
+Two diodes are always in the path. The average of a rectified sine wave is 0.9 times its RMS value:
+eq: P_B = 2\times0.8\times0.9\times3.51+3.51^2\times0.1 = 5.05+1.23 = 6.3\ \text{W}
+chk: PB = 1.6*0.9*I+I**2*0.1 ~ 6.28
+This is the largest loss. Later guides remove the bridge for exactly this reason.
+# Bus capacitor
+eq: I_C = \sqrt{1.82^2-0.75^2} = 1.66\ \text{A RMS}
+chk: ICr = sqrt(Idr**2-Id**2) ~ 1.663
+eq: P_C = 1.66^2\times0.2 = 0.55\ \text{W}
+chk: PC = ICr**2*0.2 ~ 0.553
+# Sum of the losses in the model
+eq: P_{loss} = 2.2+1.35+1.08+6.3+0.55 = 11.5\ \text{W}
+chk: Pl = Pcu+PQ+PD+PB+PC ~ 11.5
+eq: \eta = \frac{300}{311.5} = 96.3\ \%
+chk: e90 = P/(P+Pl) ~ 0.963
+</calc>
+<p>The model has no switching loss, no core loss and no reverse recovery of the diode. A real converter loses more, so the guess of 95 % stays for the design.</p>
+<h3>Part E. Bus capacitor and hold-up time</h3>
+<calc>
+# Energy for one lost line cycle
+The mains fails for 20 ms. The load must get 300 W all this time, and the converter behind the bus still works at 320 V:
+eq: W = P\,t = 300\times0.020 = 6.0\ \text{J}
+chk: Wh = P*0.02 ~ 6.0
+# Capacitance
+eq: \tfrac12\,C\,(V_o^2-V_{min}^2) = W
+eq: C = \frac{2\,W}{V_o^2-V_{min}^2} = \frac{12}{160\,000-102\,400} = \frac{12}{57\,600} = 208\ \mu\text{F}
+chk: Cm = 2*Wh/(Vo**2-320**2) ~ 208.3e-6
+Electrolytic capacitors have a tolerance of −20 %:
+eq: C = \frac{208}{0.80} = 260\ \mu\text{F}
+chk: Ct = Cm/0.8 ~ 260.4e-6
+Take the next standard value, <b>270 µF, 450 V</b>.
+chk: C = 270e-6 ~ 270e-6
+# Hold-up time with 270 µF
+eq: t_h = \frac{C\,(V_o^2-V_{min}^2)}{2P} = \frac{270\times10^{-6}\times57\,600}{600} = 25.9\ \text{ms}
+chk: th = C*(Vo**2-320**2)/(2*P) ~ 25.9e-3
+# Bus voltage after 20 ms without mains
+eq: V = \sqrt{V_o^2-\frac{2\,W}{C} } = \sqrt{160\,000-44\,444} = 340\ \text{V}
+chk: V20 = sqrt(Vo**2-2*Wh/C) ~ 339.9
+# Ripple at 100 Hz
+The mains power swings between 0 and twice the load power. The capacitor takes the difference:
+eq: \Delta V = \frac{P}{2\pi f_l\,C\,V_o} = \frac{300}{314.2\times270\times10^{-6}\times400} = \frac{300}{33.9} = 8.8\ \text{V}
+chk: dV = P/(2*pi*fl*C*Vo) ~ 8.84
+from the lowest to the highest point, so ± 4.4 V.
+# Ripple current rating
+Part D gave 1.66 A in total. The 100 Hz part of it is
+eq: I_{100} = \frac{P}{\sqrt2\,V_o} = \frac{300}{566} = 0.53\ \text{A}
+chk: I100 = P/(sqrt(2)*Vo) ~ 0.53
+eq: I_{HF} = \sqrt{1.66^2-0.53^2} = 1.57\ \text{A}
+chk: Ihf = sqrt(ICr**2-I100**2) ~ 1.576
+Data sheets give a rating for each of the two.
+</calc>
+<h3>Part F. Average current loop</h3>
+<calc>
+# How the choke reacts to the duty cycle
+A change of the duty cycle by d puts d × 400 V more on the choke. So
+eq: \frac{i}{d} = \frac{V_o}{2\pi f\,L}
+# Upper limit for the speed
+The falling slope of the current, multiplied by the gain K<sub>p</sub>, must stay below the slope of the sawtooth, 1 per period:
+eq: K_p\,\frac{V_o}{L} \le f_s
+This gives a highest crossover frequency of
+eq: f_{c,max} = \frac{f_s}{2\pi} = \frac{100\,000}{6.283} = 15.9\ \text{kHz}
+chk: fcm = fs/(2*pi) ~ 15915
+Take half of it: <b>8 kHz</b>.
+# Proportional gain
+At 8 kHz the whole loop must have a gain of 1:
+eq: K_p = \frac{2\pi f_c\,L}{V_o} = \frac{6.283\times8000\times600\times10^{-6} }{400} = \frac{30.2}{400} = 0.0754\ \tfrac{1}{\text{A} }
+chk: Kp = 2*pi*8000*L/Vo ~ 0.0754
+# Integral gain
+Put the zero at one eighth of the crossover, 1 kHz:
+eq: K_i = K_p\times2\pi\times1000 = 0.0754\times6283 = 474\ \tfrac{1}{\text{A\,s} }
+chk: Ki = Kp*2*pi*1000 ~ 473.7
+# Phase margin
+The choke gives −90°, so 90° are left. The integral part and the pulse width modulator take some of it. The modulator reacts half a period late on average:
+eq: \varphi_{PI} = \arctan\frac{1}{8} = 7.1^\circ
+chk: fpi = atan(1/8)*180/pi ~ 7.13
+eq: \varphi_{PWM} = 360^\circ\times8000\times5\times10^{-6} = 14.4^\circ
+chk: fpw = 360*8000*5e-6 ~ 14.4
+eq: \varphi_m = 90-7.1-14.4 = 68^\circ
+chk: pmi = 90-fpi-fpw ~ 68.5
+Above 45° is good.
+# Duty feed-forward
+The controller knows the mains voltage, so it can calculate most of the duty cycle in advance, from Part A: d<sub>ff</sub> = 1 − v/400. The amplifier only corrects the rest.
+</calc>
+<h3>Part G. Multiplier, feed-forward and voltage loop</h3>
+<calc>
+# Current command
+eq: i_{ref} = \frac{K_m\,V_{ea} }{V_{rms}^2}\;|v|
+# Error voltage at full load
+eq: V_{ea} = \frac{P_{in} }{K_m} = \frac{316}{100} = 3.16\ \text{V}
+chk: Vea = Pin/Km ~ 3.16
+It is limited to 4 V, so the converter never takes more than 400 W.
+# Why the square matters
+Without it, the gain would change between 90 V and 264 V by
+eq: \left(\frac{264}{90}\right)^2 = 2.93^2 = 8.6
+chk: r2 = (264/90)**2 ~ 8.60
+# Measuring the RMS value
+The average of a rectified sine wave is 0.9 times its RMS value. So filter |v| and multiply by 1.11. The filter must remove the 100 Hz ripple, which is 2/3 of the average. Two filters of 15 Hz, one after the other, leave
+eq: \frac{1}{1+(100/15)^2} = \frac{1}{45.4} = 0.022
+chk: a2 = 1/(1+(100/15)**2) ~ 0.022
+eq: 0.667\times0.022 = 1.47\ \%\ \text{ripple}
+chk: rf = 2/3*a2*100 ~ 1.467
+The square doubles it to 2.9 %. A 100 Hz ripple of the size of the command makes a third harmonic of half its size: <b>1.5 %</b>.
+# Gain of the voltage loop
+One volt more of V_ea brings 100 W more into the capacitor. For a crossover at 10 Hz:
+eq: K_p = \frac{2\pi f_c\,C\,V_o}{K_m} = \frac{62.8\times270\times10^{-6}\times400}{100} = 0.068
+chk: Kpv = 2*pi*10*C*Vo/Km ~ 0.0679
+The zero is at 2.5 Hz:
+eq: K_i = 0.068\times2\pi\times2.5 = 1.07\ \tfrac1{\text{s} }
+chk: Kiv = Kpv*2*pi*2.5 ~ 1.066
+An extra filter at 40 Hz removes more of the ripple.
+# Phase margin
+eq: \varphi_m = 90^\circ-\arctan\frac{2.5}{10}-\arctan\frac{10}{40} = 90-14-14 = 62^\circ
+chk: pmv = 90-2*atan(0.25)*180/pi ~ 61.9
+# What the bus ripple does to the current
+The ripple of ± 4.4 V passes the amplifier. The 40 Hz filter leaves
+eq: \frac{1}{\sqrt{1+(100/40)^2} } = 0.371
+chk: a4 = 1/sqrt(1+2.5**2) ~ 0.371
+eq: \hat V_{ea} = 4.42\times0.068\times0.371 = 0.111\ \text{V}
+chk: vr = dV/2*Kpv*a4 ~ 0.1115
+eq: \frac{0.111}{3.16} = 3.5\ \%
+chk: vrp = vr/Vea*100 ~ 3.53
+Half of it again becomes third harmonic: <b>1.8 %</b>.
+# Prediction for the third harmonic
+eq: 1.5+1.8 = 3.3\ \%
+chk: h3 = rf+vrp/2 ~ 3.23
+</calc>
+<h3>Part H. Peak current mode</h3>
+<calc>
+# Slopes of the current at the peak of 90 V
+eq: m_1 = \frac{v}{L} = \frac{127.3}{600\times10^{-6} } = 0.212\ \text{A/µs}
+chk: m1 = Vp/L*1e-6 ~ 0.212
+eq: m_2 = \frac{V_o-v}{L} = \frac{272.7}{600\times10^{-6} } = 0.455\ \text{A/µs}
+chk: m2 = (Vo-Vp)/L*1e-6 ~ 0.4545
+# What happens to a small error without a ramp?
+In every period it is multiplied by
+eq: \frac{m_2}{m_1} = \frac{0.455}{0.212} = 2.1
+chk: q0 = m2/m1 ~ 2.14
+It doubles every time, with alternating sign. <b>Unstable.</b> The limit is m<sub>2</sub> = m<sub>1</sub>, at 50 % duty.
+# The ramp
+Half of the steepest falling slope is enough at every voltage. The steepest one is at the zero crossing:
+eq: m_a = \frac12\cdot\frac{V_o}{L} = \frac{400}{2\times600\times10^{-6} } = 0.333\ \text{A/µs} = 3.33\ \text{A in 10 µs}
+chk: ma = Vo/(2*L)*1e-6 ~ 0.3333
+# The same error with the ramp
+eq: \frac{m_2-m_a}{m_1+m_a} = \frac{0.121}{0.545} = 0.22
+chk: q1 = (m2-ma)/(m1+ma) ~ 0.222
+After three periods 1 % of it is left. <b>Stable.</b>
+# The price
+The comparator stops the current when current plus ramp touch the command. The average is lower by half of the ripple and by the ramp:
+eq: \Delta = \frac{1.45}{2}+3.33\times0.682 = 0.72+2.27 = 3.0\ \text{A}
+chk: err = dI/2+3.333*D ~ 2.997
+The wanted current was 4.96 A. And this difference changes along the sine wave, so the shape is wrong, too.
+</calc>
+
+<h2 class="new">The ten modules, one by one</h2>
+<p>Every module has one job. This chapter shows what goes in, what comes out, how its numbers are found, and one worked example.</p>
+
+<h3>Module 1: Mains and bridge</h3>
+<table class="mod"><tr><th>Job</th><td>Deliver the mains voltage, and turn both half waves to the same side.</td></tr><tr><th>Goes in</th><td>A sine wave as a Simulink signal.</td></tr><tr><th>Comes out</th><td>|v| behind the bridge, minus two diode voltages. The signals v and i.</td></tr><tr><th>Blocks in the model</th><td>Mains, S2PS_v, V_ac, I_line, D1 to D4 (Step 2). Off, On, Mains_ok, v_line (Step 9)</td></tr><tr><th>Formula</th><td>{{tex:v = \sqrt2\,V_{ac}\,\sin(2\pi f_l t)}}</td></tr><tr><th>On a real board</th><td>Fuse, surge protection and EMI filter come first, then a bridge for 600 V or more, with a heat sink. The filter keeps the 100 kHz ripple away from the mains.</td></tr><tr><th>If it is wrong</th><td>The current has only one half wave: one diode points the wrong way.</td></tr></table>
+<p><b>Why a controlled source?</b> The mains comes from a Simulink signal, so the same signal can go to the controller, and Step 9 can switch it off.</p>
+<calc>
+# Voltage behind the bridge at the peak of 230 V
+eq: v = 325.3-2\times(0.8+1.9\times0.05) = 325.3-1.8 = 323.5\ \text{V}
+chk: vb = sqrt(2)*230-2*(0.8+1.9*0.05) ~ 323.5
+# Heat of the bridge at 230 V
+eq: P_B = 1.6\times0.9\times1.317+1.317^2\times0.1 = 1.90+0.17 = 2.1\ \text{W}
+chk: pb2 = 1.6*0.9*1.317+1.317**2*0.1 ~ 2.07
+At 90 V it was 6.3 W. Low mains voltage is the hot case.
+</calc>
+
+<h3>Module 2: Boost stage</h3>
+<table class="mod"><tr><th>Job</th><td>Move energy from |v| up to 400 V, 100 000 times a second.</td></tr><tr><th>Goes in</th><td>|v| and the gate signal q.</td></tr><tr><th>Comes out</th><td>Current pulses into the bus. The signal iL.</td></tr><tr><th>Blocks in the model</th><td>L1, I_L, Q1, D5, S2PS_q (Step 2)</td></tr><tr><th>Formula</th><td>{{tex:V_o = \frac{v}{1-D} }}</td></tr><tr><th>On a real board</th><td>A MOSFET for 600 V or 650 V, and a silicon carbide diode. A normal diode needs time to stop conducting, and in CCM the transistor has to carry that current pulse in every period.</td></tr><tr><th>If it is wrong</th><td>The bus never rises above the mains peak: Q1 does not switch. Look at the gate signal, it must reach 15 V.</td></tr></table>
+<calc>
+# One period at the peak of 230 V
+eq: t_{on} = \frac{D}{f_s} = 0.187\times10\ \mu\text{s} = 1.87\ \mu\text{s}
+chk: ton = D230/fs ~ 1.868e-6
+eq: \Delta I = \frac{325.3\times1.87\times10^{-6} }{600\times10^{-6} } = 1.01\ \text{A}
+chk: di2 = 325.3*ton/L ~ 1.013
+Off-time, 8.13 µs with 400 − 325.3 = 74.7 V in the other direction:
+eq: \Delta I = \frac{74.7\times8.13\times10^{-6} }{600\times10^{-6} } = 1.01\ \text{A}
+chk: di3 = 74.7*8.13e-6/L ~ 1.012
+Up and down are equal. The steady state fits.
+# Energy that one pulse moves
+eq: W = \frac{P_{peak} }{f_s} = \frac{600}{100\,000} = 6\ \text{mJ}
+chk: wp = 600/fs ~ 6e-3
+</calc>
+
+<h3>Module 3: Choke with a real core</h3>
+<table class="mod"><tr><th>Job</th><td>Store the energy of each pulse, and keep the ripple small.</td></tr><tr><th>Goes in</th><td>The voltage |v| or |v| − 400 V.</td></tr><tr><th>Comes out</th><td>A current that cannot jump.</td></tr><tr><th>Blocks in the model</th><td>L1 (Step 2), L_real (Step 8)</td></tr><tr><th>Formula</th><td>{{tex:L = N^2 A_L(i)}}</td></tr><tr><th>On a real board</th><td>110 turns on a powder toroid of 40 mm. Many thin insulated strands (litz wire) reduce the extra loss at 100 kHz.</td></tr><tr><th>If it is wrong</th><td>Current peaks get sharp and high near the top of the sine wave: the core saturates.</td></tr></table>
+<calc>
+# Stored energy at the highest current of 90 V
+eq: W_L = \tfrac12\,L\,\hat I_L^2 = 0.5\times600\times10^{-6}\times5.69^2 = 9.7\ \text{mJ}
+chk: wl = 0.5*L*ILp**2 ~ 9.7e-3
+The passive choke of guide 1 stored 127 mJ for 200 W. At 100 kHz one thirteenth is enough for 300 W.
+# Table of the real core for the model
+The Nonlinear Inductor wants the magnetic flux of the core. In small steps of the current it grows by
+eq: \Delta\Phi = \frac{L\,\Delta i}{N}
+From 0 to 1 A the inductance falls from 980 to 953 µH, so 967 µH on average:
+eq: \Delta\Phi = \frac{967\times10^{-6}\times1}{110} = 8.8\ \mu\text{Wb}
+chk: ph1 = (980+953)/2*1e-6/110 ~ 8.8e-6
+From 1 A to 2 A, with 920 µH on average:
+eq: \Phi_2 = 8.8+\frac{920}{110} = 8.8+8.4 = 17.1\ \mu\text{Wb}
+chk: ph2 = ph1+(953+888)/2*1e-6/110 ~ 17.15e-6
+And so on, up to 9 A.
+</calc>
+
+<h3>Module 4: Bus capacitor and load</h3>
+<table class="mod"><tr><th>Job</th><td>Smooth the pulsing power, and feed the load when the mains fails.</td></tr><tr><th>Goes in</th><td>The pulses of D5.</td></tr><tr><th>Comes out</th><td>The bus, 400 V ± 5 V. The signal vo.</td></tr><tr><th>Blocks in the model</th><td>C_bus, Load, V_bus, GND, Solver (Step 2)</td></tr><tr><th>Formula</th><td>{{tex:C\,V_o\,\frac{dV_o}{dt} = p_{in}-P}}</td></tr><tr><th>On a real board</th><td>One or more electrolytic capacitors for 450 V, with a small film capacitor close to Q1 and D5 for the fast pulses.</td></tr><tr><th>If it is wrong</th><td>The simulation stops at the start: the start voltage of C_bus is missing.</td></tr></table>
+<calc>
+# Hold-up from the worst moment
+The mains can fail in the valley of the ripple, at 400 − 4.4 = 395.6 V:
+eq: t_h = \frac{270\times10^{-6}\times(395.6^2-320^2)}{600} = \frac{270\times10^{-6}\times54\,100}{600} = 24.3\ \text{ms}
+chk: th2 = C*(395.6**2-320**2)/600 ~ 24.35e-3
+Still more than 20 ms. With an old capacitor of −20 % and this start, 19.5 ms are left.
+chk: th3 = 0.8*th2 ~ 19.48e-3
+# Stored energy
+eq: W = \tfrac12\times270\times10^{-6}\times400^2 = 21.6\ \text{J}
+chk: wc = 0.5*C*Vo**2 ~ 21.6
+This energy stays after you switch off. It can kill.
+</calc>
+
+<h3>Module 5: Average current loop and PWM</h3>
+<table class="mod"><tr><th>Job</th><td>Make the average choke current follow the command.</td></tr><tr><th>Goes in</th><td>g, v and iL.</td></tr><tr><th>Comes out</th><td>The gate signal q, 0 V or 15 V.</td></tr><tr><th>Blocks in the model</th><td>i_want, I_limit, Sense, i_error, Kp_i, Ki_i, Int_i, one, v_by_Vo, d, d_limit, Saw, compare, PWM (Step 5)</td></tr><tr><th>Formula</th><td>{{tex:d = 1-\frac{|v|}{400}+K_p\,e+K_i\int e\,dt}}</td></tr><tr><th>On a real board</th><td>Inside the PFC controller chip. The current is measured with a shunt resistor of a few tens of milliohms.</td></tr><tr><th>If it is wrong</th><td>The current runs to the limit and stays there: the signs of i_error are swapped.</td></tr></table>
+<p><b>Why Sense?</b> A real current input has a small filter. Here it has 0.2 µs. The model needs it, too: without it, the comparator, the transistor and the current would all depend on each other at the same instant, and the solver stops.</p>
+<calc>
+# One moment, by hand
+v = 200 V, the command is 1.20 A, the choke current is 1.15 A, and the integrator stands at 0.010:
+eq: d = 1-\frac{200}{400}+0.0754\times0.05+0.010 = 0.500+0.0038+0.010 = 0.514
+chk: dd = 1-200/400+0.0754*0.05+0.010 ~ 0.5138
+Q1 is on for 5.14 µs of the 10 µs.
+# Ripple at the comparator
+eq: 0.0754\times1.67 = 0.126
+chk: rc = 0.0754*1.667 ~ 0.1257
+The sawtooth goes from 0 to 1. So the ripple is an eighth of it, and there is no danger of extra pulses.
+</calc>
+
+<h3>Module 6: Peak current mode</h3>
+<table class="mod"><tr><th>Job</th><td>The alternative to module 5: end every pulse when the current reaches the command.</td></tr><tr><th>Goes in</th><td>The same command, the same measured current, a clock.</td></tr><tr><th>Comes out</th><td>The gate signal, through the switch Mode.</td></tr><tr><th>Blocks in the model</th><td>Slope, peak, Trip, Clock, set_reset, Latch, Mode (Step 10)</td></tr><tr><th>Formula</th><td>Q1 off when {{tex:i_L+m_a t \ge i_{ref} }}</td></tr><tr><th>On a real board</th><td>Every cheap flyback controller works like this. For PFC in CCM it is rare.</td></tr><tr><th>If it is wrong</th><td>Q1 never turns off: the comparator resets, but the clock is still on. Its pulse width must be only 2 %.</td></tr></table>
+<p><b>How a Relay becomes a latch.</b> The clock sends +1, the comparator −2. The Relay turns on above +0.5 and off below −0.5. In between it keeps its state, and that is a memory. If both come together, −1 wins, and Q1 stays off.</p>
+<calc>
+# An error of 0.1 A without a ramp
+Part H: factor 2.14 per period.
+eq: 0.1\times2.14^4 = 0.1\times21 = 2.1\ \text{A after 4 periods}
+chk: e4 = 0.1*q0**4 ~ 2.1
+More than the ripple itself. The pulses become chaotic.
+# The same with the ramp
+eq: 0.1\times0.222^4 = 0.00024\ \text{A}
+chk: e5 = 0.1*q1**4 ~ 0.000243
+</calc>
+
+<h3>Module 7: Voltage loop</h3>
+<table class="mod"><tr><th>Job</th><td>Keep the bus at 400 V on average, and ignore the 100 Hz ripple.</td></tr><tr><th>Goes in</th><td>vo</td></tr><tr><th>Comes out</th><td>V_ea, the power command, 0 to 4 V</td></tr><tr><th>Blocks in the model</th><td>V_set, vo_error, Kp_v, Ki_v, Int_v, v_pi, pole_in, pole_w, pole, V_ea (Step 6)</td></tr><tr><th>Formula</th><td>{{tex:V_{ea} = \left(K_p+\frac{K_i}{s}\right)\frac{1}{1+s/\omega_p}\,(400-v_o)}}</td></tr><tr><th>On a real board</th><td>An error amplifier with two capacitors and a resistor, behind a voltage divider of several resistors in series.</td></tr><tr><th>If it is wrong</th><td>The bus swings slowly up and down: the integral gain is too high, or the extra filter is too slow.</td></tr></table>
+<calc>
+# Reaction to a load step
+The load drops from 300 W to 150 W. How fast does the bus rise before the loop reacts?
+eq: \frac{dV_o}{dt} = \frac{150}{270\times10^{-6}\times400} = 1390\ \text{V/s} = 1.4\ \text{V per ms}
+chk: sr = 150/(C*Vo) ~ 1389
+A loop with 10 Hz needs roughly 1/(2π × 10 Hz) = 16 ms:
+eq: \Delta V \approx 1.4\times16 = 22\ \text{V}
+chk: ov = sr*1/(2*pi*10) ~ 22.1
+So a slow loop costs overshoot. That is why every PFC also has a fast protection, module 9.
+</calc>
+
+<h3>Module 8: Multiplier and feed-forward</h3>
+<table class="mod"><tr><th>Job</th><td>Turn the power command into a current command with the right shape and size.</td></tr><tr><th>Goes in</th><td>V_ea and v</td></tr><tr><th>Comes out</th><td>g, the conductance that the mains sees, in A/V</td></tr><tr><th>Blocks in the model</th><td>K_m, g, v_abs2, ff1_in, ff1_w, ff1, ff2_in, ff2_w, ff2, V_rms (Step 6)</td></tr><tr><th>Formula</th><td>{{tex:g = \frac{K_m V_{ea} }{V_{rms}^2} }} and {{tex:i_{ref} = g\,|v|}}</td></tr><tr><th>On a real board</th><td>A multiplier inside the controller chip, with a pin for the filtered mains voltage.</td></tr><tr><th>If it is wrong</th><td>At 90 V the bus collapses, at 264 V everything is nervous: the division is missing.</td></tr></table>
+<calc>
+# Full load at three mains voltages, with 316 W
+eq: g_{90} = \frac{316}{8100} = 0.0390
+eq: g_{230} = \frac{316}{52\,900} = 0.00597
+eq: g_{264} = \frac{316}{69\,696} = 0.00453
+chk: g264 = Pin/264**2 ~ 0.00453
+Peak currents:
+eq: \hat I_{90} = 0.0390\times127.3 = 4.96\ \text{A}
+chk: p90 = g90*Vp ~ 4.96
+eq: \hat I_{264} = 0.00453\times373 = 1.69\ \text{A}
+chk: p264 = g264*Vph ~ 1.692
+V_ea is 3.16 V in all cases.
+# What a power supply looks like from outside
+eq: R = \frac{1}{g_{230} } = 167\ \Omega
+chk: rr = 1/g230 ~ 167.5
+A resistor of 167 Ω. That is the whole aim of PFC.
+</calc>
+
+<h3>Module 9: Protection</h3>
+<table class="mod"><tr><th>Job</th><td>Limit the current and the bus voltage when the slow loop is too late.</td></tr><tr><th>Goes in</th><td>The current command and vo.</td></tr><tr><th>Comes out</th><td>A limited command, or none at all.</td></tr><tr><th>Blocks in the model</th><td>I_limit (Step 5), Sense_v, OVP (Step 9)</td></tr><tr><th>Formula</th><td>Command ≤ 7 A. Off above 430 V, on again below 410 V.</td></tr><tr><th>On a real board</th><td>A second voltage divider for the protection. If the first one fails, the loop is blind, and the bus can rise until the capacitor bursts.</td></tr><tr><th>If it is wrong</th><td>The bus stops at 430 V, but the current never returns: the lower switching point is missing.</td></tr></table>
+<calc>
+# Current limit
+The highest normal peak is 4.96 A at 90 V. With 400 W, the limit of V_ea:
+eq: \hat I = \sqrt2\times\frac{400}{90} = 6.3\ \text{A}
+chk: il = sqrt(2)*400/90 ~ 6.285
+So 7 A is above every normal current.
+# How much power flows at the limit, at the peak of 230 V?
+eq: p = 7\times325 = 2280\ \text{W}
+chk: pw = 7*325.3 ~ 2277
+The bus then rises with
+eq: \frac{dV_o}{dt} = \frac{2280-300}{270\times10^{-6}\times400} = 18\,300\ \text{V/s} = 18\ \text{V per ms}
+chk: sr2 = (pw-300)/(C*Vo) ~ 18306
+The voltage loop needs 16 ms to react. The protection has to do it.
+</calc>
+
+<h3>Module 10: Meter and equation model</h3>
+<table class="mod"><tr><th>Job</th><td>Measure like a power analyzer behind an EMI filter. And calculate the bus a second time without any electrical block.</td></tr><tr><th>Goes in</th><td>v and i. For the equations: v and V_rms.</td></tr><tr><th>Comes out</th><td>Show_P, Show_PF, Show_I, Show_H3, Show_THD, Show_D. Scope_eq.</td></tr><tr><th>Blocks in the model</th><td>Meter: everything of Step 3. Equations: all names that end in _e or _C, and by_C (Step 9)</td></tr><tr><th>Formula</th><td>{{tex:\bar i_k = \frac{1}{T_s}\int_{t_k-T_s}^{t_k} i\,dt}} for every period T<sub>s</sub> = 10 µs</td></tr><tr><th>On a real bench</th><td>A power analyzer and an EMI filter. Harmonic limits end at 2 kHz, so the 100 kHz ripple does not count here. Other rules limit it.</td></tr><tr><th>If it is wrong</th><td>THD is far too high: the average over 10 µs is missing, and the ripple is counted.</td></tr></table>
+<p><b>How the average works.</b> <b>Area</b> adds up voltage and current all the time. <b>Sample</b> reads it every 10 µs. <b>Before</b> remembers the last value. The difference, divided by 10 µs, is the average of one switching period.</p>
+<p><b>The equation model</b> assumes that the current loop is perfect. Then only the bus capacitor is left, with one equation, and it needs no switching.</p>
+<calc>
+# How many samples in one line cycle?
+eq: \frac{0.020}{10\times10^{-6} } = 2000
+chk: ns = 0.02/10e-6 ~ 2000
+The block Cycle_ago delays by exactly this number.
+# Power factor from the readings at 230 V
+eq: PF = \frac{302.3}{230\times1.317} = \frac{302.3}{302.9} = 0.998
+chk: pfm = 302.3/(230*1.317) ~ 0.998
+# The equation model, one moment
+v = 325 V, g = 0.0057 A/V, the bus is at 398 V:
+eq: i = 0.0057\times325 = 1.85\ \text{A}
+chk: ie = 0.0057*325 ~ 1.8525
+eq: p = 1.85\times325 = 602\ \text{W}
+chk: pe = ie*325 ~ 602
+eq: \frac{dV_o}{dt} = \frac{602-300}{270\times10^{-6}\times398} = 2810\ \text{V/s} = 2.8\ \text{V per ms}
+chk: de = (pe-300)/(C*398) ~ 2811
+</calc>
+
+<h2 class="new">The finished block: every setting of its mask</h2>
+<p>The finished model packs everything into one block, <b>Boost_PFC_Cell</b>. Double-click it to see this mask. Inside are both models, the equations and the switching circuit. The table shows which value goes into which component, and how the mask converts its unit. The loop gains are not typed in: the mask calculates them from the parts, with the formulas of Parts F and G.</p>
+<masktable>
+# Sine, V_ac | Simulink > Sources > Sine Wave, Simscape > Electrical > Electrical Sources > Controlled Voltage Source
+Amplitude | V_ac | V_ac | 230 | V | Line voltage, RMS | V_ac*sqrt(2)
+Frequency (rad/sec) | f_line | f_l | 50 | Hz | Line frequency | 2*pi*f_line
+# D1 to D4 | Simscape > Electrical > Semiconductors & Converters > Diode: the bridge
+Forward voltage | V_f | V_f | 0.8 | V | Voltage of a conducting diode | =
+On resistance | R_d_mOhm | R_d | 50 | mΩ | Slope of the diode curve | R_d = R_d_mOhm*1e-3
+# L1 | Simscape > Electrical > Passive > Inductor
+Inductance | L_uH | L | 600 | µH | Choke, ripple 1.45 A at 90 V | L = L_uH*1e-6
+Series resistance | R_L_mOhm | R_L | 180 | mΩ | Winding at 100 °C | R_L = R_L_mOhm*1e-3
+# Q1 | Simscape > Electrical > Semiconductors & Converters > MOSFET (Ideal, Switching)
+Drain-source on resistance | R_on_mOhm | R_on | 150 | mΩ | Transistor, hot | R_on = R_on_mOhm*1e-3
+Threshold voltage | - | V_th | 6 | V | On above, off below | -
+# D5 | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | V_D | V_D | 1 | V | Boost diode | =
+On resistance | R_bd_mOhm | R_bd | 100 | mΩ | Slope of the diode curve | R_bd = R_bd_mOhm*1e-3
+# C_bus | Simscape > Electrical > Passive > Capacitor
+Capacitance | C_uF | C | 270 | µF | Ripple and hold-up time | C = C_uF*1e-6
+Series resistance | ESR_mOhm | ESR | 200 | mΩ | Heat of the ripple current | ESR = ESR_mOhm*1e-3
+Capacitor voltage at the start | V_o | V_o | 400 | V | Also the set value of the bus | =
+# Load_stays, Load_drops | Simscape > Electrical > Passive > Constant Power Load
+Consumed power, both together | P_o | P_o | 300 | W | The converter behind the bus | =
+Share of Load_stays | P_low_pct | P_low | 10 | % | What is left in the fault. Load_drops has the rest | P_low = P_low_pct/100
+# Saw | Simulink > Sources > Repeating Sequence
+Time values | f_sw_kHz | f_s | 100 | kHz | Switching frequency | f_sw = f_sw_kHz*1e3; [0 1/f_sw]
+# Kp_i, Ki_i | Simulink > Math Operations > Gain: current loop
+Gain | f_ci_kHz | f_c | 8 | kHz | Crossover of the current loop | Kp_i = 2*pi*f_ci*L/V_o; Ki_i = Kp_i*2*pi*f_ci/8
+# Kp_v, Ki_v, pole_w | Simulink > Math Operations > Gain: voltage loop
+Gain | f_cv | f_cv | 10 | Hz | Crossover of the voltage loop | Kp_v = 2*pi*f_cv*C*V_o/K_m; Ki_v = Kp_v*2*pi*f_cv/4; f_p = 4*f_cv
+# K_m, V_ea, I_limit, OVP | Simulink: multiplier and limits
+Gain | K_m | K_m | 100 | W/V | Power for 1 V of V_ea | =
+Upper limit | V_ea_max | V_ea,max | 4 | V | Highest power, 400 W | =
+Upper limit | I_lim | I_lim | 7 | A | Highest current command | =
+Switch on point | V_ovp | V_ovp | 430 | V | Over-voltage protection. It ends 20 V lower | =
+# Whole block | not a component
+outside only | fault_mode |  | Mains lost |  | None, Mains lost or Load drops | F_line_en = double(fault_mode == 2); F_load_en = double(fault_mode == 3)
+</masktable>
+<h3>Ports of the block</h3>
+<table>
+<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
+<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
+<tr><td>v_ac_beh, v_ac_ee</td><td>Simulink outputs 1, 2</td><td>Line voltage, V (equations, Simscape)</td></tr>
+<tr><td>i_choke_beh, i_choke_ee</td><td>Simulink outputs 3, 4</td><td>Choke current, A. Simscape shows the ripple, the equations show the average</td></tr>
+<tr><td>V_bus_beh, V_bus_ee</td><td>Simulink outputs 5, 6</td><td>Bus voltage, V</td></tr>
+<tr><td>V_ea_beh, V_ea_ee</td><td>Simulink outputs 7, 8</td><td>Error voltage, V</td></tr>
+</table>
+
+<h2>Step 1. Make an empty model</h2>
+<ol>
+<li>Start MATLAB and click <b>Simulink</b> on the Home tab. Choose <b>Blank Model</b>.</li>
+<li>Save it as <code>boost_handson</code> in a folder of your own.</li>
+<li>Click <b>Library Browser</b> on the Simulation tab. You need two branches: <b>Simulink</b> and <b>Simscape</b>.</li>
+</ol>
+
+<h2>Step 2. The power stage</h2>
+<p>These are the <b>modules 1, 2 and 4</b>. Place the blocks like in the picture. The wires are then short and easy to check.</p>
+{{build:2}}
+{{fig:m2.png|The power stage. S2PS_q has no input yet, so the transistor stays off.|big}}
+<div class="box"><p><b>Goto and From: a wire without a line.</b> Every <b>From</b> block delivers the signal of the <b>Goto</b> block with the same tag. Type the tags exactly like this: <code>v</code>, <code>i</code>, <code>iL</code>, <code>vo</code>. The small antenna signs in the pictures mark signals that were recorded for this guide. You do not need them.</p></div>
+
+<h2>Step 3. The meter</h2>
+<p>This is the largest step, but you do it only once. It is <b>module 10</b>. Place it to the right of the power stage.</p>
+{{blocks:3}}
+{{wires:3}}
+<p><b>The four outputs of split:</b> 1 is the power, 2 the average of i², 3 the forty sine parts, 4 the forty cosine parts.</p>
+{{fig:m3.png|The left half: average of each switching period, four products, and the average over the last line cycle.|0.455,0,0.775,0.74|big}}
+{{fig:m3.png|The right half: from the averages to the six displays.|0.765,0,1,1|big}}
+
+<h2>Step 4. First run: a plain rectifier</h2>
+<p>The transistor is still off. So the circuit is only a bridge with a capacitor, like circuit C of guide 1, but with a small choke on the DC side.</p>
+<ol>
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>. Set <b>Stop time</b> = <code>0.06</code>, <b>Type</b> = Variable-step, <b>Solver</b> = <code>ode23t</code>, <b>Max step size</b> = <code>2e-6</code> and <b>Relative tolerance</b> = <code>1e-4</code>.</li>
+<li>C_bus starts at 310 V, close to its final value, so there is no inrush current.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>T</kbd> to run. The displays show the last line cycle. A warning that S2PS_q is not connected is correct here.</li>
+</ol>
+<read>
+Power | Show_P | 306.7 W
+Current | Show_I | 2.680 A
+Power factor | Show_PF | 0.498
+Distortion | Show_THD | 173.8 %
+Worst harmonic, share of its Class D limit | Show_D | 588 %
+Highest choke current | Scope_iL, Max in the last 20 ms | 9.82 A
+</read>
+{{fig:w4.png|The well-known problem: the current flows only near the top of the voltage.}}
+<p>300 W need 1.30 A at 230 V. This circuit takes twice as much, and one harmonic is almost six times above its limit.</p>
+
+<h2>Step 5. Current loop and PWM</h2>
+<p>Now the transistor gets its control, <b>module 5</b>. The voltage loop comes later. For now a constant tells the converter how large the current must be: <b>g_fixed</b> = P/V² = 300/230² = 0.0057 A/V.</p>
+{{build:5}}
+{{fig:m5.png|The current loop. The upper path makes the command, the lower path measures.|0,0.66,0.46,1|big}}
+<ol>
+<li>Change the start voltage of <b>C_bus</b> to <code>400</code>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd> and set <b>Max step size</b> = <code>2e-7</code>.</li>
+<li>Run. It now takes about half a minute.</li>
+</ol>
+<div class="box ask"><p><b>The step size matters.</b> With 1 µs the same model shows up to 7.7 % THD at 230 V, with 0.2 µs about 5.6 %. Half of that step, and a much finer tolerance, change nothing more. So 0.2 µs is fine, and 1 µs is not. If you ever doubt a simulated number, halve the step and look again.</p></div>
+<read>
+Power | Show_P | 299.8 W
+Current | Show_I | 1.305 A
+Power factor | Show_PF | 0.999
+Distortion | Show_THD | 3.7 %
+Highest choke current | Scope_iL, Max in the last 20 ms | 2.37 A
+</read>
+{{fig:w5.png|Top: the average choke current follows the command. Bottom: ten switching periods at the peak. The ripple is 1.0 A, as calculated in module 2.}}
+<p><b>Look at the kink near 2 ms.</b> Up to 113 V the converter is in DCM (Part B). There the calculated duty cycle 1 − v/400 brings too much current, so the integrator moves down. When CCM begins, it has to come back, and that takes a moment. For this short time the current is too small.</p>
+<p>Look at the bus, too. Nobody controls it yet. It follows the balance of power: the losses are not covered, so it falls slowly.</p>
+
+<h2>Step 6. Voltage loop, multiplier and feed-forward</h2>
+<p>These are the <b>modules 7 and 8</b>. Delete <b>g_fixed</b> and its wire. The From block <b>In_g</b> takes its place.</p>
+{{build:6}}
+{{fig:m6.png|Top: the voltage loop. Bottom: the measurement of the RMS value. Both meet in the block g.|0,0.73,0.335,1|big}}
+<p><b>The block g</b> has the inputs <code>*//</code>: multiply by the first, divide by the second and by the third. Both of them come from V_rms. That is the square.</p>
+<read>
+Power | Show_P | 302.3 W
+Current | Show_I | 1.317 A
+Power factor | Show_PF | 0.998
+Distortion | Show_THD | 5.8 %
+Third harmonic | Show_H3 | 4.3 %
+Worst harmonic, share of its Class D limit | Show_D | 17 %
+Bus voltage | Scope_vo, Min and Max in the last 20 ms | 395.9 to 405.6 V
+</read>
+{{fig:w6.png|The current follows the voltage. The bus has its 100 Hz ripple, and a little of it is left on V_ea.}}
+<h3>Compare with your calculation</h3>
+<table>
+<thead><tr><th>Quantity</th><th>Calculated</th><th>Simulated</th><th>Why different?</th></tr></thead>
+<tr><td>Bus ripple</td><td>8.8 V</td><td>9.7 V</td><td>The simulated value contains the switching ripple and a slow drift</td></tr>
+<tr><td>V_ea</td><td>3.16 V</td><td>2.95 V</td><td>The model has fewer losses than the 5 % of the guess</td></tr>
+<tr><td>Third harmonic</td><td>3.3 %</td><td>4.3 %</td><td>The calculation covers the command only. In the model the command has 3.3 %, too. The rest comes from the current loop, which does not follow perfectly at 230 V</td></tr>
+<tr><td>Highest choke current</td><td>2.45 A</td><td>2.46 A</td><td>They fit</td></tr>
+</table>
+
+<h2>Step 7. Experiments</h2>
+<h3>From 90 V to 264 V</h3>
+<p>Four values belong to the mains voltage. For 90 V: the amplitude of <b>Mains</b> = <code>90*sqrt(2)</code>, the initial condition of <b>ff1</b> and of <b>ff2</b> = <code>0.9*90</code>, and the gain of <b>S</b> = <code>90</code>. The same way for 264 V.</p>
+{{runs:1|V AC|Power, W|Current, A|PF|THD, %|3rd harmonic, %|Class D, %|Highest i_L, A}}
+{{fig:w7.png|The same converter at three mains voltages. Orange is the command, blue is the current.}}
+<p>At 90 V the converter is always in CCM. The third harmonic is 3.3 %, <b>exactly the prediction of Part G</b>. The command contains these 3.3 % at all three mains voltages. The rest is made by the current loop: the higher the mains voltage, the smaller the current, and the longer the time in DCM, where the loop follows badly. That is why the THD grows. Go back to 230 V in all four blocks.</p>
+<h3>Less load</h3>
+<p>Change the power of <b>Load</b>. Start <b>Int_v</b> and <b>pole</b> at 1.53 for 150 W, and at 0.77 for 75 W, so that the bus starts in balance.</p>
+{{runs:2|Load, W|Power, W|Current, A|PF|THD, %|3rd harmonic, %|Class D, %}}
+<p>At a quarter of the load, the converter is in DCM most of the time, and the THD reaches 31 %. The limits do not mind: Show_D stays at 35 %. Go back to 300 W, and to 3.05 in both blocks.</p>
+<h3>Take one thing away at a time</h3>
+<ol type="a">
+<li><b>No duty feed-forward.</b> Set <b>one</b> = <code>0</code> and <b>v_by_Vo</b> = <code>0</code>. Open the limits of <b>Int_i</b> to <code>1</code> and <code>-1</code>. Now the amplifier must find the whole duty cycle alone, and it is always a little late.</li>
+<li><b>Voltage loop three times as fast.</b> Undo a). Set <b>Kp_v</b> = <code>0.204</code>, <b>Ki_v</b> = <code>9.63</code>, <b>pole_w</b> = <code>2*pi*120</code>. The loop now fights the 100 Hz ripple, and it bends the current.</li>
+<li><b>Frozen line voltage feed-forward.</b> Undo b). Change to 90 V, but leave <code>0.9*230</code> in ff1 and ff2, and set <b>ff1_w</b> and <b>ff2_w</b> to <code>0</code>. The controller still believes in 230 V.</li>
+</ol>
+<read>
+a) Power factor, third harmonic | Show_PF, Show_H3 | 0.980, 14.1 %
+b) Power factor, third harmonic | Show_PF, Show_H3 | 0.983, 15.8 %
+c) Power | Show_P | 62.1 W
+c) Bus at the end of the run | Scope_vo, last value | 229 V
+</read>
+{{fig:w7b.png|Grey is the healthy current, red the current with one part taken away.}}
+<p><b>Read c) carefully.</b> The current is a perfect sine wave, with a power factor of 0.998. But the size is wrong. V_ea is at its limit of 4 V, and still the mains delivers only 62 W: 400 W × (90/230)² = 61 W. The bus runs empty. <b>Shape and size are two different jobs.</b></p>
+<p>Undo everything: 230 V, <code>2*pi*15</code> in ff1_w and ff2_w.</p>
+
+<h2>Step 8. A real choke</h2>
+<h3>Half the inductance</h3>
+<p>Set <b>L1</b> to <code>300e-6</code> and run.</p>
+<read>
+Distortion | Show_THD | 9.6 %
+Highest choke current | Scope_iL, Max in the last 20 ms | 3.10 A
+</read>
+{{fig:w8b.png|Half the inductance: DCM lasts much longer, and the kink moves up to 1.4 A.}}
+<p>The ripple doubles to 2 A, and the converter leaves CCM much earlier. Set L1 back to <code>600e-6</code>.</p>
+<h3>The powder core</h3>
+<p>The inductance of the real choke falls with the current. This is the table for the core of Part C with 110 turns. Module 3 shows how the last column is calculated.</p>
+{{runs:1|Current, A|Field, Oe|A_L, nH|L, µH|Flux, µWb}}
+<ol>
+<li>Save the model under a second name, <code>boost_real_choke</code>. Work in the copy.</li>
+<li>Delete <b>L1</b>. Put <b>Nonlinear Inductor</b> from <b>Simscape &gt; Electrical &gt; Passive</b> in its place, and name it <code>L_real</code>.</li>
+<li>Set <b>Parameterized by</b> = Magnetic flux versus current characteristic.</li>
+<li><b>Number of turns</b> = <code>110</code>.</li>
+<li><b>Current vector, i</b> = <code>[0 1 2 3 4 5 6 7 8 9]</code>.</li>
+<li><b>Magnetic flux vector, phi</b> = <code>[0 8.8 17.1 24.8 31.7 37.8 43.1 47.7 51.8 55.3]*1e-6</code>.</li>
+<li><b>Interpolation option</b> = Smooth.</li>
+<li>Connect its (+) pin to the cathode of D2, and its (−) pin to the (+) pin of I_L.</li>
+<li>Run once at 90 V and once at 230 V.</li>
+</ol>
+<read>
+90 V: distortion, highest choke current | Show_THD, Scope_iL Max | 3.2 %, 5.71 A
+230 V: distortion, highest choke current | Show_THD, Scope_iL Max | 4.1 %, 2.27 A
+</read>
+{{fig:w8.png|Left to right, the inductance falls with the current. At the 90 V peak the real choke behaves like the ideal one.}}
+<p><b>The real choke is better than the ideal one.</b> At the 90 V peak both are equal, because the turns were chosen for that point. At 230 V the current is small, the core has almost all of its 980 µH, and so DCM is shorter. A powder core gives you this for free. Close the copy and go back to <code>boost_handson</code>.</p>
+
+<h2>Step 9. Equations, hold-up time and protection</h2>
+<p>First the second model, <b>module 10</b>. It has its own copy of the voltage loop, and only V_rms and v come from outside. Two steps switch the mains off and on again. Delete the wires from <b>Mains</b> to S2PS_v and To_v, and put the block <b>v_line</b> between them.</p>
+{{build:9}}
+{{fig:m9.png|The equation model.|0,0.8,0.52,1|big}}
+{{fig:m9.png|The switch for the mains: v_line multiplies the sine wave by 1 or by 0.|0,0.1,0.115,0.31}}
+{{fig:m9.png|The over-voltage protection. OVP gives 1 or 0 to the fourth input of g.|0.165,0.595,0.33,0.72}}
+<p>The table already contains the protection. For the first two runs leave out its blocks <b>In_vo2, Sense_v, OVP</b> and <b>OVP_e</b>, and keep <code>*//</code> as the inputs of <b>g</b> and <b>g_e</b>.</p>
+<ol>
+<li><b>First run,</b> with the time of <b>Off</b> and <b>On</b> at <code>1</code>. The mains stays on.</li>
+<li><b>Second run.</b> Set <b>Off</b> to <code>0.02</code> and <b>On</b> to <code>0.04</code>, and the stop time to <code>0.1</code>. The mains is away for one line cycle.</li>
+<li><b>Third run.</b> Add the protection. Change the inputs of <b>g</b> and <b>g_e</b> to <code>*//*</code>.</li>
+</ol>
+<read>
+1. Bus, Simscape | Scope_vo, Min and Max in the last 20 ms | 396.1 to 405.3 V
+1. Bus, equations | Scope_eq, the same | 396.7 to 405.9 V
+2. Lowest bus voltage, Simscape and equations | Scope_vo, Scope_eq, Min | 339 and 340 V
+2. Highest bus voltage without protection | Scope_vo, Max | 456 V
+2. Highest choke current | Scope_iL, Max | 7.9 A
+3. Highest bus voltage with protection | Scope_vo, Max | 431 V
+</read>
+{{fig:w9.png|One line cycle without mains. The bus falls to 339 V, as calculated in Part E: 340 V.}}
+<p><b>What happened after the mains came back?</b></p>
+<ul>
+<li>The bus was at 339 V, still above the 320 V that the next converter needs. <b>The capacitor did its job.</b></li>
+<li>During the pause, the filtered V_rms fell to less than half. The controller believed in a low mains voltage and asked for a very large current. Only <b>I_limit</b> stopped it, at 7 A plus half of the ripple.</li>
+<li>With 7 A at 230 V, up to 2300 W flow into the bus. The slow voltage loop needs 16 ms to notice. Without protection the bus reaches 456 V, more than the 450 V of the capacitor.</li>
+<li>The protection turns off at 430 V and on again at 410 V.</li>
+</ul>
+<p>Feed-forward is useful and dangerous. Real controllers have a brown-out function that waits until the mains voltage is measured correctly again. Set <b>Off</b> and <b>On</b> back to <code>1</code>, and the stop time to <code>0.06</code>.</p>
+
+<h2>Step 10. Peak current mode</h2>
+<p>The same command, but another way to make the pulses: <b>module 6</b>. Delete the wire from <b>PWM</b> to <b>To_q</b>. Move To_q to the right, and put the switch <b>Mode</b> in front of it.</p>
+{{build:10}}
+{{fig:m10.png|Below the average current loop: the ramp, the comparator, the clock and the latch. Mode chooses one of the two.|0,0.365,0.46,0.585|big}}
+<ol>
+<li>Double-click <b>Mode</b>, so that it connects the lower input.</li>
+<li>The command is now a <b>peak</b> value, so it must be larger. Raise three limits: <b>V_ea</b> to <code>9</code>, <b>Int_v</b> to <code>9</code> and <b>I_limit</b> to <code>12</code>.</li>
+<li>Run four times: 90 V and 230 V, each without a ramp (<b>Slope</b> = <code>0</code>) and with it (<code>3.33</code>). Start Int_v and pole near the final value: 4.5 and 6.1 at 90 V, 4.3 and 6.1 at 230 V.</li>
+</ol>
+{{runs:1|V AC|Ramp, A|Power, W|Current, A|PF|THD, %|3rd harmonic, %|Class D, %}}
+{{fig:w10.png|Top: ten periods at the 90 V peak. Without the ramp the pulses are irregular. Below: the line current of one cycle. The command is a peak value, so it is always higher.|big}}
+<ul>
+<li><b>90 V, no ramp.</b> The duty cycle is above 50 % for most of the time, and the current is unstable, as calculated in Part H. A real choke would hiss.</li>
+<li><b>90 V, with ramp.</b> Perfectly regular. But the average is 3 A below the command, as calculated, and the THD is 28 %.</li>
+<li><b>230 V.</b> The duty cycle is below 50 % near the peak, so it looks calm even without a ramp. The ramp only makes the shape worse: 44 %.</li>
+</ul>
+<p>Average current mode had 3.3 % at 90 V and 5.8 % at 230 V. <b>That is why PFC converters in CCM use average current mode.</b> Peak current mode is an excellent choice for DC-DC converters, where the command is a constant and a wrong average does not matter: the voltage loop corrects it.</p>
+<p>Undo everything: limits 4, 4 and 7, 230 V, start values 3.05, and double-click <b>Mode</b> again.</p>
+
+<h2>Step 11. Make your own block and a 4-channel scope</h2>
+<ol>
+<li>Hold <kbd>Shift</kbd> and click L1, I_L, PS_iL, Q1, D5 and S2PS_q. Press <kbd>Ctrl</kbd>+<kbd>G</kbd>. They become one block. Name it <code>Boost_Stage</code>.</li>
+<li>Double-click it. Name its ports <code>gate</code>, <code>iL</code>, <code>rect_plus</code>, <code>bus_plus</code> and <code>minus</code>. Go back up.</li>
+<li>Select the block and press <kbd>Ctrl</kbd>+<kbd>M</kbd>. In the Mask Editor add two <b>Edit</b> parameters:</li>
+</ol>
+<table>
+<thead><tr><th>Name</th><th>Prompt</th><th>Value</th><th>Type inside the block</th></tr></thead>
+<tr><td><code>L_uH</code></td><td>Choke [uH]</td><td>600</td><td>L1, Inductance = <code>L_uH*1e-6</code></td></tr>
+<tr><td><code>R_on_mOhm</code></td><td>Transistor on-resistance [mOhm]</td><td>150</td><td>Q1, On resistance = <code>R_on_mOhm*1e-3</code></td></tr>
+</table>
+<ol start="4">
+<li>Save the mask. Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look inside, and type the names in the two components.</li>
+<li>Add the scope. In its settings choose 4 input ports and a layout of 4 rows. Name the channels v_ac, i_line, i_choke and V_bus.</li>
+</ol>
+{{build:11}}
+{{fig:m11.png|Your own block in the power stage. Choke, transistor and boost diode are inside.|0,0,0.44,0.31}}
+<p>Run with 600 µH and then with 900 µH, typed in the mask. Then set it back to 600 and save the model.</p>
+<read>
+600 µH: distortion, highest choke current | Show_THD, Scope channel 3, Max | 5.8 %, 2.46 A
+900 µH: distortion, highest choke current | Show_THD, Scope channel 3, Max | 4.5 %, 2.27 A
+</read>
+<p>900 µH is above the 837 µH of Part B, so the converter stays in CCM almost everywhere. All harmonics above the third fall from 3.8 % to 1.4 % together, because the kink is almost gone. The third harmonic stays at 4.3 %: 3.3 % are in the command, and the rest is made by the current loop. With the larger choke and the same K<sub>p</sub> it is slower: 5.3 kHz instead of 8 kHz.</p>
+
+<h2 class="new">The finished model</h2>
+<p>Open <code>PFC_G2_Boost_CCM.slx</code> and press <kbd>Ctrl</kbd>+<kbd>T</kbd>. Both models sit inside one masked block, Boost_PFC_Cell. The fault comes at 40 ms and lasts 20 ms. Open the Scope: each channel shows both models. You should read:</p>
+<table>
+<thead><tr><th rowspan="2">Quantity</th><th colspan="2">Mains lost for 20 ms</th><th colspan="2">Load drops to 10 % for 20 ms</th></tr><tr><th>Equations</th><th>Simscape</th><th>Equations</th><th>Simscape</th></tr></thead>
+<tr><td>Choke current before the fault, A RMS</td><td>1.309</td><td>1.314</td><td>1.309</td><td>1.314</td></tr>
+<tr><td>Bus ripple before the fault, V</td><td>9.1</td><td>9.3</td><td>9.1</td><td>9.3</td></tr>
+<tr><td>Lowest bus voltage, V</td><td>339.6</td><td>339.2</td><td>388.8</td><td>388.2</td></tr>
+<tr><td>Highest bus voltage, V</td><td>430.1</td><td>430.2</td><td>430.0</td><td>430.6</td></tr>
+<tr><td>Highest choke current, average of 10 µs, A</td><td>7.0</td><td>7.1</td><td>2.0</td><td>2.0</td></tr>
+</table>
+{{fig:final.png|The finished model. The mains is lost from 40 to 60 ms.|big}}
+<p>In the mask you can choose the other fault: the load drops to 10 % for 20 ms. The bus then rises to 430 V, because the slow loop still delivers the old power, and the protection acts.</p>
+
+<h2>When something goes wrong</h2>
+<table>
+<thead><tr><th>What you see</th><th>Cause and fix</th></tr></thead>
+<tr><td>Error: a From block has no matching Goto</td><td>A tag is spelled differently. <code>iL</code> and <code>il</code> are different names.</td></tr>
+<tr><td>Error about an algebraic loop, or the run stops after 0.1 ms</td><td>The block <b>Sense</b> or <b>Sense_v</b> is missing. Without these small filters, measurement and switching depend on each other at the same instant.</td></tr>
+<tr><td>Error about the size of a signal at <b>split</b></td><td>The Demux needs <code>[1 1 40 40]</code>, and both sine blocks need the list <code>(1:40)</code>.</td></tr>
+<tr><td>The bus stays near 310 V</td><td>The transistor does not switch. PWM must deliver 15, not 1: the threshold of Q1 is 6 V.</td></tr>
+<tr><td>The choke current sits at 7 A</td><td>The signs of <b>i_error</b> are swapped, or the current sensor I_L is the wrong way round.</td></tr>
+<tr><td>THD is a few percent higher than in the tables</td><td>Max step size is still <code>2e-6</code>. It must be <code>2e-7</code> from Step 5 on.</td></tr>
+<tr><td>All displays show nonsense in the first 20 ms</td><td>Correct. The meter needs one full line cycle.</td></tr>
+<tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default.</td></tr>
+</table>
+
+<div class="box warn"><p><b>Before you try this on a bench.</b> Every part of this circuit is connected directly to the mains, and the bus has 400 V DC. Both can kill. The capacitor stores 21.6 J and stays charged after you unplug. Discharge it and measure before you touch anything. A boost converter without a working voltage loop can raise its bus until the capacitor explodes, so test with a low voltage from an isolated, current-limited supply first, and work with someone qualified. Use differential probes. Never connect the ground clip of a normal oscilloscope probe to this circuit. This guide is a study design. It has not been built or tested as hardware.</p></div>
+
+<h2>Practice: three small projects</h2>
+<p>Try each one before you read the answers at the end.</p>
+<ol>
+<li><b>Twice the power.</b> The converter shall deliver 600 W, with the same ripple in percent. Find L and C, and the highest choke current at 90 V.</li>
+<li><b>Half the switching frequency.</b> What changes with 50 kHz: L, C, the current loop gain?</li>
+<li><b>Only Europe.</b> The supply works only from 184 V to 264 V. How much smaller is the highest current, and what does it do to the loss of the bridge?</li>
+</ol>
+
+<h2>Choosing real parts</h2>
+<ul>
+<li><b>Bridge:</b> 600 V, at least 6 A, on a heat sink for 6 W.</li>
+<li><b>Q1:</b> MOSFET for 600 V or 650 V with at most 150 mΩ when hot. The data sheet value at 25 °C must be about half of that.</li>
+<li><b>D5:</b> silicon carbide diode, 650 V, 4 A to 6 A.</li>
+<li><b>L1:</b> 110 turns of 0.8 mm², better as litz wire, on the core 0077083A7 or a similar powder core. At least 577 µH at 5 A.</li>
+<li><b>C_bus:</b> 270 µF, 450 V, with ratings above 0.6 A at 100 Hz and 1.6 A at 100 kHz, for 105 °C.</li>
+<li><b>Shunt:</b> about 30 mΩ. At 5.7 A it gives 170 mV and at 3.5 A RMS 0.37 W of heat.</li>
+<li><b>Controller:</b> a chip for average current mode in CCM. The application notes [3] and [4] explain the method that this guide uses.</li>
+</ul>
+
+<h2>What to remember</h2>
+<ul>
+<li>A boost converter can draw current at any mains voltage, as long as the bus is above the peak.</li>
+<li>Duty cycle: {{tex:D = 1-v/V_o}}. Ripple: {{tex:\Delta I = v\,D/(L f_s)}}, largest at half of the bus voltage.</li>
+<li>CCM ends where the average is smaller than half of the ripple. High mains voltage and light load are the hard cases.</li>
+<li>Average current mode controls what the mains sees. Peak current mode is faster, but it controls the wrong value.</li>
+<li>Above 50 % duty, peak current mode needs a ramp.</li>
+<li>{{tex:i_{ref} = K_m V_{ea}\,|v|/V_{rms}^2}}: shape from |v|, power from V_ea, and the square keeps the power constant.</li>
+<li>Design the choke at 90 V, and count with the inductance <b>under load</b>.</li>
+<li>Hold-up time decides the bus capacitor. Its 100 Hz ripple is normal, and the voltage loop must ignore it.</li>
+</ul>
+
+<h2 class="new">Answers</h2>
+<p><b>1. Twice the power.</b> Everything that belongs to the current doubles:</p>
+<calc>
+eq: \hat I = 2\times4.96 = 9.92\ \text{A}
+chk: a1 = 2*Ip ~ 9.92
+eq: L = \frac{583}{2} = 292\ \mu\text{H},\ \text{take }300\ \mu\text{H}
+chk: a2 = Lmin/2 ~ 291.7e-6
+eq: \Delta I = \frac{86.8}{300\times10^{-6}\times100\,000} = 2.89\ \text{A}
+chk: a3 = Vp*D/(300e-6*fs) ~ 2.89
+eq: \hat I_L = 9.92+1.45 = 11.4\ \text{A}
+chk: a4b = a1+a3/2 ~ 11.4
+eq: C = 2\times260 = 520\ \mu\text{F},\ \text{take }560\ \mu\text{F}
+chk: a5 = 2*Ct ~ 521e-6
+</calc>
+<p>The choke has half the inductance, but it stores twice the energy: ½ × 300 µH × 11.4² = 19.5 mJ. So it needs about twice the core volume.</p>
+<p><b>2. Half the switching frequency.</b> The ripple formula has L × f<sub>s</sub>. For the same ripple, L must be <b>1200 µH</b>. The capacitor stays the same: hold-up time and 100 Hz ripple do not know the switching frequency. The highest crossover is now 50 kHz/2π = 8 kHz, so choose 4 kHz:</p>
+<calc>
+eq: K_p = \frac{2\pi\times4000\times1200\times10^{-6} }{400} = 0.0754
+chk: b1 = 2*pi*4000*1200e-6/400 ~ 0.0754
+</calc>
+<p>K<sub>p</sub> does not change at all, because half the speed and twice the choke cancel. The zero moves to 500 Hz, so K<sub>i</sub> is halved to 237. The current loop is slower, so the kink at the end of DCM becomes longer.</p>
+<p><b>3. Only Europe.</b> Now 184 V is the lowest voltage:</p>
+<calc>
+eq: I = \frac{316}{184} = 1.72\ \text{A RMS}
+chk: c1 = Pin/184 ~ 1.716
+That is 49 % of the current at 90 V.
+eq: P_B = 1.6\times0.9\times1.72+1.72^2\times0.1 = 2.47+0.30 = 2.8\ \text{W}
+chk: c2 = 1.6*0.9*c1+c1**2*0.1 ~ 2.766
+</calc>
+<p>The bridge loses 2.8 W instead of 6.3 W, the choke only a quarter of its copper loss, and a transistor with twice the resistance is enough. Universal mains voltage costs a lot. On the other hand, for CCM a larger choke is useful, since 837 µH are needed at 230 V.</p>
+
+<h3>Sources</h3>
+<p>[1] Magnetics, “Kool Mµ toroid 0077083A7,” data sheet. [Online]. Available: https://www.mag-inc.com/Media/Magnetics/Datasheets/0077083A7.pdf<br>
+[2] Magnetics, “Kool Mµ material curves.” [Online]. Available: https://www.mag-inc.com/products/powder-cores/kool-mu-cores/kool-m%C2%B5-material-curves<br>
+[3] P. C. Todd, “UC3854 controlled power factor correction circuit design,” Texas Instruments, Appl. Note SLUA144 (U-134). [Online]. Available: https://www.ti.com/lit/pdf/slua144<br>
+[4] L. Dixon, “Average current mode control of switching power supplies,” Texas Instruments, Appl. Note SLUA079 (U-140). [Online]. Available: https://www.ti.com/lit/an/slua079/slua079.pdf<br>
+[5] R. W. Erickson and D. Maksimović, <i>Fundamentals of Power Electronics</i>, 3rd ed. Cham, Switzerland: Springer, 2020.<br>
+[6] <i>Electromagnetic compatibility (EMC), Part 3-2: Limits for harmonic current emissions (equipment input current ≤ 16 A per phase)</i>, IEC 61000-3-2.</p>
+<p>The core values and formulas come from [1] and [2]. The resistances and forward voltages of the transistor and the diodes are assumed, typical values. No measured data were used. Every result here is a calculation or a simulation.</p>
+
+</body>
+</html>

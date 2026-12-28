@@ -1,37 +1,53 @@
-function export_steps(script, outdir, draw_only)
+function export_steps(script, outdir, draw_only, full)
 %EXPORT_STEPS  Run a tested ..._HandsOn.m step by step and save what the PDF guide needs.
 %   run_output.txt : what each step printed          design.json : blocks, settings and wires per step
 %   mN.png         : picture of the model after step N
 %   draw_only = true is a quick test: every run lasts only 0.5 ms, so the printed numbers mean nothing.
+%   full = [8 9] runs only these steps at full length and the others for 0.5 ms. Several MATLABs can then share a long
+%   script. Each writes part_8.mat (first full step); join_parts puts the parts together and draws the figures.
 if nargin < 3, draw_only = false; end
+part = nargin > 3;  if ~part, full = []; end
 addpath(fileparts(script));
 src = strrep(fileread(script), sprintf('\r\n'), newline);
 cut = [regexp(src, '(?m)^%% Step \d+', 'start'), numel(src) + 1];
-log_ = '';  design = {};
+log_ = '';  design = {};  known_ = {};  own_ = struct();
 warning('off', 'all');
 setappdata(0, 'wires', cell(0, 2));
 for q_ = 1:numel(cut) - 1
     sec = src(cut(q_):cut(q_+1)-1);
     n_ = sscanf(sec, '%%%% Step %d');
-    if draw_only, sec = regexprep(sec, '''StopTime'', ''[\d.]+''', '''StopTime'', ''0.0005'''); end
+    quick = draw_only || (part && ~ismember(n_, full));
+    if part && n_ > 4, set_param(mdl, 'StopTime', stop_{1 + quick}); end
+    if quick, sec = regexprep(sec, '''StopTime'', ''[\d.]+''', '''StopTime'', ''0.0005'''); end
     txt = regexprep(evalc(sec), '</?strong>', '');
+    if part && n_ == 4, t_ = regexp(src(cut(q_):cut(q_+1)-1), '''StopTime'', ''([\d.]+)''', 'tokens', 'once');  stop_ = {t_{1}, '0.0005'}; end
     if n_ == 1, wire = @(a, b) record(mdl, a, b); end
+    if part && exist('g2', 'var')
+        for v_ = setdiff(fieldnames(g2)', known_), own_.(v_{1}) = ~quick; end
+        known_ = fieldnames(g2)';
+    end
+    if part, texts{q_} = txt;  heads{q_} = strtok(sec, newline); end %#ok<AGROW>
     log_ = [log_ sprintf('######## %s\n', strtok(sec, newline)) txt newline]; %#ok<AGROW>
     fprintf('step %d\n%s', n_, txt);
     if n_ >= 1
         design{end+1} = snapshot(mdl, n_); %#ok<AGROW>
         setappdata(0, 'wires', cell(0, 2));
-        print(['-s' mdl], '-dpng', '-r160', fullfile(outdir, sprintf('m%d.png', n_)));
+        if ~part || ismember(n_, full), print(['-s' mdl], '-dpng', '-r160', fullfile(outdir, sprintf('m%d.png', n_))); end
     end
-    if ~draw_only && exist('step_figure', 'file')
+    if ~draw_only && ~part && exist('step_figure', 'file')
         s_ = struct();
-        for v_ = {'out', 'H', 'Tl', 'out_step', 'out_nervous', 'lims', 'out_ovp', 'out_late', 'g1'}
+        for v_ = {'out', 'H', 'Tl', 'out_step', 'out_nervous', 'lims', 'out_ovp', 'out_late', 'g1', 'g2'}
             if exist(v_{1}, 'var'), s_.(v_{1}) = eval(v_{1}); end
         end
         step_figure(n_, s_, outdir);
     end
 end
-if ~draw_only
+if part
+    s_ = struct();  s_.g2 = struct();  for v_ = known_, s_.g2.(v_{1}) = struct('step_ok', own_.(v_{1}), 'd', {g2.(v_{1})}); end
+    save(fullfile(outdir, sprintf('part_%d.mat', full(1))), 'texts', 'heads', 'full', 's_');
+    if ~ismember(1, full), return, end
+end
+if ~draw_only && ~part
     f = fopen(fullfile(outdir, 'run_output.txt'), 'w', 'n', 'UTF-8');  fwrite(f, unicode2native(log_, 'UTF-8'));  fclose(f);
 end
 f = fopen(fullfile(outdir, 'design.json'), 'w', 'n', 'UTF-8');
