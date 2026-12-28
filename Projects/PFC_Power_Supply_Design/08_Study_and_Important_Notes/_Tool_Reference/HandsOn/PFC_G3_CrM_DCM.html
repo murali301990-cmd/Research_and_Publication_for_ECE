@@ -1,0 +1,1101 @@
+<!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/PFC_G3_CrM_DCM/PFC_G3_CrM_DCM_HandsOn.m -->
+<!-- extra sin_n: Sample time = <code>1e-5</code> -->
+<!-- extra cos_n: Sample time = <code>1e-5</code> -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PFC guide 3: critical and discontinuous conduction, hands-on Simulink and Simscape guide</title>
+<!-- css -->
+<style>.tight td,.tight th{padding-top:.18em!important;padding-bottom:.18em!important}</style>
+</head>
+<body>
+
+<h1>PFC guide 3: critical and discontinuous conduction</h1>
+<p class="sub">Calculate it by hand, then build it in Simulink and Simscape Electrical, with the mouse, one step at a time</p>
+
+<p>The converter of guide 2 needs a fast current loop, a multiplier and an expensive diode. For small power there is a simpler way: let the choke current fall to zero in every pulse. Then a constant on-time is enough to make the mains current a sine wave. This guide builds that converter, and shows where its limits are.</p>
+<table>
+<thead><tr><th>Specification</th><th>Value</th></tr></thead>
+<tr><td>Mains</td><td>90 V to 264 V AC, 50 Hz</td></tr>
+<tr><td>Output</td><td>400 V DC, 150 W</td></tr>
+<tr><td>Switching frequency</td><td>Free, about 45 kHz and higher. Fixed at 40 kHz in Step 7</td></tr>
+<tr><td>Hold-up time</td><td>20 ms at full load, down to 320 V</td></tr>
+<tr><td>Choke, bus capacitor</td><td>330 µH, 150 µF</td></tr>
+</table>
+<p>What you will measure in your own model at 150 W:</p>
+<table>
+<thead><tr><th>Mains and mode</th><th>Current, A RMS</th><th>Power factor</th><th>THD</th><th>Choke peak, A</th><th>Frequency at the crest</th></tr></thead>
+<tr><td>90 V, critical</td><td>1.732</td><td>0.999</td><td>3.7 %</td><td>5.06</td><td>51 kHz</td></tr>
+<tr><td>230 V, critical</td><td>0.661</td><td>0.999</td><td>4.2 %</td><td>1.92</td><td>101 kHz</td></tr>
+<tr><td>264 V, critical</td><td>0.575</td><td>0.999</td><td>4.0 %</td><td>1.67</td><td>53 kHz</td></tr>
+<tr><td>90 V, discontinuous</td><td>1.743</td><td>0.999</td><td>3.6 %</td><td>5.73</td><td>40 kHz</td></tr>
+<tr><td>90 V, mixed, band 1 A</td><td>1.721</td><td>0.999</td><td>3.4 %</td><td>3.53</td><td>127 kHz</td></tr>
+</table>
+<p>The mains sees the same good current in every mode. What changes is the peak in the choke and the switching frequency.</p>
+
+<h3>What this guide covers</h3>
+<table>
+<thead><tr><th>Topic</th><th>Idea</th><th>Calculation</th><th>In the model</th></tr></thead>
+<tr><td>Critical conduction mode (CrM, also called BCM)</td><td>1</td><td>Parts A to E</td><td>Steps 4 to 6</td></tr>
+<tr><td>Constant on-time control (COT)</td><td>2</td><td>Parts A, F</td><td>Steps 4 and 5</td></tr>
+<tr><td>Discontinuous conduction mode (DCM)</td><td>3</td><td>Part G</td><td>Step 7</td></tr>
+<tr><td>Mixed mode (CCM and CrM)</td><td>4</td><td>Part H</td><td>Step 8</td></tr>
+<tr><td>Zero-current detection (ZCD)</td><td>5</td><td>Part I</td><td>Steps 4, 6 and 11</td></tr>
+</table>
+
+<h3>What you need</h3>
+<ul>
+<li>MATLAB with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
+<li>The finished model <code>PFC_G3_CrM_DCM.slx</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / PFC_G3_CrM_DCM</code>, to compare with at the end.</li>
+<li>Patience: one run takes about half a minute. Save after every step.</li>
+<li>If you built guide 2: the power stage and the voltage loop are almost the same. You can start from a copy of that model and change the values.</li>
+</ul>
+
+<h3>How to work through it</h3>
+<ol>
+<li>Read the five ideas. They need no formula.</li>
+<li>Work out the numbers of Step 0 on paper. Every line of the calculation is shown.</li>
+<li>Read the chapter about the ten modules. It explains every part, with a worked example.</li>
+<li>Do the steps in order. You place every block and draw every wire with the mouse. There is no code to type.</li>
+<li>Run the model, read the displays, and compare with the green table.</li>
+</ol>
+<div class="box"><p><b>How to read a block table.</b></p>
+<ul>
+<li><b>Name:</b> click the text under the block and type this name. Several names in one row are several blocks with the same settings.</li>
+<li><b>Library:</b> where the block is in the Library Browser. A quicker way: double-click an empty spot in the model and type the block's name.</li>
+<li><b>Set:</b> double-click the block and enter these values. Everything not listed keeps its default.</li>
+<li><b>Ctrl+R:</b> how many times to press it. Each press turns the selected block a quarter turn clockwise.</li>
+</ul></div>
+
+<h2 class="new">Five ideas in plain words</h2>
+<figure>
+<svg viewBox="0 0 760 330" role="img" aria-label="Circuit of the critical conduction PFC. Mains, diode bridge, choke with an auxiliary winding, transistor to the minus rail, boost diode, bus capacitor and load. Below it the controller: the voltage loop sets the on-time, a timer ends each pulse, and the auxiliary winding reports when the choke current is zero, which starts the next pulse." font-family="Segoe UI, Arial, sans-serif" font-size="12.500" fill="#1c2430">
+<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#46525f"/></marker></defs>
+<g stroke="#143f78" stroke-width="2" fill="none"><circle cx="40" cy="92" r="18"/><path d="M30 92q5 -10 10 0t10 0"/><path d="M40 74V40H110M40 110V146H110"/><rect x="110" y="28" width="76" height="130" rx="4" fill="#f1f6fc"/><path d="M186 44H236"/><path d="M236 44q7 -14 14 0q7 -14 14 0q7 -14 14 0q7 -14 14 0"/><path d="M292 44H436M462 44H690"/><path d="M186 146H690"/><path d="M370 44V74M370 112V146"/><path d="M436 34V54L456 44zM458 34V54" fill="#fff"/><path d="M560 44V88M546 88H574M546 96H574M560 96V146"/><path d="M690 44V68M690 122V146"/><rect x="668" y="68" width="44" height="54" fill="#fff"/></g>
+<g stroke="#b07600" stroke-width="2" fill="none"><path d="M240 62q6 12 12 0q6 12 12 0q6 12 12 0"/><path d="M276 62H296V70M288 70H304M291 74H301M294 78H298"/></g>
+<rect x="352" y="74" width="36" height="38" rx="3" fill="#fff" stroke="#143f78" stroke-width="2"/>
+<g text-anchor="middle"><text x="148" y="90">diode</text><text x="148" y="106">bridge</text><text x="264" y="24" font-weight="600">L1, 330 µH</text><text x="370" y="98" font-weight="600">Q1</text><text x="448" y="24" font-weight="600">D5</text><text x="690" y="92">load</text><text x="690" y="108">150 W</text></g>
+<text x="582" y="90" font-weight="600">C_bus</text><text x="582" y="106">150 µF</text><text x="716" y="48" font-weight="600">+400 V</text><text x="16" y="66">v</text><text x="302" y="36">i_L →</text><text x="248" y="92">sense</text><text x="248" y="107">winding</text>
+<g fill="#fff" stroke="#b07600" stroke-width="1.600"><rect x="540" y="214" width="130" height="50" rx="4"/><rect x="376" y="214" width="130" height="50" rx="4"/><rect x="212" y="214" width="130" height="50" rx="4"/><rect x="376" y="286" width="130" height="36" rx="4"/><rect x="40" y="214" width="130" height="50" rx="4"/></g>
+<g text-anchor="middle"><text x="605" y="235" font-weight="600">Voltage loop</text><text x="605" y="252">slow, 10 Hz</text><text x="441" y="235" font-weight="600">On-time</text><text x="441" y="252">V_ea / V_rms²</text><text x="277" y="235" font-weight="600">Timer and latch</text><text x="277" y="252">ends the pulse</text><text x="105" y="235" font-weight="600">Zero-current detector</text><text x="105" y="252">starts the pulse</text><text x="441" y="309">V_rms of the mains</text></g>
+<g stroke="#46525f" stroke-width="1.500" fill="none" marker-end="url(#ar)"><path d="M640 146V212" stroke-dasharray="4 3"/><path d="M540 239H508"/><path d="M376 239H344"/><path d="M441 286V266"/><path d="M170 239H210"/><path d="M240 64V180H105V212" stroke-dasharray="4 3"/><path d="M277 214V192H336V93H350"/></g>
+<text x="646" y="190">bus voltage</text><text x="511" y="230">V_ea</text><text x="350" y="230">t_on</text><text x="286" y="207">gate</text>
+</svg>
+<figcaption>The converter for critical conduction. Blue is the power stage, brown is the controller. There is no multiplier and no current loop. Nobody tells the current its shape.</figcaption>
+</figure>
+<figure>
+<svg viewBox="0 0 760 140" role="img" aria-label="Choke current in one half cycle. Critical conduction: triangles from zero to twice the average, without a pause. Discontinuous conduction: triangles with a pause. Mixed mode: a narrow band around the average near the crest, triangles from zero near the zero crossing." font-family="Segoe UI, Arial, sans-serif" font-size="12.500" fill="#1c2430">
+<path d="M14 96H244" stroke="#8a95a1"/><path d="M14.0 96.0L21.3 91.3L25.8 96.0L33.0 79.3L37.5 96.0L44.8 67.8L49.3 96.0L56.5 57.0L61.0 96.0L68.3 47.2L72.8 96.0L80.0 38.8L84.5 96.0L91.8 31.8L96.3 96.0L103.6 26.6L108.0 96.0L115.3 23.2L119.8 96.0L127.1 21.8L131.5 96.0L138.8 22.3L143.3 96.0L150.6 24.8L155.0 96.0L162.3 29.2L166.8 96.0L174.1 35.4L178.5 96.0L185.8 43.1L190.3 96.0L197.6 52.3L202.0 96.0L209.3 62.7L213.8 96.0L221.1 73.9L225.5 96.0L232.8 85.8L237.3 96.0" fill="#e4edf8" stroke="#143f78" stroke-width="1.300"/><path d="M14.0 96.0L19.6 93.1L25.3 90.2L30.9 87.3L36.6 84.5L42.2 81.8L47.9 79.1L53.5 76.6L59.2 74.2L64.8 71.9L70.5 69.7L76.2 67.8L81.8 66.0L87.5 64.3L93.1 62.9L98.8 61.7L104.4 60.7L110.0 59.9L115.7 59.3L121.3 59.0L127.0 58.9L132.7 59.0L138.3 59.3L143.9 59.9L149.6 60.7L155.2 61.7L160.9 62.9L166.6 64.3L172.2 66.0L177.8 67.8L183.5 69.7L189.2 71.9L194.8 74.2L200.4 76.6L206.1 79.1L211.8 81.8L217.4 84.5L223.1 87.3L228.7 90.2L234.3 93.1L240.0 96.0" fill="none" stroke="#c05a00" stroke-width="2.200"/><text x="127" y="114" text-anchor="middle" font-weight="600">Critical (CrM)</text><text x="127" y="131" text-anchor="middle">starts again at zero</text>
+<path d="M266 96H496" stroke="#8a95a1"/><path d="M266.0 96.0L272.9 88.6L277.6 96.0L280.5 96.0L287.4 73.1L292.0 96.0L294.9 96.0L301.9 58.5L306.5 96.0L309.4 96.0L316.3 45.4L321.0 96.0L323.9 96.0L330.8 34.4L335.4 96.0L338.3 96.0L345.3 25.8L349.9 96.0L352.8 96.0L359.7 20.1L364.4 96.0L367.2 96.0L374.2 17.4L378.8 96.0L381.7 96.0L388.7 17.9L393.3 96.0L396.2 96.0L403.1 21.6L407.7 96.0L410.6 96.0L417.6 28.2L422.2 96.0L425.1 96.0L432.0 37.6L436.7 96.0L439.6 96.0L446.5 49.3L451.1 96.0L454.0 96.0L461.0 62.9L465.6 96.0L468.5 96.0L475.4 77.9L480.1 96.0L483.0 96.0" fill="#e4edf8" stroke="#143f78" stroke-width="1.300"/><path d="M266.0 96.0L271.6 93.1L277.3 90.2L282.9 87.3L288.6 84.5L294.2 81.8L299.9 79.1L305.6 76.6L311.2 74.2L316.9 71.9L322.5 69.7L328.1 67.8L333.8 66.0L339.4 64.3L345.1 62.9L350.8 61.7L356.4 60.7L362.1 59.9L367.7 59.3L373.4 59.0L379.0 58.9L384.6 59.0L390.3 59.3L395.9 59.9L401.6 60.7L407.2 61.7L412.9 62.9L418.6 64.3L424.2 66.0L429.9 67.8L435.5 69.7L441.1 71.9L446.8 74.2L452.4 76.6L458.1 79.1L463.8 81.8L469.4 84.5L475.1 87.3L480.7 90.2L486.4 93.1L492.0 96.0" fill="none" stroke="#c05a00" stroke-width="2.200"/><text x="379" y="114" text-anchor="middle" font-weight="600">Discontinuous (DCM)</text><text x="379" y="131" text-anchor="middle">starts by the clock, waits at zero</text>
+<path d="M518 96H748" stroke="#8a95a1"/><path d="M518.0 96.0L525.0 88.8L529.3 96.0L536.3 77.3L540.6 96.0L547.6 66.3L551.9 94.7L557.6 61.0L561.1 90.6L565.8 57.5L568.7 87.5L572.9 54.7L575.5 85.0L579.3 52.4L581.7 82.9L585.2 50.5L587.4 81.1L590.8 48.9L592.9 79.5L596.2 47.5L598.2 78.3L601.3 46.4L603.2 77.2L606.3 45.4L608.2 76.3L611.2 44.7L613.0 75.6L616.0 44.1L617.8 75.1L620.7 43.6L622.5 74.7L625.4 43.4L627.2 74.5L630.1 43.3L631.9 74.5L634.8 43.3L636.6 74.6L639.6 43.5L641.4 74.8L644.3 43.9L646.1 75.3L649.2 44.4L651.0 75.9L654.1 45.2L656.0 76.7L659.2 46.1L661.1 77.7L664.4 47.2L666.4 78.9L669.8 48.5L671.9 80.3L675.5 50.1L677.7 82.0L681.6 52.1L683.9 84.1L688.1 54.3L690.6 86.5L695.3 57.1L698.1 89.5L703.4 60.5L706.7 93.2L713.3 65.3L717.4 96.0L724.4 76.0L728.7 96.0L735.7 87.4L740.0 96.0L744.0 96.0L744.0 96.0L744.0 96.0" fill="#e4edf8" stroke="#143f78" stroke-width="1.300"/><path d="M518.0 96.0L523.6 93.1L529.3 90.2L535.0 87.3L540.6 84.5L546.2 81.8L551.9 79.1L557.5 76.6L563.2 74.2L568.9 71.9L574.5 69.7L580.1 67.8L585.8 66.0L591.5 64.3L597.1 62.9L602.8 61.7L608.4 60.7L614.0 59.9L619.7 59.3L625.4 59.0L631.0 58.9L636.6 59.0L642.3 59.3L648.0 59.9L653.6 60.7L659.2 61.7L664.9 62.9L670.5 64.3L676.2 66.0L681.9 67.8L687.5 69.7L693.1 71.9L698.8 74.2L704.5 76.6L710.1 79.1L715.8 81.8L721.4 84.5L727.0 87.3L732.7 90.2L738.4 93.1L744.0 96.0" fill="none" stroke="#c05a00" stroke-width="2.200"/><text x="631" y="114" text-anchor="middle" font-weight="600">Mixed</text><text x="631" y="131" text-anchor="middle">stays in a band near the crest</text>
+</svg>
+<figcaption>The choke current in one half cycle, with only a few wide pulses so that you can see them. Orange is the average, and it is the same in all three.</figcaption>
+</figure>
+
+<h3>Idea 1. Critical conduction: breathing</h3>
+<p>You breathe in, you breathe out completely, and then at once you breathe in again. Nobody gives you a clock. After running, the breaths are deep and slow. When you sit still, they are shallow and quick.</p>
+<table class="tight">
+<thead><tr><th>Breathing</th><th>Converter</th></tr></thead>
+<tr><td>Breathe in</td><td>Q1 on, the choke current rises from zero</td></tr>
+<tr><td>Breathe out until empty</td><td>Q1 off, the current falls to zero through D5</td></tr>
+<tr><td>At once the next breath</td><td>Zero current starts the next pulse</td></tr>
+<tr><td>Depth of a breath</td><td>Peak current</td></tr>
+<tr><td>Number of breaths per minute</td><td>Switching frequency</td></tr>
+</table>
+<p><b>What happens.</b> The current is a chain of triangles without a gap. The average of a triangle is half of its height. So if the peaks follow a sine wave, the average is a sine wave, too. The diode has no current any more when Q1 turns on. It has nothing to switch off, and a cheap diode is good enough.</p>
+<div class="box"><p><b>Remember:</b> in critical conduction the peak is always twice the average, and the switching frequency is not chosen. It is a result of voltage, load and choke.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “Less load, lower frequency.” It is the other way round. Less load means shorter triangles, and they fit in more often. At half the load, the frequency doubles. That is why real chips limit it.</p></div>
+
+<h3>Idea 2. Constant on-time: a tap with an egg timer</h3>
+<p>Open a tap for exactly two seconds, again and again. If the water pressure is high, much water comes. If it is low, little comes. You never measure the water. Its amount follows the pressure by itself.</p>
+<table class="tight">
+<thead><tr><th>Tap</th><th>Converter</th></tr></thead>
+<tr><td>Water pressure</td><td>Mains voltage |v|</td></tr>
+<tr><td>Egg timer</td><td>On-time t_on, constant during a line cycle</td></tr>
+<tr><td>Water per opening</td><td>Peak current, v · t_on / L</td></tr>
+<tr><td>Somebody who slowly sets the timer</td><td>Voltage loop, 10 Hz</td></tr>
+</table>
+<p><b>What happens.</b> With Q1 on, the choke sees the mains voltage. The current rises in proportion to it. With a constant time, the peak is proportional to the voltage at every moment. So the current gets the right shape without a multiplier and without a current loop.</p>
+<div class="box"><p><b>Remember:</b> the shape comes from physics, the size from the on-time. The voltage loop only sets the size.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “Constant on-time means constant frequency.” The off-time changes all the time: it is short near the zero crossing and long at the crest. And constant means constant within a line cycle. When the load changes, the on-time changes.</p></div>
+
+<h3>Idea 3. Discontinuous conduction: a lift with a timetable</h3>
+<p>A lift leaves the ground floor every minute. It goes up, comes down, and waits for the next departure. The trips are longer or shorter, and so is the waiting time.</p>
+<table class="tight">
+<thead><tr><th>Lift</th><th>Converter</th></tr></thead>
+<tr><td>Timetable</td><td>Clock, 40 kHz</td></tr>
+<tr><td>Way up</td><td>Q1 on</td></tr>
+<tr><td>Way down</td><td>D5 conducts</td></tr>
+<tr><td>Waiting on the ground floor</td><td>Current zero, nothing conducts</td></tr>
+</table>
+<p><b>What happens.</b> The frequency is fixed, which is easy for the EMI filter. But the waiting time dilutes the average, and it is not the same everywhere in the sine wave. At the crest the way down is long and the pause short. So with a constant on-time the average is too high at the crest, and the current gets a pointed shape. The cure is to calculate the on-time from the voltage, all along the sine wave.</p>
+<div class="box"><p><b>Remember:</b> with a pause, a constant on-time does not give a sine wave. The on-time must shrink towards the crest.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “DCM is the easy mode for every PFC.” For the same power, the triangles must be higher because of the pause: here 5.7 A instead of 5.0 A. More peak current means more heat, a larger core and a larger EMI filter.</p></div>
+
+<h3>Idea 4. Mixed mode: a car with two gears</h3>
+<p>In town you drive in first gear, and on the highway in second gear. One gear for everything would be possible, but the engine would scream.</p>
+<table class="tight">
+<thead><tr><th>Car</th><th>Converter</th></tr></thead>
+<tr><td>Town, slow</td><td>Near the zero crossing and at light load: triangles from zero (CrM)</td></tr>
+<tr><td>Highway, fast</td><td>Near the crest at low mains voltage: a band around the average (CCM)</td></tr>
+<tr><td>Speed at which the gear changes</td><td>Average current equal to half the height of the band</td></tr>
+<tr><td>Speed of the engine</td><td>Peak current</td></tr>
+</table>
+<p><b>What happens.</b> The choke current may swing around the wanted average by at most the band. If the average is smaller than the band, the lower limit is zero, and that is critical conduction. If it is larger, the current no longer returns to zero, and that is continuous conduction. The gear changes by itself, twice in every half cycle.</p>
+<div class="box"><p><b>Remember:</b> mixed mode cuts off the highest peaks. The average, and so the mains current, does not notice.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “So mixed mode is always better.” In the CCM part, Q1 turns on while D5 still carries current. The fast diode of guide 2 is needed again, and the frequency goes up. Mixed mode pays from about 200 W, where the triangles would be too high.</p></div>
+
+<h3>Idea 5. Zero-current detection: pushing a swing</h3>
+<p>You push a child on a swing. The best moment is when the swing stands still at its turning point. A push too early fights the movement, a push too late is weak. You do not measure anything. You look and wait for the right moment.</p>
+<table class="tight">
+<thead><tr><th>Swing</th><th>Converter</th></tr></thead>
+<tr><td>The swing</td><td>Choke and drain capacitance, they ring together</td></tr>
+<tr><td>Its position</td><td>Drain voltage of Q1</td></tr>
+<tr><td>Turning point</td><td>The valley, the lowest drain voltage</td></tr>
+<tr><td>Your eyes</td><td>A few extra turns on the choke</td></tr>
+<tr><td>Your reaction time</td><td>The delay after the winding voltage has crossed zero</td></tr>
+</table>
+<p><b>What happens.</b> When the choke current reaches zero, D5 closes. The drain sits at 400 V, and only a small capacitance holds it there. It swings down, below the mains voltage, and up again. A winding on the choke shows this swing as a small, safe voltage. When it crosses zero, the drain is at half of its way. A short wait later it is in the valley, and Q1 turns on there with little loss.</p>
+<div class="box"><p><b>Remember:</b> the winding does not measure the current. It sees the voltage of the choke. When that voltage collapses, the current must have been zero.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “Turn on exactly at zero current, that has no loss.” There the drain is still at 400 V, and Q1 has to discharge the capacitance. Zero current is only the start signal. Zero voltage saves the energy, and it comes about 0.7 µs later.</p></div>
+
+<h2 class="new">Step 0. Predict the answer first</h2>
+<h3>Given values</h3>
+<given>
+P | 150 W | Load power | P=150
+V_o | 400 V | Bus voltage | Vo=400
+V_{ac} | 90 V | Lowest line voltage, RMS. The highest is 264 V | U=90
+f_l | 50 Hz | Line frequency | fl=50
+\eta | 95 % | Efficiency, a first guess | eta=0.95
+f_{min} | 45 kHz | Lowest switching frequency that we accept | fm=45e3
+K_m | 50 W/V | 1 V of V_ea means 50 W | Km=50
+</given>
+<h3>How each calculation is written</h3>
+<p>Every calculation has the same order: what you look for, the formula, the numbers put in, one line of arithmetic at a time, and the result with its unit. Put every value in basic units first: 330 µH is 330 × 10<sup>−6</sup> H.</p>
+<h3>Part A. Currents and on-time in critical conduction</h3>
+<calc>
+# Input power
+eq: P_{in} = \frac{P}{\eta} = \frac{150}{0.95} = 158\ \text{W}
+chk: Pin = P/eta ~ 158
+# Mains current at 90 V
+eq: I = \frac{P_{in} }{V_{ac} } = \frac{158}{90} = 1.75\ \text{A RMS}
+chk: I = Pin/U ~ 1.754
+eq: \hat I = \sqrt2\times1.754 = 2.48\ \text{A}
+chk: Ip = sqrt(2)*I ~ 2.48
+# Peak of the choke current
+The average of a triangle is half of its height. So the peak is twice the mains current:
+eq: \hat I_L = 2\times2.48 = 4.96\ \text{A}
+chk: ILp = 2*Ip ~ 4.96
+# The conductance g
+The whole converter shall behave like a resistor. Its conductance is current divided by voltage:
+eq: g = \frac{P_{in} }{V_{ac}^2} = \frac{158}{8100} = 0.0195\ \text{A/V}
+chk: g90 = Pin/U**2 ~ 0.0195
+# On-time
+While Q1 is on, the current rises from zero to its peak:
+eq: \hat i_L = \frac{v\,t_{on} }{L}
+It must be twice the average g × v:
+eq: \frac{v\,t_{on} }{L} = 2\,g\,v
+v cancels out. <b>That is why a constant on-time works:</b>
+eq: t_{on} = 2\,L\,g
+The choke comes from Part B: 330 µH.
+eq: t_{on} = 2\times330\times10^{-6}\times0.0195 = 12.9\ \mu\text{s}
+chk: L = 330e-6 ~ 330e-6
+chk: t90 = 2*L*g90 ~ 12.87e-6
+# The same at 230 V and 264 V
+eq: g_{230} = \frac{158}{52\,900} = 0.002985\ \text{A/V}
+eq: t_{on} = 660\times10^{-6}\times0.002985 = 1.97\ \mu\text{s}
+chk: g230 = Pin/230**2 ~ 0.002985
+chk: t230 = 2*L*g230 ~ 1.97e-6
+eq: g_{264} = \frac{158}{69\,696} = 0.002266\ \text{A/V}
+eq: t_{on} = 660\times10^{-6}\times0.002266 = 1.50\ \mu\text{s}
+chk: g264 = Pin/264**2 ~ 0.002266
+chk: t264 = 2*L*g264 ~ 1.4955e-6
+</calc>
+<h3>Part B. Switching frequency and inductance</h3>
+<calc>
+# Off-time
+With Q1 off, the choke sees v − V<sub>o</sub>, and the current falls to zero:
+eq: t_{off} = \frac{L\,\hat i_L}{V_o-v} = t_{on}\,\frac{v}{V_o-v}
+# Frequency
+eq: f = \frac{1}{t_{on}+t_{off} } = \frac{1-v/V_o}{t_{on} }
+It is highest at the zero crossing and lowest at the crest.
+# At the crest of 90 V
+eq: v = \sqrt2\times90 = 127.3\ \text{V}
+chk: Vp = sqrt(2)*U ~ 127.3
+eq: 1-\frac{127.3}{400} = 0.682
+chk: D = 1-Vp/Vo ~ 0.682
+eq: f = \frac{0.682}{12.87\times10^{-6} } = 53.0\ \text{kHz}
+chk: f90 = D/t90 ~ 53e3
+# At the crest of 230 V
+eq: f = \frac{1-325.3/400}{1.97\times10^{-6} } = \frac{0.187}{1.97\times10^{-6} } = 94.8\ \text{kHz}
+chk: D230 = 1-sqrt(2)*230/Vo ~ 0.1868
+chk: f230 = D230/t230 ~ 94.8e3
+# At the crest of 264 V
+eq: f = \frac{1-373.4/400}{1.50\times10^{-6} } = \frac{0.0666}{1.50\times10^{-6} } = 44.5\ \text{kHz}
+chk: D264 = 1-sqrt(2)*264/Vo ~ 0.0666
+chk: f264 = D264/t264 ~ 44.5e3
+This is the lowest frequency of all. The crest of 373 V is so close to the bus that the current falls very slowly.
+# How the choke was chosen
+Put t<sub>on</sub> = 2Lg into the frequency and solve for L:
+eq: L = \frac{1-v/V_o}{2\,g\,f_{min} }
+At 264 V:
+eq: L = \frac{0.0666}{2\times0.002266\times45\,000} = \frac{0.0666}{203.9} = 327\ \mu\text{H}
+chk: Lb = D264/(2*g264*fm) ~ 326.6e-6
+At 90 V:
+eq: L = \frac{0.682}{2\times0.0195\times45\,000} = 389\ \mu\text{H}
+chk: La = D/(2*g90*fm) ~ 388.7e-6
+The smaller value wins: <b>L = 330 µH</b>.
+# Near the zero crossing
+There v is almost zero, and f = 1/t<sub>on</sub>:
+eq: f_0 = \frac{1}{12.87\ \mu\text{s} } = 78\ \text{kHz at 90 V}
+eq: f_0 = \frac{1}{1.97\ \mu\text{s} } = 508\ \text{kHz at 230 V}
+chk: z90 = 1/t90 ~ 77.7e3
+chk: z230 = 1/t230 ~ 507.6e3
+At 264 V it is 669 kHz. A factor of 15 within one half cycle.
+chk: z264 = 1/t264 ~ 668.7e3
+chk: ratio = z264/f264 ~ 15.02
+# Average number of pulses at 230 V
+The average of v over a half cycle is 0.637 times its crest:
+eq: \bar f = \frac{1-0.637\times0.813}{1.97\ \mu\text{s} } = \frac{0.482}{1.97\ \mu\text{s} } = 245\ \text{kHz}
+chk: fav = (1-2/pi*sqrt(2)*230/Vo)/t230 ~ 244.8e3
+</calc>
+<h3>Part C. A ferrite core for the choke</h3>
+<p>The current swings from zero to its peak in every pulse. A powder core like in guide 2 would get hot. Critical conduction needs a <b>ferrite core with an air gap</b>. The data sheet of the core ETD 34/17/11 in the material N87 [1] gives:</p>
+<table class="given"><thead><tr><th>Quantity</th><th>Value</th><th>Meaning</th></tr></thead>
+<tr><td>A<sub>e</sub></td><td>97.1 mm²</td><td>Average cross-section of the core</td></tr>
+<tr><td>A<sub>min</sub></td><td>91.6 mm²</td><td>Smallest cross-section. Here it saturates first</td></tr>
+<tr><td>V<sub>e</sub></td><td>7630 mm³</td><td>Volume</td></tr>
+<tr><td>A<sub>L</sub> with gap s</td><td>153 nH × (s / 1 mm)<sup>−0.713</sup></td><td>Inductance of one turn, for gaps of 0.10 to 2.50 mm</td></tr>
+<tr><td>Core loss</td><td>below 4.0 W</td><td>At 200 mT, 100 kHz, 100 °C</td></tr></table>
+<calc>
+# Turns
+Allow a flux density of 0.28 T at the highest normal current:
+eq: N = \frac{L\,\hat I_L}{B\,A_{min} } = \frac{330\times10^{-6}\times4.96}{0.28\times91.6\times10^{-6} } = \frac{1637}{25.6} = 63.8
+chk: N0 = L*ILp/(0.28*91.6e-6) ~ 63.8
+Take <b>64 turns</b>.
+# Inductance per turn
+eq: A_L = \frac{L}{N^2} = \frac{330\,000\ \text{nH} }{4096} = 80.6\ \text{nH}
+chk: AL = 330e3/64**2 ~ 80.57
+# Air gap
+Solve the formula of the data sheet for s:
+eq: s = \left(\frac{153}{80.6}\right)^{1/0.713} = 1.899^{1.403} = 2.46\ \text{mm}
+chk: gap = (153/AL)**(1/0.713) ~ 2.458
+This is just inside the range of the formula. The simple textbook formula says less:
+eq: s = \frac{\mu_0 N^2 A_e}{L} = \frac{1.257\times10^{-6}\times4096\times97.1\times10^{-6} }{330\times10^{-6} } = 1.51\ \text{mm}
+chk: gs = 4e-7*pi*64**2*97.1e-6/L*1e3 ~ 1.514
+It forgets that the field bulges out of a wide gap. The maker measured it, so use 2.46 mm.
+# Flux density at the current limit
+The model turns off at 7 A in any case:
+eq: B = \frac{330\times10^{-6}\times7}{64\times91.6\times10^{-6} } = 0.39\ \text{T}
+chk: B7 = L*7/(64*91.6e-6) ~ 0.394
+Hot ferrite of this kind saturates at about 0.39 T. That is the very edge. On a real board set the limit to 6.3 A, just above the highest peak that Part F allows:
+eq: B = \frac{330\times10^{-6}\times6.3}{64\times91.6\times10^{-6} } = 0.355\ \text{T}
+chk: B63 = L*6.3/(64*91.6e-6) ~ 0.3546
+# RMS current of the winding
+A triangle has 2/√3 times the RMS value of its average:
+eq: I_L = \frac{2}{\sqrt3}\times1.754 = 2.03\ \text{A}
+chk: ILr = 2/sqrt(3)*I ~ 2.026
+# Resistance of the winding
+One turn on this core is about 60 mm long. With 0.5 mm² of copper as litz wire:
+eq: l_{Cu} = 64\times0.060 = 3.84\ \text{m}
+chk: lcu = 64*0.060 ~ 3.84
+eq: R = 1.31\times\frac{0.0175\times3.84}{0.5} = 0.176\ \Omega\ \text{at 100 °C}
+chk: Rcu = 1.31*0.0175*lcu/0.5 ~ 0.176
+The high frequency adds a little. The model uses <b>0.20 Ω</b>.
+eq: P_{Cu} = 2.03^2\times0.20 = 0.82\ \text{W}
+chk: Pcu = ILr**2*0.20 ~ 0.821
+# Core loss
+At the crest of 90 V the flux swings from 0 to 0.26 T, averaged over the core. That is ± 0.13 T at 53 kHz:
+eq: \hat B = \frac{1}{2}\cdot\frac{330\times10^{-6}\times4.96}{64\times97.1\times10^{-6} } = 0.132\ \text{T}
+chk: Bh = 0.5*L*ILp/(64*97.1e-6) ~ 0.1317
+Ferrite loss grows roughly with f<sup>1.4</sup> and B<sup>2.5</sup>. These exponents are typical values, not from the data sheet:
+eq: P_{core} < 4.0\times0.53^{1.4}\times\left(\frac{0.132}{0.2}\right)^{2.5} = 4.0\times0.411\times0.352 = 0.58\ \text{W}
+chk: Pco = 4*0.53**1.4*(Bh/0.2)**2.5 ~ 0.579
+</calc>
+<h3>Part D. Transistor, diodes and losses</h3>
+<calc>
+# RMS current of the transistor at 90 V
+Q1 carries only the rising side of each triangle. Averaged over a sine wave:
+eq: I_Q = \hat I_L\,\sqrt{\frac16-\frac{4\sqrt2\,V_{ac} }{9\pi\,V_o} } = 4.96\times\sqrt{0.1667-0.0450} = 1.73\ \text{A}
+chk: IQ = ILp*sqrt(1/6-4*sqrt(2)*U/(9*pi*Vo)) ~ 1.731
+eq: P_Q = 1.73^2\times0.30 = 0.90\ \text{W}
+chk: PQ = IQ**2*0.30 ~ 0.899
+Q1 may have twice the resistance of guide 2, although its peak current is almost the same. Its RMS value is much smaller.
+# Boost diode
+eq: \bar I_D = \frac{150}{400} = 0.375\ \text{A}
+chk: Id = P/Vo ~ 0.375
+eq: I_D = \sqrt{2.03^2-1.73^2} = 1.05\ \text{A}
+chk: Idr = sqrt(ILr**2-IQ**2) ~ 1.052
+eq: P_D = 0.375\times1+1.05^2\times0.1 = 0.49\ \text{W}
+chk: PD = Id*1+Idr**2*0.1 ~ 0.4857
+# Bridge
+In this model the bridge carries the triangles, too. A capacitor behind the bridge would take them away:
+eq: P_B = 2\times0.8\times0.9\times1.754+2.03^2\times0.1 = 2.53+0.41 = 2.94\ \text{W}
+chk: PB = 1.6*0.9*I+ILr**2*0.1 ~ 2.936
+# Bus capacitor
+eq: I_C = \sqrt{1.05^2-0.375^2} = 0.98\ \text{A RMS}
+chk: ICr = sqrt(Idr**2-Id**2) ~ 0.983
+eq: P_C = 0.98^2\times0.4 = 0.39\ \text{W}
+chk: PC = ICr**2*0.4 ~ 0.386
+# Sum of the losses in the model
+eq: P_{loss} = 0.82+0.90+0.49+2.94+0.39 = 5.5\ \text{W}
+chk: Pl = Pcu+PQ+PD+PB+PC ~ 5.53
+eq: \eta = \frac{150}{155.5} = 96.4\ \%
+chk: e90 = P/(P+Pl) ~ 0.9645
+</calc>
+<p>The model has no switching loss and no core loss. A real converter loses more, so the guess of 95 % stays for the design.</p>
+<h3>Part E. Bus capacitor and hold-up time</h3>
+<calc>
+# Energy for one lost line cycle
+eq: W = P\,t = 150\times0.020 = 3.0\ \text{J}
+chk: Wh = P*0.02 ~ 3.0
+# Capacitance for 400 V down to 320 V
+eq: C = \frac{2\,W}{V_o^2-V_{min}^2} = \frac{6}{57\,600} = 104\ \mu\text{F}
+chk: Cm = 2*Wh/(Vo**2-320**2) ~ 104.2e-6
+With a tolerance of −20 %:
+eq: C = \frac{104}{0.80} = 130\ \mu\text{F}
+chk: Ct = Cm/0.8 ~ 130.2e-6
+Take <b>150 µF, 450 V</b>.
+chk: C = 150e-6 ~ 150e-6
+# Hold-up time with 150 µF
+eq: t_h = \frac{C\,(V_o^2-V_{min}^2)}{2P} = \frac{150\times10^{-6}\times57\,600}{300} = 28.8\ \text{ms}
+chk: th = C*(Vo**2-320**2)/(2*P) ~ 28.8e-3
+# Bus voltage after 20 ms without mains
+eq: V = \sqrt{160\,000-\frac{6}{150\times10^{-6} } } = \sqrt{160\,000-40\,000} = 346\ \text{V}
+chk: V20 = sqrt(Vo**2-2*Wh/C) ~ 346.4
+# Ripple at 100 Hz
+eq: \Delta V = \frac{P}{2\pi f_l\,C\,V_o} = \frac{150}{314.2\times150\times10^{-6}\times400} = \frac{150}{18.85} = 8.0\ \text{V}
+chk: dV = P/(2*pi*fl*C*Vo) ~ 7.96
+from the lowest to the highest point.
+</calc>
+<h3>Part F. The controller: on-time, feed-forward, voltage loop</h3>
+<calc>
+# From the error voltage to the on-time
+As in guide 2, 1 V of V<sub>ea</sub> means a fixed power, here 50 W, at every mains voltage:
+eq: g = \frac{K_m\,V_{ea} }{V_{rms}^2}
+And Part A gives t<sub>on</sub> = 2Lg. In microseconds:
+eq: t_{on} = 2\times330\,g = 660\,g
+chk: tl = 2*330 ~ 660
+# Error voltage at full load
+eq: V_{ea} = \frac{158}{50} = 3.16\ \text{V}
+chk: Vea = Pin/Km ~ 3.16
+It is limited to 4 V, that is 200 W. The highest choke current is then, at 90 V:
+eq: \hat I_L = 2\sqrt2\times\frac{200}{90} = 6.3\ \text{A}
+chk: ilx = 2*sqrt(2)*200/90 ~ 6.285
+# Gain of the voltage loop
+For a crossover at 10 Hz:
+eq: K_p = \frac{2\pi f_c\,C\,V_o}{K_m} = \frac{62.8\times150\times10^{-6}\times400}{50} = 0.0754
+chk: Kpv = 2*pi*10*C*Vo/Km ~ 0.0754
+The zero is at 2.5 Hz:
+eq: K_i = 0.0754\times2\pi\times2.5 = 1.18\ \tfrac1{\text{s} }
+chk: Kiv = Kpv*2*pi*2.5 ~ 1.184
+An extra filter at 40 Hz removes more of the ripple. The phase margin is 62°, as in guide 2.
+chk: pmv = 90-2*atan(0.25)*180/pi ~ 61.9
+# Third harmonic from the measured V<sub>rms</sub>
+Two filters of 15 Hz leave 2.2 % of the 100 Hz ripple, and this ripple is 2/3 of the average:
+chk: a2 = 1/(1+(100/15)**2) ~ 0.022
+eq: 0.667\times0.022 = 1.47\ \%
+chk: rf = 2/3*a2*100 ~ 1.467
+The square doubles it, and half of it becomes third harmonic: <b>1.5 %</b>.
+# Third harmonic from the bus ripple
+The ripple of ± 4.0 V passes the gain and the 40 Hz filter, which leaves 0.371 of it:
+chk: a4 = 1/sqrt(1+2.5**2) ~ 0.371
+eq: \hat V_{ea} = 3.98\times0.0754\times0.371 = 0.111\ \text{V} = 3.5\ \%\ \text{of }3.16\ \text{V}
+chk: vr = dV/2*Kpv*a4 ~ 0.1113
+chk: vrp = vr/Vea*100 ~ 3.525
+Half of it becomes third harmonic: <b>1.8 %</b>.
+# Prediction
+eq: 1.5+1.8 = 3.3\ \%
+chk: h3 = rf+vrp/2 ~ 3.23
+</calc>
+<h3>Part G. Discontinuous conduction with a fixed clock</h3>
+<calc>
+# The clock
+In DCM the pause must never disappear. So the clock must be slower than the lowest frequency of Part B, 44.5 kHz. Take <b>40 kHz</b>:
+eq: T = \frac{1}{40\,000} = 25\ \mu\text{s}
+chk: T = 1/40000 ~ 25e-6
+# Average current with a pause
+The triangle lasts t<sub>on</sub> + t<sub>off</sub> = t<sub>on</sub>/(1 − v/V<sub>o</sub>). Its area, divided by the whole period:
+eq: \bar i = \frac12\cdot\frac{v\,t_{on} }{L}\cdot\frac{t_{on} }{(1-v/V_o)\,T} = \frac{t_{on}^2}{2LT}\cdot\frac{v}{1-v/V_o}
+The last factor is not proportional to v. It grows too much near the crest.
+# How wrong is a constant on-time at 230 V?
+At the crest the factor is
+eq: \frac{1}{1-0.813} = 5.4
+chk: k1 = 1/D230 ~ 5.35
+times larger than near the zero crossing. The shape v/(1 − v/V<sub>o</sub>) has 32 % third harmonic and 33 % THD. At 90 V it is only 7 %.
+# The corrected on-time
+Ask for an average of g × v and solve for t<sub>on</sub>:
+eq: t_{on} = \sqrt{2\,L\,g\,T\,(1-v/V_o)}
+2Lg is the on-time of critical conduction. So the controller only needs one more product and a square root.
+# At 230 V, near the zero crossing
+eq: t_{on} = \sqrt{1.97\times25} = \sqrt{49.3} = 7.02\ \mu\text{s}
+chk: td0 = sqrt(t230*T) ~ 7.018e-6
+# At the crest
+eq: t_{on} = \sqrt{49.3\times0.187} = \sqrt{9.20} = 3.03\ \mu\text{s}
+chk: td1 = sqrt(t230*T*D230) ~ 3.033e-6
+# Highest choke current at 230 V
+v × √(1 − v/400) is largest at two thirds of the bus voltage, v = 267 V, where 1 − v/400 = 1/3:
+eq: t_{on} = \sqrt{49.3/3} = 4.05\ \mu\text{s}
+chk: td2 = sqrt(t230*T/3) ~ 4.052e-6
+eq: \hat I_L = \frac{267\times4.05\times10^{-6} }{330\times10^{-6} } = 3.27\ \text{A}
+chk: ipd = Vo*2/3*td2/L ~ 3.274
+Critical conduction needs only
+eq: 2\sqrt2\times\frac{158}{230} = 1.94\ \text{A}
+chk: ipc = 2*sqrt(2)*Pin/230 ~ 1.942
+# At the crest of 90 V
+eq: t_{on} = \sqrt{12.87\times25\times0.682} = \sqrt{219.4} = 14.8\ \mu\text{s}
+chk: td3 = sqrt(t90*T*D) ~ 14.81e-6
+eq: \hat I_L = \frac{127.3\times14.81\times10^{-6} }{330\times10^{-6} } = 5.71\ \text{A}
+chk: ip9 = Vp*td3/L ~ 5.714
+15 % more than the 4.96 A of critical conduction.
+chk: mo = (ip9/ILp-1)*100 ~ 15.1
+# Is there really a pause?
+At the crest of 264 V the triangle takes the largest share of the period:
+eq: \frac{t_{on}+t_{off} }{T} = \sqrt{\frac{2Lg}{T\,(1-v/V_o)} } = \sqrt{\frac{1.50}{25\times0.0666} } = 0.95
+chk: sh = sqrt(t264/(T*D264)) ~ 0.948
+5 % pause are left. It fits, but only just.
+</calc>
+<h3>Part H. Mixed mode</h3>
+<calc>
+# The band
+The current may swing by h = 1 A around the wanted average i<sub>ref</sub> = g × v:
+eq: i_{up} = i_{ref}+\min(i_{ref},\,h)
+eq: i_{low} = i_{ref}-\min(i_{ref},\,h)
+The middle of the two is always i<sub>ref</sub>. So the average is right in both gears.
+# At the crest of 90 V
+eq: i_{ref} = 2.48\ \text{A}
+eq: i_{up} = 2.48+1 = 3.48\ \text{A}
+eq: i_{low} = 2.48-1 = 1.48\ \text{A}
+chk: iu = Ip+1 ~ 3.48
+The highest peak is 30 % lower than the 4.96 A of critical conduction.
+chk: lo = (1-iu/ILp)*100 ~ 29.8
+# Frequency there
+The current swings by 2 A:
+eq: t_{on} = \frac{330\times10^{-6}\times2}{127.3} = 5.18\ \mu\text{s}
+chk: h1 = L*2/Vp ~ 5.185e-6
+eq: t_{off} = \frac{330\times10^{-6}\times2}{272.7} = 2.42\ \mu\text{s}
+chk: h2 = L*2/(Vo-Vp) ~ 2.42e-6
+eq: f = \frac{1}{7.61\ \mu\text{s} } = 131\ \text{kHz}
+chk: fx = 1/(h1+h2) ~ 131.5e3
+instead of 53 kHz. Half the band would double it again.
+# When does the gear change?
+When i<sub>ref</sub> reaches 1 A:
+eq: \sin\theta = \frac{1}{2.48} = 0.403
+eq: \theta = 23.8^\circ
+chk: thx = asin(1/Ip)*180/pi ~ 23.77
+eq: \frac{180-2\times23.8}{180} = 74\ \%\ \text{of the time in CCM}
+chk: sc = (180-2*thx)/180*100 ~ 73.6
+# And at 230 V?
+eq: \hat i_{ref} = \sqrt2\times\frac{158}{230} = 0.97\ \text{A}
+chk: i230 = sqrt(2)*Pin/230 ~ 0.971
+Always below 1 A. The converter stays in critical conduction all the time.
+</calc>
+<h3>Part I. Zero-current detection and the valley</h3>
+<calc>
+# The ringing
+After the current has reached zero, the choke rings with the capacitance of the drain, here C<sub>oss</sub> = 150 pF:
+eq: \sqrt{L\,C_{oss} } = \sqrt{330\times10^{-6}\times150\times10^{-12} } = 0.222\ \mu\text{s}
+chk: w = sqrt(L*150e-12) ~ 0.2225e-6
+eq: T_r = 2\pi\times0.222 = 1.40\ \mu\text{s}
+chk: Tr = 2*pi*w ~ 1.398e-6
+# From 400 V to the valley: half a ringing period
+eq: \frac{T_r}{2} = 0.70\ \mu\text{s}
+chk: hr = Tr/2 ~ 0.699e-6
+# When does the winding cross zero?
+The winding shows the voltage of the choke. It is zero when the drain is at the level of the mains, after a quarter of the period:
+eq: \frac{T_r}{4} = 0.35\ \mu\text{s}
+chk: qr = Tr/4 ~ 0.3495e-6
+From this signal, the controller must wait another <b>0.35 µs</b> for the valley.
+# How deep is the valley?
+The drain swings around v, from 400 V to the same distance below v:
+eq: V_{valley} = 2v-V_o
+For v = 325 V:
+eq: V_{valley} = 650-400 = 250\ \text{V}
+chk: vv = 2*325-Vo ~ 250
+For v below 200 V the result would be negative. The body diode of Q1 holds it at zero, and Q1 turns on without any voltage: <b>zero-voltage switching</b>.
+# Energy that Q1 turns into heat
+eq: W = \tfrac12\,C_{oss}\,V^2
+At 400 V:
+eq: W = 0.5\times150\times10^{-12}\times160\,000 = 12.0\ \mu\text{J}
+chk: w4 = 0.5*150e-12*400**2*1e6 ~ 12.0
+In the valley of 250 V:
+eq: W = 0.5\times150\times10^{-12}\times62\,500 = 4.7\ \mu\text{J}
+chk: w2 = 0.5*150e-12*250**2*1e6 ~ 4.69
+# As a power at the crest of 230 V, 94.8 kHz
+eq: 12.0\ \mu\text{J}\times94\,800 = 1.14\ \text{W}
+eq: 4.7\ \mu\text{J}\times94\,800 = 0.44\ \text{W}
+chk: pw4 = w4*1e-6*f230 ~ 1.138
+chk: pw2 = w2*1e-6*f230 ~ 0.444
+</calc>
+
+<h2 class="new">The ten modules, one by one</h2>
+<p>Every module has one job. This chapter shows what goes in, what comes out, how its numbers are found, and one worked example.</p>
+
+<h3>Module 1: Mains and bridge</h3>
+<table class="mod"><tr><th>Job</th><td>Deliver the mains voltage, and turn both half waves to the same side.</td></tr><tr><th>Goes in</th><td>A sine wave as a Simulink signal.</td></tr><tr><th>Comes out</th><td>|v| behind the bridge, minus two diode voltages. The signals v and i.</td></tr><tr><th>Blocks in the model</th><td>Mains, S2PS_v, V_ac, I_line, D1 to D4 (Step 2)</td></tr><tr><th>Formula</th><td>{{tex:v = \sqrt2\,V_{ac}\,\sin(2\pi f_l t)}}</td></tr><tr><th>On a real board</th><td>Fuse, surge protection and a larger EMI filter than in guide 2, because the ripple is 100 % of the current. A film capacitor of 0.1 µF to 0.5 µF behind the bridge takes most of the triangles.</td></tr><tr><th>If it is wrong</th><td>The current has only one half wave: one diode points the wrong way.</td></tr></table>
+<calc>
+# Voltage behind the bridge at the crest of 230 V
+In the middle of a triangle about 1 A flows:
+eq: v = 325.3-2\times(0.8+1.0\times0.05) = 325.3-1.7 = 323.6\ \text{V}
+chk: vb = sqrt(2)*230-2*(0.8+1.0*0.05) ~ 323.6
+# What the small film capacitor sees
+eq: Z = \frac{1}{2\pi f C} = \frac{1}{6.28\times95\,000\times0.22\times10^{-6} } = 7.6\ \Omega
+chk: zc = 1/(2*pi*95e3*0.22e-6) ~ 7.62
+The mains and its filter coil have a much higher impedance at this frequency. So the triangles flow through the capacitor, not through the mains.
+</calc>
+
+<h3>Module 2: Boost stage</h3>
+<table class="mod"><tr><th>Job</th><td>Move energy from |v| up to 400 V, in complete triangles.</td></tr><tr><th>Goes in</th><td>|v| and the gate signal q.</td></tr><tr><th>Comes out</th><td>Current pulses into the bus. The signal iL.</td></tr><tr><th>Blocks in the model</th><td>L1, I_L, Q1, D5, S2PS_q (Step 2)</td></tr><tr><th>Formula</th><td>{{tex:\hat i_L = \frac{v\,t_{on} }{L} }} and {{tex:t_{off} = t_{on}\,\frac{v}{V_o-v} }}</td></tr><tr><th>On a real board</th><td>A MOSFET for 600 V or 650 V, and a fast silicon diode. Silicon carbide is not needed: D5 is already without current when Q1 turns on.</td></tr><tr><th>If it is wrong</th><td>The bus never rises above the mains peak: Q1 does not switch. Look at the gate signal, it must reach 15 V.</td></tr></table>
+<calc>
+# One pulse at the crest of 230 V
+eq: \hat i_L = \frac{325.3\times1.97\times10^{-6} }{330\times10^{-6} } = 1.94\ \text{A}
+chk: p1 = sqrt(2)*230*t230/L ~ 1.942
+eq: t_{off} = 1.97\times\frac{325.3}{74.7} = 8.58\ \mu\text{s}
+chk: p2 = t230*325.3/74.7*1e6 ~ 8.58
+eq: T = 1.97+8.58 = 10.55\ \mu\text{s}
+eq: f = \frac{1}{10.55\ \mu\text{s} } = 94.8\ \text{kHz}
+chk: p3 = 1/(t230+p2*1e-6) ~ 94.8e3
+# Energy in this pulse
+eq: W = \tfrac12\,L\,\hat i_L^2 = 0.5\times330\times10^{-6}\times1.94^2 = 0.62\ \text{mJ}
+chk: p4 = 0.5*L*p1**2 ~ 0.622e-3
+Everything that the choke stores in the on-time leaves it in the off-time. It starts empty every time.
+</calc>
+
+<h3>Module 3: Choke with a ferrite core</h3>
+<table class="mod"><tr><th>Job</th><td>Store the energy of one triangle.</td></tr><tr><th>Goes in</th><td>The voltage |v| or |v| − 400 V.</td></tr><tr><th>Comes out</th><td>A current that rises and falls in straight lines.</td></tr><tr><th>Blocks in the model</th><td>L1 (Step 2)</td></tr><tr><th>Formula</th><td>{{tex:B = \frac{L\,i}{N\,A_{min} } }}</td></tr><tr><th>On a real board</th><td>64 turns of litz wire on ETD 34 with an air gap of 2.5 mm, plus 6 turns for the detector. Two gaps of half the size, or a gap only in the middle leg, keep the stray field small.</td></tr><tr><th>If it is wrong</th><td>The triangles get a sharp, high tip: the core saturates. Then the gap is too small.</td></tr></table>
+<p><b>Why a gap at all?</b> The ferrite itself can store almost no energy. Nearly all of it is in the air. A larger gap allows more current, but it lowers the inductance, so the turns must go up.</p>
+<calc>
+# Energy at the highest normal current
+eq: W = 0.5\times330\times10^{-6}\times4.96^2 = 4.1\ \text{mJ}
+chk: q1 = 0.5*L*ILp**2*1e3 ~ 4.06
+The choke of guide 2 stored 9.7 mJ for twice the power. Per watt, both are about equal.
+# The same core with the gap of the simple formula, 1.51 mm
+eq: A_L = 153\times1.51^{-0.713} = 114\ \text{nH}
+chk: q2 = 153*1.514**-0.713 ~ 113.8
+eq: L = 4096\times114\ \text{nH} = 466\ \mu\text{H}
+chk: q3 = 4096*q2*1e-3 ~ 466
+41 % too much. The frequency would fall to 32 kHz at the crest of 264 V, and the flux density would rise.
+chk: q4 = f264*330/q3 ~ 31.5e3
+</calc>
+
+<h3>Module 4: Bus capacitor and load</h3>
+<table class="mod"><tr><th>Job</th><td>Smooth the pulsing power, and feed the load when the mains fails.</td></tr><tr><th>Goes in</th><td>The pulses of D5.</td></tr><tr><th>Comes out</th><td>The bus, 400 V ± 4 V. The signal vo.</td></tr><tr><th>Blocks in the model</th><td>C_bus, Load, V_bus, GND, Solver (Step 2)</td></tr><tr><th>Formula</th><td>{{tex:C\,V_o\,\frac{dV_o}{dt} = p_{in}-P}}</td></tr><tr><th>On a real board</th><td>One electrolytic capacitor for 450 V, with a small film capacitor close to Q1 and D5 for the fast pulses.</td></tr><tr><th>If it is wrong</th><td>The simulation stops at the start: the start voltage of C_bus is missing.</td></tr></table>
+<calc>
+# Stored energy
+eq: W = \tfrac12\times150\times10^{-6}\times400^2 = 12\ \text{J}
+chk: wc = 0.5*C*Vo**2 ~ 12.0
+This energy stays after you switch off. It can kill.
+# Why the bus must stay above the crest
+At 264 V the bus has only 400 − 373 = 27 V in reserve. With the ripple it falls to 396 V:
+eq: t_{off} = 1.50\times\frac{373.4}{22.6} = 24.8\ \mu\text{s instead of }21.0\ \mu\text{s}
+chk: r1 = 1.4955*373.4/22.6 ~ 24.7
+chk: r2 = 1.4955*373.4/26.6 ~ 21.0
+A few volts less, and the frequency drops by a sixth.
+</calc>
+
+<h3>Module 5: Timer and latch</h3>
+<table class="mod"><tr><th>Job</th><td>End each pulse after the time t_on.</td></tr><tr><th>Goes in</th><td>The gate signal q and the wanted time in microseconds.</td></tr><tr><th>Comes out</th><td>Time_up: 2 when the time is over. The latch turns this into the gate signal, 0 V or 15 V.</td></tr><tr><th>Blocks in the model</th><td>up, down, Q_now, Charge, Timer, t_left, Time_up, set_reset, Latch, To_q (Step 4)</td></tr><tr><th>Formula</th><td>Q1 off when Timer ≥ t_on</td></tr><tr><th>On a real board</th><td>A constant current charges a small capacitor in the chip. When Q1 is off, the capacitor is shorted.</td></tr><tr><th>If it is wrong</th><td>Q1 stays on until the current limit acts: the timer does not run. Look at Charge, its threshold must be 7.5.</td></tr></table>
+<p><b>How the timer works.</b> While q is 15, <b>Charge</b> passes <code>1e6</code> to the integrator. So it rises by one million per second, that is by 1 per microsecond. It is a stopwatch in microseconds. When q is 0, the integrator falls a thousand times faster, down to its lower limit of 0. The next pulse starts from zero.</p>
+<p><b>How a Relay becomes a latch.</b> The detector sends +1, the timer −2. The Relay turns on above +0.5 and off below −0.5. In between it keeps its state, and that is a memory. If both come together, −1 wins, and Q1 stays off.</p>
+<calc>
+# From charge to time in a real chip
+A chip charges 1 nF with 270 µA up to a voltage of 3.5 V. How long is the pulse?
+eq: t_{on} = \frac{C\,V}{I} = \frac{10^{-9}\times3.5}{270\times10^{-6} } = 13\ \mu\text{s}
+chk: s1 = 1e-9*3.5/270e-6 ~ 12.96e-6
+These are example values, but this is the order of size. It fits the 12.9 µs at 90 V.
+# How exact must the time be?
+At 230 V, 0.1 µs more on-time means
+eq: \frac{0.1}{1.97} = 5\ \%\ \text{more power}
+chk: s2 = 0.1/1.97*100 ~ 5.08
+The voltage loop corrects this. The shape does not suffer, because the error is the same in all pulses.
+</calc>
+
+<h3>Module 6: Zero-current detector</h3>
+<table class="mod"><tr><th>Job</th><td>Start the next pulse when the choke is empty.</td></tr><tr><th>Goes in</th><td>In Steps 4 to 10 the choke current. In Step 11 the winding, as on a real board.</td></tr><tr><th>Comes out</th><td>ZCD: 1 while the current is below 0.02 A.</td></tr><tr><th>Blocks in the model</th><td>In_iL, Sense, ZCD (Step 4). Aux, V_aux, Armed, Before, Fell, Wait (Step 11)</td></tr><tr><th>Formula</th><td>Valley after {{tex:\pi\sqrt{L\,C_{oss} } }}</td></tr><tr><th>On a real board</th><td>A winding with about a tenth of the turns, a resistor of some 10 kΩ, and a comparator with hysteresis in the chip. A restart timer gives the first pulse, when there is nothing to detect.</td></tr><tr><th>If it is wrong</th><td>Only one pulse, then silence: the winding is connected the wrong way round, or the restart is missing.</td></tr></table>
+<p><b>Why Sense?</b> This small filter of 0.05 µs is like the delay of a real comparator. The model needs it, too: without it, comparator, transistor and current depend on each other at the same instant, and the solver stops.</p>
+<calc>
+# Voltage of the winding with a tenth of the turns
+Q1 on, at the crest of 230 V. The winding is wound so that this side is negative:
+eq: v_{aux} = -\frac{325}{10} = -32.5\ \text{V}
+chk: u1 = -325/10 ~ -32.5
+Q1 off, D5 conducts:
+eq: v_{aux} = \frac{400-325}{10} = +7.5\ \text{V}
+chk: u2 = (400-325)/10 ~ 7.5
+At the crest of 264 V only
+eq: \frac{400-373}{10} = 2.7\ \text{V}
+chk: u3 = (400-373.4)/10 ~ 2.66
+are left. The comparator must arm below this: here at 1.5 V. This decides the smallest number of turns.
+# With 64 turns on the choke
+6 turns give a ratio of 10.7 and 2.5 V. That is enough.
+chk: u4 = (400-373.4)*6/64 ~ 2.49
+# Current through the resistor of the winding
+A chip pin accepts only a few milliamperes. With 22 kΩ:
+eq: \frac{32.5}{22\,000} = 1.5\ \text{mA}
+chk: u5 = 32.5/22e3 ~ 1.48e-3
+</calc>
+
+<h3>Module 7: Voltage loop and feed-forward</h3>
+<table class="mod"><tr><th>Job</th><td>Set the size of the on-time, slowly, and correct it for the mains voltage at once.</td></tr><tr><th>Goes in</th><td>vo and v</td></tr><tr><th>Comes out</th><td>g, the conductance that the mains sees, and t_on = 660 g</td></tr><tr><th>Blocks in the model</th><td>V_set, vo_error, Kp_v, Ki_v, Int_v, v_pi, pole_in, pole_w, pole, V_ea, K_m, g, v_abs2, ff1_in to ff2, V_rms, two_L (Step 5)</td></tr><tr><th>Formula</th><td>{{tex:t_{on} = 2L\,\frac{K_m V_{ea} }{V_{rms}^2} }}</td></tr><tr><th>On a real board</th><td>An error amplifier with a pin for the capacitors of the loop. Simple chips have no feed-forward. Then V_ea must change by a factor of 8.6 between 90 V and 264 V, and the loop is much slower at low mains voltage.</td></tr><tr><th>If it is wrong</th><td>The bus swings slowly up and down: the integral gain is too high, or the extra filter is too slow.</td></tr></table>
+<calc>
+# Full load at three mains voltages
+eq: t_{on} = 660\times0.0195 = 12.9\ \mu\text{s at 90 V}
+eq: t_{on} = 660\times0.002985 = 1.97\ \mu\text{s at 230 V}
+eq: t_{on} = 660\times0.002266 = 1.50\ \mu\text{s at 264 V}
+chk: x1 = 660*g90 ~ 12.87
+chk: x2 = 660*g230 ~ 1.97
+chk: x3 = 660*g264 ~ 1.4955
+V_ea is 3.16 V in all cases.
+# Reaction to a load step
+The load drops from 150 W to 75 W. Before the loop reacts, the bus rises with
+eq: \frac{dV_o}{dt} = \frac{75}{150\times10^{-6}\times400} = 1250\ \text{V/s} = 1.25\ \text{V per ms}
+chk: x4 = 75/(C*Vo) ~ 1250
+A loop with 10 Hz needs about 16 ms, so the bus rises by about 20 V.
+chk: x5 = x4/(2*pi*10) ~ 19.9
+</calc>
+
+<h3>Module 8: Clock and corrected on-time for DCM</h3>
+<table class="mod"><tr><th>Job</th><td>Start pulses at a fixed frequency, and shape the on-time so that the average is still a sine wave.</td></tr><tr><th>Goes in</th><td>The on-time of critical conduction and v.</td></tr><tr><th>Comes out</th><td>A new on-time, and a start pulse every 25 µs.</td></tr><tr><th>Blocks in the model</th><td>by_f, In_v, v_abs, v_by_Vo, one, room, t_sq, t_dcm, On_time, Clock, Start (Step 7)</td></tr><tr><th>Formula</th><td>{{tex:t_{DCM} = \sqrt{t_{CrM}\,T\,\left(1-\frac{|v|}{V_o}\right)} }}</td></tr><tr><th>On a real board</th><td>Modern chips do this inside. They measure the pause and make the next on-time longer to match it.</td></tr><tr><th>If it is wrong</th><td>THD of 33 % and more: v_by_Vo is still 0, so nothing is corrected.</td></tr></table>
+<calc>
+# One moment, by hand
+230 V, and v = 200 V. room = 1 − 200/400 = 0.5:
+eq: t_{on} = \sqrt{1.97\times25\times0.5} = \sqrt{24.6} = 4.96\ \mu\text{s}
+chk: y1 = sqrt(1.97*25*0.5) ~ 4.96
+eq: \hat i_L = \frac{200\times4.96}{330} = 3.01\ \text{A}
+chk: y2 = 200*y1/330 ~ 3.01
+Length of the triangle:
+eq: \frac{4.96}{0.5} = 9.92\ \mu\text{s, so 40 \% of the period}
+chk: y3 = y1/0.5/25 ~ 0.397
+Average:
+eq: \bar i = \frac{3.01}{2}\times0.397 = 0.597\ \text{A}
+chk: y4 = y2/2*y3 ~ 0.597
+The wanted value:
+eq: g\,v = 0.002985\times200 = 0.597\ \text{A}
+chk: y5 = g230*200 ~ 0.597
+Equal. The correction is exact.
+</calc>
+
+<h3>Module 9: Two limits for the mixed mode</h3>
+<table class="mod"><tr><th>Job</th><td>Keep the choke current between an upper and a lower limit around the command.</td></tr><tr><th>Goes in</th><td>g, |v| and the measured choke current.</td></tr><tr><th>Comes out</th><td>Peak_hit ends the pulse. ZCD now means “below the lower limit” and starts the next one.</td></tr><tr><th>Blocks in the model</th><td>i_want, I_limit, Band, smaller, i_up, i_low, to_top, to_bottom, Peak_hit, Stop (Step 8)</td></tr><tr><th>Formula</th><td>{{tex:i_{ref} \pm \min(i_{ref},\,h)}}</td></tr><tr><th>On a real board</th><td>Chips decide it by the length of a period: below a limit they stay in CrM or go to DCM, above it they change to CCM with a fixed frequency. One example is described in [2].</td></tr><tr><th>If it is wrong</th><td>The current runs far above the command: the signs of to_top or to_bottom are swapped.</td></tr></table>
+<calc>
+# Two moments at 90 V, with a band of 1 A
+v = 40 V. i<sub>ref</sub> = 0.0195 × 40 = 0.78 A is smaller than 1 A. The limits are 0 and 1.56 A: <b>critical conduction</b>.
+chk: z1 = g90*40 ~ 0.78
+v = 100 V. i<sub>ref</sub> = 1.95 A is larger. The limits are 0.95 A and 2.95 A: <b>continuous conduction</b>.
+chk: z2 = g90*100 ~ 1.95
+# Cost of the band
+The rms value of the choke current at the crest falls from 2.86 A with full triangles to
+eq: \sqrt{2.48^2+\frac{1^2}{3} } = \sqrt{6.15+0.33} = 2.55\ \text{A}
+chk: z3 = 2/sqrt(3)*Ip ~ 2.865
+chk: z4 = sqrt(Ip**2+1/3) ~ 2.547
+That is 21 % less heat in the copper and in the bridge, at 2.5 times the frequency.
+chk: z5 = (1-(z4/z3)**2)*100 ~ 20.9
+</calc>
+
+<h3>Module 10: Meter and equation model</h3>
+<table class="mod"><tr><th>Job</th><td>Measure like a power analyzer behind an EMI filter. And calculate the choke a second time without any electrical block.</td></tr><tr><th>Goes in</th><td>v and i. For the equations: v, vo and t_on.</td></tr><tr><th>Comes out</th><td>Show_P, Show_PF, Show_I, Show_H3, Show_THD, Show_D. Scope_e.</td></tr><tr><th>Blocks in the model</th><td>Meter: everything of Step 3. Equations: all names that end in _e (Step 9)</td></tr><tr><th>Formula</th><td>{{tex:\frac{di}{dt} = \frac{|v|-v_{right} }{L},\ i \ge 0}}</td></tr><tr><th>On a real bench</th><td>A power analyzer and an EMI filter. Harmonic limits end at 2 kHz, the 40th harmonic of 50 Hz. Other rules limit the switching ripple.</td></tr><tr><th>If it is wrong</th><td>THD is far too high: the average over 10 µs is missing, and the ripple is counted.</td></tr></table>
+<p><b>How the current is measured here.</b> The triangles are as high as the current itself, and their frequency is not fixed. So the average over 10 µs still has some ripple. Therefore the meter adds up only the harmonics from 1 to 40. That is all that passes an EMI filter:</p>
+<calc>
+eq: I = \sqrt{I_1^2+I_2^2+\dots+I_{40}^2}
+# Power factor from the readings at 230 V
+eq: PF = \frac{151.9}{230\times0.661} = \frac{151.9}{152.0} = 0.999
+chk: pfm = 151.9/(230*0.661) ~ 0.999
+# The equation model: one integrator with a floor
+The lower limit of the integrator is 0. <b>That limit is the diode:</b> it does not let the current turn around. One moment with Q1 off, v = 200 V, bus 400 V:
+eq: \frac{di}{dt} = \frac{200-400}{330\times10^{-6} } = -0.61\ \text{A/µs}
+chk: em = -200/L*1e-6 ~ -0.606
+From 1.19 A the current needs 1.97 µs to reach zero.
+chk: en = 1.194/0.606 ~ 1.97
+</calc>
+
+<h2 class="new">The finished block: every setting of its mask</h2>
+<p>The finished model packs everything into one block, <b>CrM_DCM_PFC_Cell</b>. Double-click it to see this mask. Inside are both models, the equations and the switching circuit. The table shows which value goes into which component, and how the mask converts its unit. The gains of the voltage loop are not typed in: the mask calculates them from the parts, with the formulas of Part F.</p>
+<masktable>
+# Sine, V_ac | Simulink > Sources > Sine Wave, Simscape > Electrical > Electrical Sources > Controlled Voltage Source
+Amplitude | V_ac | V_ac | 230 | V | Line voltage, RMS | V_ac*sqrt(2)
+Frequency (rad/sec) | f_line | f_l | 50 | Hz | Line frequency | 2*pi*f_line
+# D1 to D4 | Simscape > Electrical > Semiconductors & Converters > Diode: the bridge
+Forward voltage | V_f | V_f | 0.8 | V | Voltage of a conducting diode | =
+On resistance | R_d_mOhm | R_d | 50 | mΩ | Slope of the diode curve | R_d = R_d_mOhm*1e-3
+# L1 | Simscape > Electrical > Passive > Inductor
+Inductance | L_uH | L | 330 | µH | Choke, from the lowest frequency | L = L_uH*1e-6
+Series resistance | R_L_mOhm | R_L | 200 | mΩ | Winding at 100 °C | R_L = R_L_mOhm*1e-3
+# Q1 | Simscape > Electrical > Semiconductors & Converters > MOSFET (Ideal, Switching)
+Drain-source on resistance | R_on_mOhm | R_on | 300 | mΩ | Transistor, hot | R_on = R_on_mOhm*1e-3
+Threshold voltage | - | V_th | 6 | V | On above, off below | -
+# D5 | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | V_D | V_D | 1 | V | Boost diode | =
+On resistance | R_bd_mOhm | R_bd | 100 | mΩ | Slope of the diode curve | R_bd = R_bd_mOhm*1e-3
+# C_bus | Simscape > Electrical > Passive > Capacitor
+Capacitance | C_uF | C | 150 | µF | Ripple and hold-up time | C = C_uF*1e-6
+Series resistance | ESR_mOhm | ESR | 400 | mΩ | Heat of the ripple current | ESR = ESR_mOhm*1e-3
+Capacitor voltage at the start | V_o | V_o | 400 | V | Also the set value of the bus | =
+# Load_stays, Load_drops | Simscape > Electrical > Passive > Constant Power Load
+Consumed power, both together | P_o | P_o | 150 | W | The converter behind the bus | =
+Share of Load_stays | P_low_pct | P_low | 10 | % | What is left in the fault. Load_drops has the rest | P_low = P_low_pct/100
+# Clock, by_f | Simulink > Sources > Pulse Generator, Simulink > Math Operations > Gain: only in DCM
+Period, Gain | f_dcm_kHz | f_dcm | 40 | kHz | Must be below the lowest frequency of CrM | f_dcm = f_dcm_kHz*1e3
+# Band | Simulink > Sources > Constant: only in mixed mode
+Constant value | Band_A | h | 1 | A | Highest swing around the command | =
+# Kp_v, Ki_v, pole_w | Simulink > Math Operations > Gain: voltage loop
+Gain | f_cv | f_cv | 10 | Hz | Crossover of the voltage loop | Kp_v = 2*pi*f_cv*C*V_o/K_m; Ki_v = Kp_v*2*pi*f_cv/4; f_p = 4*f_cv
+# K_m, V_ea, Too_high, OVP | Simulink: power scale and limits
+Gain | K_m | K_m | 50 | W/V | Power for 1 V of V_ea | =
+Upper limit | V_ea_max | V_ea,max | 4 | V | Highest power, 200 W | =
+Switch on point | I_lim | I_lim | 7 | A | Choke current that ends every pulse. The command stops at half of it | =
+Switch on point | V_ovp | V_ovp | 430 | V | Over-voltage protection. It ends 20 V lower | =
+# Whole block | not a component
+On_time, Start, Stop | cond_mode |  | Critical (CrM) |  | Critical (CrM), Discontinuous (DCM), or Mixed (CCM and CrM) | =
+outside only | fault_mode |  | Mains lost |  | None, Mains lost or Load drops | F_line_en = double(fault_mode == 2); F_load_en = double(fault_mode == 3)
+</masktable>
+<h3>Ports of the block</h3>
+<table>
+<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
+<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
+<tr><td>v_ac_beh, v_ac_ee</td><td>Simulink outputs 1, 2</td><td>Line voltage, V (equations, Simscape)</td></tr>
+<tr><td>i_choke_beh, i_choke_ee</td><td>Simulink outputs 3, 4</td><td>Choke current, A. Simscape shows every triangle, the equations show the average</td></tr>
+<tr><td>V_bus_beh, V_bus_ee</td><td>Simulink outputs 5, 6</td><td>Bus voltage, V</td></tr>
+<tr><td>V_ea_beh, V_ea_ee</td><td>Simulink outputs 7, 8</td><td>Error voltage, V</td></tr>
+<tr><td>gate_ee</td><td>Simulink output 9</td><td>Gate signal, 0 V or 15 V. Its edges give the switching frequency</td></tr>
+</table>
+
+<h2>Step 1. Make an empty model</h2>
+<ol>
+<li>Start MATLAB and click <b>Simulink</b> on the Home tab. Choose <b>Blank Model</b>.</li>
+<li>Save it as <code>crm_handson</code> in a folder of your own.</li>
+<li>Click <b>Library Browser</b> on the Simulation tab. You need two branches: <b>Simulink</b> and <b>Simscape</b>.</li>
+</ol>
+
+<h2>Step 2. The power stage</h2>
+<p>These are the <b>modules 1, 2 and 4</b>. Place the blocks like in the picture. The wires are then short and easy to check.</p>
+{{build:2}}
+{{fig:m2.png|The power stage. S2PS_q has no input yet.|big}}
+<div class="box"><p><b>Goto and From: a wire without a line.</b> Every <b>From</b> block delivers the signal of the <b>Goto</b> block with the same tag. Type the tags exactly like this: <code>v</code>, <code>i</code>, <code>iL</code>, <code>vo</code>. The small antenna signs in the pictures mark signals that were recorded for this guide. You do not need them.</p></div>
+
+<h2>Step 3. The meter</h2>
+<p>This is the largest step, but you do it only once. It is <b>module 10</b>. Place it to the right of the power stage. If you have the model of guide 2, copy its meter and remove the product for i². Here the current is added up from its harmonics.</p>
+{{blocks:3}}
+{{wires:3}}
+<p><b>The three outputs of split:</b> 1 is the power, 2 the forty sine parts, 3 the forty cosine parts.</p>
+{{fig:m3.png|The left half: average over 10 µs, three products, and the average over the last line cycle.|0.455,0,0.775,1|big}}
+{{fig:m3.png|The right half: from the averages to the six displays.|0.765,0,1,1|big}}
+
+<h2>Step 4. Critical conduction with a constant on-time</h2>
+<p>Now the simplest control that a PFC can have: the <b>modules 5 and 6</b>. The current starts at zero, rises for a fixed time, falls to zero, and starts again. The on-time is a constant, 1.87 µs. Part A gave 1.97 µs with 5 % losses. Without losses it is 660 × 150/230² = 1.87.</p>
+{{build:4}}
+{{fig:m4.png|Top left the stopwatch, bottom left the measured current. The three relays decide, and the latch remembers.|0,0.44,0.45,1|big}}
+<ol>
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>. Set <b>Stop time</b> = <code>0.06</code>, <b>Type</b> = Variable-step, <b>Solver</b> = <code>ode23t</code>, <b>Max step size</b> = <code>1e-6</code> and <b>Relative tolerance</b> = <code>1e-4</code>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>T</kbd> to run. It takes about half a minute. The displays show the last line cycle.</li>
+</ol>
+<read>
+Power | Show_P | 149.9 W
+Current | Show_I | 0.652 A
+Power factor | Show_PF | 1.000
+Distortion | Show_THD | 1.1 %
+Third harmonic | Show_H3 | 1.0 %
+Highest choke current | Scope_iL, Max in the last 20 ms | 1.84 A
+Bus voltage | Scope_vo, Min and Max in the last 20 ms | 393.5 to 402.2 V
+</read>
+{{fig:w4.png|Top: the line current has the shape of the line voltage. Bottom: four triangles at the crest, without a gap.}}
+<p><b>Stop here for a moment.</b> There is no multiplier, no current loop and no reference sine wave in this model. The controller does not even know the mains voltage. And the power factor is 1.000. The choke itself makes the sine wave.</p>
+<h3>Compare with your calculation</h3>
+<table>
+<thead><tr><th>Quantity</th><th>Calculated for 1.87 µs</th><th>Simulated</th><th>Why different?</th></tr></thead>
+<tr><td>Highest choke current</td><td>325.3 × 1.87/330 = 1.84 A</td><td>1.84 A</td><td>They fit</td></tr>
+<tr><td>Frequency at the crest</td><td>0.187/1.87 µs = 100 kHz</td><td>102 kHz</td><td>The diode voltages make the current fall a little faster</td></tr>
+<tr><td>Highest frequency, near the zero crossing</td><td>1/1.87 µs = 535 kHz</td><td>498 kHz</td><td>At 20 V the off-time is already 5 % of the on-time, and the detector needs a moment</td></tr>
+<tr><td>Average frequency</td><td>0.482/1.87 µs = 258 kHz</td><td>247 kHz</td><td>The same reason</td></tr>
+</table>
+<p>To read a frequency, zoom into Scope_iL and measure the time between two zeros. The table counted all pulses while the mains voltage was above 20 V. Below that, the current of a pulse is too small for the detector of this model, and it starts the next one too early. Real chips have a shortest off-time for this.</p>
+<p>Look at the bus, too. Nobody controls it yet. The losses are not covered, so it falls slowly.</p>
+
+<h2>Step 5. Voltage loop and feed-forward</h2>
+<p>This is <b>module 7</b>. Delete <b>t_fixed</b> and its wire. The block <b>two_L</b> takes its place.</p>
+{{build:5}}
+{{fig:m5.png|Top: the voltage loop. Bottom: the measurement of the RMS value. Both meet in the block g.|0,0.79,0.34,1|big}}
+<p><b>The block g</b> has the inputs <code>*//</code>: multiply by the first, divide by the second and by the third. Both of them come from V_rms. That is the square.</p>
+<read>
+Power | Show_P | 151.9 W
+Current | Show_I | 0.661 A
+Power factor | Show_PF | 0.999
+Distortion | Show_THD | 4.2 %
+Third harmonic | Show_H3 | 4.2 %
+Worst harmonic, share of its Class D limit | Show_D | 5 %
+Bus voltage | Scope_vo, Min and Max in the last 20 ms | 396.4 to 405.2 V
+</read>
+{{fig:w5.png|The bus is now controlled. A little of its ripple is left on the on-time, and that makes the third harmonic.}}
+<h3>Compare with your calculation</h3>
+<table>
+<thead><tr><th>Quantity</th><th>Calculated</th><th>Simulated</th><th>Why different?</th></tr></thead>
+<tr><td>V_ea</td><td>3.16 V</td><td>2.94 V</td><td>The model has fewer losses than the 5 % of the guess</td></tr>
+<tr><td>On-time</td><td>1.97 µs</td><td>1.84 µs</td><td>The same reason</td></tr>
+<tr><td>Bus ripple</td><td>8.0 V</td><td>8.8 V</td><td>The simulated value contains the switching ripple: 2 A through 0.4 Ω</td></tr>
+<tr><td>Third harmonic</td><td>3.3 %</td><td>4.2 %</td><td>Part F covers V_ea and V_rms only. Step 4, with a perfectly constant on-time, already had 1.0 %</td></tr>
+</table>
+<p><b>The price of control.</b> With a fixed on-time the THD was 1.1 %. Now it is 4.2 %, because the on-time moves a little. This is the same compromise as in guide 2: a slower loop gives a better current, but a worse bus.</p>
+
+<h2>Step 6. Experiments: line voltage, load, and a late start</h2>
+<h3>From 90 V to 264 V</h3>
+<p>Four values belong to the mains voltage. For 90 V: the amplitude of <b>Mains</b> = <code>90*sqrt(2)</code>, the initial condition of <b>ff1</b> and of <b>ff2</b> = <code>0.9*90</code>, and the gain of <b>S</b> = <code>90</code>. The same way for 264 V.</p>
+{{runs:1|V AC|Power, W|Current, A|PF|THD, %|3rd harmonic, %|Highest i_L, A|f at the crest, kHz|Highest f, kHz}}
+{{fig:w6.png|The switching frequency in one half cycle, on a logarithmic scale. The current limits for interference start at 150 kHz.}}
+<ul>
+<li><b>The current is good at every voltage.</b> The THD is about 4 % everywhere. The CCM converter of guide 2 had 3.3 % at 90 V, but 8.3 % at 264 V.</li>
+<li><b>The choke peak is the price.</b> 5.06 A at 90 V for only 150 W. Guide 2 had 5.7 A for 300 W.</li>
+<li><b>The frequency runs away.</b> At 264 V it changes by more than a factor of ten in 5 ms.</li>
+</ul>
+<h3>Half the load</h3>
+<p>Go back to 230 V in all four blocks. Set the power of <b>Load</b> to <code>75</code>, and start <b>Int_v</b> and <b>pole</b> at <code>1.53</code>.</p>
+<read>
+Power | Show_P | 76.3 W
+Power factor | Show_PF | 0.999
+Distortion | Show_THD | 4.5 %
+Frequency at the crest | Scope_iL, one period | 202 kHz
+</read>
+<p>Half the load, twice the frequency: 202 kHz instead of 101 kHz. And near the zero crossing it reaches about 1 MHz. Every start costs energy, so the efficiency at light load would be bad. <b>That is why no real chip lets the frequency run free.</b> It limits it, for example to 130 kHz [2], and then there is a pause. This is DCM, the next step. Go back to 150 W and 3.05.</p>
+<h3>A late start</h3>
+<p>Part I showed that the best moment for the next pulse comes about 0.7 µs after zero current. What does this do to the mains current? Put a <b>Transport Delay</b> from <b>Simulink &gt; Continuous</b> between <b>ZCD</b> and <b>set_reset</b>. Name it <code>Late</code> and set <b>Time delay</b> = <code>0.7e-6</code>.</p>
+<read>
+Power | Show_P | 153.9 W
+Power factor | Show_PF | 0.997
+Distortion | Show_THD | 7.4 %
+Third harmonic | Show_H3 | 7.4 %
+Frequency at the crest | Scope_iL, one period | 83 kHz
+</read>
+{{fig:w6b.png|The late start flattens the current near the zero crossing and lifts it at the crest.}}
+<p><b>Why?</b> The pause has always the same length, but the triangles do not. Near the zero crossing a triangle lasts 2 µs, and 0.7 µs of pause is a quarter of the period. At the crest it lasts 10 µs, and the pause hardly counts. So the current is too small near the zero crossing. Better chips make the on-time longer there. Delete <b>Late</b> and connect ZCD to set_reset again.</p>
+
+<h2>Step 7. Discontinuous conduction with a fixed clock</h2>
+<p>Now a clock starts the pulses, and the current waits at zero for the next one: <b>module 8</b>. Delete two wires: from <b>two_L</b> to t_left, and from <b>ZCD</b> to set_reset. Two manual switches take their places.</p>
+{{build:7}}
+{{fig:m7.png|The new on-time in the middle, and the clock at the bottom. Start and On_time choose between critical and discontinuous conduction.|0,0.345,0.45,0.78|big}}
+<ol>
+<li>Double-click <b>On_time</b> and <b>Start</b>, so that both connect the lower input.</li>
+<li><b>First run: a constant on-time.</b> Set <b>v_by_Vo</b> to <code>0</code>. Then room is always 1, and nothing is corrected. Start <b>Int_v</b> and <b>pole</b> at <code>1.55</code>.</li>
+<li><b>Then the correction.</b> Set <b>v_by_Vo</b> back to <code>1/400</code>, and Int_v and pole to <code>3.05</code>. Run at 90 V, 230 V and 264 V.</li>
+</ol>
+<read>
+1. Power factor | Show_PF | 0.933
+1. Distortion | Show_THD | 38.3 %
+1. Third harmonic | Show_H3 | 37.0 %
+1. Highest choke current | Scope_iL, Max in the last 20 ms | 3.72 A
+</read>
+{{runs:1|V AC|Power, W|Current, A|PF|THD, %|3rd harmonic, %|Highest i_L, A|Longest on-time, µs}}
+{{fig:w7.png|Red: with a constant on-time the current is pointed. Blue: the corrected on-time is short at the crest, and the current is a sine wave again. Bottom: triangles with a pause, 25 µs from start to start.|big}}
+<ul>
+<li><b>Without correction</b> the THD is 38 %. Part G said 33 % for the shape alone. The ripple of V_ea adds a few percent, and close to the crest there is no pause any more.</li>
+<li><b>With correction</b> the THD is 3.2 % at 230 V, even a little better than critical conduction. The third harmonic of 3.1 % comes from the ripple of V_ea and V_rms. Part F gave 3.3 % for it.</li>
+<li><b>The peaks are higher:</b> 3.28 A instead of 1.92 A at 230 V, and 5.73 A instead of 5.06 A at 90 V. Part G gave 3.27 A and 5.71 A.</li>
+<li><b>The frequency is always 40 kHz.</b> At light load, this saves a lot of switching loss.</li>
+</ul>
+
+<h2>Step 8. Mixed mode</h2>
+<p>At 90 V the triangles are high. Mixed mode cuts them: <b>module 9</b>. The current now has an upper and a lower limit. Delete two wires: from <b>Sense</b> to ZCD, and from <b>Time_up</b> to set_reset.</p>
+{{build:8}}
+{{fig:m8.png|In the middle the two limits i_up and i_low, on the right their comparators.|0,0.345,0.45,0.78|big}}
+<ol>
+<li>Double-click <b>Start</b>, so that it connects ZCD again. Double-click <b>Stop</b>, so that it connects Peak_hit.</li>
+<li>Go to 90 V. Run with <b>Band</b> = <code>9</code>. The band is never reached, so this is critical conduction.</li>
+<li>Run with <code>1</code> and with <code>0.5</code>. Then once more with <code>0.5</code> at 230 V.</li>
+</ol>
+{{runs:1|V AC|Band, A|Power, W|Current, A|PF|THD, %|Highest i_L, A|f at the crest, kHz|Highest f, kHz}}
+{{fig:w8.png|One half cycle of 90 V. Grey is the choke current, orange the command. The average is the same in all three.|big}}
+{{fig:w8b.png|The same moment at the crest: one large triangle, or several small steps around 2.4 A.}}
+<ul>
+<li><b>The mains does not notice.</b> Current, power factor and THD are the same with every band.</li>
+<li><b>The choke peak falls</b> from 5.03 A to 3.53 A and 3.04 A. Part H gave 3.48 A for a band of 1 A.</li>
+<li><b>The frequency at the crest rises</b> from 52 kHz to 127 kHz and 250 kHz. Each half of the band doubles it.</li>
+</ul>
+<p>The model shows no penalty for this, because its diode D5 is ideal. In reality the current of D5 must be switched off in the CCM part, and that needs a silicon carbide diode.</p>
+<div class="box ask"><p><b>Which mode for which power?</b> A rule of thumb: critical conduction up to about 200 W, mixed mode or two converters side by side (the next guide) up to some 500 W, continuous conduction above. DCM helps all of them at light load.</p></div>
+
+<h2>Step 9. The choke as an equation</h2>
+<p>Can one integrator replace the choke, the transistor and the diode? Yes. This is the second half of <b>module 10</b>. It has its own timer, its own detector and its own latch. Only v, vo and the on-time come from the other model.</p>
+<ol>
+<li>Go back to critical conduction: double-click <b>On_time</b> and <b>Stop</b>, so that both connect the upper input. Set 230 V and <b>Band</b> = <code>1</code>.</li>
+<li>Add the blocks below the voltage loop.</li>
+</ol>
+{{build:9}}
+{{fig:m9.png|The equation model. v_right is the voltage on the right side of the choke: 0 while Q1 is on, the bus voltage while it is off.|0,0.79,0.29,1|big}}
+<read>
+Average choke current, Simscape | Scope_iL, Mean in the last 20 ms | 0.584 A
+Average choke current, equation | Scope_e, the same | 0.591 A
+</read>
+<p>They are 1 % apart. The equation has no diode voltages and no resistances, so its choke sees a little more voltage.</p>
+{{fig:w9.png|The average choke current of both models lies on top of each other.}}
+<p>Every pulse is now calculated twice: once with electrical components, once with one line of mathematics. If you ever change the control, test it on the equation first. It is much faster in a model of its own.</p>
+
+<h2>Step 10. Make your own block and a 4-channel scope</h2>
+<ol>
+<li>Hold <kbd>Shift</kbd> and click L1, I_L, PS_iL, Q1, D5 and S2PS_q. Press <kbd>Ctrl</kbd>+<kbd>G</kbd>. They become one block. Name it <code>Boost_Stage</code>.</li>
+<li>Double-click it. Name its ports <code>gate</code>, <code>iL</code>, <code>rect_plus</code>, <code>bus_plus</code> and <code>minus</code>. Go back up.</li>
+<li>Select the block and press <kbd>Ctrl</kbd>+<kbd>M</kbd>. In the Mask Editor add two <b>Edit</b> parameters:</li>
+</ol>
+<table>
+<thead><tr><th>Name</th><th>Prompt</th><th>Value</th><th>Type inside the block</th></tr></thead>
+<tr><td><code>L_uH</code></td><td>Choke [uH]</td><td>330</td><td>L1, Inductance = <code>L_uH*1e-6</code></td></tr>
+<tr><td><code>R_on_mOhm</code></td><td>Transistor on-resistance [mOhm]</td><td>300</td><td>Q1, On resistance = <code>R_on_mOhm*1e-3</code></td></tr>
+</table>
+<ol start="4">
+<li>Save the mask. Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look inside, and type the names in the two components.</li>
+<li>Add the scope. In its settings choose 4 input ports and a layout of 4 rows. Name the channels v_ac, i_line, i_choke and V_bus.</li>
+</ol>
+{{build:10}}
+{{fig:m10.png|Your own block in the power stage. Choke, transistor and boost diode are inside.|0,0,0.44,0.25}}
+<p>Run with 330 µH. Then type 165 µH in the mask, and change <b>two_L</b> to <code>330</code>, because the controller must know the choke: 2 × 165.</p>
+<read>
+330 µH: distortion, highest choke current | Show_THD, Scope channel 3, Max | 4.1 %, 1.93 A
+330 µH: frequency at the crest | Scope channel 3, one period | 101 kHz
+165 µH: distortion, highest choke current | Show_THD, Scope channel 3, Max | 4.4 %, 1.95 A
+165 µH: frequency at the crest | Scope channel 3, one period | 196 kHz
+</read>
+<p>Half the choke, half the on-time, twice the frequency. The peak current stays the same, because it is always twice the average. <b>In critical conduction the choke does not set the ripple. It sets the frequency.</b> Go back to 330 and 660, and save the model.</p>
+
+<h2>Step 11. The zero-current detector on a test bench</h2>
+<p>Until now the model measured the choke current directly. A real chip looks at a winding instead: <b>module 6</b>. This needs a new, small model, because the ringing is a hundred times faster than the line cycle. The mains is replaced by a DC source, one moment of the sine wave.</p>
+<ol>
+<li>Make a new Blank Model and save it as <code>zcd_bench</code>.</li>
+<li>Place the blocks. The wires at the right side of <b>Aux</b> are crossed on purpose: pin 2− goes to the plus side. So the winding is positive while D5 conducts.</li>
+</ol>
+{{build:11}}
+{{fig:m11.png|The bench. Aux sits across the choke. C_oss is the capacitance of the drain.|big}}
+<p><b>How the start signal is made.</b> <b>Armed</b> becomes 1 when the winding is above 1.5 V, and 0 when it falls below zero. <b>Before</b> shows the same signal 0.1 µs ago. The difference, <b>Fell</b>, is a short pulse at the falling edge. <b>Wait</b> delays it, and then the latch turns Q1 on. <b>Kick</b> gives the very first pulse. When Armed <b>rises</b>, Fell is −1 for a moment. That must not end a pulse. So the latch here turns off only below −1.5, and Time_up sends 3 instead of 2.</p>
+<ol start="3">
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>: <b>Stop time</b> = <code>1e-4</code>, <b>Solver</b> = <code>ode23t</code>, <b>Max step size</b> = <code>1e-8</code>, <b>Relative tolerance</b> = <code>1e-4</code>.</li>
+<li>Run nine times: <b>V_in</b> = 127, 200 and 325 V, each with <b>Wait</b> = <code>1e-9</code> (at once), <code>0.35e-6</code> (valley) and <code>1.05e-6</code> (too late).</li>
+<li>Read the drain voltage just before Q1 turns on.</li>
+</ol>
+{{runs:1|V_in, V|Wait, µs|Drain voltage at the start, V|Energy in C_oss, µJ|Frequency, kHz}}
+{{fig:w11.png|Blue is the drain voltage, orange ten times the winding voltage. Time zero is the start of the next pulse.|big}}
+<ul>
+<li><b>In the valley at 325 V</b> the drain is at 249 V. Part I gave 250 V. The energy falls from 7.9 µJ to 4.7 µJ.</li>
+<li><b>At 200 V and below</b> the drain reaches zero. Nothing is lost at all.</li>
+<li><b>Too late</b> is worse than at once. The drain is back near 400 V, and the full 12 µJ are lost.</li>
+<li><b>At 127 V</b> the body diode holds the drain at zero for a while. There the exact moment is not critical.</li>
+</ul>
+<p>So the right wait is worth the trouble, even though it bends the current a little, as Step 6 showed.</p>
+
+<h2 class="new">The finished model</h2>
+<p>Open <code>PFC_G3_CrM_DCM.slx</code> and press <kbd>Ctrl</kbd>+<kbd>T</kbd>. Both models sit inside one masked block, CrM_DCM_PFC_Cell. The fault comes at 40 ms and lasts 20 ms. Open the Scope: each channel shows both models. You should read:</p>
+<table>
+<thead><tr><th rowspan="2">Critical conduction, 230 V</th><th colspan="2">Mains lost for 20 ms</th><th colspan="2">Load drops to 10 % for 20 ms</th></tr><tr><th>Equations</th><th>Simscape</th><th>Equations</th><th>Simscape</th></tr></thead>
+<tr><td>Choke current before the fault, average of 0.2 ms, A RMS</td><td>0.654</td><td>0.655</td><td>0.654</td><td>0.655</td></tr>
+<tr><td>Bus ripple before the fault, V</td><td>8.2</td><td>8.3</td><td>8.2</td><td>8.3</td></tr>
+<tr><td>Lowest bus voltage, V</td><td>346.2</td><td>345.8</td><td>388.7</td><td>388.6</td></tr>
+<tr><td>Highest bus voltage, V</td><td>429.9</td><td>429.2</td><td>428.3</td><td>428.3</td></tr>
+<tr><td>Highest choke current, average of 0.2 ms, A</td><td>3.50</td><td>3.62</td><td>1.00</td><td>1.01</td></tr>
+</table>
+<p>One run takes about two minutes. Part E gave 346 V after 20 ms without mains. Both models agree.</p>
+{{fig:final.png|The finished model in critical conduction. The mains is lost from 40 to 60 ms.|big}}
+<h3>What the picture shows</h3>
+<ul>
+<li><b>40 to 60 ms:</b> no mains, no current. The capacitor alone feeds the load, and V_ea runs up to its limit of 4 V.</li>
+<li><b>From 60 ms:</b> the bus is low and V_ea is high, so the choke current goes to its limit. A peak of 7 A means an average of 3.5 A.</li>
+<li><b>At 67 ms:</b> the bus reaches 430 V, because the slow loop is still at its limit. The protection stops the pulses until the bus is back at 410 V.</li>
+</ul>
+<h3>The same fault in all three modes</h3>
+<p>Choose the mode in the mask: <b>Conduction mode</b>. Simscape, 230 V, mains lost for 20 ms:</p>
+<table>
+<thead><tr><th>Mode</th><th>Choke peak before the fault, A</th><th>Frequency at the crest, kHz</th><th>Lowest bus, V</th><th>Highest bus, V</th><th>Highest choke current after it, average, A</th></tr></thead>
+<tr><td>Critical</td><td>1.92</td><td>101</td><td>345.8</td><td>429.2</td><td>3.62</td></tr>
+<tr><td>Discontinuous</td><td>3.25</td><td>40</td><td>344.1</td><td>429.4</td><td>4.65</td></tr>
+<tr><td>Mixed, band 1 A</td><td>1.92</td><td>103</td><td>346.8</td><td>429.4</td><td>3.54</td></tr>
+</table>
+<ul>
+<li><b>At 230 V, mixed is critical.</b> The command stays below 1 A, as Part H said. Type 90 V in the mask to see the difference.</li>
+<li><b>DCM loses its pause after the fault.</b> The bus is only a little above the crest, so the current falls slowly. The clock starts the next pulse before the current is zero. Only the 7 A limit stops it.</li>
+</ul>
+<p><b>One more block:</b> the finished model has the relay <b>No_mains</b>. It blocks the pulses while the mains is below 5 V. Without it, the detector sees “no current” all the time, and Q1 would start again every 0.1 µs. Real chips have a restart timer and an under-voltage lock for this.</p>
+
+<h2>When something goes wrong</h2>
+<table>
+<thead><tr><th>What you see</th><th>Cause and fix</th></tr></thead>
+<tr><td>Error: a From block has no matching Goto</td><td>A tag is spelled differently. <code>iL</code> and <code>il</code> are different names.</td></tr>
+<tr><td>Error about an algebraic loop, or about consecutive zero crossings</td><td>The block <b>Sense</b> is missing, or <b>Time_up</b> has no hysteresis. Its two points must be 0 and −0.1.</td></tr>
+<tr><td>Error about the size of a signal at <b>split</b></td><td>The Demux needs <code>[1 40 40]</code>, and both sine blocks need the list <code>(1:40)</code>.</td></tr>
+<tr><td>The choke current goes up to 7 A in every pulse</td><td>The timer does not run. Check <b>Charge</b>: threshold 7.5, upper input <code>1e6</code>. The unit is microseconds, so t_fixed is <code>1.87</code>, not 1.87e-6.</td></tr>
+<tr><td>No pulse at all</td><td><b>ZCD</b> is upside down. Its output when on is 0, and when off 1.</td></tr>
+<tr><td>In Step 7 the current looks like critical conduction</td><td>One of the two manual switches is still up. Both must be down.</td></tr>
+<tr><td>In Step 11 there is one pulse only</td><td>The winding has the wrong polarity. Swap the two wires at R_aux.</td></tr>
+<tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default.</td></tr>
+</table>
+
+<div class="box warn"><p><b>Before you try this on a bench.</b> Every part of this circuit is connected directly to the mains, and the bus has 400 V DC. Both can kill. The capacitor stores 12 J and stays charged after you unplug. Discharge it and measure before you touch anything. A boost converter without a working voltage loop can raise its bus until the capacitor explodes, so test with a low voltage from an isolated, current-limited supply first, and work with someone qualified. Use differential probes. Never connect the ground clip of a normal oscilloscope probe to this circuit. This guide is a study design. It has not been built or tested as hardware.</p></div>
+
+<h2>Practice: three small projects</h2>
+<p>Try each one before you read the answers at the end.</p>
+<ol>
+<li><b>Half the power.</b> Design critical conduction for 75 W with the same lowest frequency. Find L, the on-time at 90 V, and the highest choke current.</li>
+<li><b>A lower bus.</b> Somebody wants 385 V instead of 400 V. What happens to the frequency at the crest of 264 V? Which L is needed for 45 kHz?</li>
+<li><b>Another transistor.</b> C_oss is 300 pF instead of 150 pF. How long must the controller wait after the winding has crossed zero?</li>
+</ol>
+
+<h2>Choosing real parts</h2>
+<ul>
+<li><b>Bridge:</b> 600 V, at least 4 A, cooled for 3 W.</li>
+<li><b>Q1:</b> MOSFET for 600 V or 650 V with at most 300 mΩ when hot. The data sheet value at 25 °C must be about half of that. A small output capacitance helps.</li>
+<li><b>D5:</b> ultrafast silicon diode, 600 V, 3 A to 4 A. No silicon carbide needed in CrM and DCM.</li>
+<li><b>L1:</b> ETD 34/17/11, N87, 64 turns of 0.5 mm² litz wire, gap 2.5 mm. 6 more turns for the detector.</li>
+<li><b>C_bus:</b> 150 µF, 450 V, 105 °C, with ratings above 0.3 A at 100 Hz and 0.95 A at high frequency.</li>
+<li><b>Behind the bridge:</b> film capacitor, 0.22 µF, for 400 V or more.</li>
+<li><b>Controller:</b> for pure critical conduction for example FAN7930B [3]. For all three modes in one chip, NCP1618A [2].</li>
+</ul>
+
+<h2>What to remember</h2>
+<ul>
+<li>Critical conduction: {{tex:\hat i_L = 2\,\bar i}}, and {{tex:t_{on} = 2\,L\,g}} is constant. The sine wave comes for free.</li>
+<li>The frequency is a result: {{tex:f = (1-v/V_o)/t_{on} }}. Low at the crest, high at the zero crossing and at light load.</li>
+<li>Choose L for the lowest frequency. Check both ends, 90 V and 264 V.</li>
+<li>DCM has a fixed frequency and a pause. It needs {{tex:t_{on} = \sqrt{2LgT(1-v/V_o)} }}.</li>
+<li>Mixed mode limits the peaks. The average stays the same.</li>
+<li>The next pulse should start in the valley of the drain voltage, half a ringing period after zero current. Below half of the bus voltage, that is zero-voltage switching.</li>
+<li>A ferrite choke needs an air gap. Check its flux density at the current <b>limit</b>, not only at the normal peak.</li>
+</ul>
+
+<h2 class="new">Answers</h2>
+<p><b>1. Half the power.</b> g is half as large:</p>
+<calc>
+eq: g_{264} = \frac{0.002266}{2} = 0.001133\ \text{A/V}
+chk: a1 = g264/2 ~ 0.001133
+eq: L = \frac{0.0666}{2\times0.001133\times45\,000} = 653\ \mu\text{H}
+chk: a2 = D264/(2*a1*fm) ~ 653e-6
+At 90 V, with 653 µH and half the conductance:
+eq: t_{on} = 2\times653\times10^{-6}\times0.00975 = 12.7\ \mu\text{s}
+chk: a3 = 2*a2*g90/2 ~ 12.73e-6
+eq: \hat I_L = \frac{4.96}{2} = 2.48\ \text{A}
+chk: a4b = ILp/2 ~ 2.48
+</calc>
+<p>Twice the inductance, half the current, the same on-time. The stored energy is half as large, so a smaller core is enough.</p>
+<p><b>2. A lower bus.</b></p>
+<calc>
+eq: 1-\frac{373.4}{385} = 0.0302
+chk: b1 = 1-sqrt(2)*264/385 ~ 0.0303
+eq: f = \frac{0.0302}{1.50\ \mu\text{s} } = 20\ \text{kHz}
+chk: b2 = b1/t264 ~ 20.2e3
+eq: L = \frac{0.0302}{2\times0.002266\times45\,000} = 148\ \mu\text{H}
+chk: b3 = b1/(2*g264*fm) ~ 148e-6
+</calc>
+<p>15 V less, and the frequency falls to less than half, close to what people can hear. The new choke of 148 µH repairs that, but then everything runs at more than twice the frequency at 90 V and 230 V. A few volts of bus voltage are worth a lot in critical conduction.</p>
+<p><b>3. Another transistor.</b></p>
+<calc>
+eq: \sqrt{330\times10^{-6}\times300\times10^{-12} } = 0.315\ \mu\text{s}
+chk: c1 = sqrt(L*300e-12) ~ 0.3146e-6
+A quarter of the ringing period:
+eq: \frac{2\pi\times0.315}{4} = 0.49\ \mu\text{s}
+chk: c2 = 2*pi*c1/4 ~ 0.494e-6
+</calc>
+<p>0.49 µs instead of 0.35 µs. In a real circuit the winding, the diode and the board add their own capacitance, and C_oss itself changes with the voltage. So the wait is adjusted on the finished board.</p>
+
+<h3>Sources</h3>
+<p>[1] TDK Electronics, “ETD 34/17/11 core and accessories,” data sheet. [Online]. Available: https://www.tdk-electronics.tdk.com/inf/80/db/fer/etd_34_17_11.pdf<br>
+[2] onsemi, “Key steps to design a multimode PFC stage using the NCP1618A,” Appl. Note AND90012/D. [Online]. Available: https://www.onsemi.com/pub/Collateral/AND90012-D.PDF<br>
+[3] onsemi, “FAN7930B critical conduction mode PFC controller,” data sheet. [Online]. Available: https://www.onsemi.com/download/data-sheet/pdf/fan7930b-d.pdf<br>
+[4] onsemi, “Power factor correction (PFC) handbook,” HBD853/D. [Online]. Available: https://www.onsemi.com/pub/collateral/hbd853-d.pdf<br>
+[5] R. W. Erickson and D. Maksimović, <i>Fundamentals of Power Electronics</i>, 3rd ed. Cham, Switzerland: Springer, 2020.<br>
+[6] <i>Electromagnetic compatibility (EMC), Part 3-2: Limits for harmonic current emissions (equipment input current ≤ 16 A per phase)</i>, IEC 61000-3-2.</p>
+<p>The core values come from [1]. The resistances, forward voltages and the drain capacitance are assumed, typical values, and so are the saturation limit and the loss exponents of the ferrite. No measured data were used. Every result here is a calculation or a simulation.</p>
+
+</body>
+</html>

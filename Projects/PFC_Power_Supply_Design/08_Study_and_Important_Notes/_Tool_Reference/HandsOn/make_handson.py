@@ -58,7 +58,7 @@ def mask_info(folder):
     src = src[src.index("function createMask"):]
     table = src[src.index("p = {"):src.index("};", src.index("p = {"))]
     params = dict(re.findall(r"^\s*'(\w+)',\s*'[^']*',\s*'([^']*)'", table, flags=re.M))
-    params["fault_mode"] = re.search(r"'Value', '([^']*)'", src[src.index("'popup'"):]).group(1)
+    params.update(re.findall(r"'popup', 'Name', '(\w+)'.*?'Value', '([^']*)'", src, flags=re.S))
     return params
 
 
@@ -85,7 +85,6 @@ def mask_table(text, params):
     return f'<table class="mask"><thead><tr>{ths}</tr></thead>{"".join(rows)}</table>'
 
 
-LAST = 11                                     # the step that adds the 4-channel Scope
 SKIP = {"auto_seed", "PulseType", "IconShape", "NumberOfTableDimensions", "InternalRulePriority", "RndMeth",
         "ActiveDisplayString", "Title", "ZeroCross", "Port", "InitialConditionSetting"}
 SIM = {"DiscretePulseGenerator": "Sources > Pulse Generator", "Step": "Sources > Step", "Constant": "Sources > Constant",
@@ -100,10 +99,11 @@ SIM = {"DiscretePulseGenerator": "Sources > Pulse Generator", "Step": "Sources >
        "Selector": "Signal Routing > Selector", "Abs": "Math Operations > Abs", "Delay": "Discrete > Delay", "TransferFcn": "Continuous > Transfer Fcn",
        "ManualSwitch": "Signal Routing > Manual Switch", "SumOfElements": "Math Operations > Sum of Elements", "Signum": "Math Operations > Sign"}
 FL = {"Electrical Reference": "Connectors & References", "Voltage Sensor": "Sensors & Transducers",
-      "Current Sensor": "Sensors & Transducers", "Controlled Voltage Source": "Electrical Sources"}
+      "Current Sensor": "Sensors & Transducers", "Controlled Voltage Source": "Electrical Sources",
+      "DC Voltage Source": "Electrical Sources", "Ideal Transformer": "Electrical Elements"}
 TWO = {"LConn 1": "(+)", "RConn 1": "(−)"}
 SENSOR = lambda q: {"LConn 1": "(+)", "RConn 1": q, "RConn 2": "(−)"}
-ARRIVES = {"Voltage Source": 1, "Controlled Voltage Source": 1, "Current Source": 1, "Voltage Sensor": 1, "Electrical Reference": 1,
+ARRIVES = {"Voltage Source": 1, "DC Voltage Source": 1, "Controlled Voltage Source": 1, "Current Source": 1, "Voltage Sensor": 1, "Electrical Reference": 1,
            "Pulse Voltage Source": 1, "Pulse Current Source": 1}            # blocks that come out of the library turned down
 PINS = {"Diode": {"LConn 1": "anode", "RConn 1": "cathode"},
         "MOSFET (Ideal, Switching)": {"LConn 1": "gate", "RConn 1": "drain", "RConn 2": "source"},
@@ -111,6 +111,7 @@ PINS = {"Diode": {"LConn 1": "anode", "RConn 1": "cathode"},
         "Controlled Voltage Source": {"LConn 1": "(+)", "RConn 1": "control", "RConn 2": "(−)"},
         "Voltage Sensor": SENSOR("V"), "Current Sensor": SENSOR("I"),
         "SPST Switch": {"LConn 1": "control", "LConn 2": "contact 1", "RConn 1": "contact 2"},
+        "Ideal Transformer": {"LConn 1": "1+", "LConn 2": "1−", "RConn 1": "2+", "RConn 2": "2−"},
         "Mutual Inductor": {"LConn 1": "1+", "LConn 2": "1−", "RConn 1": "2+", "RConn 2": "2−"},
         "Electrical Reference": {"LConn 1": ""}, "Connection Label": {"LConn 1": ""}, "Solver Configuration": {"RConn 1": ""},
         "Simulink-PS Converter": {"1": "input", "RConn 1": "output"},
@@ -123,8 +124,10 @@ def as_list(x):
 
 def load_design(path):
     """Steps of the tested model. Every To Workspace block Log_X is shown as a Scope block Scope_X."""
-    steps, four = {}, []
-    for s in json.loads(path.read_text(encoding="utf-8")):
+    steps, four, data = {}, [], json.loads(path.read_text(encoding="utf-8"))
+    first = data[0].get("model")
+    LAST = max(s["step"] for s in data if s.get("model") == first)     # the step that adds the 4-channel Scope
+    for s in data:
         n, blocks, w = s["step"], {}, s["wires"]
         for b in as_list(s["blocks"]):
             f = b["set"]
@@ -160,7 +163,7 @@ def load_design(path):
             pairs = [p for p in pairs if p not in to4]
         else:
             pairs = four + pairs
-        steps[n] = {"blocks": blocks, "wires": pairs}
+        steps[n] = {"blocks": blocks, "wires": pairs, "model": s.get("model", "")}
     return steps
 
 
@@ -197,8 +200,14 @@ def setting(key, prompt, value):
     return f"{html.escape(prompt)} = <code>{html.escape(value)}</code>"
 
 
+def same_model(design, n):
+    """Only the steps that work in the same model as step n."""
+    return {k: s for k, s in design.items() if s["model"] == design[n]["model"]}
+
+
 def block_table(design, n, extra):
-    now, before = design[n]["blocks"], design[max(k for k in design if k < n)]["blocks"]
+    design = same_model(design, n)
+    now, before = design[n]["blocks"], design[max(k for k in design if k < n)]["blocks"] if min(design) < n else {}
     rows, changed = {}, []
     for name, b in now.items():
         if b["type"] == "SubSystem" and b["lib"].startswith("built-in"):
@@ -246,6 +255,7 @@ def pin(design, n, p):
 
 
 def wire_list(design, n):
+    design = same_model(design, n)
     count = {}
     for m in design:
         if m <= n:

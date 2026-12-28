@@ -10,6 +10,8 @@ part = nargin > 3;  if ~part, full = []; end
 addpath(fileparts(script));
 src = strrep(fileread(script), sprintf('\r\n'), newline);
 cut = [regexp(src, '(?m)^%% Step \d+', 'start'), numel(src) + 1];
+gn_ = regexp(src, '(?m)^(g\d) = struct\(\);', 'tokens', 'once');  if isempty(gn_), gn_ = {'g2'}; end
+gn_ = gn_{1};                                    % name of the struct with the results: g2 or g3
 log_ = '';  design = {};  known_ = {};  own_ = struct();
 warning('off', 'all');
 setappdata(0, 'wires', cell(0, 2));
@@ -19,12 +21,14 @@ for q_ = 1:numel(cut) - 1
     quick = draw_only || (part && ~ismember(n_, full));
     if part && n_ > 4, set_param(mdl, 'StopTime', stop_{1 + quick}); end
     if quick, sec = regexprep(sec, '''StopTime'', ''[\d.]+''', '''StopTime'', ''0.0005'''); end
+    if n_ > 1, sec = strrep(sec, 'add_line(mdl, a, b, ''autorouting'', ''smart'')', 'record(mdl, a, b)'); end      % a second model
     txt = regexprep(evalc(sec), '</?strong>', '');
     if part && n_ == 4, t_ = regexp(src(cut(q_):cut(q_+1)-1), '''StopTime'', ''([\d.]+)''', 'tokens', 'once');  stop_ = {t_{1}, '0.0005'}; end
     if n_ == 1, wire = @(a, b) record(mdl, a, b); end
-    if part && exist('g2', 'var')
-        for v_ = setdiff(fieldnames(g2)', known_), own_.(v_{1}) = ~quick; end
-        known_ = fieldnames(g2)';
+    if part && exist(gn_, 'var')
+        res_ = eval(gn_);
+        for v_ = setdiff(fieldnames(res_)', known_), own_.(v_{1}) = ~quick; end
+        known_ = fieldnames(res_)';
     end
     if part, texts{q_} = txt;  heads{q_} = strtok(sec, newline); end %#ok<AGROW>
     log_ = [log_ sprintf('######## %s\n', strtok(sec, newline)) txt newline]; %#ok<AGROW>
@@ -36,14 +40,14 @@ for q_ = 1:numel(cut) - 1
     end
     if ~draw_only && ~part && exist('step_figure', 'file')
         s_ = struct();
-        for v_ = {'out', 'H', 'Tl', 'out_step', 'out_nervous', 'lims', 'out_ovp', 'out_late', 'g1', 'g2'}
+        for v_ = {'out', 'H', 'Tl', 'out_step', 'out_nervous', 'lims', 'out_ovp', 'out_late', 'g1', 'g2', 'g3'}
             if exist(v_{1}, 'var'), s_.(v_{1}) = eval(v_{1}); end
         end
         step_figure(n_, s_, outdir);
     end
 end
 if part
-    s_ = struct();  s_.g2 = struct();  for v_ = known_, s_.g2.(v_{1}) = struct('step_ok', own_.(v_{1}), 'd', {g2.(v_{1})}); end
+    s_ = struct();  s_.(gn_) = struct();  for v_ = known_, s_.(gn_).(v_{1}) = struct('step_ok', own_.(v_{1}), 'd', {res_.(v_{1})}); end
     save(fullfile(outdir, sprintf('part_%d.mat', full(1))), 'texts', 'heads', 'full', 's_');
     if ~ismember(1, full), return, end
 end
@@ -62,7 +66,7 @@ end
 function s = snapshot(mdl, n)
 w = getappdata(0, 'wires');
 names = find_system(mdl, 'SearchDepth', 1, 'Type', 'block');
-s = struct('step', n, 'blocks', {cell(1, numel(names))}, 'wires', {[w(:, 1); w(:, 2)]});
+s = struct('step', n, 'model', mdl, 'blocks', {cell(1, numel(names))}, 'wires', {[w(:, 1); w(:, 2)]});
 for k = 1:numel(names)
     b = names{k};
     lib = get_param(b, 'ReferenceBlock');
