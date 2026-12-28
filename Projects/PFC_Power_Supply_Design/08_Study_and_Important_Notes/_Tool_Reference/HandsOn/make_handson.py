@@ -95,7 +95,9 @@ SIM = {"DiscretePulseGenerator": "Sources > Pulse Generator", "Step": "Sources >
        "Switch": "Signal Routing > Switch", "Goto": "Signal Routing > Goto", "From": "Signal Routing > From",
        "UnitDelay": "Discrete > Unit Delay", "ZeroOrderHold": "Discrete > Zero-Order Hold",
        "DiscreteIntegrator": "Discrete > Discrete-Time Integrator", "Relay": "Discontinuities > Relay",
-       "Sin": "Sources > Sine Wave", "Sqrt": "Math Operations > Sqrt", "TransportDelay": "Continuous > Transport Delay", "Lookup_n-D": "Lookup Tables > 1-D Lookup Table"}
+       "Sin": "Sources > Sine Wave", "Sqrt": "Math Operations > Sqrt", "TransportDelay": "Continuous > Transport Delay", "Lookup_n-D": "Lookup Tables > 1-D Lookup Table",
+       "Display": "Sinks > Display", "Mux": "Signal Routing > Mux", "Demux": "Signal Routing > Demux",
+       "Selector": "Signal Routing > Selector", "Abs": "Math Operations > Abs", "Signum": "Math Operations > Sign"}
 FL = {"Electrical Reference": "Connectors & References", "Voltage Sensor": "Sensors & Transducers",
       "Current Sensor": "Sensors & Transducers"}
 TWO = {"LConn 1": "(+)", "RConn 1": "(−)"}
@@ -108,7 +110,7 @@ PINS = {"Diode": {"LConn 1": "anode", "RConn 1": "cathode"},
         "Voltage Sensor": SENSOR("V"), "Current Sensor": SENSOR("I"),
         "SPST Switch": {"LConn 1": "control", "LConn 2": "contact 1", "RConn 1": "contact 2"},
         "Mutual Inductor": {"LConn 1": "1+", "LConn 2": "1−", "RConn 1": "2+", "RConn 2": "2−"},
-        "Electrical Reference": {"LConn 1": ""}, "Solver Configuration": {"RConn 1": ""},
+        "Electrical Reference": {"LConn 1": ""}, "Connection Label": {"LConn 1": ""}, "Solver Configuration": {"RConn 1": ""},
         "Simulink-PS Converter": {"1": "input", "RConn 1": "output"},
         "PS-Simulink Converter": {"LConn 1": "input", "1": "output"}}
 
@@ -126,10 +128,21 @@ def load_design(path):
             f = b["set"]
             k = len(f) // 3
             b["set"] = [(f[i], f[k + i], f[2 * k + i]) for i in range(k) if f[i] not in SKIP]
+            if b["type"] == "ConnectionLabel":
+                b["lib"] = "nesl_utility/Connection Label"
             if b["type"] in ("Step", "Sin"):
                 b["set"] = [x for x in b["set"] if x[0] != "SampleTime"]
             if b["type"] == "Switch":            # the library block already comes with these
                 b["set"] = [x for x in b["set"] if x[0] not in ("Criteria", "InputSameDT", "SaturateOnIntegerOverflow")]
+            have = {x[0] for x in b["set"]}
+            if b["type"] in ("Mux", "Display", "Abs"):   # only what a reader must change in the library block
+                b["set"] = [x for x in b["set"] if x[0] not in ("DisplayOption", "Decimation", "SaturateOnIntegerOverflow")]
+            if b["type"] == "Mux" and "Inputs" not in have:
+                b["set"].append(("Inputs", "Number of inputs", "4"))
+            if b["type"] == "Selector" and "Indices" not in have:
+                b["set"].append(("Indices", "Index", "1"))
+            if ("vc_priority", "None") in [(x[0], x[2]) for x in b["set"]]:
+                b["set"] = [(x[0], x[1], "None") if x[0] == "vc_specify" else x for x in b["set"] if x[0] != "vc_priority"]
             if b["type"] == "ToWorkspace":
                 b.update(name=b["name"].replace("Log", "Scope"), type="Scope", set=[])
             elif b["name"] == "Scope" and n < LAST:
@@ -167,7 +180,7 @@ def setting(key, prompt, value):
     prompt = prompt.strip().rstrip(":")
     target = {"vc": "Capacitor voltage", "i_L": "Inductor current"}
     if key.endswith("_specify"):
-        return f"<b>Initial Targets</b>: tick <b>{target[key[:-8]]}</b>, Priority High"
+        return f"<b>Initial Targets</b>: tick <b>{target[key[:-8]]}</b>, Priority {'None' if value == 'None' else 'High'}"
     if key in target:
         return f"{target[key]}, Value = <code>{html.escape(value)}</code>"
     prompt = "Output signal unit" if key == "Unit" else prompt
@@ -236,6 +249,10 @@ def wire_list(design, n):
                 nm, pt = c.split("/")
                 count.setdefault(nm, set()).add(pt)
     groups = {}
+    def source(a):                               # a Demux has several outputs, so say which one
+        name, port = a.split("/")
+        many = any(design[k]["blocks"].get(name, {}).get("type") == "Demux" for k in design)
+        return pin(design, n, a)[0] + (f" output {port}" if many else "")
     for a, c in design[n]["wires"]:
         dst, port = pin(design, n, c)
         name = c.split("/")[0]
@@ -244,7 +261,7 @@ def wire_list(design, n):
         if port.isdigit() and len(count[name]) > 1:
             sign = dict((x[0], x[2]) for x in b["set"]).get("Inputs", "") if b["type"] == "Sum" else ""
             dst += f" input {port}" + (f" ({sign[int(port) - 1].replace('-', '−')})" if sign else "")
-        groups.setdefault(pin(design, n, a)[0], []).append(dst)
+        groups.setdefault(source(a), []).append(dst)
     items = "".join(f"<li>{a} → {', '.join(c)}</li>" for a, c in groups.items())
     return f'<p class="wh"><b>Wires.</b> Drag from the first pin to the next. Tick them off as you go.</p><ul class="wires">{items}</ul>'
 
@@ -323,7 +340,7 @@ def calc(text, env):
         elif line.startswith("chk: "):
             name, expr = line[5:].split(" = ", 1)
             expr, want = expr.split(" ~ ")
-            env[name] = eval(expr, {"sqrt": math.sqrt, "pi": math.pi, "exp": math.exp, "log": math.log, "sin": math.sin, "acos": math.acos, "min": min}, env)
+            env[name] = eval(expr, {"sqrt": math.sqrt, "pi": math.pi, "exp": math.exp, "log": math.log, "sin": math.sin, "cos": math.cos, "tan": math.tan, "asin": math.asin, "acos": math.acos, "min": min}, env)
             assert abs(env[name] - float(want)) <= 0.006 * abs(float(want)), f"{line}: got {env[name]}"
         else:
             out.append(f"<p>{line}</p>")
@@ -343,6 +360,8 @@ def build(template):
 
     def fig(m):
         name, cap, *crop = m.group(1).split("|")
+        big = ' class="big"' if "big" in crop else ""     # may fill most of a page
+        crop = [c for c in crop if c != "big"]
         im = Image.open(figs / name).convert("RGB")
         if crop and crop[0] in ("top", "bottom"):
             im = split_gap(im, crop[0])
@@ -354,7 +373,7 @@ def build(template):
         buf = io.BytesIO()
         im.quantize(64).save(buf, "PNG", optimize=True)
         data = base64.b64encode(buf.getvalue()).decode()
-        return (f'<figure><img alt="{html.escape(re.sub("<[^>]+>", "", cap))}" '
+        return (f'<figure{big}><img alt="{html.escape(re.sub("<[^>]+>", "", cap))}" '
                 f'src="data:image/png;base64,{data}"><figcaption>{cap}</figcaption></figure>')
 
     if "<masktable>" in text:

@@ -1,0 +1,869 @@
+<!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/PFC_G1_PowerFactor_Harmonics/PFC_G1_PowerFactor_Harmonics_HandsOn.m -->
+<!-- extra Cap_B: <b>place it after the first run</b> -->
+<!-- extra Film_E: Capacitance = <code>1e-6</code> (already the default) -->
+<!-- extra R_C: Resistance = <code>1</code> (already the default) -->
+<!-- extra R_E: Resistance = <code>1</code> (already the default) -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PFC guide 1: power factor and harmonics, hands-on Simulink and Simscape guide</title>
+<!-- css -->
+</head>
+<body>
+
+<h1>PFC guide 1: power factor and harmonics</h1>
+<p class="sub">Calculate it by hand, then build it in Simulink and Simscape Electrical, with the mouse, one step at a time</p>
+
+<p>A 200 W heater takes 0.87 A from the mains. A cheap 200 W power supply takes twice as much, for the same useful power. The extra current does no work, but it heats the cables, and it disturbs the grid. This guide shows where that current comes from, how to measure it, what the rules allow, and how far you get without electronics.</p>
+<p>You build five small circuits of about 200 W on the same 230 V mains, and one meter that reads any of them:</p>
+<table>
+<thead><tr><th>Circuit</th><th>Current, A RMS</th><th>Power factor</th><th>THD</th><th>Class D limits</th></tr></thead>
+<tr><td>A. Resistor</td><td>0.870</td><td>1.000</td><td>0 %</td><td>nothing to limit</td></tr>
+<tr><td>B. Motor, then with a capacitor</td><td>1.450, then 0.876</td><td>0.600, then 1.000</td><td>0 %</td><td>nothing to limit</td></tr>
+<tr><td>C. Diode bridge and capacitor</td><td>1.776</td><td>0.501</td><td>168 %</td><td>fails, 5 times too high</td></tr>
+<tr><td>D. The same with a 40 mH choke</td><td>1.173</td><td>0.754</td><td>72 %</td><td>passes, at 91 %</td></tr>
+<tr><td>E. Valley-fill</td><td>0.996</td><td>0.896</td><td>47 %</td><td>fails, 1.9 times too high</td></tr>
+</table>
+<p>The words in the table are explained on the next pages. Remember one surprise already: circuit E has the better power factor, but circuit D is the one that passes.</p>
+
+<h3>What you need</h3>
+<ul>
+<li>MATLAB with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
+<li>The finished model <code>PFC_G1_PowerFactor_Harmonics.slx</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / PFC_G1_PowerFactor_Harmonics</code>, to compare with at the end.</li>
+<li>Time for about 140 small blocks. Many of them are copies. Save after every step.</li>
+</ul>
+
+<h3>How to work through it</h3>
+<ol>
+<li>Work out the numbers of Step 0 on paper. Every line of the calculation is shown.</li>
+<li>Read the chapter about the ten modules. It explains every part, with a worked example.</li>
+<li>Do the steps in order. You place every block and draw every wire with the mouse. There is no code to type.</li>
+<li>Run the model, read the displays, and compare with the green table.</li>
+</ol>
+<div class="box"><p><b>How to read a block table.</b></p>
+<ul>
+<li><b>Name:</b> click the text under the block and type this name. Several names in one row are several blocks with the same settings.</li>
+<li><b>Library:</b> where the block is in the Library Browser. A quicker way: double-click an empty spot in the model and type the block's name.</li>
+<li><b>Set:</b> double-click the block and enter these values. Everything not listed keeps its default.</li>
+<li><b>Ctrl+R:</b> how many times to press it. Each press turns the selected block a quarter turn clockwise.</li>
+</ul></div>
+
+<h2 class="new">The idea in plain words</h2>
+<h3>Useful power and the current that carries it</h3>
+<p>The mains is a voltage. Its power reaches you only through the current that flows <b>at the same moment and in the same shape</b>. Current at the wrong moment brings no energy over a full cycle, but it still flows through the cable.</p>
+<ul>
+<li><b>Real power P</b>, in watts, is what your device really uses.</li>
+<li><b>Apparent power S</b>, in volt-amperes (VA), is voltage times current. The cable, the fuse and the transformer must carry it.</li>
+<li><b>Power factor</b> is P divided by S. 1 is perfect. 0.5 means that you need twice the current.</li>
+</ul>
+<h3>Two ways to spoil it</h3>
+<table>
+<thead><tr><th></th><th>Displacement</th><th>Distortion</th></tr></thead>
+<tr><td>What you see</td><td>The current is a clean sine wave, but it comes late</td><td>The current is not a sine wave. It comes in pulses</td></tr>
+<tr><td>Who does it</td><td>Motors, transformers, coils</td><td>Rectifiers in chargers, computers, LED lamps</td></tr>
+<tr><td>Its number</td><td>DPF, displacement power factor, {{tex:\cos\varphi}}</td><td>THD, total harmonic distortion</td></tr>
+<tr><td>The cure</td><td>A capacitor in parallel</td><td>A choke, a valley-fill, or an active PFC stage. A capacitor does not help</td></tr>
+</table>
+<p>Both together give the power factor:</p>
+{{TEX:PF = \frac{P}{S} = \frac{DPF}{\sqrt{1+THD^2} }}}
+<figure>
+<svg viewBox="0 0 760 236" role="img" aria-label="Two pictures. Left, the motor: 200 W real power along the bottom, 267 var upwards, and 333 VA as the slanted side with an angle of 53 degrees. Right, the rectifier: bars with 205 W real power, 39 var displacement, 351 VA distortion and 409 VA in total." font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#1c2430">
+<text x="20" y="18" font-weight="600">Motor (circuit B): the current is late</text>
+<path d="M60 206H190V32.500z" fill="#f1f6fc" stroke="none"/>
+<path d="M60 206H190" stroke="#267a3e" stroke-width="4"/><path d="M190 206V32.500" stroke="#b05a00" stroke-width="4"/><path d="M60 206L190 32.500" stroke="#143f78" stroke-width="4"/>
+<path d="M88 206A28 28 0 0 0 77 183.500" fill="none" stroke="#46525f" stroke-width="1.500"/><text x="95" y="196">53°</text>
+<text x="125" y="226" text-anchor="middle">P = 200 W</text><text x="200" y="124">Q = 267 var</text><text x="200" y="141" fill="#46525f" font-size="12">flows back and forth</text><text x="112" y="104" text-anchor="end">S = 333 VA</text>
+<text x="390" y="18" font-weight="600">Rectifier (circuit C): the current comes in pulses</text>
+<g><rect x="490" y="40" width="112.600" height="26" fill="#267a3e"/><rect x="490" y="82" width="21.700" height="26" fill="#b05a00"/><rect x="490" y="124" width="193.200" height="26" fill="#b3261e"/><rect x="490" y="166" width="224.700" height="26" fill="#143f78"/>
+<text x="482" y="58" text-anchor="end">P, real</text><text x="482" y="100" text-anchor="end">Q, late</text><text x="482" y="142" text-anchor="end">D, distortion</text><text x="482" y="184" text-anchor="end">S, in total</text>
+<text x="610" y="58">205 W</text><text x="519" y="100">39 var</text><text x="690" y="142">351 VA</text><text x="720" y="184">409</text></g>
+<text x="390" y="218" fill="#46525f" font-size="12">They add up as squares: S² = P² + Q² + D²</text>
+</svg>
+<figcaption>The same useful power, two different reasons for a high current.</figcaption>
+</figure>
+<h3>Harmonics</h3>
+<p>Every repeating curve is a sum of sine waves. The first one has the mains frequency, 50 Hz. The others are <b>harmonics</b>: the third has 150 Hz, the fifth 250 Hz, and so on. Only the first harmonic can carry power from a clean 50 Hz voltage. All the others are ballast.</p>
+{{fig:w6b.png|The rectifier current of circuit C (grey) put together from its harmonics (blue). Each odd harmonic makes the pulse narrower and higher.}}
+<p><b>Why only odd ones?</b> The negative half wave is the exact mirror image of the positive one. Even harmonics would make the two halves different. If you ever measure them, something is broken. Step 10 uses this.</p>
+<h3>The five circuits</h3>
+<figure>
+<svg viewBox="0 0 760 250" role="img" aria-label="Five circuits hang in parallel on the mains lines L and N. Each has its own current meter. A selector sends one of the five currents to the power and harmonic meter. The meter shows power, current, power factor and distortion, and the shares of the limits." font-family="Segoe UI, Arial, sans-serif" font-size="12.500" fill="#1c2430">
+<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#46525f"/></marker></defs>
+<path d="M60 24H560M60 146H560" stroke="#143f78" stroke-width="2.500"/><text x="40" y="28" font-weight="600">L</text><text x="40" y="150" font-weight="600">N</text><text x="14" y="90">230 V</text>
+<g stroke="#143f78" stroke-width="1.500" fill="none"><path d="M112 24V58M112 112V146M212 24V58M212 112V146M312 24V58M312 112V146M412 24V58M412 112V146M512 24V58M512 112V146"/></g>
+<g fill="#fff" stroke="#1f5fae" stroke-width="1.600"><rect x="68" y="58" width="88" height="54" rx="4"/><rect x="168" y="58" width="88" height="54" rx="4"/><rect x="268" y="58" width="88" height="54" rx="4"/><rect x="368" y="58" width="88" height="54" rx="4"/><rect x="468" y="58" width="88" height="54" rx="4"/></g>
+<g text-anchor="middle"><text x="112" y="81" font-weight="600">A</text><text x="112" y="100">resistor</text><text x="212" y="81" font-weight="600">B</text><text x="212" y="100">motor</text><text x="312" y="81" font-weight="600">C</text><text x="312" y="100">rectifier</text><text x="412" y="81" font-weight="600">D</text><text x="412" y="100">with choke</text><text x="512" y="81" font-weight="600">E</text><text x="512" y="100">valley-fill</text></g>
+<g stroke="#46525f" stroke-width="1.400" fill="none" marker-end="url(#ar)"><path d="M112 41H162V178"/><path d="M212 41H262V178"/><path d="M312 41H362V178"/><path d="M412 41H462V178"/><path d="M512 41H564V178"/><path d="M576 201H596"/></g>
+<rect x="146" y="180" width="430" height="42" rx="4" fill="#fdf8ec" stroke="#b07600" stroke-width="1.600"/><text x="361" y="206" text-anchor="middle">choose one current: change the tag of the block M_i</text>
+<rect x="598" y="150" width="150" height="86" rx="4" fill="#fff" stroke="#267a3e" stroke-width="1.800"/><g text-anchor="middle"><text x="673" y="172" font-weight="600">One meter</text><text x="673" y="191">P, I, PF, DPF, THD</text><text x="673" y="208">harmonics 1 to 13</text><text x="673" y="225">share of the limits</text></g>
+</svg>
+<figcaption>All five circuits work at the same time on the same mains. Each has its own current meter.</figcaption>
+</figure>
+
+<h2 class="new">Step 0. Predict the answer first</h2>
+<h3>Given values</h3>
+<given>
+V_{ac} | 230 V | Line voltage, RMS | U=230
+f_l | 50 Hz | Line frequency | fl=50
+P | 200 W | Useful power of every circuit | P=200
+V_f | 0.8 V | Forward voltage of one bridge diode | Vf=0.8
+C_{bus} | 220 µF | Bulk capacitor behind the bridge | C=220e-6
+L | 40 mH | Choke of circuit D | L=40e-3
+</given>
+<h3>How each calculation is written</h3>
+<p>Every calculation has the same order: what you look for, the formula, the numbers put in, one line of arithmetic at a time, and the result with its unit. Put every value in basic units first: 220 µF is 220 × 10<sup>−6</sup> F, and 40 mH is 0.040 H.</p>
+<h3>Part A. The reference: a resistor</h3>
+<calc>
+# Current
+<b>Look for:</b> the smallest possible current for 200 W. A resistor needs exactly this:
+eq: I = \frac{P}{V_{ac} } = \frac{200}{230} = 0.870\ \text{A RMS}
+chk: Ia = P/U ~ 0.870
+# Resistor
+eq: R = \frac{V_{ac}^2}{P} = \frac{230^2}{200} = \frac{52\,900}{200} = 264.5\ \Omega
+chk: Ra = U**2/P ~ 264.5
+# Peak values
+The peak of a sine wave is √2 times its RMS value:
+eq: V_{pk} = \sqrt2\times230 = 325.3\ \text{V}
+chk: Vpk = sqrt(2)*U ~ 325.3
+eq: \hat I = \sqrt2\times0.870 = 1.23\ \text{A}
+chk: ipa = sqrt(2)*Ia ~ 1.23
+# Crest factor
+It compares the peak with the RMS value. For every sine wave it is
+eq: CF = \frac{\hat I}{I} = \frac{1.23}{0.870} = 1.41
+chk: cfa = ipa/Ia ~ 1.414
+</calc>
+<h3>Part B. The motor: displacement</h3>
+<p>A motor behaves like a coil and a resistor in series. This one has {{tex:\cos\varphi = 0.6}}, a typical value for a small motor with little load.</p>
+<calc>
+# Apparent power and current
+eq: S = \frac{P}{\cos\varphi} = \frac{200}{0.6} = 333\ \text{VA}
+chk: S = P/0.6 ~ 333.3
+eq: I = \frac{S}{V_{ac} } = \frac{333}{230} = 1.449\ \text{A RMS}
+chk: Ib = S/U ~ 1.449
+That is 1.67 times the current of the resistor.
+# How late is the current?
+eq: \varphi = \arccos 0.6 = 53.1^\circ
+chk: ph = acos(0.6)*180/pi ~ 53.13
+One line cycle is 20 ms and 360°, so 1 ms is 18°:
+eq: t_\varphi = \frac{53.1}{18} = 2.95\ \text{ms}
+chk: tph = ph/18 ~ 2.95
+# Reactive power
+<b>Look for:</b> the part that only flows back and forth. P, Q and S form a right-angled triangle:
+eq: Q = \sqrt{S^2-P^2} = \sqrt{333.3^2-200^2} = \sqrt{71\,100} = 266.7\ \text{var}
+chk: Q = sqrt(S**2-P**2) ~ 266.7
+# Resistor and coil for the model
+The resistor takes all of the real power:
+eq: R_B = \frac{P}{I^2} = \frac{200}{1.449^2} = \frac{200}{2.100} = 95.2\ \Omega
+chk: Rb = P/Ib**2 ~ 95.22
+The coil takes all of the reactive power:
+eq: X_L = \frac{Q}{I^2} = \frac{266.7}{2.100} = 127\ \Omega
+chk: Xl = Q/Ib**2 ~ 127.0
+With the angular frequency
+eq: \omega = 2\pi f_l = 2\pi\times50 = 314\ \text{rad/s}
+chk: w = 2*pi*fl ~ 314.2
+eq: L_B = \frac{X_L}{\omega} = \frac{127}{314} = 0.404\ \text{H}
+chk: Lb = Xl/w ~ 0.404
+# The capacitor that repairs it
+A capacitor takes reactive power with the opposite sign. It must take the same 266.7 var:
+eq: Q = V_{ac}^2\,\omega\,C
+eq: C = \frac{Q}{\omega\,V_{ac}^2} = \frac{266.7}{314.2\times52\,900} = \frac{266.7}{16.62\times10^{6} } = 16.0\ \mu\text{F}
+chk: Cb = Q/(w*U**2) ~ 16.05e-6
+</calc>
+<h3>Part C. The rectifier: distortion</h3>
+<p>The bulk capacitor is charged only near the top of the voltage. For the rest of the time it feeds the load alone, and the mains current is zero.</p>
+<calc>
+# Highest bus voltage
+Two diodes are always in the path:
+eq: V_{max} = V_{pk}-2V_f = 325.3-1.6 = 323.7\ \text{V}
+chk: Vm = Vpk-2*Vf ~ 323.7
+# Lowest bus voltage, first guess
+The mains reaches a peak every 10 ms. Guess that the capacitor feeds the load for 8 ms:
+eq: W = P\,t = 200\times0.008 = 1.6\ \text{J}
+chk: W1 = P*0.008 ~ 1.6
+A capacitor stores ½CV². It loses this energy on the way from V<sub>max</sub> to V<sub>min</sub>:
+eq: \tfrac12 C\,(V_{max}^2-V_{min}^2) = W
+eq: V_{min} = \sqrt{V_{max}^2-\frac{2W}{C} } = \sqrt{104\,800-14\,500} = 300\ \text{V}
+chk: v1 = sqrt(Vm**2-2*W1/C) ~ 300.4
+# When does the bridge conduct again?
+As soon as the mains is higher than the bus plus two diodes:
+eq: \theta_1 = \arcsin\frac{V_{min}+1.6}{V_{pk} } = \arcsin\frac{302}{325.3} = 68.2^\circ
+chk: th1 = asin((v1+1.6)/Vpk)*180/pi ~ 68.2
+From the peak to the next zero crossing it takes 5 ms, and then 68.2° more:
+eq: t = 5+\frac{68.2}{18} = 8.79\ \text{ms}
+chk: t1 = 5+th1/18 ~ 8.79
+# Second round, with the better time
+eq: W = 200\times0.00879 = 1.758\ \text{J}
+chk: W2 = P*t1/1000 ~ 1.758
+eq: V_{min} = \sqrt{104\,800-16\,000} = 298\ \text{V}
+chk: v2 = sqrt(Vm**2-2*W2/C) ~ 298
+eq: \theta_1 = \arcsin\frac{299.6}{325.3} = 67.1^\circ
+chk: th2 = asin((v2+1.6)/Vpk)*180/pi ~ 67.1
+A third round changes nothing. <b>The bus moves between 298 V and 324 V.</b>
+# Length of the current pulse
+The bridge conducts from 67° to 90°:
+eq: t_w = \frac{90-67.1}{18} = 1.27\ \text{ms}
+chk: tw = (90-th2)/18 ~ 1.27
+# Height of the pulse
+In 10 ms the load takes this charge from the bus, with an average of 311 V:
+eq: Q_{load} = \frac{P}{V_{bus} }\times10\ \text{ms} = \frac{200}{311}\times0.01 = 0.643\times0.01 = 6.43\ \text{mC}
+chk: Qc = P/((Vm+v2)/2)*0.01 ~ 6.43e-3
+One pulse must bring all of it. The area of half a sine wave is 2/π × height × length:
+eq: \hat I = \frac{\pi}{2}\cdot\frac{Q_{load} }{t_w} = 1.571\times\frac{6.43\times10^{-3} }{1.27\times10^{-3} } = 7.9\ \text{A}
+chk: ipc = pi/2*Qc/(tw*1e-3) ~ 7.94
+# RMS current and power factor
+A half sine of length t<sub>w</sub> in every 10 ms has the RMS value
+eq: I = \hat I\,\sqrt{\frac{t_w}{2\times10\ \text{ms} } } = 7.94\times\sqrt{\frac{1.27}{20} } = 2.0\ \text{A}
+chk: Ic = ipc*sqrt(tw/20) ~ 2.0
+eq: PF = \frac{200}{230\times2.0} = 0.43
+chk: pfc = P/(U*Ic) ~ 0.434
+</calc>
+<p>This estimate ignores the resistance of the cable and the diodes. It makes the real pulse a little longer and lower. Step 5 repeats the last lines with the measured length, and then they fit.</p>
+<h3>Part D. What the standard allows</h3>
+<p>IEC 61000-3-2 limits the harmonics of equipment up to 16 A per phase on the public mains. It has four classes. Two matter here:</p>
+<ul>
+<li><b>Class A</b>, for most equipment: fixed limits in amperes.</li>
+<li><b>Class D</b>, for computers, monitors and TV sets from 75 W to 600 W: limits that shrink with the power, in milliamperes per watt. They never exceed Class A.</li>
+</ul>
+<table class="given"><thead><tr><th>Harmonic n</th><th>3</th><th>5</th><th>7</th><th>9</th><th>11</th><th>13</th><th>15 to 39, odd</th></tr></thead>
+<tr><td>Class A, A</td><td>2.30</td><td>1.14</td><td>0.77</td><td>0.40</td><td>0.33</td><td>0.21</td><td>0.15 × 15/n</td></tr>
+<tr><td>Class D, mA/W</td><td>3.4</td><td>1.9</td><td>1.0</td><td>0.5</td><td>0.35</td><td>0.296</td><td>3.85/n</td></tr></table>
+<p>Class A also limits the even harmonics: 1.08 A for n = 2, 0.43 A for n = 4 and 0.30 A for n = 6. Above that it is 0.23 × 8/n.</p>
+<calc>
+# Class D limits at 200 W
+eq: I_{3,max} = 3.4\times200 = 680\ \text{mA}
+chk: d3 = 3.4e-3*P ~ 0.68
+eq: I_{11,max} = 0.35\times200 = 70\ \text{mA}
+chk: d11 = 0.35e-3*P ~ 0.07
+Class A allows 2.30 A and 0.33 A for the same harmonics. At 200 W, Class D is 3 to 5 times stricter.
+# Where do both classes meet?
+eq: P = \frac{2.30}{3.4\times10^{-3} } = 676\ \text{W}
+chk: pm = 2.30/3.4e-3 ~ 676
+</calc>
+<div class="box ask"><p><b>Check the current edition.</b> These values are for learning. For a product, use the text of the standard that is in force. It also defines the test conditions, and exceptions for short peaks.</p></div>
+<h3>Part E. The choke in front of the bridge</h3>
+<p>A coil does not let its current change fast. It stretches the pulse. The calculation uses one simplification: the bus voltage stays constant while the bridge conducts. Take 280 V.</p>
+<calc>
+# When does the current start?
+eq: \theta_1 = \arcsin\frac{280+1.6}{325.3} = \arcsin 0.866 = 60^\circ
+chk: te1 = asin(281.6/Vpk)*180/pi ~ 60
+eq: t_1 = \frac{60}{18} = 3.33\ \text{ms}
+chk: ts = te1/18 ~ 3.33
+# When is the current highest?
+The choke sees the mains voltage minus 281.6 V. As long as this is positive, the current rises. It ends at 180° − 60° = 120°, after another
+eq: \Delta t = \frac{120-60}{18} = 3.33\ \text{ms}
+chk: dtl = (180-2*te1)/18 ~ 3.33
+# How high is it?
+eq: L\,\hat I = \text{area of the mains} - \text{area of the bus}
+The area under a sine wave between 60° and 120° is V<sub>pk</sub>/ω × (cos 60° − cos 120°):
+eq: A_1 = \frac{325.3}{314.2}\times(0.5+0.5) = 1.035\ \text{Vs}
+chk: A1 = Vpk/w*2*cos(te1*pi/180) ~ 1.035
+eq: A_2 = 281.6\times3.33\times10^{-3} = 0.939\ \text{Vs}
+chk: A2 = 281.6*dtl*1e-3 ~ 0.939
+eq: \hat I = \frac{A_1-A_2}{L} = \frac{1.035-0.939}{0.040} = 2.4\ \text{A}
+chk: ipd = (A1-A2)/L ~ 2.41
+The rectifier alone had 7.9 A.
+# Length, RMS current and power factor
+One pulse must bring the charge for 10 ms:
+eq: Q_{load} = \frac{200}{280}\times0.01 = 7.14\ \text{mC}
+chk: Qd = P/280*0.01 ~ 7.14e-3
+eq: t_w = \frac{\pi}{2}\cdot\frac{Q_{load} }{\hat I} = 1.571\times\frac{7.14\times10^{-3} }{2.41} = 4.65\ \text{ms}
+chk: twd = pi/2*Qd/ipd*1e3 ~ 4.65
+eq: I = 2.41\times\sqrt{\frac{4.65}{20} } = 1.16\ \text{A}
+chk: Id = ipd*sqrt(twd/20) ~ 1.16
+eq: PF = \frac{200}{230\times1.16} = 0.75
+chk: pfd = P/(U*Id) ~ 0.748
+</calc>
+<h3>Part F. The valley-fill</h3>
+<p>Two capacitors are charged <b>in series</b>, so each gets only half of the peak voltage. They feed the load <b>in parallel</b>, and only in the valleys. In between, the load takes its current directly from the mains.</p>
+<calc>
+# Voltage of each capacitor
+Three diodes are in the charging path:
+eq: V_{cap} = \frac{325.3-3\times0.8}{2} = \frac{322.9}{2} = 161.5\ \text{V}
+chk: Vc = (Vpk-2.4)/2 ~ 161.5
+# When do the capacitors take over?
+When the mains falls to their voltage. Only the angle matters here, so the diodes are left out:
+eq: \theta_2 = 180^\circ-\arcsin\frac{161.5}{325.3} = 180^\circ-29.8^\circ = 150^\circ
+chk: t2 = 180-asin(Vc/Vpk)*180/pi ~ 150.2
+# How far do they fall?
+Two of 100 µF in parallel are 200 µF. They feed the load for about 3.1 ms, until the next half wave is high enough:
+eq: W = 200\times0.0031 = 0.62\ \text{J}
+chk: Wv = P*0.0031 ~ 0.62
+eq: V_{min} = \sqrt{161.5^2-\frac{2\times0.62}{200\times10^{-6} } } = \sqrt{26\,080-6200} = 141\ \text{V}
+chk: vv = sqrt(Vc**2-2*Wv/200e-6) ~ 141
+eq: \theta_1 = \arcsin\frac{141+1.6}{325.3} = 26^\circ
+chk: tv = asin((vv+1.6)/Vpk)*180/pi ~ 26
+Check the 3.1 ms: 30° down to zero and 26° up again are 56°, and 56/18 = 3.1 ms. It fits.
+# How long does the mains deliver?
+From 26° to 150°:
+eq: t_w = \frac{150-26}{18} = 6.9\ \text{ms of every 10 ms}
+chk: twv = (t2-tv)/18 ~ 6.9
+The plain rectifier had 1.3 ms.
+</calc>
+<p><b>The price:</b> the bus now moves between 141 V and 323 V. The converter behind it must accept more than 2 to 1.</p>
+
+<h2 class="new">The ten modules, one by one</h2>
+<p>Every module has one job. This chapter shows what goes in, what comes out, how its numbers are found, and one worked example.</p>
+
+<h3>Module 1: Mains and line meters</h3>
+<table class="mod"><tr><th>Job</th><td>Deliver a clean sine wave of 230 V, and measure voltage and current.</td></tr><tr><th>Goes in</th><td>Nothing.</td></tr><tr><th>Comes out</th><td>The lines L and N. The signals v and iA to iE.</td></tr><tr><th>Blocks in the model</th><td>V_ac, V_meter, GND, Solver, all Connection Labels, I_A to I_E (Steps 2 to 8)</td></tr><tr><th>Formula</th><td>{{tex:v = \sqrt2\,V_{ac}\,\sin(2\pi f_l t)}}</td></tr><tr><th>On a real bench</th><td>An AC source, or the mains through an isolation transformer. A real mains is never quite clean: its top is flat, because of all the rectifiers.</td></tr><tr><th>If it is wrong</th><td>The current is 1.41 times too small: you typed 230 as the peak value.</td></tr></table>
+<calc>
+# Time and angle
+eq: 1\ \text{ms} = \frac{360^\circ}{20} = 18^\circ
+# Voltage 2 ms after the zero crossing
+eq: v = 325.3\times\sin 36^\circ = 325.3\times0.588 = 191\ \text{V}
+chk: v36 = Vpk*sin(36*pi/180) ~ 191.2
+# How fast does the voltage change?
+It is fastest at the zero crossing:
+eq: \frac{dv}{dt} = \omega\,V_{pk} = 314.2\times325.3 = 102\,200\ \text{V/s} = 102\ \text{V per ms}
+chk: sl = w*Vpk ~ 102200
+</calc>
+
+<h3>Module 2: Resistor (circuit A)</h3>
+<table class="mod"><tr><th>Job</th><td>The reference. No load can take 200 W with less current.</td></tr><tr><th>Goes in</th><td>L and N.</td></tr><tr><th>Comes out</th><td>iA, a sine wave exactly in time with the voltage.</td></tr><tr><th>Blocks in the model</th><td>L_A, I_A, R_A, N_A (Step 2)</td></tr><tr><th>Formula</th><td>{{tex:i = v/R}}, so {{tex:p = v^2/R}}</td></tr><tr><th>On a real bench</th><td>A heater or a filament lamp.</td></tr><tr><th>If it is wrong</th><td>PF is −1: the current meter is the wrong way round.</td></tr></table>
+<calc>
+# Power at the peak
+eq: p_{max} = 325.3\times1.23 = 400\ \text{W}
+chk: pmx = Vpk*ipa ~ 400
+The power is not steady. It swings between 0 and 400 W, 100 times a second. The average is 200 W. Every single-phase supply has this pulsation, and a later capacitor must smooth it.
+# Energy in one half wave
+eq: W = 200\times0.010 = 2\ \text{J}
+chk: Wh = P*0.01 ~ 2
+</calc>
+
+<h3>Module 3: Motor and its capacitor (circuit B)</h3>
+<table class="mod"><tr><th>Job</th><td>Show a current that is clean but late, and repair it.</td></tr><tr><th>Goes in</th><td>L and N.</td></tr><tr><th>Comes out</th><td>iB, 2.95 ms late. In time with the voltage when Cap_B is there.</td></tr><tr><th>Blocks in the model</th><td>L_B, I_B, Coil_B, R_B, Cap_B, N_B (Step 4)</td></tr><tr><th>Formula</th><td>{{tex:Q = V_{ac}^2\,\omega\,C}} for the capacitor</td></tr><tr><th>On a real bench</th><td>A motor-run capacitor for mains voltage, with a discharge resistor.</td></tr><tr><th>If it is wrong</th><td>PF falls again with a larger capacitor: too much is as bad as too little.</td></tr></table>
+<calc>
+# The two parts of the motor current
+The useful part is in time with the voltage:
+eq: I_P = I\cos\varphi = 1.449\times0.6 = 0.870\ \text{A}
+chk: Ip = Ib*0.6 ~ 0.870
+The other part is a quarter of a cycle late:
+eq: I_Q = I\sin\varphi = 1.449\times0.8 = 1.16\ \text{A}
+chk: Iq = Ib*0.8 ~ 1.159
+# Current of the capacitor
+eq: I_C = V_{ac}\,\omega\,C = 230\times314.2\times16\times10^{-6} = 1.16\ \text{A}
+chk: Icb = U*w*16e-6 ~ 1.156
+It is a quarter of a cycle early. So the 1.16 A flow back and forth between motor and capacitor, and no longer through the cable. The mains delivers only the useful 0.87 A. The motor itself still takes 1.45 A.
+# Why this does not help a rectifier
+For the 11th harmonic the same capacitor has an 11 times smaller reactance:
+eq: X_{C,11} = \frac{1}{11\,\omega\,C} = \frac{1}{11\times314.2\times16\times10^{-6} } = 18\ \Omega
+chk: xc = 1/(11*w*16e-6) ~ 18.08
+It pulls harmonic currents in from the mains. Big plants need chokes in series with their capacitors for this reason.
+</calc>
+
+<h3>Module 4: Bridge and bulk capacitor (circuit C)</h3>
+<table class="mod"><tr><th>Job</th><td>Turn AC into DC. This is the input of almost every cheap power supply.</td></tr><tr><th>Goes in</th><td>L and N.</td></tr><tr><th>Comes out</th><td>A bus of 297 V to 322 V. iC, short pulses.</td></tr><tr><th>Blocks in the model</th><td>R_C, D1_C to D4_C, Cap_C, V_C (Step 5)</td></tr><tr><th>Formula</th><td>The bridge conducts while {{tex:|v| > V_{bus}+2V_f}}</td></tr><tr><th>On a real board</th><td>A bridge rectifier for 600 V, a 400 V or 450 V capacitor, a fuse, and a part that limits the inrush current. R_C stands for the cable, the filter and that part, 1 Ω in total.</td></tr><tr><th>If it is wrong</th><td>The bus stays at zero: one diode points the wrong way. Every arrow points up, to the plus rail.</td></tr></table>
+<p>In the positive half wave the current flows through D1 and D4, in the negative one through D2 and D3. For the capacitor both look the same.</p>
+<calc>
+# Where do 4.8 W go?
+The model takes 204.8 W for a load of 200 W. The mains current is 1.776 A RMS, and its square is 3.15 A². The average current of the bridge is 200/311 = 0.643 A.
+eq: P_{R_C} = 3.15\times1 = 3.15\ \text{W}
+chk: l1 = 1.776**2*1 ~ 3.154
+eq: P_{diodes} = 2V_f\,\bar I+I^2\times2R_d = 1.6\times0.643+3.15\times0.1 = 1.34\ \text{W}
+chk: l2 = 1.6*0.643+1.776**2*0.1 ~ 1.344
+Only the changing part of the current flows through the capacitor:
+eq: I_{cap} = \sqrt{1.776^2-0.643^2} = 1.66\ \text{A RMS}
+chk: icr = sqrt(1.776**2-0.643**2) ~ 1.655
+eq: P_{cap} = 1.66^2\times0.1 = 0.27\ \text{W}
+chk: l3 = icr**2*0.1 ~ 0.274
+eq: P_{loss} = 3.15+1.34+0.27 = 4.8\ \text{W}
+chk: lt = l1+l2+l3 ~ 4.77
+It fits. <b>The capacitor needs a ripple current rating above 1.66 A.</b> This number, not the capacitance, often decides its size.
+# Inrush current
+You plug in at the top of the voltage, and the capacitor is empty. Only the resistances limit the current:
+eq: I_{inrush} = \frac{325.3}{1+0.1+0.1} = 271\ \text{A}
+chk: inr = Vpk/1.2 ~ 271
+That is why real supplies have an NTC resistor or a relay with a resistor. The model starts with a charged capacitor, so you do not see this.
+</calc>
+
+<h3>Module 5: Load of constant power</h3>
+<table class="mod"><tr><th>Job</th><td>Behave like the converter that follows the bus: it always takes 200 W.</td></tr><tr><th>Goes in</th><td>The bus voltage.</td></tr><tr><th>Comes out</th><td>The load current.</td></tr><tr><th>Blocks in the model</th><td>Load_C, Load_D, Load_E (Steps 5, 7, 8)</td></tr><tr><th>Formula</th><td>{{tex:i = P/V_{bus} }}: less voltage, more current</td></tr><tr><th>On a real board</th><td>A flyback, forward or LLC converter with a regulated output.</td></tr><tr><th>If it is wrong</th><td>The simulation stops or the bus collapses: the start voltage of the capacitor is missing.</td></tr></table>
+<calc>
+# Load current of the plain rectifier
+eq: i_{max} = \frac{200}{297} = 0.67\ \text{A}
+chk: ia1 = P/297 ~ 0.673
+eq: i_{min} = \frac{200}{322} = 0.62\ \text{A}
+chk: ia2 = P/322 ~ 0.621
+# Load current in the valley of circuit E
+eq: i = \frac{200}{137} = 1.46\ \text{A}
+chk: ia3 = P/137 ~ 1.46
+The converter must be built for this current, more than twice as much as at the top.
+# Why not simply a resistor?
+A resistor would take less power when the bus falls. A regulated converter does not. With a resistor the valley-fill looks better than it is.
+</calc>
+
+<h3>Module 6: Choke (circuit D)</h3>
+<table class="mod"><tr><th>Job</th><td>Stretch the current pulse, so that it becomes lower and has fewer harmonics.</td></tr><tr><th>Goes in</th><td>L of the mains.</td></tr><tr><th>Comes out</th><td>iD, 4.85 ms long and 2.5 A high.</td></tr><tr><th>Blocks in the model</th><td>Choke_D (Step 7). The rest is the same as circuit C.</td></tr><tr><th>Formula</th><td>{{tex:L\,\frac{di}{dt} = |v|-V_{bus}-2V_f-R\,i}} while the bridge conducts</td></tr><tr><th>On a real board</th><td>A coil on a core of steel sheets with an air gap. It weighs several hundred grams.</td></tr><tr><th>If it is wrong</th><td>High peaks in spite of the choke: the core is saturated. The model has no saturation.</td></tr></table>
+<calc>
+# Why it stops the high harmonics
+Its reactance grows with the frequency:
+eq: X_1 = 2\pi\times50\times0.040 = 12.6\ \Omega
+chk: x1 = w*L ~ 12.57
+eq: X_{11} = 11\times12.6 = 138\ \Omega
+chk: x11 = 11*x1 ~ 138.2
+# Energy and size
+eq: W_L = \tfrac12 L\,\hat I^2 = 0.5\times0.040\times2.52^2 = 0.127\ \text{J}
+chk: wl = 0.5*L*2.52**2 ~ 0.127
+The choke of the 3 kW totem-pole PFC stores 0.055 J. This one needs 2.3 times as much for a fifteenth of the power. That is the price of working at 50 Hz and not at 100 kHz.
+# Heat
+eq: P_{Cu} = I^2 R = 1.173^2\times1.5 = 2.1\ \text{W}
+chk: pcu = 1.173**2*1.5 ~ 2.06
+</calc>
+
+<h3>Module 7: Valley-fill (circuit E)</h3>
+<table class="mod"><tr><th>Job</th><td>Fill only the valleys of the bus, and leave the rest to the mains.</td></tr><tr><th>Goes in</th><td>The rectified mains.</td></tr><tr><th>Comes out</th><td>A bus of 137 V to 322 V. iE, which flows for 7 ms of every 10 ms.</td></tr><tr><th>Blocks in the model</th><td>Cap1_E, Cap2_E, D_series, D_low, D_high, R_fill, Film_E (Step 8)</td></tr><tr><th>Formula</th><td>Charge in series: {{tex:V_{pk}/2}} each. Discharge in parallel: 2C.</td></tr><tr><th>On a real board</th><td>Two capacitors for 200 V or 250 V, three small diodes, one resistor. Cheap, and with no magnetic part.</td></tr><tr><th>If it is wrong</th><td>The bus looks like in circuit C: D_series points the wrong way, or D_low and D_high are swapped.</td></tr></table>
+<figure>
+<svg viewBox="0 0 760 232" role="img" aria-label="Left: near the top of the voltage the current goes down through capacitor 1, the resistor, the series diode and capacitor 2. Right: in the valley both capacitors feed the bus in parallel, capacitor 1 through the low diode and capacitor 2 through the high diode." font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#1c2430">
+<defs><marker id="rd" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="#b3261e"/></marker></defs>
+<text x="20" y="16" font-weight="600">Near the top: charging in series</text><text x="400" y="16" font-weight="600">In the valley: feeding in parallel</text>
+<g stroke="#46525f" stroke-width="1.700" fill="none"><path d="M40 36H320M40 216H320"/><path d="M130 36V62M114 62H146M114 69H146M130 69V92M130 118V130M130 154V180M114 180H146M114 187H146M130 187V216"/><rect x="122" y="92" width="16" height="26" fill="#fff"/><path d="M120 134H140L130 150zM120 150H140"/>
+<path d="M420 36H720M420 216H720"/><path d="M480 36V62M464 62H496M464 69H496M480 69V216"/><path d="M470 160H490L480 144zM470 144H490"/><path d="M600 36V180M584 180H616M584 187H616M600 187V216"/><path d="M590 108H610L600 92zM590 92H610"/></g>
+<g stroke="#b3261e" stroke-width="2.200" fill="none" marker-end="url(#rd)"><path d="M100 44V206"/><path d="M448 206V46"/><path d="M568 206V46"/></g>
+<text x="156" y="70">Cap1, 161 V</text><text x="148" y="110">R_fill</text><text x="150" y="147">D_series</text><text x="156" y="188">Cap2, 161 V</text><text x="232" y="130" fill="#46525f">323 V</text>
+<text x="504" y="70">Cap1</text><text x="498" y="157">D_low</text><text x="618" y="105">D_high</text><text x="624" y="188">Cap2</text><text x="666" y="130" fill="#46525f">161 V, falling</text>
+</svg>
+<figcaption>The three diodes switch the two capacitors from series to parallel by themselves. Diodes that do not conduct are left out.</figcaption>
+</figure>
+<calc>
+# Charge that refills the capacitors
+Each one goes from 141 V back to 161.5 V:
+eq: \Delta Q = 100\times10^{-6}\times(161.5-141) = 2.05\ \text{mC}
+chk: dq = 100e-6*(161.5-141) ~ 2.05e-3
+In series, the same charge fills both. At about 310 V this is
+eq: W = 2.05\times10^{-3}\times310 = 0.64\ \text{J}
+chk: wq = dq*310 ~ 0.6355
+Part F needed 0.62 J for one valley. It fits.
+# What R_fill does
+The refill current flows only from about 61° to 90°, as a hump on top of the load current. R_fill makes the hump lower and longer. Higher values mean fewer harmonics and more heat.
+</calc>
+
+<h3>Module 8: Power meter</h3>
+<table class="mod"><tr><th>Job</th><td>Find real power, RMS current and power factor of the last full line cycle.</td></tr><tr><th>Goes in</th><td>v, and one of the currents iA to iE.</td></tr><tr><th>Comes out</th><td>Show_P, Show_I, Show_PF</td></tr><tr><th>Blocks in the model</th><td>p, i_sq, Area, Cycle_ago, One_cycle, by_T, I_rms, S, PF (Step 3)</td></tr><tr><th>Formula</th><td>{{tex:P = \frac1T\int v\,i\,dt}} and {{tex:I = \sqrt{\frac1T\int i^2\,dt} }}</td></tr><tr><th>On a real bench</th><td>A power analyzer. A cheap multimeter without "true RMS" is wrong for pulses.</td></tr><tr><th>If it is wrong</th><td>The displays never stand still: the delay is not exactly one line cycle, 0.02 s.</td></tr></table>
+<p><b>How the averaging works.</b> <b>Area</b> adds up everything since the start. <b>Cycle_ago</b> remembers its value of 20 ms before. The difference is the area of the last cycle alone. Times 50, that is divided by 0.02 s, it is the average.</p>
+<calc>
+# Example: the rectifier
+The average of i² is 3.154 A², the average of v × i is 204.8 W:
+eq: I = \sqrt{3.154} = 1.776\ \text{A}
+chk: im = sqrt(3.154) ~ 1.776
+eq: S = 230\times1.776 = 408.5\ \text{VA}
+chk: sm = 230*im ~ 408.5
+eq: PF = \frac{204.8}{408.5} = 0.501
+chk: pm1 = 204.8/sm ~ 0.501
+</calc>
+
+<h3>Module 9: Harmonic meter and limits</h3>
+<table class="mod"><tr><th>Job</th><td>Split the current into its harmonics and compare them with the limits.</td></tr><tr><th>Goes in</th><td>The same current.</td></tr><tr><th>Comes out</th><td>Show_I_n, Show_DPF, Show_THD, Show_A, Show_D</td></tr><tr><th>Blocks in the model</th><td>sin_n, cos_n, x_sin, x_cos, a_sq, b_sq, In_sq, I_n, I_1, DPF, THD (Step 3). Odd, Limit_A, Limit_D (Step 6)</td></tr><tr><th>Formula</th><td>{{tex:I_n = \sqrt{a_n^2+b_n^2} }} with {{tex:a_n = \frac1T\int i\,\sqrt2\sin(n\omega t)\,dt}}, and b<sub>n</sub> with the cosine</td></tr><tr><th>On a real bench</th><td>The harmonic mode of a power analyzer, up to n = 40.</td></tr><tr><th>If it is wrong</th><td>All harmonics show the same value: the brackets around the list of n are missing.</td></tr></table>
+<p><b>Why this finds a harmonic.</b> Multiply two sine waves of different frequency and take the average over a full cycle: the result is zero. Only the part of the current with exactly the frequency n × 50 Hz remains. The factor √2 makes the result an RMS value.</p>
+<p><b>One wire, nine values.</b> The frequency of sin_n is a list, <code>[1 2 3 4 5 7 9 11 13]</code>. So every wire behind it carries nine signals. Four Product blocks do the work of thirty-six.</p>
+<calc>
+# THD of the rectifier
+The harmonics are everything in the RMS current that is not the first harmonic:
+eq: I_{harm} = \sqrt{I^2-I_1^2} = \sqrt{1.776^2-0.907^2} = \sqrt{3.154-0.823} = 1.527\ \text{A}
+chk: ih = sqrt(1.776**2-0.907**2) ~ 1.527
+eq: THD = \frac{I_{harm} }{I_1} = \frac{1.527}{0.907} = 1.68 = 168\ \%
+chk: thd = ih/0.907 ~ 1.683
+# Both parts of the power factor
+eq: DPF = \frac{P}{V_{ac}\,I_1} = \frac{204.8}{230\times0.907} = 0.982
+chk: dpf = 204.8/(230*0.907) ~ 0.982
+eq: PF = \frac{0.982}{\sqrt{1+1.683^2} } = \frac{0.982}{1.958} = 0.501
+chk: pf9 = dpf/sqrt(1+thd**2) ~ 0.501
+The first harmonic is almost in time. <b>Nearly all of the damage comes from distortion.</b>
+# The four kinds of power, for the bars at the start of this guide
+eq: Q = 230\times0.907\times\sqrt{1-0.982^2} = 208.6\times0.189 = 39\ \text{var}
+chk: q9 = 230*0.907*sqrt(1-0.982**2) ~ 39.4
+eq: D = 230\times1.527 = 351\ \text{VA}
+chk: d9 = 230*ih ~ 351.2
+eq: S = \sqrt{204.8^2+39.4^2+351^2} = 408\ \text{VA}
+chk: s9 = sqrt(204.8**2+q9**2+d9**2) ~ 408.5
+# Share of a limit
+eq: \frac{I_{11} }{I_{11,max} } = \frac{0.375}{0.35\times10^{-3}\times204.8} = \frac{0.375}{0.0717} = 5.2 = 523\ \%
+chk: sh = 0.375/(0.35e-3*204.8) ~ 5.23
+</calc>
+
+<h3>Module 10: Equation model</h3>
+<table class="mod"><tr><th>Job</th><td>Calculate circuit D a second time, without any electrical block. Two models that agree are a good check.</td></tr><tr><th>Goes in</th><td>v</td></tr><tr><th>Comes out</th><td>iX, which the meter can read like any other current. V_bus_e.</td></tr><tr><th>Blocks in the model</th><td>abs_v, v_choke, by_L, i_bridge, i_cap, by_C, V_bus_e, i_load_e, sign_v, i_line (Step 9)</td></tr><tr><th>Formula</th><td>{{tex:\frac{di}{dt} = \frac{|v|-V_{bus}-2V_f-R\,i}{L} }}, i never below 0, and {{tex:\frac{dV_{bus} }{dt} = \frac{i-P/V_{bus} }{C} }}</td></tr><tr><th>On a real bench</th><td>The same two equations run in fast circuit simulators and in digital controllers.</td></tr><tr><th>If it is wrong</th><td>The current is negative: the lower limit of i_bridge is missing. This limit is the diode bridge.</td></tr></table>
+<calc>
+# One moment, by hand
+The mains is at its peak. The bus is at 275 V, and the current is 1.5 A. All resistances together are 1.5 Ω of the choke and 0.1 Ω of two diodes:
+eq: v_L = 325.3-275-1.6-1.6\times1.5 = 46.3\ \text{V}
+chk: vl = Vpk-275-1.6-2.4 ~ 46.3
+eq: \frac{di}{dt} = \frac{46.3}{0.040} = 1160\ \text{A/s} = 1.16\ \text{A per ms}
+chk: di = vl/L ~ 1157
+eq: \frac{dV_{bus} }{dt} = \frac{1.5-200/275}{220\times10^{-6} } = \frac{0.773}{220\times10^{-6} } = 3500\ \text{V/s} = 3.5\ \text{V per ms}
+chk: dvb = (1.5-P/275)/C ~ 3512
+</calc>
+
+<h2 class="new">The finished block: every setting of its mask</h2>
+<p>The finished model packs circuit D into one block, <b>Rectifier_Cell</b>. Double-click it to see this mask. Inside are both models, the equations and the Simscape circuit. The table shows which value goes into which component, and how the mask converts its unit.</p>
+<masktable>
+# V_ac | Simscape > Electrical > Sources > Voltage Source
+AC voltage peak amplitude | V_ac | V_ac | 230 | V | Line voltage, RMS | V_ac*sqrt(2)
+AC voltage frequency | f_line | f_l | 50 | Hz | Line frequency | =
+# Choke | Simscape > Electrical > Passive > Inductor
+Inductance | L_mH | L | 40 | mH | Stretches the current pulse | L = L_mH*1e-3
+Series resistance | R_L | R_L | 1.5 | Ω | Resistance of the winding | =
+# D1 to D4 | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | V_f | V_f | 0.8 | V | Voltage of a conducting diode | =
+On resistance | R_d_mOhm | R_d | 50 | mΩ | Slope of the diode curve | R_d = R_d_mOhm*1e-3
+# C_rest, C_lost | Simscape > Electrical > Passive > Capacitor: the bulk capacitor in two parts
+Capacitance | C_uF | C | 220 | µF | Both parts together | C = C_uF*1e-6
+Capacitance of C_rest | C_left_pct | C_left | 25 | % | What is left after ageing. C_lost has the rest, 1 − C_left | C_left = C_left_pct/100
+Series resistance | ESR_mOhm | ESR | 100 | mΩ | Resistance of each part | ESR = ESR_mOhm*1e-3
+Capacitor voltage at the start | - | V_start | 293 | V | Skips the inrush current | V_start = 0.9*V_ac*sqrt(2)
+# Load | Simscape > Electrical > Passive > Constant Power Load
+Consumed power | P_o | P_o | 200 | W | The converter behind the bus | =
+# D1_switch, C_switch | Simscape > Electrical > Switches & Breakers > SPST Switch: only for the faults
+Threshold | - |  | 0.5 |  | Closed while the control signal is 1 | -
+Closed resistance, open conductance | - |  | 1e-3, 1e-9 | Ω, 1/Ω | Almost ideal | -
+# Whole block | not a component
+outside only | fault_mode |  | Bridge diode open |  | None, Bridge diode open or Bulk capacitor dried out | F_open_en = double(fault_mode == 2); F_age_en = double(fault_mode == 3)
+</masktable>
+<h3>Ports of the block</h3>
+<table>
+<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
+<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
+<tr><td>v_ac_beh, v_ac_ee</td><td>Simulink outputs 1, 2</td><td>Line voltage, V (equations, Simscape)</td></tr>
+<tr><td>i_line_beh, i_line_ee</td><td>Simulink outputs 3, 4</td><td>Line current, A</td></tr>
+<tr><td>V_bus_beh, V_bus_ee</td><td>Simulink outputs 5, 6</td><td>Bus voltage, V</td></tr>
+<tr><td>PF_beh, PF_ee</td><td>Simulink outputs 7, 8</td><td>Power factor of the last line cycle</td></tr>
+</table>
+
+<h2>Step 1. Make an empty model</h2>
+<ol>
+<li>Start MATLAB and click <b>Simulink</b> on the Home tab. Choose <b>Blank Model</b>.</li>
+<li>Save it as <code>pf_handson</code> in a folder of your own.</li>
+<li>Click <b>Library Browser</b> on the Simulation tab. You need two branches: <b>Simulink</b> and <b>Simscape</b>.</li>
+</ol>
+
+<h2>Step 2. The mains and the resistor</h2>
+<p>The mains stands alone in the upper left corner. Two <b>Connection Labels</b> carry its lines to all five circuits.</p>
+<div class="box"><p><b>Connection Label: a wire without a line.</b> All labels with the same text are connected with each other. Type <code>L</code> and <code>N</code> exactly like this. For signals, the blocks <b>Goto</b> and <b>From</b> do the same: every From delivers the signal of the Goto with the same tag.</p></div>
+{{build:2}}
+{{fig:m2.png|The mains with its voltage meter, and circuit A below it.}}
+
+<h2>Step 3. The meter</h2>
+<p>This is the largest step, but you do it only once. The same meter reads all five circuits, <b>modules 8 and 9</b>. Place it to the right of the circuits.</p>
+{{blocks:3}}
+{{wires:3}}
+<p><b>The four outputs of split:</b> 1 is the power, 2 the average of i², 3 the nine sine parts, 4 the nine cosine parts.</p>
+{{fig:m3.png|The left half: four products, one integrator, and the average over the last line cycle.|0.455,0,0.6885,0.76|big}}
+{{fig:m3.png|The right half: from the averages to the six displays.|0.675,0,1,1|big}}
+<ol>
+<li>Drag <b>Show_I_n</b> taller until nine lines fit.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>. Set <b>Stop time</b> = <code>0.2</code>, <b>Type</b> = Variable-step, <b>Solver</b> = <code>ode23t</code>, <b>Max step size</b> = <code>20e-6</code> and <b>Relative tolerance</b> = <code>1e-4</code>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>T</kbd> to run. The displays show the last line cycle.</li>
+</ol>
+<read>
+Power | Show_P | 200.0 W
+Current | Show_I | 0.870 A
+Power factor | Show_PF | 1.000
+Displacement power factor | Show_DPF | 1.000
+Distortion | Show_THD | 0.0 %
+First harmonic | Show_I_n, line 1 | 0.870 A
+</read>
+<div class="box"><p><b>How to read Show_I_n.</b> The nine lines are the harmonics 1, 2, 3, 4, 5, 7, 9, 11 and 13, in amperes RMS. A value such as <code>2.3e-07</code> means 0.00000023. Read it as zero.</p></div>
+
+<h2>Step 4. The motor: the current comes late</h2>
+<p>Build circuit B below circuit A, <b>module 3</b>. Leave out <b>Cap_B</b> and its two wires for the first run. In the block <b>M_i</b> the new tag makes the meter read circuit B.</p>
+{{build:4}}
+{{fig:m4.png|Circuit B, with the capacitor of the second run.|0,0.69,0.25,1}}
+<p>Run it.</p>
+<read>
+Power | Show_P | 200.1 W
+Current | Show_I | 1.450 A
+Power factor, displacement power factor | Show_PF, Show_DPF | 0.600 and 0.600
+Distortion | Show_THD | 0.0 %
+Delay | Scope_vi: Data Cursors on both zero crossings | 2.95 ms
+Highest current | Scope_vi, Max | 2.05 A
+</read>
+<div class="box"><p><b>How to measure on a scope.</b> Double-click the Scope and open its <b>Measurements</b> tab. <b>Signal Statistics</b> gives Max, Min, Mean and RMS of the part you can see. <b>Data Cursors</b> puts two lines on the curve and shows the time between them.</p></div>
+<p>PF and DPF are equal, because there is no distortion. Now add <b>Cap_B</b> and run again.</p>
+<read>
+Current | Show_I | 0.876 A
+Power factor | Show_PF | 1.000
+</read>
+{{fig:w4.png|The motor current is 2.95 ms late. With the capacitor, the mains current is smaller and in time.}}
+<p>The motor has not changed at all. It still takes its 1.45 A. But 1.16 A of them now go back and forth between motor and capacitor, and the cable carries only 0.876 A.</p>
+
+<h2 class="new">Step 5. The plain rectifier</h2>
+<p>Build circuit C, <b>modules 4 and 5</b>. All four diodes point up. The start voltage of the capacitor saves you the inrush current.</p>
+{{build:5}}
+{{fig:m5.png|Circuit C: bridge, bulk capacitor and a load of constant power.|0,0.77,0.42,1}}
+<p>Run it.</p>
+<read>
+Power | Show_P | 204.8 W
+Current | Show_I | 1.776 A
+Power factor | Show_PF | 0.501
+Displacement power factor | Show_DPF | 0.982
+Distortion | Show_THD | 168.4 %
+Harmonics 1, 3, 5 | Show_I_n, lines 1, 3, 5 | 0.907, 0.860, 0.771 A
+Highest current | Scope_vi, last 20 ms, Max | 6.29 A
+Bus voltage | Scope_VC, last 20 ms, Min and Max | 297.2 to 321.9 V
+Pulse, from and to | Scope_vi, Data Cursors, after the zero crossing | 3.71 to 5.34 ms
+</read>
+{{fig:w5.png|The capacitor is charged only near the top of the voltage. The whole charge comes in two short pulses per cycle.}}
+<p><b>Compare with Part C.</b> The bus fits: 298 V by hand, 297 V here. The pulse starts at 67° in both. But it lasts 1.63 ms and not 1.27 ms, because the resistances slow the charging down. Put the measured length into the same formulas:</p>
+<calc>
+eq: \hat I = 1.571\times\frac{6.43}{1.63} = 6.2\ \text{A}
+chk: ip5 = pi/2*6.43/1.63 ~ 6.20
+eq: I = 6.2\times\sqrt{\frac{1.63}{20} } = 1.77\ \text{A}
+chk: i5 = ip5*sqrt(1.63/20) ~ 1.77
+eq: PF = \frac{204.8}{230\times1.77} = 0.503
+chk: p5 = 204.8/(230*i5) ~ 0.503
+eq: CF = \frac{6.29}{1.776} = 3.54
+chk: c5 = 6.29/1.776 ~ 3.54
+</calc>
+<p>Now the formulas fit within 2 %.</p>
+
+<h2>Step 6. Compare with the limits</h2>
+<p>These blocks divide each odd harmonic by its limit. 100 % is the limit itself. Class D depends on the power, so <b>Limit_D</b> gets the measured P.</p>
+{{build:6}}
+{{fig:m6.png|The comparison with both classes, below the meter.|0.69,0.6445,1,0.95}}
+<p>Run it, with M_i still at <code>iC</code>.</p>
+{{runs:1|Harmonic|Current, A RMS|Share of Class A, %|Share of Class D, %}}
+{{fig:w6.png|All odd harmonics up to 39. The scale is logarithmic: one line down is ten times less.}}
+<p>A check of all harmonics up to 40 finds the worst ones at 129 % of Class A (n = 9) and at 523 % of Class D (n = 11). <b>A 200 W supply with a plain rectifier fails in both classes.</b> This is why PFC exists.</p>
+
+<h2>Step 7. A choke in front of the bridge</h2>
+<p>Circuit D is a copy of circuit C with a coil in place of R_C, <b>module 6</b>. Select circuit C with the mouse, copy it, and change the names, the label blocks and the tags.</p>
+{{build:7}}
+{{fig:m7.png|Circuit D: Choke_D takes the place of the resistor.|0,0.82,0.42,1}}
+<p>Run it four times, with <code>10e-3</code>, <code>20e-3</code>, <code>30e-3</code> and <code>40e-3</code> in Choke_D.</p>
+{{runs:1|Choke, mH|Current, A RMS|PF|DPF|THD, %|Worst of Class D, %|-|Bus min, V|Bus max, V}}
+{{fig:w7.png|A larger choke makes the pulse lower and longer. The bus voltage falls.}}
+<ul>
+<li><b>20 mH just fails</b>, by 1 %. 30 mH passes with almost no reserve. 40 mH leaves 9 %.</li>
+<li><b>DPF falls</b> while THD gets better. The choke makes the current late, as in a motor.</li>
+<li><b>From 30 to 40 mH</b> you gain only 0.014 in power factor. A choke never reaches 0.9.</li>
+</ul>
+<p>Leave it at 40 mH.</p>
+<read>
+Current | Show_I | 1.173 A
+Power factor | Show_PF | 0.754
+Highest current | Scope_vi, Max | 2.52 A
+Pulse, from and to | Scope_vi, Data Cursors | 3.38 to 8.23 ms
+Third harmonic, share of Class D | Show_D, line 1 | 91 %
+</read>
+<p>Part E predicted 1.16 A, a power factor of 0.75 and a peak of 2.4 A. The difference comes from the bus voltage, which moves a little.</p>
+
+<h2>Step 8. The valley-fill</h2>
+<p>Circuit E, <b>module 7</b>. Look at the three diodes in the middle: <b>D_series</b> points down, <b>D_low</b> and <b>D_high</b> point up. <b>Film_E</b> is a small film capacitor. It keeps the bus steady at the moment when the diodes change over.</p>
+{{blocks:8}}
+{{fig:m8.png|Circuit E: the two capacitors of the valley-fill with their three diodes.|0,0.81,0.475,1}}
+{{wires:8}}
+<read>
+Current | Show_I | 0.996 A
+Power factor | Show_PF | 0.896
+Displacement power factor | Show_DPF | 0.989
+Distortion | Show_THD | 46.6 %
+Highest current | Scope_vi, Max | 2.11 A
+Bus voltage | Scope_VE, Min and Max | 137 to 322 V
+Current flows, from and to | Scope_vi, Data Cursors | 1.41 to 8.36 ms
+</read>
+{{fig:w8.png|Line current and bus voltage of the three rectifiers. The valley-fill takes current for most of the cycle, but its current has steps.}}
+<p>The hand values were 141 V and a current from 26° to 150°. Here it is 137 V, and from 25° to 150°. The small difference comes from the voltage drops in the diodes and capacitors, which the hand calculation leaves out in the valley.</p>
+<h3>A good power factor is not enough</h3>
+{{runs:1|Harmonic|Share of Class A, %|Share of Class D, %}}
+{{fig:w8b.png|Every odd harmonic as a share of its Class D limit. The choke stays below the red line, the valley-fill does not.}}
+<p>The steps in the current contain high harmonics, and Class D is strict there. The worst one is n = 19, at 190 % of Class D. In Class A the valley-fill passes easily, at 67 %.</p>
+<p><b>All five circuits together.</b> Read them one after the other by changing the tag in M_i:</p>
+{{runs:2|Circuit, 1 = A to 5 = E|P, W|I, A RMS|PF|DPF|THD, %|Crest factor}}
+
+<h2>Step 9. Circuit D as two equations</h2>
+<p>Now the check without electrical blocks, <b>module 10</b>. The two diodes and the resistances are plain numbers here. The lower limit 0 of <b>i_bridge</b> does the job of the bridge: no current backwards.</p>
+{{build:9}}
+{{fig:m9.png|The equation model: the choke on the left, the bulk capacitor on the right.|0.455,0.635,0.86,0.82}}
+<p>Run once with <code>iD</code> and once with <code>iX</code> in M_i.</p>
+{{runs:1|1 = Simscape, 2 = equations|I, A RMS|Highest current, A|PF|THD, %|Bus min, V|Bus max, V}}
+{{fig:w9.png|Both models give the same current.}}
+
+<h2>Step 10. Break it on purpose</h2>
+<h3>One bridge diode is open</h3>
+<p>Set M_i to <code>iC</code>. Right-click <b>D1_C</b> and choose <b>Comment Out</b>. Run.</p>
+<read>
+Power factor | Show_PF | 0.398
+Harmonic 2 | Show_I_n, line 2 | 0.912 A
+Harmonic 4 | Show_I_n, line 4 | 0.781 A
+Highest current | Scope_vi, last 20 ms, largest value without its sign | 9.8 A
+Bus voltage | Scope_VC, Min and Max | 267 to 322 V
+</read>
+<p>The device still works, and nobody notices. But every second pulse is missing, and the others are 1.6 times higher. <b>Even harmonics are the fingerprint of this fault.</b> The fourth is at 0.78/0.43 = 182 % of its limit. There is also a direct current of 0.68 A in the mains, which can push a transformer into saturation. Right-click D1_C again and choose <b>Uncomment</b>.</p>
+<h3>The bulk capacitor dries out</h3>
+<p>Electrolytic capacitors lose capacitance over the years. Run with <code>470e-6</code>, <code>220e-6</code>, <code>100e-6</code> and <code>47e-6</code> in Cap_C.</p>
+{{runs:1|Cap_C, µF|PF|THD, %|Highest current, A|Bus min, V|Bus max, V|Ripple, V}}
+{{fig:w10.png|Top: with an open diode every second pulse is missing. Bottom: with less capacitance the bus falls deeper between the pulses.}}
+<p>The power factor gets <b>better</b> while the supply gets worse. A good reading on the mains side does not prove that a device is healthy. A small capacitor is also no cure: at 47 µF the bus falls to 211 V, and nothing is left when the mains fails for a moment. Set Cap_C back to <code>220e-6</code>.</p>
+
+<h2>Step 11. Make your own block and a 4-channel scope</h2>
+<ol>
+<li>Hold <kbd>Shift</kbd> and click Choke_D, D1_D to D4_D and Cap_D. Press <kbd>Ctrl</kbd>+<kbd>G</kbd>. They become one block. Name it <code>Rectifier_D</code>.</li>
+<li>Double-click it. Name its four ports <code>line</code>, <code>neutral</code>, <code>bus_plus</code> and <code>bus_minus</code>. Go back up.</li>
+<li>Select the block and press <kbd>Ctrl</kbd>+<kbd>M</kbd>. In the Mask Editor add two <b>Edit</b> parameters:</li>
+</ol>
+<table>
+<thead><tr><th>Name</th><th>Prompt</th><th>Value</th><th>Type inside the block</th></tr></thead>
+<tr><td><code>L_mH</code></td><td>Choke [mH]</td><td>40</td><td>Choke_D, Inductance = <code>L_mH*1e-3</code></td></tr>
+<tr><td><code>C_uF</code></td><td>Bulk capacitor [uF]</td><td>220</td><td>Cap_D, Capacitance = <code>C_uF*1e-6</code></td></tr>
+</table>
+<ol start="4">
+<li>Save the mask. Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look inside, and type the names in the two components.</li>
+<li>Add the scope. In its settings choose 4 input ports and a layout of 4 rows. Name the channels v_ac, i plain rectifier, i with choke and i valley-fill.</li>
+</ol>
+{{build:11}}
+{{fig:m11.png|Your own block. Choke, bridge and capacitor are inside.|0,0.655,0.42,0.79}}
+<p>Set M_i to <code>iD</code>. Run with 40 mH and then with 5 mH, typed in the mask. Then set it back to 40 mH and save the model.</p>
+<read>
+Power factor with 40 mH | Show_PF | 0.754
+Highest current with 40 mH | Scope, channel 3, Max | 2.52 A
+Power factor with 5 mH | Show_PF | 0.628
+Highest current with 5 mH | Scope, channel 3, Max | 4.02 A
+</read>
+
+<h2 class="new">80 PLUS and ENERGY STAR</h2>
+<p>IEC 61000-3-2 limits what a device does to the grid. Two other names on power supplies are about <b>efficiency</b>. Both are voluntary, and both also ask for a good power factor.</p>
+<table>
+<thead><tr><th>80 PLUS, 230 V EU, internal, not redundant</th><th>10 %</th><th>20 %</th><th>50 %</th><th>100 %</th><th>Power factor</th></tr></thead>
+<tr><td>Standard</td><td>–</td><td>82 %</td><td>85 %</td><td>82 %</td><td rowspan="3">see the program</td></tr>
+<tr><td>Bronze</td><td>–</td><td>85 %</td><td>88 %</td><td>85 %</td></tr>
+<tr><td>Silver</td><td>–</td><td>87 %</td><td>90 %</td><td>87 %</td></tr>
+<tr><td>Gold</td><td>–</td><td>90 %</td><td>92 %</td><td>89 %</td><td>0.90 at 50 % load</td></tr>
+<tr><td>Platinum</td><td>–</td><td>92 %</td><td>94 %</td><td>90 %</td><td>0.95 at 50 % load</td></tr>
+<tr><td>Titanium</td><td>90 %</td><td>93 %</td><td>95 %</td><td>91 %</td><td>0.95 at 20 % load</td></tr>
+<tr><td>Ruby (also 85 % at 5 % load)</td><td>91 %</td><td>94 %</td><td>96 %</td><td>92 %</td><td>0.95 at 20 % load</td></tr>
+</table>
+<p>The percentages in the head are the load. Supplies for servers with a spare unit have their own, stricter table. <b>ENERGY STAR</b> for computers, version 9.0, asks internal supplies up to 500 W for at least 80 % at 10 % load, 82 % at 20 % and 85 % at 50 %, plus a minimum power factor. Look at the program pages [3] to [5] for the values in force.</p>
+<p><b>Can your five circuits meet 0.90 or 0.95?</b> No rectifier here can. The choke ends at 0.754 and the valley-fill at 0.896. So these labels practically require an <b>active</b> PFC stage. The next guide builds one.</p>
+<h3>Example: a 500 W Gold supply at half load</h3>
+<calc>
+# Input power
+eq: P_{in} = \frac{P_{out} }{\eta} = \frac{250}{0.92} = 271.7\ \text{W}
+chk: pg = 250/0.92 ~ 271.7
+eq: P_{loss} = 271.7-250 = 21.7\ \text{W}
+chk: lg = pg-250 ~ 21.7
+# The same with a Standard supply, 85 %
+eq: P_{in} = \frac{250}{0.85} = 294.1\ \text{W}
+chk: ps = 250/0.85 ~ 294.1
+The supply itself now makes 44.1 W of heat.
+# Difference in a year
+8 hours on 250 days are 2000 hours:
+eq: \Delta W = (294.1-271.7)\times2000 = 44\,800\ \text{Wh} = 44.8\ \text{kWh}
+chk: dw = (ps-pg)*2000 ~ 44760
+# What the power factor changes
+Efficiency and power factor are two different things. With 271.7 W and a power factor of 0.90:
+eq: I = \frac{271.7}{230\times0.90} = 1.31\ \text{A}
+chk: i90 = pg/(230*0.9) ~ 1.313
+With the 0.50 of a plain rectifier:
+eq: I = \frac{271.7}{230\times0.50} = 2.36\ \text{A}
+chk: i50 = pg/(230*0.5) ~ 2.363
+# Heat in the cable
+20 m of copper cable with 1.5 mm² have two wires, so 40 m. Copper has 0.0175 Ω for 1 m and 1 mm²:
+eq: R = \frac{0.0175\times40}{1.5} = 0.467\ \Omega
+chk: rw = 0.0175*40/1.5 ~ 0.467
+eq: P_{0.90} = 1.31^2\times0.467 = 0.80\ \text{W}
+chk: w90 = i90**2*rw ~ 0.804
+eq: P_{0.50} = 2.36^2\times0.467 = 2.6\ \text{W}
+chk: w50 = i50**2*rw ~ 2.61
+The heat grows with the square: (0.90/0.50)² = 3.2 times.
+# How much power can one 16 A circuit deliver?
+eq: P_{0.50} = 230\times16\times0.50 = 1840\ \text{W}
+chk: c50 = 230*16*0.5 ~ 1840
+eq: P_{0.99} = 230\times16\times0.99 = 3640\ \text{W}
+chk: c99 = 230*16*0.99 ~ 3643
+</calc>
+<p>The electricity meter at home counts only real power. So a bad power factor costs you little, but the grid, the cables and the emergency generator must carry the extra current. That is why standards deal with it.</p>
+
+<h2>Which solution when?</h2>
+<table>
+<thead><tr><th>Solution</th><th>Good</th><th>Bad</th><th>Use it for</th></tr></thead>
+<tr><td>Plain rectifier</td><td>Cheapest, smallest</td><td>Fails the limits</td><td>Below 75 W, where the standard sets no limits for most equipment</td></tr>
+<tr><td>Choke</td><td>Robust, no control, no radio noise</td><td>Heavy, PF about 0.75</td><td>One mains voltage, up to a few hundred watts, weight does not matter</td></tr>
+<tr><td>Valley-fill</td><td>Cheap and light, PF about 0.9</td><td>Bus swings by more than 2 to 1, fails Class D here</td><td>Small loads that accept a moving bus</td></tr>
+<tr><td>Active PFC</td><td>PF above 0.99, steady bus, works from 90 V to 264 V</td><td>Switches, controller, EMI filter</td><td>Almost everything above 75 W today</td></tr>
+</table>
+
+<h2>The finished model</h2>
+<p>Open <code>PFC_G1_PowerFactor_Harmonics.slx</code> and press <kbd>Ctrl</kbd>+<kbd>T</kbd>. Both models sit inside one masked block, Rectifier_Cell. At 200 ms the fault comes. Open the Scope: each channel shows both models. You should read, in the last line cycle:</p>
+<table>
+<thead><tr><th rowspan="2">Quantity</th><th colspan="2">Healthy</th><th colspan="2">Bridge diode open</th><th colspan="2">Capacitor dried out to 25 %</th></tr><tr><th>Equations</th><th>Simscape</th><th>Equations</th><th>Simscape</th><th>Equations</th><th>Simscape</th></tr></thead>
+<tr><td>Line current, A RMS</td><td>1.173</td><td>1.173</td><td>1.588</td><td>1.588</td><td>1.546</td><td>1.541</td></tr>
+<tr><td>Highest line current, A</td><td>2.52</td><td>2.52</td><td>4.42</td><td>4.42</td><td>4.61</td><td>4.60</td></tr>
+<tr><td>Power factor</td><td>0.753</td><td>0.754</td><td>0.562</td><td>0.562</td><td>0.580</td><td>0.581</td></tr>
+<tr><td>Lowest bus voltage, V</td><td>273.8</td><td>273.7</td><td>246.5</td><td>246.4</td><td>211.7</td><td>211.8</td></tr>
+</table>
+{{fig:final.png|The finished model. At 200 ms diode D1 opens, and the positive pulses disappear.|big}}
+<p>Choose the other fault in the mask, and compare the power factor with Step 10. There the aged capacitor made it better, here worse: with the choke in front, the small capacitor and the coil begin to swing together.</p>
+
+<h2>When something goes wrong</h2>
+<table>
+<thead><tr><th>What you see</th><th>Cause and fix</th></tr></thead>
+<tr><td>Error: a From block has no matching Goto</td><td>The tag in M_i is spelled differently. <code>iC</code> and <code>ic</code> are different names.</td></tr>
+<tr><td>A circuit has no current at all</td><td>One of its Connection Labels still has the default text. It must be <code>L</code> or <code>N</code>.</td></tr>
+<tr><td>Power and power factor are negative</td><td>The current meter is the wrong way round. Its plus pin points to L.</td></tr>
+<tr><td>Error about the size of a signal at <b>split</b></td><td>The Demux needs <code>[1 1 9 9]</code>, and both sine blocks need nine frequencies.</td></tr>
+<tr><td>The displays differ a little from the tables</td><td>Look at Max step size (<code>20e-6</code>) and Relative tolerance (<code>1e-4</code>).</td></tr>
+<tr><td>Warning that the buffer of Cycle_ago is too small</td><td>Type <code>16384</code> as its initial buffer size.</td></tr>
+<tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default.</td></tr>
+<tr><td>A huge current at the start of circuit C</td><td>The start voltage of Cap_C is missing. This is the inrush current of module 4.</td></tr>
+</table>
+
+<div class="box warn"><p><b>Before you try this on a bench.</b> Everything here is connected directly to the mains, the DC side included. Mains voltage and 325 V DC can kill. The capacitors stay charged after you unplug. Discharge them and measure before you touch anything. Use an isolation transformer, a fuse and differential probes, and work with someone qualified. Never connect the ground clip of a normal oscilloscope probe to such a circuit. The capacitor across the mains must be a type made for mains voltage.</p></div>
+
+<h2>Practice: three small projects</h2>
+<p>Try each one before you read the answers on the last page.</p>
+<ol>
+<li><b>Good enough.</b> The motor only needs a power factor of 0.95, not 1. Which capacitor is enough, and what is the current?</li>
+<li><b>Half the power.</b> A supply like circuit D has only 100 W. Does the 40 mH choke still pass Class D? If not, which one does?</li>
+<li><b>Three phases.</b> Three supplies like circuit C are connected between the three phases and one common neutral. How large is the current in the neutral?</li>
+</ol>
+
+<h2>Choosing real parts</h2>
+<ul>
+<li><b>Bridge:</b> 600 V or more, because of surges on the mains. The average current is below 1 A, but it must survive the inrush current. Look for I<sub>FSM</sub> in the data sheet.</li>
+<li><b>Bulk capacitor:</b> 220 µF for 400 V, or better 450 V, with a ripple current rating above 1.7 A at 100 Hz. With the 40 mH choke less is enough.</li>
+<li><b>Choke:</b> 40 mH that still has its inductance at 2.6 A, for 1.2 A RMS, on a core of steel sheets.</li>
+<li><b>Valley-fill:</b> two capacitors of 100 µF for 200 V or 250 V. Three diodes for 400 V or more.</li>
+<li><b>Motor capacitor:</b> 16 µF, a motor-run type for at least 400 V AC, with a discharge resistor.</li>
+</ul>
+
+<h2>What to remember</h2>
+<ul>
+<li>Power factor compares useful power with volts times amperes: {{tex:PF = P/(V\,I)}}.</li>
+<li>Two things spoil it: a late current (DPF) and a distorted current (THD). {{tex:PF = DPF/\sqrt{1+THD^2} }}.</li>
+<li>A capacitor repairs a late current. It cannot repair a distorted one.</li>
+<li>The limits are about single harmonics, not about the power factor. A valley-fill with 0.90 can fail where a choke with 0.75 passes.</li>
+<li>Even harmonics mean that both half waves are different. Look for a broken part.</li>
+<li>Passive circuits end at about 0.75 to 0.9. For more, you need an active PFC.</li>
+</ul>
+
+<h2 class="new">Answers</h2>
+<p><b>1. Good enough.</b> For a power factor of 0.95, some reactive power may stay:</p>
+<calc>
+eq: Q_{rest} = P\tan(\arccos 0.95) = 200\times0.329 = 65.7\ \text{var}
+chk: qr = P*tan(acos(0.95)) ~ 65.7
+eq: C = \frac{266.7-65.7}{314.2\times52\,900} = 12.1\ \mu\text{F}
+chk: c1 = (Q-qr)/(w*U**2) ~ 12.09e-6
+eq: I = \frac{200}{230\times0.95} = 0.915\ \text{A}
+chk: i1 = P/(U*0.95) ~ 0.915
+</calc>
+<p>A quarter less capacitor, and only 5 % more current than the best possible value.</p>
+<p><b>2. Half the power.</b> It fails, but only just: the third harmonic is at 102 % of the limit, and the power factor is 0.714. Half the power means half the current, and so the choke drops only half of the voltage. The limits also become half. To get the same curve shape, every impedance must be twice as large: <b>80 mH</b>. The finished model with 100 W, 80 mH, 3 Ω, 110 µF, 100 mΩ for the diodes and 200 mΩ for the capacitors gives 0.754 and 91 % again, exactly as with 200 W. So a passive choke does not become smaller for a smaller supply. It needs more inductance.</p>
+<p><b>3. Three phases.</b> The sine waves of the three phases cancel in the neutral, but the pulses do not. Each pulse is shorter than 60°, so the three never overlap, and the neutral carries all of them one after the other:</p>
+<calc>
+eq: I_N = \sqrt3\times I = 1.732\times1.776 = 3.08\ \text{A}
+chk: inn = sqrt(3)*1.776 ~ 3.076
+</calc>
+<p>The neutral carries 73 % more current than each phase. Many older buildings have a neutral that is no thicker than the phase wires.</p>
+
+<h3>Sources</h3>
+<p>[1] <i>Electromagnetic compatibility (EMC), Part 3-2: Limits for harmonic current emissions (equipment input current ≤ 16 A per phase)</i>, IEC 61000-3-2.<br>
+[2] “IEC 61000-3-2,” Wikipedia. [Online]. Available: https://en.wikipedia.org/wiki/IEC_61000-3-2<br>
+[3] CLEAResult, “80 PLUS program details.” [Online]. Available: https://www.clearesult.com/80plus/program-details<br>
+[4] “80 Plus,” Wikipedia. [Online]. Available: https://en.wikipedia.org/wiki/80_Plus<br>
+[5] U.S. EPA, <i>ENERGY STAR Program Requirements for Computers, Version 9.0, Final Specification</i>. [Online]. Available: https://www.energystar.gov<br>
+[6] R. W. Erickson and D. Maksimović, <i>Fundamentals of Power Electronics</i>, 3rd ed. Cham, Switzerland: Springer, 2020.</p>
+<p>The limits and the 80 PLUS values were taken from the public pages [2] to [5], not from the paid text of the standard. No measured data were used. Every result here is a calculation or a simulation.</p>
+
+</body>
+</html>

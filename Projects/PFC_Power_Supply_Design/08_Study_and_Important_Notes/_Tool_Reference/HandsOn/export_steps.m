@@ -25,7 +25,7 @@ for q_ = 1:numel(cut) - 1
     end
     if ~draw_only && exist('step_figure', 'file')
         s_ = struct();
-        for v_ = {'out', 'H', 'Tl', 'out_step', 'out_nervous', 'lims', 'out_ovp', 'out_late'}
+        for v_ = {'out', 'H', 'Tl', 'out_step', 'out_nervous', 'lims', 'out_ovp', 'out_late', 'g1'}
             if exist(v_{1}, 'var'), s_.(v_{1}) = eval(v_{1}); end
         end
         step_figure(n_, s_, outdir);

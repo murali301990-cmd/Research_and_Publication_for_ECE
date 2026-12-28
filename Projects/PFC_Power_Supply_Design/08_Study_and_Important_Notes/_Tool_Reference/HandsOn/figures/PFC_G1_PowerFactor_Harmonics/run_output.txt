@@ -1,0 +1,115 @@
+######## %% Step 0: predict the result with hand formulas
+Resistor 264.5 Ohm, current 0.870 A
+Motor: I 1.449 A, R 95.22 Ohm, L 404 mH, C to repair it 16.0 uF
+
+######## %% Step 1: make a new, empty model
+
+######## %% Step 2: the mains and circuit A, a resistor
+
+######## %% Step 3: the meter: power, power factor, distortion and harmonics
+Displays: P 200.0 W, I 0.870 A, PF 1.000, DPF 1.000, THD 0.0 %
+I_n: 0.870 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 
+
+######## %% Step 4: circuit B, a motor: the current comes late
+Displays: P 200.1 W, I 1.450 A, PF 0.600, DPF 0.600, THD 0.0 %
+I_n: 1.450 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 
+The current crosses zero 2.95 ms late, highest current 2.05 A
+Displays: P 201.4 W, I 0.876 A, PF 1.000, DPF 1.000, THD 0.1 %
+I_n: 0.876 0.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 
+
+######## %% Step 5: circuit C, the plain rectifier
+Displays: P 204.8 W, I 1.776 A, PF 0.501, DPF 0.982, THD 168.4 %
+I_n: 0.907 0.000 0.860 0.000 0.771 0.652 0.514 0.375 0.250 
+Highest current 6.29 A, crest factor 3.54, bus 297.2 to 321.9 V
+The bridge conducts from 3.71 to 5.34 ms after the zero crossing
+
+######## %% Step 6: compare the harmonics with the limits
+    n     I_n_A    Share_A_pct    Share_D_pct
+    __    _____    ___________    ___________
+
+     3     0.86         37            123    
+     5    0.771         68            198    
+     7    0.652         85            318    
+     9    0.514        129            502    
+    11    0.375        114            523    
+    13     0.25        119            413    
+
+All harmonics 2 to 40: worst for Class A n = 9 at 129 %, worst for Class D n = 11 at 523 %
+
+######## %% Step 7: circuit D, a choke in front of the bridge
+    L_mH     I_A      PF       DPF     THD_pct    Worst_D_pct    All_D_pct    Vmin    Vmax
+    ____    _____    _____    _____    _______    ___________    _________    ____    ____
+
+     10     1.316    0.674    0.978     105.2         131           131       295     316 
+     20     1.234    0.718    0.958      88.4         101           101       287     307 
+     30     1.195     0.74    0.942      78.7          96            96       280     299 
+     40     1.173    0.754    0.928      71.8          91            91       274     293 
+
+Displays: P 203.4 W, I 1.173 A, PF 0.754, DPF 0.928, THD 71.8 %
+I_n: 0.953 0.000 0.630 0.000 0.240 0.077 0.064 0.032 0.029 
+Highest current 2.52 A, crest factor 2.15
+The bridge conducts from 3.38 to 8.23 ms after the zero crossing
+    n     Share_A_pct    Share_D_pct
+    __    ___________    ___________
+
+     3        27             91     
+     5        21             62     
+     7        10             38     
+     9        16             63     
+    11        10             45     
+    13        14             49     
+
+
+######## %% Step 8: circuit E, the valley-fill
+Displays: P 205.3 W, I 0.996 A, PF 0.896, DPF 0.989, THD 46.6 %
+I_n: 0.903 0.000 0.193 0.000 0.149 0.242 0.141 0.080 0.076 
+Highest current 2.11 A, crest factor 2.11, bus 137 to 322 V
+The bridge conducts from 1.41 to 8.36 ms after the zero crossing
+    n     Share_A_pct    Share_D_pct
+    __    ___________    ___________
+
+     3         8              28    
+     5        13              38    
+     7        31             118    
+     9        35             138    
+    11        24             111    
+    13        36             126    
+
+All harmonics 2 to 40: worst for Class A n = 19 at 67 %, worst for Class D n = 19 at 190 %
+    Circuit     P_W      I_A      PF       DPF     THD_pct    Crest
+    _______    _____    _____    _____    _____    _______    _____
+
+       1         200     0.87        1        1         0     1.41 
+       2       201.4    0.876        1        1         0     1.41 
+       3       204.8    1.776    0.501    0.982     168.4     3.54 
+       4       203.4    1.173    0.754    0.928      71.8     2.15 
+       5       205.3    0.996    0.896    0.989      46.6     2.11 
+
+
+######## %% Step 9: circuit D written as equations
+    Model     I_A     Peak_A     PF      THD_pct    Vmin     Vmax 
+    _____    _____    ______    _____    _______    _____    _____
+
+      1      1.173     2.52     0.754     71.8      273.7    292.6
+      2      1.173     2.52     0.753     71.8      273.8    292.6
+
+Displays: P 203.3 W, I 1.173 A, PF 0.753, DPF 0.928, THD 71.8 %
+I_n: 0.953 0.000 0.631 0.000 0.240 0.077 0.065 0.032 0.029 
+
+######## %% Step 10: break it on purpose
+Displays: P 207.2 W, I 2.262 A, PF 0.398, DPF 0.951, THD 216.9 %
+I_n: 0.947 0.912 0.855 0.781 0.692 0.494 0.305 0.175 0.138 
+Diode open: harmonic 2 0.91 A, harmonic 4 0.78 A (Class A limits 1.08 A and 0.43 A), mean 0.68 A, highest current 9.8 A, bus 267 to 322 V
+    C_uF     PF      THD_pct    Peak_A    Vmin    Vmax    Ripple_V
+    ____    _____    _______    ______    ____    ____    ________
+
+    470     0.488      178        6.6     308     320        12   
+    220     0.501      168       6.29     297     322        25   
+    100     0.543      143       5.39     269     323        54   
+     47     0.593      108       4.29     211     323       112   
+
+
+######## %% Step 11: make your own block and compare the currents on a 4-channel Scope
+Your block with a choke of 40 mH: PF 0.754, highest current 2.52 A
+Your block with a choke of 5 mH: PF 0.628, highest current 4.02 A
+
