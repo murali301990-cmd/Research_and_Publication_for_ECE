@@ -1,0 +1,94 @@
+######## %% Step 0: predict the result with hand formulas
+    V_ac    I_rms_A    Phase_peak_A    Duty     Phase_ripple_A    Choke_peak_A    Sum_in_step_A      K      Sum_half_period_A
+    ____    _______    ____________    _____    ______________    ____________    _____________    _____    _________________
+
+     90      7.02          4.96        0.682         1.45             5.69            2.89         0.533          0.77       
+    230      2.75          1.94        0.187         1.01             2.45            2.03          0.77          0.78       
+    264      2.39          1.69        0.067         0.41              1.9            0.83         0.929          0.38       
+
+    V_ac    HF_in_step    HF_half_period    All_in_step    All_half_period
+    ____    __________    ______________    ___________    _______________
+
+     90        3.09            1.71            3.27             2.01      
+    230        1.21            0.63            1.61             1.23      
+    264        0.89             0.5            1.39             1.17      
+
+Bus ripple 8.8 V, hold-up to 320 V 25.9 ms
+Current loop Kp 0.0754 1/A, Ki 474 1/(A s). Voltage loop Kp 0.068, Ki 1.07
+
+######## %% Step 1: make a new, empty model
+
+######## %% Step 2: the power stage: one bridge, two boost phases, one bus capacitor
+
+######## %% Step 3: the meter: power, power factor, harmonics, phase currents, ripple and capacitor current
+
+######## %% Step 4: two current loops with one fixed current command, both carriers in step
+Show_P 620.7 W, Show_I 2.701 A, Show_PF 0.999, Show_THD 3.5 %, Show_A 12 %, Show_I1 1.222 A, Show_I2 1.222 A, Show_rip 0.766 A, Show_IC 1.72 A
+At the crest, peak to peak: choke 1 1.09 A, choke 2 1.09 A, sum 2.17 A. Highest choke currents 2.45 A and 2.45 A. Bus 397.6 to 408.0 V
+
+######## %% Step 5: shift the second carrier by half a period
+Show_P 620.7 W, Show_I 2.701 A, Show_PF 0.999, Show_THD 3.5 %, Show_A 12 %, Show_I1 1.222 A, Show_I2 1.222 A, Show_rip 0.196 A, Show_IC 1.28 A
+At the crest, peak to peak: choke 1 1.09 A, choke 2 1.09 A, sum 0.81 A. Highest choke currents 2.45 A and 2.45 A. Bus 397.7 to 407.8 V
+
+######## %% Step 6: voltage loop, multiplier and feed-forward: one for both phases
+Show_P 605.3 W, Show_I 2.636 A, Show_PF 0.998, Show_THD 5.7 %, Show_A 13 %, Show_I1 1.180 A, Show_I2 1.180 A, Show_rip 0.194 A, Show_IC 1.28 A
+At the crest, peak to peak: choke 1 1.06 A, choke 2 1.06 A, sum 0.80 A. Highest choke currents 2.46 A and 2.46 A. Bus 396.0 to 405.4 V
+Error voltage V_ea 2.95 V on average. Bus ripple 9.5 V
+
+######## %% Step 7: experiments: line voltage with and without the shift, and the load
+    V_ac    Shift_deg    I_rms     PF      THD    Class_A    Choke_pp    Sum_pp    Ripple_rms    IC_rms
+    ____    _________    _____    _____    ___    _______    ________    ______    __________    ______
+
+     90          0       6.951    0.999    3.3      10         1.42       2.85       0.618        3.24 
+     90        180       6.943    0.999    3.3      10         1.42       0.79       0.205        2.03 
+    230          0       2.635    0.998    5.7      13         1.06       2.13       0.759         1.7 
+    230        180       2.636    0.998    5.7      13         1.06        0.8       0.194        1.28 
+    264          0       2.297    0.996    8.3      14         0.48       0.96       0.667        1.48 
+    264        180       2.298    0.996    8.3      14         0.48       0.44       0.176        1.23 
+
+    P_out    P_in     I_rms     PF      THD     Class_A
+    _____    _____    _____    _____    ____    _______
+
+     600     604.9    2.634    0.998     5.7      13   
+     300     303.8    1.339    0.987    13.6      14   
+     120     121.9    0.583    0.909    41.1       9   
+
+
+######## %% Step 8: current sharing: a copied pulse or two current loops
+    Own_loop    Diode_2_V    Sensor_2    L2_uH    I1_mean    I2_mean    Peak_1    Peak_2    THD 
+    ________    _________    ________    _____    _______    _______    ______    ______    ____
+
+       0             1            1       600      1.103      1.209      2.35      2.86     12.8
+       0           1.8            1       600      1.487      1.008      2.93      2.61     14.4
+       1           1.8            1       600      1.182      1.182      2.47      2.47      5.7
+       1             1         1.05       600      1.214      1.156      2.51      2.42      5.6
+       1             1            1       480      1.183      1.183      2.47      2.61      6.2
+
+
+######## %% Step 9: phase shedding: switch the second phase off at light load
+    P_out    Phases    P_in     THD     I1_mean    I2_mean    Peak_1    Ripple_rms    IC_rms
+    _____    ______    _____    ____    _______    _______    ______    __________    ______
+
+     600       2       604.9     5.7     1.179      1.179      2.46       0.194        1.28 
+     600       1         605       4     2.347          0      4.37       0.383        1.62 
+     120       2       121.9    41.1     0.273      0.273      1.16       0.175        0.32 
+     120       1       121.8    17.5     0.495          0      1.46       0.339        0.41 
+
+
+######## %% Step 10: your own blocks with a mask, and a 4-channel Scope
+Mask, 600 uH: Show_P 605.3 W, Show_I 2.636 A, Show_PF 0.998, Show_THD 5.7 %, Show_A 13 %, Show_I1 1.180 A, Show_I2 1.180 A, Show_rip 0.194 A, Show_IC 1.28 A
+At the crest, peak to peak: choke 1 1.06 A, choke 2 1.06 A, sum 0.80 A. Highest choke currents 2.46 A and 2.46 A. Bus 396.0 to 405.4 V
+Mask, 300 uH: Show_P 609.3 W, Show_I 2.684 A, Show_PF 0.987, Show_THD 13.4 %, Show_A 28 %, Show_I1 1.222 A, Show_I2 1.222 A, Show_rip 0.371 A, Show_IC 1.35 A
+At the crest, peak to peak: choke 1 2.10 A, choke 2 2.09 A, sum 1.59 A. Highest choke currents 3.14 A and 3.14 A. Bus 395.1 to 404.4 V
+
+######## %% Step 11: a second small model: two complete converters on one bus, sharing by active droop
+    R_droop     I_A      I_B     Difference    P_A    P_B    V_bus
+    _______    _____    _____    __________    ___    ___    _____
+
+       0       1.003    0.501      0.502       400    200      399
+       5       0.958    0.556      0.401       380    221    396.3
+      10       0.866    0.662      0.204       340    260    392.6
+      20       0.831    0.727      0.104       320    280    385.3
+
+Half load, 10 ohm: Show_IA 0.479 A, Show_IB 0.278 A, Show_V 396.3 V
+

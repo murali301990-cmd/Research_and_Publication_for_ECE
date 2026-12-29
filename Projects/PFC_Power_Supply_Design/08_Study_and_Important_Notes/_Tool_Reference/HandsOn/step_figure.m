@@ -3,6 +3,7 @@ function step_figure(n, s, outdir)
 if isfield(s, 'g1'), step_figure_g1(n, s.g1, outdir); return, end      % guide 1 has its own pictures
 if isfield(s, 'g2'), step_figure_g2(n, s.g2, outdir); return, end      % guide 2 too
 if isfield(s, 'g3'), step_figure_g3(n, s.g3, outdir); return, end      % guide 3 too
+if isfield(s, 'g4'), step_figure_g4(n, s.g4, outdir); return, end      % guide 4 too
 blue = [0.12 0.37 0.68];  red = [0.75 0.22 0.17];  grey = [0.45 0.5 0.55];
 if ~ismember(n, [4 5 6 7 8 9 10 11]), return, end
 f = figure('Visible', 'off', 'Color', 'w', 'Position', [100 100 1000 560], 'DefaultAxesFontSize', 12);

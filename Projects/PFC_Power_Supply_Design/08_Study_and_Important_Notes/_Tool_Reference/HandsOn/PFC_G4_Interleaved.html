@@ -1,0 +1,1009 @@
+<!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/PFC_G4_Interleaved/PFC_G4_Interleaved_HandsOn.m -->
+<!-- extra sin_n: Sample time = <code>1e-5</code> -->
+<!-- extra cos_n: Sample time = <code>1e-5</code> -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PFC guide 4: interleaved boost PFC and droop current sharing, hands-on Simulink and Simscape guide</title>
+<!-- css -->
+<style>.tight td,.tight th{padding-top:.18em!important;padding-bottom:.18em!important}</style>
+</head>
+<body>
+
+<h1>PFC guide 4: interleaved PFC and current sharing</h1>
+<p class="sub">Calculate it by hand, then build it in Simulink and Simscape Electrical, with the mouse, one step at a time</p>
+
+<p>One boost converter of guide 2 delivers 300 W. For 600 W you could make everything twice as strong. Or you take two of them and let them work in turns. The second way has a smaller ripple, smaller chokes and a cooler capacitor. But two converters side by side raise a new question: who makes sure that both do the same work? This guide answers both parts.</p>
+<table>
+<thead><tr><th>Specification</th><th>Value</th></tr></thead>
+<tr><td>Mains</td><td>90 V to 264 V AC, 50 Hz</td></tr>
+<tr><td>Output</td><td>400 V DC, 600 W</td></tr>
+<tr><td>Phases</td><td>2, each for 300 W at 100 kHz, half a period apart</td></tr>
+<tr><td>Hold-up time</td><td>20 ms at full load, down to 320 V</td></tr>
+<tr><td>Chokes, bus capacitor</td><td>2 × 600 µH, 540 µF</td></tr>
+</table>
+<p>What you will measure in your own model at 600 W. “In step” means that both transistors turn on at the same moment, like one big converter:</p>
+<table>
+<thead><tr><th rowspan="2">Mains</th><th colspan="2">Ripple of the mains current, A RMS</th><th colspan="2">Bus capacitor current, A RMS</th><th rowspan="2">Power factor</th><th rowspan="2">THD</th></tr><tr><th>In step</th><th>Half a period apart</th><th>In step</th><th>Half a period apart</th></tr></thead>
+<tr><td>90 V</td><td>0.618</td><td>0.205</td><td>3.24</td><td>2.03</td><td>0.999</td><td>3.3 %</td></tr>
+<tr><td>230 V</td><td>0.759</td><td>0.194</td><td>1.70</td><td>1.28</td><td>0.998</td><td>5.7 %</td></tr>
+<tr><td>264 V</td><td>0.667</td><td>0.176</td><td>1.48</td><td>1.23</td><td>0.996</td><td>8.3 %</td></tr>
+</table>
+<p>The same parts, the same power. Only the timing of the second transistor is different.</p>
+
+<h3>What this guide covers</h3>
+<table>
+<thead><tr><th>Topic</th><th>Idea</th><th>Calculation</th><th>In the model</th></tr></thead>
+<tr><td>Interleaved boost PFC</td><td>1, 2</td><td>Parts A to F</td><td>Steps 2 to 7</td></tr>
+<tr><td>Current sharing inside one converter</td><td>3</td><td>Part G</td><td>Step 8</td></tr>
+<tr><td>Phase shedding</td><td>4</td><td>Part H</td><td>Step 9</td></tr>
+<tr><td>Active droop current sharing</td><td>5</td><td>Part I</td><td>Step 11, finished model</td></tr>
+</table>
+
+<h3>What you need</h3>
+<ul>
+<li>MATLAB with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
+<li>The finished model <code>PFC_G4_Interleaved.slx</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / PFC_G4_Interleaved</code>, to compare with at the end.</li>
+<li>Patience: one run takes about a minute. Save after every step.</li>
+<li>If you built guide 2: one phase, the voltage loop and most of the meter are the same. You can start from a copy of that model.</li>
+</ul>
+
+<h3>How to work through it</h3>
+<ol>
+<li>Read the five ideas. They need no formula.</li>
+<li>Work out the numbers of Step 0 on paper. Every line of the calculation is shown.</li>
+<li>Read the chapter about the ten modules. It explains every part, with a worked example.</li>
+<li>Do the steps in order. You place every block and draw every wire with the mouse. There is no code to type.</li>
+<li>Run the model, read the displays, and compare with the green table.</li>
+</ol>
+<div class="box"><p><b>How to read a block table.</b></p>
+<ul>
+<li><b>Name:</b> click the text under the block and type this name. Several names in one row are several blocks with the same settings.</li>
+<li><b>Library:</b> where the block is in the Library Browser. A quicker way: double-click an empty spot in the model and type the block's name.</li>
+<li><b>Set:</b> double-click the block and enter these values. Everything not listed keeps its default.</li>
+<li><b>Ctrl+R:</b> how many times to press it. Each press turns the selected block a quarter turn clockwise.</li>
+</ul></div>
+
+<h2 class="new">Five ideas in plain words</h2>
+<figure>
+<svg viewBox="0 0 760 350" role="img" aria-label="Circuit of the interleaved PFC. Mains and one diode bridge feed two boost phases, L1 Q1 D5 and L2 Q2 D6, into one bus capacitor and the load. Below: one voltage loop gives half of the current command to each of two current loops, whose carriers are half a period apart." font-family="Segoe UI, Arial, sans-serif" font-size="12.500" fill="#1c2430">
+<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#46525f"/></marker></defs>
+<g stroke="#46525f" stroke-width="2" fill="none"><circle cx="40" cy="106" r="18"/><path d="M30 106q5 -10 10 0t10 0"/><path d="M40 88V44H100M40 124V176H100"/><rect x="100" y="32" width="70" height="156" rx="4" fill="#f4f6f8"/><path d="M170 44H200V96"/><path d="M170 176H690"/><path d="M560 44V104M546 104H574M546 112H574M560 112V176"/><path d="M560 44H690V80M690 134V176"/><rect x="668" y="80" width="44" height="54" fill="#fff"/></g>
+<g stroke="#143f78" stroke-width="2.200" fill="none"><path d="M200 44H226q7 -14 14 0q7 -14 14 0q7 -14 14 0q7 -14 14 0H470M496 44H560"/><path d="M340 44V120M340 156V176"/><path d="M470 34V54L490 44zM492 34V54" fill="#fff"/></g>
+<g stroke="#c0392b" stroke-width="2.200" fill="none"><path d="M200 96H226q7 -14 14 0q7 -14 14 0q7 -14 14 0q7 -14 14 0H470M496 96H524V44"/><path d="M424 96V120M424 156V176"/><path d="M470 86V106L490 96zM492 86V106" fill="#fff"/></g>
+<rect x="322" y="120" width="36" height="36" rx="3" fill="#fff" stroke="#143f78" stroke-width="2.200"/><rect x="406" y="120" width="36" height="36" rx="3" fill="#fff" stroke="#c0392b" stroke-width="2.200"/>
+<circle cx="200" cy="44" r="3.500" fill="#46525f"/><circle cx="524" cy="44" r="3.500" fill="#46525f"/>
+<g text-anchor="middle"><text x="135" y="106">diode</text><text x="135" y="122">bridge</text><text x="254" y="24" font-weight="600">L1</text><text x="254" y="78" font-weight="600">L2</text><text x="340" y="143" font-weight="600">Q1</text><text x="424" y="143" font-weight="600">Q2</text><text x="482" y="24" font-weight="600">D5</text><text x="482" y="78" font-weight="600">D6</text><text x="690" y="104">load</text><text x="690" y="120">600 W</text></g>
+<text x="582" y="106" font-weight="600">C_bus</text><text x="582" y="122">540 µF</text><text x="600" y="34" font-weight="600">+400 V</text><text x="14" y="80">v</text>
+<g fill="#fff" stroke="#b07600" stroke-width="1.600"><rect x="570" y="254" width="130" height="50" rx="4"/><rect x="420" y="254" width="110" height="50" rx="4"/></g>
+<rect x="236" y="220" width="140" height="46" rx="4" fill="#fff" stroke="#143f78" stroke-width="1.600"/><rect x="236" y="292" width="140" height="46" rx="4" fill="#fff" stroke="#c0392b" stroke-width="1.600"/>
+<g text-anchor="middle"><text x="635" y="275" font-weight="600">Voltage loop</text><text x="635" y="292">one for both, 10 Hz</text><text x="475" y="275" font-weight="600">Multiplier</text><text x="475" y="292">total command</text><text x="306" y="239" font-weight="600">Current loop 1</text><text x="306" y="256">carrier at 0 µs</text><text x="306" y="311" font-weight="600">Current loop 2</text><text x="306" y="328">carrier at 5 µs</text></g>
+<g stroke="#46525f" stroke-width="1.500" fill="none" marker-end="url(#ar)"><path d="M640 176V252" stroke-dasharray="4 3"/><path d="M570 279H532"/><path d="M420 270H400V243H378"/><path d="M420 288H400V315H378"/><path d="M236 243H210V206H312V138H320"/><path d="M236 315H190V198H392V138H404"/></g>
+<text x="646" y="216">bus voltage</text><text x="384" y="234">½</text><text x="384" y="332">½</text><text x="60" y="232">measures i_L1</text><text x="60" y="318">measures i_L2</text>
+</svg>
+<figcaption>Two boost phases, blue and red, between one bridge and one bus capacitor. One voltage loop decides how much power is needed. Each phase has its own current loop and gets half of the command.</figcaption>
+</figure>
+<figure>
+<svg viewBox="0 0 760 146" role="img" aria-label="Ripple of two chokes and of their sum for three duty cycles. At a duty cycle of one half the sum has no ripple at all. At 0.25 and 0.75 a part of it is left, at twice the frequency." font-family="Segoe UI, Arial, sans-serif" font-size="12.500" fill="#1c2430">
+<path d="M14.0 42.2L42.0 25.8L126.0 42.2L154.0 25.8L238.0 42.2" fill="none" stroke="#143f78" stroke-width="1.8"/><path d="M14.0 31.2L70.0 42.2L98.0 25.8L182.0 42.2L210.0 25.8L238.0 31.2" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-dasharray="5 3"/><path d="M14.0 93.5L42.0 82.5L70.0 93.5L98.0 82.5L126.0 93.5L154.0 82.5L182.0 93.5L210.0 82.5L238.0 93.5" fill="none" stroke="#46525f" stroke-width="2.4"/>
+<text x="126" y="122" text-anchor="middle" font-weight="600">D = 0.25</text><text x="126" y="139" text-anchor="middle">a third is gone</text>
+<path d="M266.0 45.0L322.0 23.0L378.0 45.0L434.0 23.0L490.0 45.0" fill="none" stroke="#143f78" stroke-width="1.8"/><path d="M266.0 23.0L322.0 45.0L378.0 23.0L434.0 45.0L490.0 23.0" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-dasharray="5 3"/><path d="M266.0 88.0L490.0 88.0" fill="none" stroke="#46525f" stroke-width="2.4"/>
+<text x="378" y="122" text-anchor="middle" font-weight="600">D = 0.5</text><text x="378" y="139" text-anchor="middle">nothing is left</text>
+<path d="M518.0 42.2L602.0 25.8L630.0 42.2L714.0 25.8L742.0 42.2" fill="none" stroke="#143f78" stroke-width="1.8"/><path d="M518.0 31.2L546.0 25.8L574.0 42.2L658.0 25.8L686.0 42.2L742.0 31.2" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-dasharray="5 3"/><path d="M518.0 93.5L546.0 82.5L574.0 93.5L602.0 82.5L630.0 93.5L658.0 82.5L686.0 93.5L714.0 82.5L742.0 93.5" fill="none" stroke="#46525f" stroke-width="2.4"/>
+<text x="630" y="122" text-anchor="middle" font-weight="600">D = 0.75</text><text x="630" y="139" text-anchor="middle">a third is gone</text>
+</svg>
+<figcaption>The ripple of choke 1 (blue), of choke 2 (red, dashed) and of their sum (grey), during two switching periods. The sum has twice the frequency, and at a duty cycle of one half it is flat.</figcaption>
+</figure>
+
+<h3>Idea 1. Interleaving: the two pedals of a bicycle</h3>
+<p>A bicycle has two pedals, half a turn apart. While one leg pushes, the other one comes up. Put both pedals on the same side, and you still have the same legs and the same power. But the bicycle would jerk.</p>
+<table class="tight">
+<thead><tr><th>Bicycle</th><th>Converter</th></tr></thead>
+<tr><td>Two legs</td><td>Two boost phases</td></tr>
+<tr><td>Pedals half a turn apart</td><td>Carriers half a switching period apart</td></tr>
+<tr><td>Push of one leg</td><td>Current pulse of one phase</td></tr>
+<tr><td>The jerk in the chain</td><td>Ripple in the mains current and in the bus capacitor</td></tr>
+</table>
+<p><b>What happens.</b> The current of one choke rises while the other one falls. The mains only sees the sum. The sum is smoother, and what is left of the ripple comes twice as often. The bus capacitor gets two small pulses instead of one large one.</p>
+<div class="box"><p><b>Remember:</b> each phase works at 100 kHz, but mains and capacitor see 200 kHz.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “The ripple in each choke gets smaller, too.” It does not. Each choke has the same ripple as before, and the same losses from it. Only the <b>sum</b> is smooth. So look at the sum when you judge the filter, and at one choke when you judge the core.</p></div>
+
+<h3>Idea 2. Ripple cancellation: a see-saw</h3>
+<p>Two children sit on a see-saw. One goes up exactly as fast as the other one comes down, so their average height never changes. Now imagine that going up is quick and coming down is slow. Then for a moment both are on their way down, and the average drops.</p>
+<table class="tight">
+<thead><tr><th>See-saw</th><th>Converter</th></tr></thead>
+<tr><td>Up and down take the same time</td><td>Duty cycle 0.5</td></tr>
+<tr><td>Average height does not move</td><td>No ripple in the sum</td></tr>
+<tr><td>Up is quicker than down</td><td>Duty cycle below 0.5, mains voltage above 200 V</td></tr>
+<tr><td>Both down at the same time</td><td>Both transistors off, both currents fall</td></tr>
+</table>
+<p><b>What happens.</b> The duty cycle of a PFC is never constant. It goes from 1 at the zero crossing down to 0.68 at the crest of 90 V, or down to 0.19 at the crest of 230 V. On the way to 0.19 it passes 0.5, and there the ripple disappears for a moment.</p>
+<div class="box"><p><b>Remember:</b> the cancellation is perfect at one point only, where the mains voltage is half of the bus voltage. Everywhere else a part is left.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “Two phases remove the ripple.” At the crest of 264 V, 93 % of the ripple of one choke is still there. Compared with two phases in step, this is still less than half.</p></div>
+
+<h3>Idea 3. Current sharing: two horses and one cart</h3>
+<p>Two horses pull a cart. If you hold only the reins of the first one and hope that the second one copies it, the lazy horse soon walks along with a loose rope. Every horse needs its own reins.</p>
+<table class="tight">
+<thead><tr><th>Cart</th><th>Converter</th></tr></thead>
+<tr><td>Pull of a horse</td><td>Average current of a choke</td></tr>
+<tr><td>Reins</td><td>Current loop with its own current sensor</td></tr>
+<tr><td>“Do what the other one does”</td><td>The same pulse for both transistors</td></tr>
+<tr><td>A slightly tired horse</td><td>A diode with a little more voltage drop</td></tr>
+</table>
+<p><b>What happens.</b> A choke has almost no resistance. So a very small voltage error is enough for a large current. One diode with 0.8 V more than the other one is only 0.2 % of 400 V, and yet one phase takes half as much again as the other. With a current loop for each phase, the same diode has no effect at all.</p>
+<div class="box"><p><b>Remember:</b> phases do not share by themselves. Two loops with the same command share as well as their current sensors agree.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “Same parts and same pulses give the same current.” Even with exactly equal parts the copy is not perfect: the second pulse comes 5 µs later, when the mains voltage is already a little different.</p></div>
+
+<h3>Idea 4. Phase shedding: checkouts in a supermarket</h3>
+<p>On Saturday two checkouts are open. On Tuesday morning one is enough. A second cashier without customers costs money, too.</p>
+<table class="tight">
+<thead><tr><th>Supermarket</th><th>Converter</th></tr></thead>
+<tr><td>Cashier</td><td>Phase</td></tr>
+<tr><td>Wage per hour, with or without customers</td><td>Switching loss and core loss, almost independent of the load</td></tr>
+<tr><td>Long queue</td><td>Large current, high copper loss</td></tr>
+<tr><td>Close one checkout</td><td>Keep Q2 off</td></tr>
+</table>
+<p><b>What happens.</b> At light load one phase takes everything. It saves the fixed losses of the other one. And it has a second advantage: its choke current is twice as large, so it stays continuous for a longer part of the sine wave, and the distortion falls.</p>
+<div class="box"><p><b>Remember:</b> when a phase leaves, the command of the other one must double at the same moment. Otherwise half of the power is missing until the slow voltage loop notices.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “One phase is always better at light load.” The ripple of the mains current doubles, because nothing cancels any more. Test the EMI filter with one phase, not only with two.</p></div>
+
+<h3>Idea 5. Active droop: two people carry a sofa</h3>
+<p>Two people carry a sofa. Each one wants to hold it at exactly their own height, and one of them is 1 cm taller. If both are stubborn, the taller one carries everything. If each one gives in a little under load, both carry about the same.</p>
+<table class="tight">
+<thead><tr><th>Sofa</th><th>Two complete converters on one bus</th></tr></thead>
+<tr><td>Height of the sofa</td><td>Bus voltage</td></tr>
+<tr><td>Height that a person wants</td><td>Set voltage, for example 401 V and 399 V</td></tr>
+<tr><td>Weight in the hands</td><td>Output current</td></tr>
+<tr><td>Knees that give in under load</td><td>Droop: the set voltage falls with the current</td></tr>
+</table>
+<p><b>What happens.</b> Two separate converters have two references, and no two references are equal. The integrators in their voltage loops fight: one goes to its power limit, the other one gets the rest. With droop, the one with more load lowers its own set voltage and hands over some of the work. Nobody has to talk to anybody.</p>
+<p>“Active” means that the controller calculates the drop. A real resistor in the output would do the same, but it would get hot.</p>
+<div class="box"><p><b>Remember:</b> droop trades accuracy of the voltage for equality of the currents. More droop, better sharing, softer bus.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “Droop is for the two phases of one converter.” They have one common voltage loop, so there is nothing to fight about. Droop is for converters that each have a voltage loop of their own.</p></div>
+
+<h2 class="new">Step 0. Predict the answer first</h2>
+<h3>Given values</h3>
+<given>
+P | 600 W | Load power | P=600
+V_o | 400 V | Bus voltage | Vo=400
+V_{ac} | 90 V | Lowest line voltage, RMS. The highest is 264 V | U=90
+f_l | 50 Hz | Line frequency | fl=50
+f_s | 100 kHz | Switching frequency of each phase | fs=100e3
+\eta | 95 % | Efficiency, a first guess | eta=0.95
+L | 600 µH | Choke of each phase, from guide 2 | L=600e-6
+K_m | 200 W/V | Multiplier gain: 1 V of V_ea means 200 W | Km=200
+</given>
+<h3>How each calculation is written</h3>
+<p>Every calculation has the same order: what you look for, the formula, the numbers put in, one line of arithmetic at a time, and the result with its unit. Put every value in basic units first: 600 µH is 600 × 10<sup>−6</sup> H.</p>
+<h3>Part A. Currents</h3>
+<calc>
+# Input power
+eq: P_{in} = \frac{P}{\eta} = \frac{600}{0.95} = 632\ \text{W}
+chk: Pin = P/eta ~ 632
+# Mains current at 90 V, both phases together
+eq: I = \frac{P_{in} }{V_{ac} } = \frac{632}{90} = 7.02\ \text{A RMS}
+chk: I = Pin/U ~ 7.02
+eq: \hat I = \sqrt2\times7.02 = 9.92\ \text{A}
+chk: Ip = sqrt(2)*I ~ 9.92
+# One phase carries half
+eq: \hat I_1 = \frac{9.92}{2} = 4.96\ \text{A}
+chk: I1 = Ip/2 ~ 4.96
+This is exactly the current of guide 2. So every part of one phase stays as it was: choke, transistor, diode.
+# At 230 V
+eq: I = \frac{632}{230} = 2.75\ \text{A RMS}
+chk: I230 = Pin/230 ~ 2.746
+eq: \hat I_1 = \frac{\sqrt2\times2.75}{2} = 1.94\ \text{A}
+chk: I1h = sqrt(2)*I230/2 ~ 1.94
+</calc>
+<h3>Part B. The ripple of one choke and of the sum</h3>
+<calc>
+# Duty cycle at the crest
+eq: D = 1-\frac{v}{V_o}
+At 90 V, with a crest of 127.3 V:
+eq: D = 1-\frac{127.3}{400} = 0.682
+chk: Vp = sqrt(2)*U ~ 127.3
+chk: D = 1-Vp/Vo ~ 0.682
+At 230 V, with a crest of 325.3 V:
+eq: D = 1-\frac{325.3}{400} = 0.187
+chk: Dh = 1-sqrt(2)*230/Vo ~ 0.187
+At 264 V, with a crest of 373.4 V:
+eq: D = 1-\frac{373.4}{400} = 0.067
+chk: Dx = 1-sqrt(2)*264/Vo ~ 0.0666
+# Ripple of one choke
+eq: \Delta I_1 = \frac{v\,D}{L\,f_s}
+eq: L\,f_s = 600\times10^{-6}\times100\,000 = 60\ \Omega
+chk: Z = L*fs ~ 60
+At the crest of 90 V:
+eq: \Delta I_1 = \frac{127.3\times0.682}{60} = 1.45\ \text{A}
+chk: dI = Vp*D/Z ~ 1.446
+At the crest of 230 V:
+eq: \Delta I_1 = \frac{325.3\times0.187}{60} = 1.01\ \text{A}
+chk: dIh = sqrt(2)*230*Dh/Z ~ 1.013
+# Both phases in step
+Both currents rise together, so the sum has twice the ripple. At 230 V:
+eq: \Delta I = 2\times1.01 = 2.03\ \text{A}
+chk: dS = 2*dIh ~ 2.026
+# Half a period apart, D above 0.5
+Both transistors are on at the same time twice in every period. Each time lasts
+eq: t = \left(D-\tfrac12\right)\,T
+Then both currents rise, each with the slope v/L:
+eq: \Delta I = \frac{2\,v}{L}\left(D-\tfrac12\right)T
+Divide by the ripple of one choke, v·D·T/L:
+eq: K = \frac{\Delta I}{\Delta I_1} = \frac{2D-1}{D}
+At the crest of 90 V:
+eq: K = \frac{2\times0.682-1}{0.682} = \frac{0.364}{0.682} = 0.533
+chk: K90 = (2*D-1)/D ~ 0.533
+eq: \Delta I = 0.533\times1.45 = 0.77\ \text{A}
+chk: dT = K90*dI ~ 0.771
+# Half a period apart, D below 0.5
+Now both transistors are off at the same time twice in every period. The same steps with 1 − D instead of D give
+eq: K = \frac{1-2D}{1-D}
+At the crest of 230 V:
+eq: K = \frac{1-2\times0.187}{1-0.187} = \frac{0.626}{0.813} = 0.770
+chk: K230 = (1-2*Dh)/(1-Dh) ~ 0.770
+eq: \Delta I = 0.770\times1.01 = 0.78\ \text{A}
+chk: dTh = K230*dIh ~ 0.780
+In step it was 2.03 A. Now it is 0.78 A.
+At the crest of 264 V:
+eq: K = \frac{1-2\times0.067}{1-0.067} = 0.93
+chk: K264 = (1-2*Dx)/(1-Dx) ~ 0.929
+# Where does the ripple vanish?
+K is zero at D = 0.5, so at v = 200 V. At 230 V this is at the angle
+eq: \arcsin\frac{200}{325.3} = 37.9^\circ = 2.1\ \text{ms after the zero crossing}
+chk: t0 = asin(200/(sqrt(2)*230))*180/pi/18 ~ 2.106
+</calc>
+<h3>Part C. Two small chokes or one large one?</h3>
+<p>Compare the two phases with one single converter for 600 W that has the same ripple in the mains current, 0.77 A at the crest of 90 V. The energy ½ L I² tells how large a core must be.</p>
+<calc>
+# Choke of the single converter
+eq: L = \frac{v\,D}{\Delta I\,f_s} = \frac{86.8}{0.77\times100\,000} = 1125\ \mu\text{H}
+chk: Ls = Vp*D/(dT*fs) ~ 1125e-6
+# Its highest current
+eq: \hat I_L = 9.92+\frac{0.77}{2} = 10.3\ \text{A}
+chk: Is = Ip+dT/2 ~ 10.31
+# Its energy
+eq: W = \tfrac12\times1125\times10^{-6}\times10.3^2 = 59.8\ \text{mJ}
+chk: Ws = 0.5*Ls*Is**2 ~ 59.8e-3
+# One of our two chokes
+eq: \hat I_L = 4.96+\frac{1.45}{2} = 5.69\ \text{A}
+chk: ILp = I1+dI/2 ~ 5.69
+eq: W = \tfrac12\times600\times10^{-6}\times5.69^2 = 9.7\ \text{mJ}
+chk: W1 = 0.5*L*ILp**2 ~ 9.7e-3
+# Both together
+eq: 2\times9.7 = 19.4\ \text{mJ}
+chk: W2 = 2*W1 ~ 19.4e-3
+eq: \frac{19.4}{59.8} = 0.32
+chk: rW = W2/Ws ~ 0.324
+</calc>
+<p><b>One third of the magnetic energy for the same mains ripple.</b> That is why interleaved converters are flat and small. The core and winding of each choke are those of guide 2, Part C: Kool Mµ toroid 0077083A7 with 110 turns.</p>
+<h3>Part D. Bus capacitor</h3>
+<calc>
+# Twice the power needs twice the capacitance
+eq: C = 2\times270 = 540\ \mu\text{F}
+chk: C = 2*270e-6 ~ 540e-6
+Two capacitors of 270 µF, 450 V, side by side. Hold-up time and voltage ripple are then the same as in guide 2.
+# Hold-up time down to 320 V
+eq: t_h = \frac{C\,(V_o^2-320^2)}{2P} = \frac{540\times10^{-6}\times57\,600}{1200} = 25.9\ \text{ms}
+chk: th = C*(Vo**2-320**2)/(2*P) ~ 25.9e-3
+# Ripple at 100 Hz, peak to peak
+eq: \Delta V = \frac{P}{2\pi f_l\,C\,V_o} = \frac{600}{314.2\times540\times10^{-6}\times400} = 8.8\ \text{V}
+chk: dV = P/(2*pi*fl*C*Vo) ~ 8.84
+# Diode current, both phases in step
+D5 and D6 carry the full current together during 1 − D. Averaged over a sine wave [1]:
+eq: I_D^2 = \frac{8\sqrt2\,P_{in}^2}{3\pi\,V_{ac}\,V_o} = \frac{11.31\times632^2}{9.425\times90\times400} = 13.3\ \text{A}^2
+chk: d1 = 8*sqrt(2)*Pin**2/(3*pi*U*Vo) ~ 13.3
+# Current of the load
+eq: \bar I = \frac{600}{400} = 1.5\ \text{A}
+chk: Io = P/Vo ~ 1.5
+# What is left for the capacitor
+eq: I_C = \sqrt{13.3-1.5^2} = 3.32\ \text{A RMS}
+chk: Ic1 = sqrt(d1-Io**2) ~ 3.324
+# Half a period apart
+At 90 V, D is always above 0.5. So the two diodes never conduct at the same time. There are twice as many pulses, each with half of the height. The square counts:
+eq: I_D^2 = \frac{13.3}{2} = 6.65\ \text{A}^2
+chk: d2 = d1/2 ~ 6.65
+eq: I_C = \sqrt{6.65-1.5^2} = 2.10\ \text{A RMS}
+chk: Ic2 = sqrt(d2-Io**2) ~ 2.098
+# Heat in the capacitor, with 0.1 Ω of series resistance
+The heat goes with the square of the current:
+eq: \left(\frac{2.10}{3.32}\right)^2 = 0.40\ \text{of the heat before}
+chk: rh = (Ic2/Ic1)**2 ~ 0.398
+</calc>
+<p>These formulas use the input power of 632 W. The model has no switching loss and takes less, so it will show slightly smaller currents. At 230 V the two diodes overlap for a part of the sine wave, and no simple formula fits. The table was calculated point by point along the sine wave:</p>
+{{runs:2|V AC|Fast part in step, A|Fast part half a period apart, A|All in step, A|All half a period apart, A}}
+<p>The 100 Hz part, 1.06 A, stays the same in both cases. No switching pattern can remove it, because it comes from the pulsing power of the mains.</p>
+<h3>Part E. What the EMI filter gains</h3>
+<calc>
+# Ripple in RMS
+A triangle has a peak-to-peak value of √12 times its RMS value. In step, at the crest of 230 V:
+eq: \frac{2.03}{\sqrt{12} } = 0.58\ \text{A}
+chk: r1 = dS/sqrt(12) ~ 0.585
+Half a period apart:
+eq: \frac{0.78}{\sqrt{12} } = 0.23\ \text{A}
+chk: r2 = dTh/sqrt(12) ~ 0.225
+# The whole sine wave
+Step 7 will measure 0.759 A and 0.194 A at 230 V, averaged over the whole line cycle:
+eq: \frac{0.759}{0.194} = 3.9
+chk: q1 = 0.759/0.194 ~ 3.91
+# Twice the frequency
+An LC filter with one stage weakens a ripple with the square of the frequency. At 200 kHz instead of 100 kHz:
+eq: 2^2 = 4
+chk: q2 = 2**2 ~ 4
+# Both together
+eq: 3.9\times4 = 15.6
+chk: q3 = q1*q2 ~ 15.65
+</calc>
+<p>For the same ripple on the mains, L times C of the filter could be 16 times smaller.</p>
+<div class="box warn"><p><b>Careful with this number.</b> The limits for conducted noise start at 150 kHz [2]. The 100 kHz ripple itself is below that. Of the harmonics above it, 300 kHz, 500 kHz and so on cancel. But 200 kHz, 400 kHz and so on do <b>not</b>: there both phases add up, with or without the shift. So the filter becomes smaller, but not 16 times.</p></div>
+<h3>Part F. The controller</h3>
+<calc>
+# Current loops
+Each phase has the choke of guide 2, so it gets the same gains. Crossover 8 kHz:
+eq: K_p = \frac{2\pi f_c\,L}{V_o} = \frac{6.283\times8000\times600\times10^{-6} }{400} = 0.0754\ \tfrac{1}{\text{A} }
+chk: Kp = 2*pi*8000*L/Vo ~ 0.0754
+eq: K_i = 0.0754\times2\pi\times1000 = 474\ \tfrac{1}{\text{A\,s} }
+chk: Ki = Kp*2*pi*1000 ~ 473.7
+# Error voltage at full load
+eq: V_{ea} = \frac{P_{in} }{K_m} = \frac{632}{200} = 3.16\ \text{V}
+chk: Vea = Pin/Km ~ 3.16
+It is limited to 4 V, so to 800 W.
+# Voltage loop
+Twice the capacitor and twice the multiplier gain cancel out. Crossover 10 Hz:
+eq: K_p = \frac{2\pi f_c\,C\,V_o}{K_m} = \frac{62.8\times540\times10^{-6}\times400}{200} = 0.068
+chk: Kpv = 2*pi*10*C*Vo/Km ~ 0.0679
+eq: K_i = 0.068\times2\pi\times2.5 = 1.07\ \tfrac1{\text{s} }
+chk: Kiv = Kpv*2*pi*2.5 ~ 1.066
+# The shift
+eq: \frac{T}{2} = \frac{10\ \mu\text{s} }{2} = 5\ \mu\text{s}
+chk: Th = 1/fs/2 ~ 5e-6
+With n phases it would be T/n.
+</calc>
+<h3>Part G. What a copied pulse does to the current</h3>
+<p>Phase 2 gets the pulse of phase 1, half a period later. It has no current loop of its own.</p>
+<calc>
+# Resistance in the way of a phase, at the crest of 230 V
+Winding, transistor for the share D, diode for the rest:
+eq: R = 0.18+0.187\times0.15+0.813\times0.1 = 0.289\ \Omega
+chk: Rp = 0.18+Dh*0.15+(1-Dh)*0.1 ~ 0.2893
+# A diode with 0.8 V more
+It conducts for the share 1 − D:
+eq: \Delta V = 0.8\times0.813 = 0.65\ \text{V}
+chk: dU = 0.8*(1-Dh) ~ 0.6506
+# Difference of the currents, if there were enough time
+eq: \Delta I = \frac{\Delta V}{R} = \frac{0.65}{0.289} = 2.2\ \text{A}
+chk: dR = dU/Rp ~ 2.249
+More than the current of a phase, 1.94 A. And the error is only 0.16 % of 400 V.
+chk: pe = dU/Vo*100 ~ 0.163
+# How fast does the difference grow?
+eq: \tau = \frac{L}{R} = \frac{600\times10^{-6} }{0.289} = 2.1\ \text{ms}
+chk: ta = L/Rp ~ 2.074e-3
+A half cycle has 10 ms. So a large part of the 2.2 A will show up, but not all of it.
+# The same error from a gate driver
+eq: \frac{0.65}{400}\times10\ \mu\text{s} = 16\ \text{ns}
+chk: tn = dU/Vo/fs ~ 16.3e-9
+Drivers and transistors easily differ by 16 ns.
+# Even with equal parts
+The second pulse is 5 µs late. At 45° of the sine wave the mains voltage changes by
+eq: \frac{dv}{dt} = 2\pi\times50\times325.3\times0.707 = 72\ \text{V/ms}
+chk: sv = 2*pi*50*sqrt(2)*230*sqrt(0.5) ~ 72257
+eq: 72\,000\times5\times10^{-6} = 0.36\ \text{V}
+chk: ev = sv*Th ~ 0.361
+Half as much as the bad diode. While the voltage rises, phase 2 gets too much, and while it falls, too little.
+# With two current loops
+Both loops follow the same command. Only the sensors can disagree. If sensor 2 reads 5 % too much:
+eq: \frac{I_1}{I_2} = 1.05
+</calc>
+<h3>Part H. When should one phase stop?</h3>
+<calc>
+# Loss of a phase that does not depend on the load
+The core loses 0.8 W (guide 2, Part C). Q1 discharges its own capacitance in every period. With 150 pF, an assumed value:
+eq: \tfrac12\times150\times10^{-12}\times400^2\times100\,000 = 1.2\ \text{W}
+chk: Po2 = 0.5*150e-12*Vo**2*fs ~ 1.2
+eq: P_0 = 0.8+1.2 = 2.0\ \text{W}
+chk: P0 = 0.8+Po2 ~ 2.0
+# Loss that grows with the square of the current
+Winding and transistor have about 0.33 Ω together. With the mains current I, one phase alone loses R I². Two phases lose
+eq: 2\times R\left(\frac I2\right)^2 = \frac{R\,I^2}{2}
+# Break-even
+One phase saves P<sub>0</sub> and costs R I²/2 more:
+eq: I = \sqrt{\frac{2\,P_0}{R} } = \sqrt{\frac{4.0}{0.33} } = 3.5\ \text{A RMS}
+chk: Ib = sqrt(2*P0/0.33) ~ 3.48
+At 90 V:
+eq: P = 3.5\times90 = 313\ \text{W}
+chk: Pb = Ib*90 ~ 313
+At 230 V it would be 800 W. But one phase is built for 300 W, so that is the limit there.
+chk: Pb2 = Ib*230 ~ 801
+</calc>
+<p>Below about half of the load, one phase is enough. A real chip uses two thresholds, for example off at 40 % and on at 50 %, so that it does not switch back and forth.</p>
+<h3>Part I. Active droop</h3>
+<p>Two complete converters of 300 W feed one bus with a load of 600 W. Their set values are 401 V and 399 V. That is a tolerance of ± 0.25 %.</p>
+<calc>
+# The rule of droop
+Each converter lowers its own set value in proportion to its current:
+eq: V = V_{set}-R_d\,I
+# Difference of the currents
+Both have the same bus voltage V. Subtract one equation from the other:
+eq: I_A-I_B = \frac{V_{set,A}-V_{set,B} }{R_d}
+# With 10 Ω
+eq: I_A-I_B = \frac{401-399}{10} = 0.20\ \text{A}
+chk: di = 2/10 ~ 0.2
+The controller works with P / 400 V as the current. Together that is
+eq: I_A+I_B = \frac{600}{400} = 1.50\ \text{A}
+chk: si = 600/400 ~ 1.5
+So the powers are
+eq: P_A = 400\times\frac{1.50+0.20}{2} = 340\ \text{W}
+chk: PA = 400*(si+di)/2 ~ 340
+eq: P_B = 400\times\frac{1.50-0.20}{2} = 260\ \text{W}
+chk: PB = 400*(si-di)/2 ~ 260
+# Bus voltage
+eq: V = 400-10\times0.75 = 392.5\ \text{V}
+chk: Vd = 400-10*0.75 ~ 392.5
+# The error in a rule
+eq: \frac{\text{tolerance of the set value} }{\text{droop at full load} } = \frac{0.25\ \%}{1.88\ \%} = 13\ \%
+chk: rl = 0.25/(7.5/400*100)*100 ~ 13.3
+# Other values
+With 5 Ω: 0.40 A apart, 396.3 V. With 20 Ω: 0.10 A apart, 385 V.
+chk: v5 = 400-5*0.75 ~ 396.25
+chk: v20 = 400-20*0.75 ~ 385
+# How low may the bus go?
+It must stay above the crest of 264 V, 373 V, also in the valley of the ripple:
+eq: 385-4.4 = 380.6\ \text{V}
+chk: vm = 385-dV/2 ~ 380.6
+20 Ω is about the limit.
+# Without droop
+Now each integrator sees a constant error of ± 1 V. The error voltage runs away with
+eq: \frac{dV_{ea} }{dt} = K_i\times1\ \text{V} = 1.07\ \text{V/s}
+Converter A starts at 3 V and has its limit at 4 V:
+eq: t = \frac{4-3}{1.07} = 0.93\ \text{s}
+chk: tl = 1/1.07 ~ 0.935
+After that, A delivers 400 W and B gets the remaining 200 W.
+# How fast does droop settle?
+In this controller, V_ea is a measure of the current: 1 V is 100 W, so 0.25 A. With 10 Ω, one volt of V_ea lowers the set value by
+eq: m = 10\times0.25 = 2.5\ \text{V per V}
+chk: m = 10*0.25 ~ 2.5
+eq: \tau = \frac{1+K_p\,m}{K_i\,m} = \frac{1+0.068\times2.5}{1.07\times2.5} = \frac{1.17}{2.68} = 0.44\ \text{s}
+chk: td = (1+0.068*m)/(1.07*m) ~ 0.437
+Slow, but it has time. The currents drift apart just as slowly.
+# Why not a real resistor?
+eq: P = R\,I^2 = 10\times0.75^2 = 5.6\ \text{W in each converter}
+chk: pr = 10*0.75**2 ~ 5.625
+</calc>
+
+<h2 class="new">The ten modules, one by one</h2>
+<p>Every module has one job. This chapter shows what goes in, what comes out, how its numbers are found, and one worked example.</p>
+
+<h3>Module 1: Mains and bridge</h3>
+<table class="mod"><tr><th>Job</th><td>Deliver the mains voltage, and turn both half waves to the same side. One bridge serves both phases.</td></tr><tr><th>Goes in</th><td>A sine wave as a Simulink signal.</td></tr><tr><th>Comes out</th><td>|v| behind the bridge, minus two diode voltages. The signals v and i.</td></tr><tr><th>Blocks in the model</th><td>Mains, S2PS_v, V_ac, I_line, D1 to D4 (Step 2)</td></tr><tr><th>Formula</th><td>{{tex:v = \sqrt2\,V_{ac}\,\sin(2\pi f_l t)}}</td></tr><tr><th>On a real board</th><td>Fuse, surge protection and EMI filter come first. The bridge carries 7 A RMS at 90 V and needs a heat sink.</td></tr><tr><th>If it is wrong</th><td>The current has only one half wave: one diode points the wrong way.</td></tr></table>
+<calc>
+# Heat of the bridge at 90 V
+Two diodes with 0.8 V and 0.05 Ω each, average current 0.9 times the RMS value:
+eq: P_B = 1.6\times0.9\times7.02+7.02^2\times0.1 = 10.1+4.9 = 15.0\ \text{W}
+chk: pb = 1.6*0.9*I+I**2*0.1 ~ 15.0
+That is 2.5 % of the power, more than in guide 2, because the current is twice as high. The next guide removes this bridge.
+</calc>
+
+<h3>Module 2: Two boost phases</h3>
+<table class="mod"><tr><th>Job</th><td>Move energy from |v| up to 400 V. Each phase does half of the work.</td></tr><tr><th>Goes in</th><td>|v| and one gate signal per phase, q1 and q2.</td></tr><tr><th>Comes out</th><td>Current pulses into the bus. The signals iL1 and iL2.</td></tr><tr><th>Blocks in the model</th><td>L1, I_L1, Q1, D5, S2PS_q1, L2, I_L2, Q2, D6, S2PS_q2 (Step 2)</td></tr><tr><th>Formula</th><td>{{tex:V_o = \frac{v}{1-D} }}, the same for both</td></tr><tr><th>On a real board</th><td>Both chokes and both transistors need the same layout and the same cooling. Silicon carbide diodes, as in guide 2.</td></tr><tr><th>If it is wrong</th><td>One choke current is zero: its gate signal has the tag of the other phase, or none.</td></tr></table>
+<calc>
+# RMS current of one transistor at 90 V
+The phase carries 3.51 A RMS. From guide 2:
+eq: I_Q = 3.51\times\sqrt{1-\frac{8\sqrt2\times90}{3\pi\times400} } = 3.51\times\sqrt{0.730} = 3.00\ \text{A}
+chk: iq = I/2*sqrt(1-8*sqrt(2)*U/(3*pi*Vo)) ~ 3.0
+eq: P_Q = 3.00^2\times0.15 = 1.35\ \text{W}
+chk: pq = iq**2*0.15 ~ 1.35
+# One big transistor for 600 W with the same 0.15 Ω
+eq: P = (2\times3.00)^2\times0.15 = 5.4\ \text{W}
+chk: pq2 = (2*iq)**2*0.15 ~ 5.4
+Twice the total of the two small ones, and all in one place.
+</calc>
+
+<h3>Module 3: Carriers</h3>
+<table class="mod"><tr><th>Job</th><td>Give each phase its own time base, half a period apart.</td></tr><tr><th>Goes in</th><td>Nothing. They are clocks.</td></tr><tr><th>Comes out</th><td>Two sawtooth signals from 0 to 1, 100 000 times a second.</td></tr><tr><th>Blocks in the model</th><td>Saw_1, Saw_2 (Steps 4 and 5)</td></tr><tr><th>Formula</th><td>Shift = {{tex:\frac{T}{n} }} for n phases</td></tr><tr><th>On a real board</th><td>Two counters of one microcontroller, or two outputs of one interleaving PFC chip. Two separate clocks do not work: they drift.</td></tr><tr><th>If it is wrong</th><td>The ripple of the sum is twice as large as in one choke: both carriers are the same.</td></tr></table>
+<p><b>How to shift a sawtooth.</b> Saw_1 goes from 0 to 1 in 10 µs. Saw_2 has four points: it starts at 0.5, reaches 1 after 4.999 µs, falls to 0 at 5 µs, and reaches 0.5 again at 10 µs. That is the same sawtooth, 5 µs later. The block needs increasing times, so the fall takes 1 ns.</p>
+<calc>
+# Value of both carriers after 3 µs
+eq: s_1 = \frac{3}{10} = 0.30
+chk: s1 = 3/10 ~ 0.3
+eq: s_2 = 0.5+\frac{3}{10} = 0.80
+chk: s2 = 0.5+3/10 ~ 0.8
+With d = 0.68, Q1 is on (0.68 is above 0.30), and Q2 is off (0.68 is below 0.80).
+# Three phases
+eq: \frac{10\ \mu\text{s} }{3} = 3.33\ \mu\text{s}
+chk: t3 = 10/3 ~ 3.33
+</calc>
+
+<h3>Module 4: Bus capacitor and load</h3>
+<table class="mod"><tr><th>Job</th><td>Smooth the pulsing power, and feed the load when the mains fails.</td></tr><tr><th>Goes in</th><td>The pulses of D5 and D6.</td></tr><tr><th>Comes out</th><td>The bus, 400 V ± 5 V. The signals vo and iC.</td></tr><tr><th>Blocks in the model</th><td>I_C, C_bus, Load, V_bus, GND, Solver (Step 2)</td></tr><tr><th>Formula</th><td>{{tex:C\,V_o\,\frac{dV_o}{dt} = p_{in}-P}}</td></tr><tr><th>On a real board</th><td>Two capacitors of 270 µF, 450 V. Both phases must meet <b>before</b> the capacitor. With long separate tracks, each capacitor sees its own phase only, and nothing cancels.</td></tr><tr><th>If it is wrong</th><td>The simulation stops at the start: the start voltage of C_bus is missing.</td></tr></table>
+<calc>
+# Capacitor current at the crest of 230 V, half a period apart
+One phase carries 1.94 A. When one diode conducts:
+eq: 1.94-1.50 = 0.44\ \text{A}
+chk: c1 = I1h-1.5 ~ 0.44
+When both conduct:
+eq: 2\times1.94-1.50 = 2.38\ \text{A}
+chk: c2 = 2*I1h-1.5 ~ 2.38
+The current jumps between these two values, 200 000 times a second. You will see it in Step 5.
+# In step
+It jumps between −1.50 A, when both diodes are off, and 2.38 A. The jump is twice as large.
+eq: 2.38+1.50 = 3.88\ \text{A}
+chk: c3 = c2+1.5 ~ 3.88
+</calc>
+
+<h3>Module 5: Two current loops</h3>
+<table class="mod"><tr><th>Job</th><td>Make the average current of each choke follow half of the command.</td></tr><tr><th>Goes in</th><td>g, v, iL1 and iL2.</td></tr><tr><th>Comes out</th><td>The gate signals q1 and q2, 0 V or 15 V.</td></tr><tr><th>Blocks in the model</th><td>v_abs, i_want, share, I_limit, one, v_by_Vo, d_ff. For each phase: Sense, i_err, Kp, Ki, Int, d, d_lim, cmp, PWM with _1 or _2 (Step 4)</td></tr><tr><th>Formula</th><td>{{tex:d_k = 1-\frac{|v|}{400}+K_p\,e_k+K_i\int e_k\,dt}}</td></tr><tr><th>On a real board</th><td>One chip with two current inputs. Each phase has its own current transformer or shunt.</td></tr><tr><th>If it is wrong</th><td>One phase runs to the limit and the other one to zero: the two current signals are swapped.</td></tr></table>
+<p><b>What is common, what is separate?</b> Command, limit and duty feed-forward are common. Error, integrator, comparator and carrier are separate. The integrators may end at different values, and that is the point: they absorb the differences of the parts.</p>
+<calc>
+# One moment, by hand
+v = 200 V, g = 0.0118 A/V:
+eq: i_{want} = 0.0118\times200 = 2.36\ \text{A}
+chk: iw = 0.0118*200 ~ 2.36
+eq: i_{ref} = 0.5\times2.36 = 1.18\ \text{A for each phase}
+chk: ir = iw/2 ~ 1.18
+Phase 1 measures 1.13 A, and its integrator stands at 0.010:
+eq: d_1 = 1-\frac{200}{400}+0.0754\times0.05+0.010 = 0.514
+chk: dd1 = 0.5+0.0754*0.05+0.010 ~ 0.5138
+Phase 2 has the weaker diode. It measures the same 1.13 A, but its integrator stands at 0.012:
+eq: d_2 = 0.500+0.0038+0.012 = 0.516
+chk: dd2 = 0.5+0.0754*0.05+0.012 ~ 0.5158
+A difference of 0.002, that is 20 ns, corrects the diode.
+</calc>
+
+<h3>Module 6: The copied pulse</h3>
+<table class="mod"><tr><th>Job</th><td>The cheap alternative to the second loop. It is here to show what goes wrong.</td></tr><tr><th>Goes in</th><td>The pulse of phase 1.</td></tr><tr><th>Comes out</th><td>The same pulse, 5 µs later.</td></tr><tr><th>Blocks in the model</th><td>half_T, Loop_2 (Step 8)</td></tr><tr><th>Formula</th><td>{{tex:q_2(t) = q_1(t-T/2)}}</td></tr><tr><th>On a real board</th><td>Used in converters where resistance or droop shares the current. A CCM PFC needs two loops.</td></tr><tr><th>If it is wrong</th><td>Choke 2 goes up to about 100 A: you copied the duty signal instead of the pulse.</td></tr></table>
+<div class="box ask"><p><b>Why the pulse and not the duty signal?</b> It looks simpler to connect d_lim_1 to both comparators. The first version of this model did that, and choke 2 went up to 110 A in 4 ms. The reason: d_lim_1 still contains the 100 kHz ripple of choke 1, 0.0754 × 1 A = 0.08. Comparator 1 reads it at one point of the ripple, comparator 2 half a period later at another point. So both see a different duty cycle.</p></div>
+<calc>
+# How much is a duty error of 0.04 worth?
+eq: \Delta V = 0.04\times400 = 16\ \text{V}
+chk: eV = 0.04*400 ~ 16
+eq: \frac{di}{dt} = \frac{16}{600\times10^{-6} } = 27\,000\ \text{A/s} = 27\ \text{A per ms}
+chk: eS = eV/L ~ 26667
+In 4 ms that is some 100 A, just what the first version showed.
+chk: eI = eS*4e-3 ~ 107
+</calc>
+
+<h3>Module 7: Voltage loop, multiplier, feed-forward</h3>
+<table class="mod"><tr><th>Job</th><td>Keep the bus at 400 V, and tell both phases together how much current is needed.</td></tr><tr><th>Goes in</th><td>vo and v</td></tr><tr><th>Comes out</th><td>g, the conductance that the mains sees, in A/V</td></tr><tr><th>Blocks in the model</th><td>V_set, vo_error, Kp_v, Ki_v, Int_v, v_pi, pole_in, pole_w, pole, V_ea, K_m, g, v_abs2, ff1_in, ff1_w, ff1, ff2_in, ff2_w, ff2, V_rms (Step 6)</td></tr><tr><th>Formula</th><td>{{tex:g = \frac{K_m V_{ea} }{V_{rms}^2} }} and {{tex:i_{ref} = \tfrac12\,g\,|v|}}</td></tr><tr><th>On a real board</th><td>One error amplifier and one multiplier in the chip, however many phases there are.</td></tr><tr><th>If it is wrong</th><td>The bus settles at a wrong value, or V_ea stays at 4 V: the start values or K_m are those of guide 2.</td></tr></table>
+<calc>
+# Full load at 90 V and at 230 V
+eq: g_{90} = \frac{632}{8100} = 0.0780\ \text{A/V}
+chk: g90 = Pin/U**2 ~ 0.0780
+eq: g_{230} = \frac{632}{52\,900} = 0.0119\ \text{A/V}
+chk: g230 = Pin/230**2 ~ 0.01194
+V_ea is 3.16 V in both cases, because of the division by V_rms².
+# What a power supply looks like from outside
+eq: R = \frac{1}{0.0119} = 84\ \Omega
+chk: rr = 1/g230 ~ 83.8
+Half of the 167 Ω of guide 2, for twice the power.
+</calc>
+
+<h3>Module 8: Phase shedding</h3>
+<table class="mod"><tr><th>Job</th><td>Switch phase 2 off at light load, and give its share to phase 1.</td></tr><tr><th>Goes in</th><td>1 = phase 2 works, 0 = phase 2 rests.</td></tr><tr><th>Comes out</th><td>The gate signal q2, or zero. The share of each phase.</td></tr><tr><th>Blocks in the model</th><td>En_2, gate_2, share (Step 9)</td></tr><tr><th>Formula</th><td>{{tex:i_{ref} = \frac{g\,|v|}{n} }}, with n phases at work</td></tr><tr><th>On a real board</th><td>A comparator with hysteresis on V_ea. Chips also ramp the current of the phase down, so that the bus does not notice.</td></tr><tr><th>If it is wrong</th><td>The bus falls after shedding: share is still 0.5.</td></tr></table>
+<calc>
+# Forgotten to change share?
+Phase 1 gets half of the command. V_ea is limited to 4 V, so the command is limited to 800 W, and phase 1 to
+eq: P_1 = \frac{800}{2} = 400\ \text{W}
+chk: pf = 800/2 ~ 400
+At 120 W the voltage loop can hide the mistake: V_ea simply doubles. At 600 W it cannot. The bus loses
+eq: \frac{dV_o}{dt} = \frac{400-600}{540\times10^{-6}\times400} = -926\ \text{V/s} = -0.93\ \text{V per ms}
+chk: sl = (400-600)/(C*Vo) ~ -926
+After 30 ms the bus would be near the crest of the mains.
+# Highest current of one phase with the full load, at 230 V
+eq: \hat I_L = 3.88+\frac{1.01}{2} = 4.4\ \text{A}
+chk: ih = sqrt(2)*I230+dIh/2 ~ 4.39
+Below the limit of 7 A. So at 230 V, one phase can carry 600 W for a short time. At 90 V it would need 9.9 A, and that is too much.
+</calc>
+
+<h3>Module 9: Active droop</h3>
+<table class="mod"><tr><th>Job</th><td>Let two complete converters share a load without a wire between them.</td></tr><tr><th>Goes in</th><td>The error voltage V_ea of the own converter.</td></tr><tr><th>Comes out</th><td>A lower set voltage.</td></tr><tr><th>Blocks in the model</th><td>Step 11: I_est and R_d with _A or _B. In the finished model: droop</td></tr><tr><th>Formula</th><td>{{tex:V = V_{set}-R_d\,\frac{K_m V_{ea} }{V_o} }}</td></tr><tr><th>On a real board</th><td>A resistor between the output of the error amplifier and its input, or one line of code. V_ea is already there, so not even a current sensor is needed.</td></tr><tr><th>If it is wrong</th><td>The bus rises with the load, and one converter takes everything: the sign of the droop is wrong.</td></tr></table>
+<calc>
+# One converter at 260 W, 10 Ω
+eq: V_{ea} = \frac{260}{100} = 2.60\ \text{V}
+chk: xe = 260/100 ~ 2.6
+eq: I = \frac{100\times2.60}{400} = 0.65\ \text{A}
+chk: xi = 100*xe/400 ~ 0.65
+eq: V = 399-10\times0.65 = 392.5\ \text{V}
+chk: xv = 399-10*xi ~ 392.5
+The other one, at 340 W:
+eq: V = 401-10\times0.85 = 392.5\ \text{V}
+chk: xw = 401-10*0.85 ~ 392.5
+Both agree on the same bus voltage. That is why the sharing stops exactly there.
+# How good must the set values be for ± 5 %?
+eq: \frac{\Delta V}{V} = 0.05\times1.88\ \% = 0.09\ \%
+chk: sp = 0.05*1.875 ~ 0.094
+Hard to buy. So better sharing needs more droop, or a wire between the converters.
+</calc>
+<p><b>Other ways.</b> With a <b>share bus</b>, one extra wire carries the average current, and each converter corrects itself to this value. The bus stays at 400 V, but a broken wire is a new kind of fault. A study of droop with real power supplies [3] came to a similar rule: for a sharing accuracy of 10 %, the output voltages had to be set within 0.35 %.</p>
+
+<h3>Module 10: Meter</h3>
+<table class="mod"><tr><th>Job</th><td>Measure like a power analyzer behind an EMI filter. And measure what this guide is about: the ripple and the share of each phase.</td></tr><tr><th>Goes in</th><td>v, i, iL1, iL2, iC</td></tr><tr><th>Comes out</th><td>Show_P, Show_PF, Show_I, Show_THD, Show_A, Show_I1, Show_I2, Show_rip, Show_IC</td></tr><tr><th>Blocks in the model</th><td>Everything of Step 3</td></tr><tr><th>Formula</th><td>{{tex:I_{rip} = \sqrt{\overline{i^2}-\sum_{n=1}^{40} I_n^2} }}</td></tr><tr><th>On a real bench</th><td>A power analyzer, two current probes, and a wide-band RMS meter.</td></tr><tr><th>If it is wrong</th><td>Show_rip shows something large even without switching: Sum_all does not go to the lower input of <b>above</b>.</td></tr></table>
+<p><b>What is new compared with guide 2?</b> Four more signals run through the same average over 10 µs: the two choke currents, the square of the line current and the square of the capacitor current. The square of the RMS value has all frequencies in it. Take away the harmonics up to 40, and the ripple is left.</p>
+<p><b>Class A instead of Class D.</b> The limits of guide 2 depend on the power and end at 600 W. This converter takes a little more, so the fixed limits of Class A in IEC 61000-3-2 [4] apply: for example 2.30 A for the third harmonic and 1.14 A for the fifth. Show_A is the worst harmonic as a share of its limit.</p>
+<calc>
+# From the readings of Step 7, 230 V, half a period apart
+eq: PF = \frac{605.3}{230\times2.636} = \frac{605.3}{606.3} = 0.998
+chk: mp = 605.3/(230*2.636) ~ 0.998
+# Third harmonic limit in percent of the current
+eq: \frac{2.30}{2.636} = 87\ \%
+chk: ml = 2.30/2.636*100 ~ 87.3
+Class A is generous at this power. A good PFC uses only 13 % of it.
+# Average of a choke current
+A rectified sine wave of 2.636 A RMS has an average of
+eq: 0.9\times2.636 = 2.37\ \text{A}
+chk: ma = 0.9003*2.636 ~ 2.373
+eq: \frac{2.37}{2} = 1.19\ \text{A in each choke}
+chk: mb = ma/2 ~ 1.187
+Show_I1 and Show_I2 read 1.180 A.
+</calc>
+
+
+<h2 class="new">The finished block: every setting of its mask</h2>
+<p>The finished model packs everything into one block, <b>Interleaved_PFC_Cell</b>. Double-click it to see this mask. Inside are both models, the equations and the switching circuit. The table shows which value goes into which component, and how the mask converts its unit. The loop gains are not typed in: the mask calculates them from the parts, with the formulas of Part F.</p>
+<masktable>
+# Sine, V_ac | Simulink > Sources > Sine Wave, Simscape > Electrical > Electrical Sources > Controlled Voltage Source
+Amplitude | V_ac | V_ac | 230 | V | Line voltage, RMS | V_ac*sqrt(2)
+Frequency (rad/sec) | f_line | f_l | 50 | Hz | Line frequency | 2*pi*f_line
+# D1 to D4 | Simscape > Electrical > Semiconductors & Converters > Diode: the bridge
+Forward voltage | V_f | V_f | 0.8 | V | Voltage of a conducting diode | =
+On resistance | R_d_mOhm | R_d | 50 | mΩ | Slope of the diode curve | R_d = R_d_mOhm*1e-3
+# L1, L2 | Simscape > Electrical > Passive > Inductor
+Inductance | L_uH | L | 600 | µH | Choke of each phase | L = L_uH*1e-6
+Series resistance | R_L_mOhm | R_L | 180 | mΩ | Winding at 100 °C | R_L = R_L_mOhm*1e-3
+# Q1, Q2 | Simscape > Electrical > Semiconductors & Converters > MOSFET (Ideal, Switching)
+Drain-source on resistance | R_on_mOhm | R_on | 150 | mΩ | Transistor, hot | R_on = R_on_mOhm*1e-3
+Threshold voltage | - | V_th | 6 | V | On above, off below | -
+# D5, D6 | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | V_D | V_D | 1 | V | Boost diodes | =
+On resistance | R_bd_mOhm | R_bd | 100 | mΩ | Slope of the diode curve | R_bd = R_bd_mOhm*1e-3
+# C_bus | Simscape > Electrical > Passive > Capacitor
+Capacitance | C_uF | C | 540 | µF | Ripple and hold-up time | C = C_uF*1e-6
+Series resistance | ESR_mOhm | ESR | 100 | mΩ | Heat of the ripple current | ESR = ESR_mOhm*1e-3
+Capacitor voltage at the start | V_o | V_o | 400 | V | Set value of the bus without load | V_start = V_o - R_dr*P_o/V_o
+# Load_stays, Load_drops | Simscape > Electrical > Passive > Constant Power Load
+Consumed power, both together | P_o | P_o | 600 | W | The converter behind the bus | =
+Share of Load_stays | P_low_pct | P_low | 10 | % | What is left in the fault. Load_drops has the rest | P_low = P_low_pct/100
+# Saw_1, Saw_2 | Simulink > Sources > Repeating Sequence
+Time values | f_sw_kHz | f_s | 100 | kHz | Switching frequency of a phase | f_sw = f_sw_kHz*1e3; [0 1/f_sw]; [0 0.4999 0.5 1]/f_sw
+# Kp_1, Kp_2, Ki_1, Ki_2 | Simulink > Math Operations > Gain: current loops
+Gain | f_ci_kHz | f_c | 8 | kHz | Crossover of both current loops | Kp_i = 2*pi*f_ci*L/V_o; Ki_i = Kp_i*2*pi*f_ci/8
+# Kp_v, Ki_v, pole_w | Simulink > Math Operations > Gain: voltage loop
+Gain | f_cv | f_cv | 10 | Hz | Crossover of the voltage loop | Kp_v = 2*pi*f_cv*C*V_o/K_m; Ki_v = Kp_v*2*pi*f_cv/4; f_p = 4*f_cv
+# droop | Simulink > Math Operations > Gain
+Gain | R_dr | R_d | 5 | Ω | Active droop. 0 switches it off | R_dr*K_m/V_o
+# K_m, V_ea, I_limit, OVP | Simulink: multiplier and limits
+Gain | K_m | K_m | 200 | W/V | Power for 1 V of V_ea | =
+Upper limit | V_ea_max | V_ea,max | 4 | V | Highest power, 800 W | =
+Upper limit | I_lim | I_lim | 7 | A | Highest current command of one phase | =
+Switch on point | V_ovp | V_ovp | 430 | V | Over-voltage protection. It ends 20 V lower | =
+# Whole block | not a component
+outside only | fault_mode |  | Phase 2 fails |  | None, Mains lost, Load drops or Phase 2 fails | F_line_en = double(fault_mode == 2); F_load_en = double(fault_mode == 3); F_ph_en = double(fault_mode == 4)
+</masktable>
+<h3>Ports of the block</h3>
+<table>
+<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
+<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
+<tr><td>v_ac_beh, v_ac_ee</td><td>Simulink outputs 1, 2</td><td>Line voltage, V (equations, Simscape)</td></tr>
+<tr><td>i_choke_1_beh, i_choke_1_ee</td><td>Simulink outputs 3, 4</td><td>Current of choke 1, A. Simscape shows the ripple, the equations show the average</td></tr>
+<tr><td>i_choke_2_beh, i_choke_2_ee</td><td>Simulink outputs 5, 6</td><td>Current of choke 2, A</td></tr>
+<tr><td>V_bus_beh, V_bus_ee</td><td>Simulink outputs 7, 8</td><td>Bus voltage, V</td></tr>
+</table>
+
+<h2>Step 1. Make an empty model</h2>
+<ol>
+<li>Start MATLAB and click <b>Simulink</b> on the Home tab. Choose <b>Blank Model</b>.</li>
+<li>Save it as <code>interleaved_handson</code> in a folder of your own.</li>
+<li>Click <b>Library Browser</b> on the Simulation tab. You need two branches: <b>Simulink</b> and <b>Simscape</b>.</li>
+</ol>
+
+<h2>Step 2. The power stage</h2>
+<p>These are the <b>modules 1, 2 and 4</b>. Build phase 1 first, then copy it for phase 2. Place the blocks like in the picture. The wires are then short and easy to check.</p>
+{{build:2}}
+{{fig:m2.png|The power stage. S2PS_q1 and S2PS_q2 have no input yet, so both transistors stay off.|big}}
+<div class="box"><p><b>Goto and From: a wire without a line.</b> Every <b>From</b> block delivers the signal of the <b>Goto</b> block with the same tag. Type the tags exactly like this: <code>v</code>, <code>i</code>, <code>iL1</code>, <code>iL2</code>, <code>iC</code>, <code>vo</code>. The small antenna signs in the pictures mark signals that were recorded for this guide. You do not need them.</p></div>
+
+<h2>Step 3. The meter</h2>
+<p>This is the largest step, but you do it only once. It is <b>module 10</b>. Place it to the right of the power stage.</p>
+{{blocks:3}}
+{{wires:3}}
+<p><b>The outputs of split, from the top:</b> 1 is the power. 2 and 3 are the forty sine parts and the forty cosine parts. 4 and 5 are the averages of the two choke currents. 6 is the average of i², and 7 the average of i<sub>C</sub>².</p>
+{{fig:m3.png|The left half: average of each switching period, four products, and the average over the last line cycle.|0.48,0,0.785,1|big}}
+{{fig:m3.png|The right half: from the averages to the nine displays.|0.78,0,1,1|big}}
+
+<h2>Step 4. Two current loops, both phases in step</h2>
+<p>Now both transistors get a gate signal: <b>modules 3 and 5</b>. The command is still a fixed conductance, 0.0118 A/V, and there is no voltage loop yet. Build loop 1, select it, copy it, and change the numbers in the names from 1 to 2.</p>
+{{build:4}}
+{{fig:m4.png|The two current loops. Command and duty feed-forward on the left are common to both.|0,0.55,0.44,1|big}}
+<ol>
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>. Set <b>Stop time</b> = <code>0.06</code>, <b>Type</b> = Variable-step, <b>Solver</b> = <code>ode23t</code>, <b>Max step size</b> = <code>2e-7</code> and <b>Relative tolerance</b> = <code>1e-4</code>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>T</kbd> to run. The displays show the last line cycle.</li>
+<li>Open <b>Scope_i</b> and zoom in on 55 ms. There the mains is at its crest.</li>
+</ol>
+<read>
+Power | Show_P | 620.7 W
+Power factor | Show_PF | 0.999
+Average current of choke 1, choke 2 | Show_I1, Show_I2 | 1.222 A, 1.222 A
+Ripple of the mains current | Show_rip | 0.766 A
+Bus capacitor current | Show_IC | 1.72 A
+Ripple of one choke at 55 ms, peak to peak | Scope_i, channel 1 | 1.09 A
+Ripple of the mains current at 55 ms | Scope_i, channel 3 | 2.17 A
+</read>
+{{fig:w4.png|Both carriers in step. The two choke currents lie on top of each other, and the sum has twice the ripple.}}
+<p>Part B gave 1.01 A and 2.03 A. The model shows 7 % more. Here the bus is not at 400 V, because nobody controls it yet, and a higher bus means more ripple.</p>
+
+<h2>Step 5. Shift the second carrier</h2>
+<p>One block changes, and nothing else.</p>
+<ol>
+<li>Double-click <b>Saw_2</b>. Set <b>Time values</b> = <code>[0 4.999e-6 5e-6 1e-5]</code> and <b>Output values</b> = <code>[0.5 1 0 0.5]</code>.</li>
+<li>Run again.</li>
+</ol>
+<read>
+Power | Show_P | 620.7 W
+Ripple of the mains current | Show_rip | 0.196 A
+Bus capacitor current | Show_IC | 1.28 A
+Ripple of the mains current at 55 ms, peak to peak | Scope_i, channel 3 | 0.81 A
+</read>
+{{fig:w5.png|Half a period apart. While one current rises, the other one falls. The sum has a small ripple at twice the frequency.}}
+<ul>
+<li><b>The mains ripple falls to a quarter</b>, from 0.766 A to 0.196 A.</li>
+<li><b>The capacitor current falls by 26 %.</b> Its heat goes with the square, so it falls by 45 %.</li>
+<li><b>Each choke has the same ripple as before.</b> That was the common mistake of idea 1.</li>
+</ul>
+
+<h2>Step 6. Voltage loop, multiplier and feed-forward</h2>
+<p>This is <b>module 7</b>, and it exists only once. Delete <b>g_fixed</b> and its wire first.</p>
+{{build:6}}
+{{fig:m6.png|One voltage loop and one multiplier for both phases.|0,0.79,0.31,1|big}}
+<read>
+Power | Show_P | 605.3 W
+Current | Show_I | 2.636 A
+Power factor | Show_PF | 0.998
+Distortion | Show_THD | 5.7 %
+Worst harmonic, share of its Class A limit | Show_A | 13 %
+Average current of choke 1, choke 2 | Show_I1, Show_I2 | 1.180 A, 1.180 A
+Bus voltage, lowest and highest | Scope_vo, last 20 ms | 396.0 V, 405.4 V
+</read>
+{{fig:w6.png|Mains, choke currents and bus voltage with the loop closed.|big}}
+<p>V_ea is 2.95 V on average. Part F gave 3.16 V for an efficiency of 95 %. The model has no switching loss, so it needs less. The bus ripple is 9.5 V, and Part D gave 8.8 V.</p>
+
+<h2>Step 7. Experiments</h2>
+<h3>Mains voltage, in step and half a period apart</h3>
+<ol>
+<li>For another mains voltage change four blocks. For 90 V: <b>Mains</b>, Amplitude = <code>90*sqrt(2)</code>. <b>ff1</b> and <b>ff2</b>, Initial condition = <code>0.9*90</code>. <b>S</b>, Gain = <code>90</code>.</li>
+<li>Run each voltage twice: once with Saw_2 like Saw_1 (0°), and once with the shifted values of Step 5 (180°).</li>
+</ol>
+{{runs:1|V AC|Shift, °|Current, A|PF|THD, %|Class A, %|Choke ripple at the crest, A|Sum ripple at the crest, A|Mains ripple, A RMS|Capacitor, A RMS}}
+{{fig:w7.png|Left: what is left of the ripple, formula of Part B as a line, model as points. Right: capacitor current at three mains voltages.|big}}
+<ul>
+<li><b>The crest values fit Part B.</b> At 90 V: 1.42 A and 0.79 A, calculated 1.45 A and 0.77 A.</li>
+<li><b>The capacitor current fits the table of Part D:</b> 3.24 A and 2.03 A in the model, 3.27 A and 2.01 A by hand.</li>
+<li><b>Power factor and THD do not care about the shift.</b> Interleaving helps the filter and the capacitor, not the harmonics.</li>
+</ul>
+<h3>Load</h3>
+<p>Go back to 230 V and 180°. Change <b>Load</b>, and start <b>Int_v</b> and <b>pole</b> at 1.02 × load / 200.</p>
+{{runs:2|Load, W|Power, W|Current, A|PF|THD, %|Class A, %}}
+<p>At light load the THD is high. Each phase now has so little current that it stops in every period for most of the sine wave: discontinuous conduction, as in guide 3. The harmonics in ampere stay small, so the limit is far away. Step 9 will improve it.</p>
+
+<h2>Step 8. Who shares the current?</h2>
+<p>Now replace the second loop by a copy of the first pulse, <b>module 6</b>, and make the parts a little different. Delete the wire from <b>PWM_2</b> to To_q2, and move To_q2 to the right.</p>
+{{build:8}}
+{{fig:m8.png|The switch Loop_2. Up: phase 2 has its own loop. Down: it gets the pulse of phase 1, 5 µs later.|0.23,0.41,0.49,0.78|big}}
+<ol>
+<li><b>Copied pulse, equal parts:</b> double-click <b>Loop_2</b>, so that it connects the lower input. Run.</li>
+<li><b>Copied pulse, a weaker diode:</b> set <b>D6</b>, Forward voltage = <code>1.8</code>. Run.</li>
+<li><b>Two loops, the same diode:</b> switch Loop_2 up. Run.</li>
+<li><b>Two loops, sensor 2 reads 5 % too much:</b> set D6 back to <code>1</code>, and <b>Sense_2</b>, Numerator = <code>[1.05]</code>. Run.</li>
+<li><b>Two loops, choke 2 is 20 % smaller:</b> set Sense_2 back to <code>[1]</code>, and <b>L2</b>, Inductance = <code>480e-6</code>. Run. Then go back to 600e-6.</li>
+</ol>
+{{runs:1|Own loop, 1 = yes|Diode D6, V|Sensor 2|L2, µH|Average i_L1, A|Average i_L2, A|Peak 1, A|Peak 2, A|THD, %}}
+{{fig:w8.png|The two choke currents, averaged over each switching period, for the first three runs.|big}}
+<ul>
+<li><b>Equal parts, copied pulse:</b> even this is not equal, 1.10 A and 1.21 A. The copy comes 5 µs late, as in Part G. The THD rises from 5.7 % to 12.8 %.</li>
+<li><b>0.8 V more in one diode:</b> 1.49 A and 1.01 A. One phase works 48 % more than the other one.</li>
+<li><b>Two loops hide the bad diode completely:</b> 1.182 A and 1.182 A.</li>
+<li><b>They cannot hide a bad sensor.</b> 1.214 / 1.156 = 1.05, exactly the error of the sensor.</li>
+<li><b>A smaller choke changes the peak, not the average:</b> 2.61 A instead of 2.47 A.</li>
+</ul>
+
+<h2>Step 9. Phase shedding</h2>
+<p>This is <b>module 8</b>. Delete the wire from <b>Loop_2</b> to To_q2.</p>
+{{build:9}}
+{{fig:m9.png|En_2 = 1 lets the pulses of phase 2 through. En_2 = 0 stops them.|0.23,0.41,0.49,0.78|big}}
+<ol>
+<li>Run 600 W with two phases: <b>En_2</b> = <code>1</code>, <b>share</b> = <code>0.5</code>.</li>
+<li>Run 600 W with one phase: <b>En_2</b> = <code>0</code>, <b>share</b> = <code>1</code>.</li>
+<li>The same two runs with 120 W. Start Int_v and pole at <code>0.612</code>.</li>
+</ol>
+{{runs:1|Load, W|Phases|Power, W|THD, %|Average i_L1, A|Average i_L2, A|Peak 1, A|Mains ripple, A RMS|Capacitor, A RMS}}
+{{fig:w9.png|Mains and choke currents at 120 W, with two phases and with one.}}
+<ul>
+<li><b>At 120 W one phase is better:</b> THD 17.5 % instead of 41.1 %. Its current is twice as large and stays continuous for longer.</li>
+<li><b>The ripple doubles,</b> from 0.175 A to 0.339 A. Nothing cancels any more.</li>
+<li><b>At 600 W one phase has a peak of 4.37 A.</b> Module 8 gave 4.4 A. The current fits, but transistor and choke are made for half of the power, so the heat does not.</li>
+</ul>
+<p>The saved switching loss and core loss of Part H do not show up in Show_P, because the model has neither of them.</p>
+
+<h2>Step 10. Make your own blocks and a 4-channel scope</h2>
+<ol>
+<li>Go back to 600 W, En_2 = 1, share = 0.5, and Int_v and pole = 3.05.</li>
+<li>Hold <kbd>Shift</kbd> and click L1, I_L1, PS_iL1, Q1, D5 and S2PS_q1. Press <kbd>Ctrl</kbd>+<kbd>G</kbd>. They become one block. Name it <code>Boost_Phase_1</code>. Do the same with L2, I_L2, PS_iL2, Q2, D6 and S2PS_q2: <code>Boost_Phase_2</code>.</li>
+<li>Double-click each block. Name its ports <code>gate</code>, <code>iL</code>, <code>rect_plus</code>, <code>bus_plus</code> and <code>minus</code>. Go back up.</li>
+<li>Select a block and press <kbd>Ctrl</kbd>+<kbd>M</kbd>. In the Mask Editor add two <b>Edit</b> parameters:</li>
+</ol>
+<table>
+<thead><tr><th>Name</th><th>Prompt</th><th>Value</th><th>Type inside the block</th></tr></thead>
+<tr><td><code>L_uH</code></td><td>Choke [uH]</td><td>600</td><td>L1 or L2, Inductance = <code>L_uH*1e-6</code></td></tr>
+<tr><td><code>R_on_mOhm</code></td><td>Transistor on-resistance [mOhm]</td><td>150</td><td>Q1 or Q2, On resistance = <code>R_on_mOhm*1e-3</code></td></tr>
+</table>
+<ol start="5">
+<li>Save the mask. Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look inside, and type the names in the two components.</li>
+<li>Add the scope. In its settings choose 4 input ports and a layout of 4 rows.</li>
+</ol>
+{{build:10}}
+{{fig:m10.png|Your own two blocks in the power stage. Choke, transistor and boost diode are inside.|0,0,0.46,0.33|big}}
+<p>Run with 600 µH. Then type 300 µH in both masks. The current loops must know the new choke: set <b>Kp_1</b> and <b>Kp_2</b> to <code>0.0377</code>, and <b>Ki_1</b> and <b>Ki_2</b> to <code>237</code>.</p>
+<read>
+600 µH: distortion, mains ripple | Show_THD, Show_rip | 5.7 %, 0.194 A
+600 µH: highest choke current | Scope, channel 2, Max | 2.46 A
+300 µH: distortion, mains ripple | Show_THD, Show_rip | 13.4 %, 0.371 A
+300 µH: highest choke current | Scope, channel 2, Max | 3.14 A
+</read>
+<p>With half of the inductance, the interleaved converter still has only half of the mains ripple that the 600 µH chokes had in step: 0.371 A instead of 0.759 A. The price is the THD, because the current stops earlier. Go back to 600, 0.0754 and 474, and save the model.</p>
+
+<h2>Step 11. Active droop: two converters on one bus</h2>
+<p>This is <b>module 9</b>. It needs a new, small model, because sharing takes seconds, not microseconds. Each complete PFC converter becomes one current source that delivers its power, with the 100 Hz pulsing, but without switching.</p>
+<ol>
+<li>Make a new Blank Model and save it as <code>droop_bench</code>.</li>
+<li>Build converter A, copy it, and change A to B in the names and tags. Set <b>V_set_B</b> to <code>399</code>.</li>
+</ol>
+{{build:11}}
+{{fig:m11.png|The power part of the bench: two current sources, two capacitors, two cables, one load.|0,0,0.6,0.49|big}}
+{{fig:m11.png|Two voltage loops with droop. The droop runs backwards below each loop.|0,0.52,0.56,1|big}}
+{{fig:m11.png|Averages over 10 ms, with displays and scope.|0.63,0,1,0.45}}
+<p><b>How to read it.</b> <b>K_m</b> turns V_ea into watts. <b>Pulse</b> is 1 − cos(2ωt), the pulsing power of the mains. Divided by the bus voltage, it becomes the current of the converter. <b>I_est</b> calculates the average current from V_ea, and <b>R_d</b> turns it into volts. <b>v_ok</b> keeps the divider away from zero at the very start.</p>
+<ol start="3">
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>: <b>Stop time</b> = <code>4</code>, <b>Solver</b> = <code>ode23t</code>, <b>Max step size</b> = <code>5e-4</code>, <b>Relative tolerance</b> = <code>1e-4</code>.</li>
+<li>Run four times, with <b>R_d_A</b> and <b>R_d_B</b> = <code>0</code>, <code>5</code>, <code>10</code> and <code>20</code>.</li>
+<li>Set both to <code>10</code> and <b>Load</b> to <code>300</code>. Run once more.</li>
+</ol>
+{{runs:1|Droop, Ω|I_A, A|I_B, A|Difference, A|P_A, W|P_B, W|Bus, V}}
+<read>
+300 W, 10 Ω: current of A, of B | Show_IA, Show_IB | 0.479 A, 0.278 A
+300 W, 10 Ω: bus voltage | Show_V | 396.3 V
+</read>
+{{fig:w11.png|Without droop the currents run apart until converter A reaches its limit. With droop they stop.|big}}
+<ul>
+<li><b>Without droop</b> A goes to its limit of 400 W, and B gets the rest. The bus stays at 399 V, the set value of B, because A no longer controls anything.</li>
+<li><b>With droop</b> the difference is 0.40 A, 0.20 A and 0.10 A. That is 2 V divided by R<sub>d</sub>, as in Part I.</li>
+<li><b>At half load the difference is the same,</b> 0.20 A. In percent it is twice as much. Droop shares well where it matters, at full load.</li>
+<li><b>The bus pays:</b> 385 V with 20 Ω.</li>
+</ul>
+
+<h2 class="new">The finished model</h2>
+<p>Open <code>PFC_G4_Interleaved.slx</code> and press <kbd>Ctrl</kbd>+<kbd>T</kbd>. Both models sit inside one masked block, Interleaved_PFC_Cell. The fault comes at 40 ms and lasts 20 ms. A droop of 5 Ω is built in, so at full load the bus settles near 392.5 V, not at 400 V. Open the Scope: each channel shows both models. You should read:</p>
+<table>
+<thead><tr><th rowspan="2">230 V, 600 W, droop 5 Ω</th><th colspan="2">Phase 2 fails</th><th colspan="2">Mains lost</th><th colspan="2">Load drops to 10 %</th></tr><tr><th>Equations</th><th>Simscape</th><th>Equations</th><th>Simscape</th><th>Equations</th><th>Simscape</th></tr></thead>
+<tr><td>Choke 1 and choke 2 before the fault, A RMS</td><td>1.314</td><td>1.317</td><td>1.314</td><td>1.317</td><td>1.314</td><td>1.317</td></tr>
+<tr><td>Choke 1 during the fault, A RMS</td><td>2.628</td><td>2.641</td><td>0</td><td>0</td><td>0.663</td><td>0.675</td></tr>
+<tr><td>Choke 2 during the fault, A RMS</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0.663</td><td>0.675</td></tr>
+<tr><td>Lowest bus voltage, V</td><td>388.4</td><td>388.1</td><td>330.8</td><td>330.4</td><td>381.2</td><td>381.1</td></tr>
+<tr><td>Highest bus voltage, V</td><td>398.4</td><td>398.2</td><td>430.1</td><td>430.4</td><td>426.0</td><td>425.9</td></tr>
+<tr><td>Highest current of choke 1, average of 10 µs, A</td><td>3.83</td><td>3.85</td><td>7.00</td><td>7.14</td><td>1.93</td><td>1.95</td></tr>
+</table>
+<p>One run takes about two minutes. The bus voltages of both models differ by less than 0.4 %. Choose the fault in the mask: <b>Fault</b>.</p>
+{{fig:final.png|The finished model. Phase 2 stops from 40 to 60 ms, and phase 1 takes over.|big}}
+<h3>What the picture shows</h3>
+<ul>
+<li><b>At 40 ms:</b> Q2 stops, and the command of phase 1 doubles at the same moment. The bus does not notice.</li>
+<li><b>40 to 60 ms:</b> choke 1 carries 3.85 A at the crest, twice as much as before.</li>
+<li><b>At 60 ms:</b> phase 2 comes back with a short pulse of 1.8 A. Its integrator had been running while nothing happened. A real controller holds the integrator at zero while a phase is off.</li>
+<li><b>The bus</b> starts at 392.5 V, climbs a little, and comes back slowly. The start values are for 95 % efficiency, and the model is better than that. Droop needs about 0.4 s to settle (Part I).</li>
+</ul>
+<h3>The other two faults</h3>
+<ul>
+<li><b>Mains lost:</b> the bus falls to 330 V after 20 ms. Droop costs hold-up time, because the bus starts lower:</li>
+</ul>
+<calc>
+eq: V = \sqrt{392.5^2-44\,444} = 331\ \text{V}
+chk: hv = sqrt(392.5**2-2*600*0.02/C) ~ 331.1
+From 400 V it would be 340 V. Only a little is left above the 320 V that the next converter needs.
+chk: hw = sqrt(400**2-2*600*0.02/C) ~ 339.9
+</calc>
+<ul>
+<li><b>Load drops:</b> the bus rises to 426 V. The protection at 430 V does not have to act.</li>
+</ul>
+<div class="box ask"><p><b>A better controller is only half of the answer.</b> The model survives the loss of a phase, because phase 1 may carry 7 A. A real choke and a real transistor get hot in this state. At 230 V that is acceptable for a short time. At 90 V, phase 1 alone would need 9.9 A. The limit stops it at 7 A, and the bus breaks down. So a real converter also tells the load to take less.</p></div>
+
+<h2>When something goes wrong</h2>
+<table>
+<thead><tr><th>What you see</th><th>Cause and fix</th></tr></thead>
+<tr><td>Error: a From block has no matching Goto</td><td>A tag is spelled differently. <code>iL1</code> and <code>il1</code> are different names.</td></tr>
+<tr><td>Error about an algebraic loop</td><td><b>Sense_1</b> or <b>Sense_2</b> is missing.</td></tr>
+<tr><td>Error about the size of a signal at <b>split</b></td><td>The Demux needs <code>[1 40 40 1 1 1 1]</code>, and both sine blocks need the list <code>(1:40)</code>.</td></tr>
+<tr><td>Error: time values must increase, or different lengths</td><td>In <b>Saw_2</b>, change Time values and Output values together, and only then click OK. Both need four numbers.</td></tr>
+<tr><td>One choke current is zero, the other one is twice as large</td><td>S2PS_q2 gets no signal. Check the tag <code>q2</code> at both ends.</td></tr>
+<tr><td>One choke current goes to 7 A or more</td><td>Sense_1 and Sense_2 are swapped, or you copied the duty signal instead of the pulse (module 6).</td></tr>
+<tr><td>In Step 9 the bus falls with one phase</td><td><b>share</b> must be 1 when En_2 is 0.</td></tr>
+<tr><td>In Step 11 the bus goes to thousands of volts</td><td>The current source is upside down. Its arrow must point to the plus side of the capacitor.</td></tr>
+<tr><td>In Step 11 the solver finds no start values</td><td><b>v_ok</b> is missing, or the start voltage of C_A and C_B is not 395 V.</td></tr>
+<tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default.</td></tr>
+</table>
+
+<div class="box warn"><p><b>Before you try this on a bench.</b> Every part of this circuit is connected directly to the mains, and the bus has 400 V DC. Both can kill. The capacitor stores 43 J and stays charged after you unplug. Discharge it and measure before you touch anything. A boost converter without a working voltage loop can raise its bus until the capacitor explodes, so test with a low voltage from an isolated, current-limited supply first, and work with someone qualified. Use differential probes. Never connect the ground clip of a normal oscilloscope probe to this circuit. This guide is a study design. It has not been built or tested as hardware.</p></div>
+
+<h2>Practice: three small projects</h2>
+<p>Try each one before you read the answers at the end.</p>
+<ol>
+<li><b>Another bus voltage for 230 V.</b> At which bus voltage would the ripple vanish exactly at the crest of 230 V? Is that a good idea?</li>
+<li><b>Current balance.</b> Two loops, and each sensor has a tolerance of ± 2 %. How far apart can the phases be, and what is the highest peak of a phase at 90 V?</li>
+<li><b>Better set values.</b> The two converters of Step 11 get references with ± 0.1 % instead of ± 0.25 %. Which droop resistance gives the same sharing as 10 Ω before? What is the bus voltage then?</li>
+</ol>
+
+<h2>Choosing real parts</h2>
+<ul>
+<li><b>Bridge:</b> 600 V, at least 15 A, on a heat sink for 15 W.</li>
+<li><b>Q1, Q2:</b> MOSFET for 600 V or 650 V with at most 150 mΩ when hot. Take both from the same type.</li>
+<li><b>D5, D6:</b> silicon carbide diodes, 650 V, 4 A to 6 A.</li>
+<li><b>L1, L2:</b> Kool Mµ toroid 0077083A7, 110 turns of 1.0 mm wire, as in guide 2.</li>
+<li><b>C_bus:</b> two of 270 µF, 450 V, 105 °C. Together they need more than 1.1 A at 100 Hz and 1.8 A at high frequency.</li>
+<li><b>Controller:</b> an interleaving PFC controller for continuous conduction with one current input for each phase, for example UCC28070 [1]. A finished 300 W design with it is described in [5].</li>
+</ul>
+
+<h2>What to remember</h2>
+<ul>
+<li>Two phases, half a period apart. Each works at f<sub>s</sub>, and mains and capacitor see 2 f<sub>s</sub>.</li>
+<li>What is left of the ripple: {{tex:K = \frac{1-2D}{1-D} }} below D = 0.5, and {{tex:K = \frac{2D-1}{D} }} above. It is zero at v = V<sub>o</sub>/2.</li>
+<li>For the same mains ripple, two small chokes store one third of the energy of one large choke.</li>
+<li>Phases do not share by themselves. Give each one its own current loop. Then the sharing is as good as the sensors.</li>
+<li>At light load, switch a phase off and double the command of the other one.</li>
+<li>Complete converters in parallel need droop or a share wire: {{tex:\Delta I = \Delta V_{set}/R_d}}.</li>
+<li>Droop costs bus voltage: {{tex:V = V_{set}-R_d\,I}}. The bus must stay above the crest of the highest mains.</li>
+</ul>
+
+<h2 class="new">Answers</h2>
+<p><b>1. Another bus voltage.</b></p>
+<calc>
+The ripple vanishes at half of the bus voltage:
+eq: V_o = 2\times325.3 = 651\ \text{V}
+chk: a1 = 2*sqrt(2)*230 ~ 650.5
+</calc>
+<p>Not a good idea. Transistors, diodes and capacitors for more than 800 V cost more and lose more, and the converter behind the bus would need them, too. At 90 V nothing would be gained. The crest is also only one moment of the sine wave.</p>
+<p><b>2. Current balance.</b> The worst case is one sensor 2 % high and the other one 2 % low:</p>
+<calc>
+eq: \frac{I_1}{I_2} = \frac{1.02}{0.98} = 1.041
+chk: b1 = 1.02/0.98 ~ 1.0408
+4 % apart. The phase whose sensor reads too little carries
+eq: \hat I_1 = \frac{4.96}{0.98} = 5.06\ \text{A}
+chk: b2 = I1/0.98 ~ 5.065
+With half of the ripple:
+eq: \hat I_L = 5.06+\frac{1.45}{2} = 5.79\ \text{A}
+chk: b3 = b2+dI/2 ~ 5.788
+</calc>
+<p>0.1 A more than before. The limit of 7 A and the core have room for it.</p>
+<p><b>3. Better set values.</b></p>
+<calc>
+eq: \Delta V_{set} = 2\times0.001\times400 = 0.8\ \text{V}
+chk: c1 = 2*0.001*400 ~ 0.8
+The same difference of 0.20 A needs
+eq: R_d = \frac{0.8}{0.20} = 4\ \Omega
+chk: c2 = c1/0.2 ~ 4.0
+eq: V = 400-4\times0.75 = 397\ \text{V}
+chk: c3 = 400-c2*0.75 ~ 397
+</calc>
+<p>397 V instead of 392.5 V. A good reference buys a stiff bus. But the controller also settles more slowly. With 4 Ω, m is 1.0 V per V:</p>
+<calc>
+eq: \tau = \frac{1+0.068\times1.0}{1.07\times1.0} = 1.0\ \text{s}
+chk: c4 = (1+0.068)/1.07 ~ 0.998
+</calc>
+
+<h3>Sources</h3>
+<p>[1] Texas Instruments, “UCC28070 interleaving continuous conduction mode PFC controller,” data sheet. [Online]. Available: https://www.ti.com/lit/ds/symlink/ucc28070.pdf<br>
+[2] <i>Electromagnetic compatibility of multimedia equipment: Emission requirements</i>, CISPR 32.<br>
+[3] B. T. Irving and M. M. Jovanović, “Analysis, design, and performance evaluation of droop current-sharing method,” in <i>Proc. IEEE Appl. Power Electron. Conf. (APEC)</i>, 2000, vol. 1, pp. 235–241.<br>
+[4] <i>Electromagnetic compatibility (EMC), Part 3-2: Limits for harmonic current emissions (equipment input current ≤ 16 A per phase)</i>, IEC 61000-3-2.<br>
+[5] Texas Instruments, “UCC28070 300-W interleaved PFC pre-regulator design review,” Appl. Rep. SLUA479. [Online]. Available: https://www.ti.com/lit/pdf/slua479<br>
+[6] R. W. Erickson and D. Maksimović, <i>Fundamentals of Power Electronics</i>, 3rd ed. Cham, Switzerland: Springer, 2020.</p>
+<p>The core is the one of guide 2. The resistances, forward voltages, the output capacitance of Q1 and the core loss in Part H are assumed, typical values. No measured data were used. Every result here is a calculation or a simulation.</p>
+
+</body>
+</html>

@@ -99,16 +99,17 @@ SIM = {"DiscretePulseGenerator": "Sources > Pulse Generator", "Step": "Sources >
        "Selector": "Signal Routing > Selector", "Abs": "Math Operations > Abs", "Delay": "Discrete > Delay", "TransferFcn": "Continuous > Transfer Fcn",
        "ManualSwitch": "Signal Routing > Manual Switch", "SumOfElements": "Math Operations > Sum of Elements", "Signum": "Math Operations > Sign"}
 FL = {"Electrical Reference": "Connectors & References", "Voltage Sensor": "Sensors & Transducers",
-      "Current Sensor": "Sensors & Transducers", "Controlled Voltage Source": "Electrical Sources",
+      "Current Sensor": "Sensors & Transducers", "Controlled Voltage Source": "Electrical Sources", "Controlled Current Source": "Electrical Sources",
       "DC Voltage Source": "Electrical Sources", "Ideal Transformer": "Electrical Elements"}
 TWO = {"LConn 1": "(+)", "RConn 1": "(−)"}
 SENSOR = lambda q: {"LConn 1": "(+)", "RConn 1": q, "RConn 2": "(−)"}
-ARRIVES = {"Voltage Source": 1, "DC Voltage Source": 1, "Controlled Voltage Source": 1, "Current Source": 1, "Voltage Sensor": 1, "Electrical Reference": 1,
+ARRIVES = {"Voltage Source": 1, "DC Voltage Source": 1, "Controlled Voltage Source": 1, "Controlled Current Source": 1, "Current Source": 1, "Voltage Sensor": 1, "Electrical Reference": 1,
            "Pulse Voltage Source": 1, "Pulse Current Source": 1}            # blocks that come out of the library turned down
 PINS = {"Diode": {"LConn 1": "anode", "RConn 1": "cathode"},
         "MOSFET (Ideal, Switching)": {"LConn 1": "gate", "RConn 1": "drain", "RConn 2": "source"},
         "IGBT (Ideal, Switching)": {"LConn 1": "gate", "RConn 1": "collector", "RConn 2": "emitter"},
         "Controlled Voltage Source": {"LConn 1": "(+)", "RConn 1": "control", "RConn 2": "(−)"},
+        "Controlled Current Source": {"LConn 1": "arrow end", "RConn 1": "control", "RConn 2": "other end"},
         "Voltage Sensor": SENSOR("V"), "Current Sensor": SENSOR("I"),
         "SPST Switch": {"LConn 1": "control", "LConn 2": "contact 1", "RConn 1": "contact 2"},
         "Ideal Transformer": {"LConn 1": "1+", "LConn 2": "1−", "RConn 1": "2+", "RConn 2": "2−"},
