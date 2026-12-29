@@ -9,11 +9,13 @@ Bus model: 500 to 1000 W lowest 384.4 V, 1000 to 500 W highest 415.4 V (without 
     "Cold start: PFC, then LLC, then outputs"                         true     "outputs on after 0.322 s"   
     "Mains failure at full load: outputs never switch off"            true     "lowest bus 45.96 V"         
     "Battery switch closes in less than 10 us"                        true     "6 us"                       
+    "Battery take-over current stays at the 60 A limit"               true     "60.0 A"                     
     "Mains returns: load goes back to the grid by itself"             true     "2.32 s after the mains"     
     "Going back does not pull the 400 V bus under 350 V"              true     "lowest 373.0 V"             
     "Mains gap of 10 ms: no change to battery"                        true     "400 V bus falls to 372.7 V" 
     "Hardware fault: every stage off, although the fault has gone"    true     "V48 30.2 V before the reset"
     "After a reset the system starts again"                           true     "grid mode"                  
+    "Fault of only 10 us: still latched, every stage off"             true     "mode 5"                     
     "Hardware fault in battery mode: battery switch opens"            true     "mode 5"                     
     "Battery empty, no mains: lockout with everything off"            true     "reason: no source"          
     "Mains returns: this lockout clears without a reset"              true     "grid mode"                  
@@ -22,7 +24,7 @@ Bus model: 500 to 1000 W lowest 384.4 V, 1000 to 500 W highest 415.4 V (without 
     "Returned energy of 150 W goes into the pack"                     true     "highest bus 49.63 V"        
     "The same without a battery: the 62 V trip acts"                  true     "after 5.9 ms"               
 
-16 of 16 tests passed
+18 of 18 tests passed
          sup_modulo: 500
           sup_equal: 0
         sup_atleast: 928
@@ -31,7 +33,7 @@ Bus model: 500 to 1000 W lowest 384.4 V, 1000 to 500 W highest 415.4 V (without 
       t_loss_to_ups: 0.0181
                t_hw: 6.0000e-06
             v48_min: 45.9572
-        i_pack_peak: 228.0941
+        i_pack_peak: 60
     v400_min_return: 372.9779
            t_return: 2.3210
             v48_ups: 52.3268

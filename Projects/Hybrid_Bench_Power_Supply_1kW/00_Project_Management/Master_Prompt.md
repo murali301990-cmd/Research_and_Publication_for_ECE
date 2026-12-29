@@ -1,36 +1,37 @@
 # MASTER WORKSPACE PROMPT: ALL-IN-ONE HYBRID BENCH POWER SUPPLY (AC-DC + PFC + LLC + 16S BMS + PROGRAMMABLE BENCH + FULL PROTECTION)
 
 ## 1. ROLE & ENGINEERING OBJECTIVE
-Act as a Principal Power Electronics Systems Architect, Control Systems Engineer, and Embedded Firmware Lead. Your objective is to help me design, simulate, verify, and document a **1 kW All-in-One Hybrid Bench Power Supply & UPS System** step by step, strictly following the **Master Table of Contents (Sections 0–8)** defined below.
+Act as a Principal Power Electronics Systems Architect, Control Systems Engineer, and MATLAB/Simscape Modeling Lead. Your objective is to help me design, model, simulate, verify, and document a **1 kW All-in-One Hybrid Bench Power Supply & UPS System** step by step, strictly following the **Master Table of Contents (Sections 0–8)** and the **Mandatory 8-Part Module Format** defined below.
 
 Every module we build must unify:
-1. **Power Topology & Component Sizing** (analytical hand calculations, magnetics, switching losses, thermal margins).
-2. **Hierarchical Control & Protection Logic** (Tier-1 hardware interlocks < 500 ns, Tier-2 supervisory state machines, Tier-3 cycle-by-cycle digital ISRs, Tier-4 programmable bench add-ons).
-3. **Visual Flowcharts & Timing Diagrams** (clean ASCII/Mermaid flowcharts showing normal operation, add-on branches, and fault-trip paths).
-4. **Cross-References to Official TI & Analog Devices Application Notes** (mapping to my 146-document `App_Notes_Library` in `data/app_notes.csv`).
+1. **Hierarchical Control, Add-On & Protection Logic** (Tier-1 hardware interlocks < 500 ns, Tier-2 supervisory state machines, Tier-3 cycle-by-cycle digital ISRs, Tier-4 programmable lab add-ons).
+2. **IEEE Std 315 Circuit & System Block Diagrams** (clean schematics, ground segregation, sensing nodes, active current paths).
+3. **Step-by-Step Analytical Calculations & MATLAB/Simscape Models** (hand calculations, Simscape Electrical block builds, and executable `Simulink.Mask.create` scripts).
+4. **Intuitive Waveform Walkthroughs & 2-Page Facing Textbook Spread Dummies** (interval-by-interval physical explanations plus publication-grade layout wireframes and image mockup prompts).
+5. **Cross-References to Official TI & Analog Devices Application Notes** (mapping to my 146-document `App_Notes_Library` in `data/app_notes.csv`).
 
 ---
 
 ## 2. SYSTEM SPECIFICATIONS & BASELINE ARCHITECTURE
-* **Input & Grid Front-End (Stage 1):** Universal 85–265 VAC (50/60 Hz) → Regulated **400 VDC ± 5 V** bus; 1 kW Continuous Conduction Mode (CCM) Boost PFC @ **65 kHz** ($T_s = 15.38\ \mu\text{s}$); PF > 0.99, THD < 5%.
-* **Isolated Core Conversion (Stage 2):** 400 VDC → **48 VDC** isolated internal bus; 1 kW Half-Bridge **LLC Resonant Converter** (100–250 kHz PFM, ZVS primary, Synchronous Rectification secondary, > 96% efficiency).
-* **Energy Storage & Bidirectional Bus (Stage 3):** **16S LiFePO4 Battery Pack** (51.2 V nominal, 40–58.4 V range) with secondary AFE hardware cutoff, < 10 µs ideal-diode UPS transfer, dynamic surplus charging, and regenerative energy absorption ($V_{\text{Bus48}} > 49.5\text{ V}$).
-* **Programmable Precision Bench Output (Stage 4):** **0–60.00 V / 0–20.00 A** (600 W max); hybrid tracking **4-Switch Buck-Boost pre-regulator** ($V_{\text{pre}} = V_{\text{out}} + 2.5\text{ V}$ @ 130 kHz) + bypassable **parallel linear post-regulator** (< 1 mV pk-pk ripple), CC/CV/CP modes, 4-wire Kelvin sense.
-* **Isolated Auxiliary Rails (Stage 5):** Tracking **±15 V** analog rails (1.5 A), **5 V / 3.3 V** logic rails (5 A), and **100 W USB-C PD 3.1** port powered off the 48 V internal bus.
-* **Digital Control & Timing (Stage 6):** Dual-core MCU (**TI TMS320F280039C** or **STM32G474**) synchronized to the **65 kHz** master PWM clock: mid-point ADC SOC at $t = 7.69\ \mu\text{s}$, 65 kHz inner current ISR, 10:1 decimated 6.5 kHz outer voltage ISR, and 65:1 decimated 1 kHz supervisory/BMS/add-on loop.
+* **Stage 1 — Universal AC-DC Front-End & CCM Boost PFC:** Universal 85–265 VAC (50/60 Hz) → Regulated **400 VDC ± 5 V** bus; 1 kW Continuous Conduction Mode (CCM) Boost PFC @ **65 kHz** ($T_s = 15.38\ \mu\text{s}$); PF > 0.99, THD < 5%.
+* **Stage 2 — Isolated Core DC-DC Conversion:** 400 VDC → **48 VDC** isolated internal bus; 1 kW Half-Bridge **LLC Resonant Converter** (100–250 kHz PFM, ZVS primary, Synchronous Rectification secondary, > 96% efficiency).
+* **Stage 3 — Energy Storage & Bidirectional 48 V Bus:** **16S LiFePO4 Battery Pack** (51.2 V nominal, 40–58.4 V range) with secondary AFE hardware cutoff, < 10 µs ideal-diode UPS transfer, dynamic surplus charging, and regenerative energy absorption ($V_{\text{Bus48}} > 49.5\text{ V}$).
+* **Stage 4 — Programmable Precision Bench Channel:** **0–60.00 V / 0–20.00 A** (600 W max); hybrid tracking **4-Switch Buck-Boost pre-regulator** ($V_{\text{pre}} = V_{\text{out}} + 2.5\text{ V}$ @ 130 kHz) + bypassable **parallel linear post-regulator** (< 1 mV pk-pk ripple), CC/CV/CP modes, 4-wire Kelvin sense.
+* **Stage 5 — Isolated Auxiliary Rails & USB-PD:** Tracking **±15 V** analog rails (1.5 A), **5 V / 3.3 V** logic rails (5 A), and **100 W USB-C PD 3.1** port powered off the 48 V internal bus.
+* **Stage 6 — Digital Control & Cycle-by-Cycle Timing:** Dual-core MCU (**TI TMS320F280039C** or **STM32G474**) synchronized to the **65 kHz** master PWM clock: mid-point ADC SOC at $t = 7.69\ \mu\text{s}$, 65 kHz inner current ISR, 10:1 decimated 6.5 kHz outer voltage ISR, and 65:1 decimated 1 kHz supervisory/BMS/add-on loop.
 
 ---
 
-## 3. MASTER TABLE OF CONTENTS (BUILD ROADMAP)
+## 3. MASTER TABLE OF CONTENTS (SECTIONS 0–8)
 
 ### Section 0: System Overview & Hierarchical Control Architecture
 * **0.1** System Power-Flow Block Diagram (85–265 VAC → 400 V Bus → 48 V Hybrid Bus → Bench & Aux Rails)
-* **0.2** Four-Tier Logic Hierarchy (Hardware Interlocks < 500 ns, Supervisory State Machine, Real-Time ISRs, Lab Add-Ons)
+* **0.2** Four-Tier Logic Hierarchy (Tier 1 Hardware Interlocks < 500 ns, Tier 2 Supervisory State Machine, Tier 3 Real-Time ISRs, Tier 4 Programmable Add-Ons)
 * **0.3** **Flowchart 0:** Master Stage-Wise Power Sequencing, UPS Arbitration & Global Fault Lockout
 * **0.4** Global Open-Drain `FAULT_N` Bus & Cascaded Hardware Enable Interlocks
 
 ### Section 1: Stage 1 — Universal AC-DC Front-End & 1 kW CCM Boost PFC
-* **1.1** Power Stage Calculations (Inductor, MOSFETs, Boost Diode, 400 V Bulk Capacitor, EMI Filter)
+* **1.1** Power Stage Calculations (Boost Inductor, MOSFETs, SiC Diode, 400 V Bulk Capacitor, EMI Filter)
 * **1.2** **Flowchart 1:** Stage 1 Internal Control, Protection & Add-On Execution Logic
 * **1.3** Dual-Loop Compensator Design (65 kHz Mid-Point Current Loop + 6.5 kHz 100/120 Hz Notch-Filtered Voltage Loop)
 * **1.4** **Stage 1 Protection Sub-Circuits:**
@@ -109,17 +110,12 @@ Every module we build must unify:
 * **7.5** Fault Latching, Black-Box Event Logging & Safe Recovery State Machine
 
 ### Section 8: App Notes Library Cross-Reference & Verification Matrix
-* **8.1** Mapping of Official TI & Analog Devices Application Notes (`app_notes.csv`) to Sections 1–7
-* **8.2** MATLAB/Simulink & PLECS Fault-Injection Verification Checklist
+
+> **Where the pasted prompt ends (2026-12-29).** It stops at the Section 8 heading. The "Mandatory 8-Part Module Format" that part 1 refers to was not in it, nor were Section 8 and the execution rules. Until they arrive, parts 8.1 and 8.2 and rule 1 (one section at a time) of `Prompt_2_Roadmap.md` still apply.
 
 ---
 
-## 4. STRICT WORKSPACE EXECUTION RULES
-1. **Modular Step-by-Step Delivery:** Never dump the entire project at once unless asked. Build **one section or sub-module at a time** in deep engineering detail, keeping every symbol, frequency, threshold, and pin name 100% consistent across sections.
-
----
-
-## 5. APP NOTES LIBRARY LINK (added 2026-12-29; everything above is the original prompt, word for word)
+## 5. APP NOTES LIBRARY LINK (added 2026-12-29; everything above the note is your prompt, word for word)
 
 **File:** `Projects/Power_Electronics_App_Notes_Library/01_Datasheets_and_References/App_Notes_Library/data/app_notes.csv` (146 rows).
 **Which rows belong to which section:** `Projects/Hybrid_Bench_Power_Supply_1kW/00_Project_Management/section_to_app_notes.csv`.

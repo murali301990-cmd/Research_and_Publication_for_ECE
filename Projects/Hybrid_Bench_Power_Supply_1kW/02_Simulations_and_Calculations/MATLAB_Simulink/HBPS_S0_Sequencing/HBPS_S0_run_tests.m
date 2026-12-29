@@ -40,6 +40,7 @@ order = [find(q.g == 1, 1), find(q.g == 2, 1), find(q.g == 3, 1), find(q.out, 1)
 R = add(R, 'Cold start: PFC, then LLC, then outputs', issorted(order, 'strictascend'), sprintf('outputs on after %.3f s', num.t_start));
 R = add(R, 'Mains failure at full load: outputs never switch off', q.n_off == 0 && q.out(end), sprintf('lowest bus %.2f V', num.v48_min));
 R = add(R, 'Battery switch closes in less than 10 us', q.t_hw < p.t_ups_max, sprintf('%.0f us', q.t_hw*1e6));
+R = add(R, 'Battery take-over current stays at the 60 A limit', num.i_pack_peak <= p.I_pack_lim, sprintf('%.1f A', num.i_pack_peak));
 R = add(R, 'Mains returns: load goes back to the grid by itself', q.mode(end) == 3 && ~q.dis(end), sprintf('%.2f s after the mains', num.t_return));
 R = add(R, 'Going back does not pull the 400 V bus under 350 V', num.v400_min_return > p.V400_off, sprintf('lowest %.1f V', num.v400_min_return));
 
@@ -52,6 +53,10 @@ q = sim_one(p, base, z(1.5,'fault',1, 1.6,'fault',0, 3.0,'reset',1, 3.01,'reset'
 w = q.t > 1.502 & q.t < 2.99;
 R = add(R, 'Hardware fault: every stage off, although the fault has gone', ~any(q.out(w) | q.dis(w) | q.g(w) > 0), sprintf('V48 %.1f V before the reset', q.v48(find(q.t > 2.98, 1))));
 R = add(R, 'After a reset the system starts again', q.mode(end) == 3 && q.out(end), 'grid mode');
+
+% 3b A fault much shorter than 1 ms: the supervisor can miss it, the hardware latch must not
+q = sim_one(p, base, z(1.5002,'fault',1, 1.50021,'fault',0), 2);  w = q.t > 1.502;
+R = add(R, 'Fault of only 10 us: still latched, every stage off', ~any(q.out(w) | q.dis(w)) && all(q.trip(w)), sprintf('mode %d', q.mode(end)));
 
 % 4 The same fault while the battery carries the load
 q = sim_one(p, base, z(1.5,'ac',0, 2.0,'fault',1), 3);
@@ -157,7 +162,7 @@ for k = 1:N
     v4 = max(0, v4 + dt/p.C400*(ipre + (Pin - il*vl/p.eta_LLC)/max(v4, 50)));
     % 48 V bus
     id = max(0, (vl - v)/p.R_llc_path);
-    ib = 0;  if dis, ib = max(0, (Vp - v)/p.R_pack_path); end
+    ib = 0;  if dis, ib = min(max(0, (Vp - v)/p.R_pack_path), p.I_pack_lim); end
     if dis && Pr > 0 && cmd.dis_en, ib = (Vp - v)/p.R_pack_path; end   % battery mode: both switches closed
     iload = 0;  if out, iload = Pl/max(v, 20); end
     ich = 0;  if cmd.chg_en && ~flt && v > p.V48_regen, ich = min((v - p.V48_regen)*20, p.P_chg_max/v); end

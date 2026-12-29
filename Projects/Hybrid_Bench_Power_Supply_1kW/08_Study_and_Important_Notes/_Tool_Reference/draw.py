@@ -87,16 +87,16 @@ def plot(title, panels, x0, x1, xlabel, xticks, w=900, ph=118, marks=(), xfmt=st
                 g.text(left - 7, Y(v) + 4.5, f"{v:g}", 13, "end", "#46525f")
             for t in xticks:
                 g.raw(f'<path d="M{X(t):.1f} {y} V{y+h}" stroke="#eef1f5" stroke-width="1"/>')
-            for v, s in q.get("limits", []):
+            for v, s, *dy in q.get("limits", []):
                 g.raw(f'<path d="M{left} {Y(v):.1f} H{w-right}" stroke="#b3261e" stroke-width="1.3" stroke-dasharray="7 5"/>')
-                g.text(w - right - 5, Y(v) - 5, s, 13, "end", "#b3261e", halo=True)
+                g.text(w - right - 5, Y(v) + (dy[0] if dy else -5), s, 13, "end", "#b3261e", halo=True)
             for xs, ys, color, name in q["series"]:
                 pts = " ".join(f"{X(a):.1f},{Y(min(max(b, q['lo']), q['hi'])):.1f}" for a, b in zip(xs, ys) if x0 <= a <= x1)
                 g.raw(f'<polyline points="{pts}" fill="none" stroke="{color}" stroke-width="2" stroke-linejoin="round"/>')
             g.raw(f'<rect x="{left}" y="{y}" width="{w-left-right}" height="{h}" fill="none" stroke="#8a96a3" stroke-width="1"/>')
             names = [(n, c) for *_, c, n in q["series"] if n]
             for i, (n, c) in enumerate(names):
-                g.text(left + 8, y + 17 + 17 * i, n, 13.5, "start", c, True, halo=True)
+                g.text(left + 8 + q.get("name_x", 0) * (w - left - right), y + 17 + 17 * i, n, 13.5, "start", c, True, halo=True)
         lab = q["label"] + (f" ({q['unit']})" if q.get("unit") else "")
         g.raw(f'<text transform="translate(17 {y+h/2:.1f}) rotate(-90)" font-size="13.5" text-anchor="middle" fill="{INK}">{escape(lab)}</text>')
         y += h + gap
