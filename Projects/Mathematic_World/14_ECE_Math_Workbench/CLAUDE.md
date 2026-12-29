@@ -31,11 +31,11 @@ It replaces the old 14-folder / 9-view dashboard (`13_DropX_Tracking_Dashboard` 
 | Workbench | `/workbench` | `01_Datasheets_and_References`, `02_Simulations_and_Calculations` |
 | Project & TOC | `/toc` | `00_Project_Management` (TOC entry of the project) |
 | Simulations & Hardware | `/simulations` | `03_Hardware_Design_ECAD`; if empty/missing → simulation/math scripts from `02_` |
-| Quick Idea Capture | `/ideas` | `08_Study_and_Important_Notes/PDF` + `/HTML` (flat) — final study material only. Hidden, never shown: `08_/_Tool_Reference/` (build scripts, figures, sources) and `08_/_Archive/` (everything else, incl. new ideas → `_Archive/Quick_Ideas.md`) |
+| Study Guides | `/ideas` | `08_Study_and_Important_Notes/PDF` + `/HTML` (flat) — final study material only. Hidden, never shown: `08_/_Tool_Reference/` (build scripts, figures, sources) and `08_/_Archive/` (everything else, incl. new ideas → `_Archive/Quick_Ideas.md`) |
 | Live Sandbox Runner | `/sandbox` | `09_Interactive_Sandboxes` (`.html/.js/.svg`, `vendor/` excluded) |
 | Settings | `/settings` | `10_AI_Agents_and_Automation`, `13_DropX_Tracking_Dashboard`, `99_Archive` (toggle) |
 
-Sidebar: only `SIDEBAR_VIEW_IDS` (`src/lib/views.ts`, now just Live Sandbox Runner) is listed under "2. Views".
+Sidebar: only `SIDEBAR_VIEW_IDS` (`src/lib/views.ts`, now Live Sandbox Runner and Study Guides) is listed under "2. Views".
 `DEFAULT_VIEW` (`sandbox`) opens on first load and after picking a project. The other views are hidden from the
 sidebar but still open by URL (status toggle and TOC ticks live only on `/toc`). Do not remove them from `VIEWS`:
 the watcher and the path guard build `VIEW_FOLDERS` from it.

@@ -6,12 +6,15 @@ open in the Live Sandbox Runner, which only ever shows **that project's** files.
 ```
 1. SELECT PROJECT            2. VIEWS
   Analog_Electronic_…  ✓       Live Sandbox Runner     09
-  Mathematic_World
+  Mathematic_World             Study Guides            08
   [+ New]  [Active|Completed]
 ```
 
-Five more views are hidden from the sidebar and open by address only: `/workbench` (01 + 02), `/toc` (00, TOC entry:
-status and progress ticks), `/simulations` (03, or 02 scripts), `/ideas` (08) and `/settings` (10, 13, 99). To list one
+**Study Guides** (`/ideas`) lists the finished PDF and HTML guides, books and flash cards in `08_`; *Open* starts a file in its
+Windows app. New ideas can be written down there too.
+
+Four more views are hidden from the sidebar and open by address only: `/workbench` (01 + 02), `/toc` (00, TOC entry:
+status and progress ticks), `/simulations` (03, or 02 scripts) and `/settings` (10, 13, 99). To list one
 again, add its id to `SIDEBAR_VIEW_IDS` in `src/lib/views.ts`.
 
 ## Run

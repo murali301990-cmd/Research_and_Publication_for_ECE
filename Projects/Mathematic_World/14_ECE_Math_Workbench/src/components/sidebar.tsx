@@ -6,7 +6,7 @@ import { sidebarPref, usePref } from "@/lib/prefs";
 import type { SummaryResponse } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { SIDEBAR_VIEWS, type ViewId } from "@/lib/views";
-import { BookOpenCheck, ChevronsLeft, ChevronsRight, Cpu, FolderKanban, Lightbulb, MonitorPlay, Plus, Settings, Sigma, X } from "lucide-react";
+import { BookOpen, BookOpenCheck, ChevronsLeft, ChevronsRight, Cpu, FolderKanban, MonitorPlay, Plus, Settings, Sigma, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -15,7 +15,7 @@ const ICONS: Record<ViewId, typeof FolderKanban> = {
   workbench: FolderKanban,
   toc: BookOpenCheck,
   simulations: Cpu,
-  ideas: Lightbulb,
+  ideas: BookOpen,
   sandbox: MonitorPlay,
   settings: Settings,
 };

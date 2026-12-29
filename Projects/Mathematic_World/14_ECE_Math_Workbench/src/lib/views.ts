@@ -36,7 +36,7 @@ export const VIEWS: ViewDef[] = [
     folders: [ECAD_FOLDER],
     blurb: "ECAD schematics/layouts and simulation scripts",
   },
-  { id: "ideas", label: "Quick Idea Capture", href: "/ideas", folders: [NOTES_FOLDER], blurb: "Study notes and new ideas" },
+  { id: "ideas", label: "Study Guides", href: "/ideas", folders: [NOTES_FOLDER], blurb: "Finished guides, books and flash cards" },
   { id: "sandbox", label: "Live Sandbox Runner", href: "/sandbox", folders: [SANDBOX_FOLDER], blurb: "Live, auto-reloading sandboxes" },
   {
     id: "settings",
@@ -51,7 +51,7 @@ export const VIEWS: ViewDef[] = [
 export const DEFAULT_VIEW: ViewId = "sandbox";
 
 /** Views listed in the sidebar. The others stay in VIEWS (VIEW_FOLDERS below is built from it) and open by URL only. */
-export const SIDEBAR_VIEW_IDS: ViewId[] = ["sandbox"];
+export const SIDEBAR_VIEW_IDS: ViewId[] = ["sandbox", "ideas"];
 
 /** Folders that never appear anywhere in the UI (they stay untouched on disk). */
 export const HIDDEN_FOLDERS = [
@@ -69,7 +69,7 @@ export const VIEW_FOLDERS = [...new Set(VIEWS.flatMap((v) => v.folders).concat(S
 /** Simulation / math script types shown in "Simulations & Hardware" when a project has no ECAD files. */
 export const SIM_EXT = new Set([".m", ".mlx", ".slx", ".mdl", ".py", ".ipynb", ".mat", ".asc", ".cir", ".net", ".sp", ".plecs", ".psimsch", ".jl", ".r", ".nb", ".mw", ".ggb"]);
 
-/** Quick Idea Capture lists final study material only: 08_/PDF and 08_/HTML (flat). Same rule in every project. */
+/** Study Guides lists final study material only: 08_/PDF and 08_/HTML (flat). Same rule in every project. */
 export const STUDY_PDF_FOLDER = "PDF";
 export const STUDY_HTML_FOLDER = "HTML";
 export const STUDY_EXT = new Set([".pdf", ".html", ".htm"]);

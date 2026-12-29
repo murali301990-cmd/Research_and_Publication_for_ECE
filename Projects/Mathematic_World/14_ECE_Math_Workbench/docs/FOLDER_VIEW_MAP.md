@@ -1,7 +1,7 @@
 # Folder → view mapping
 
 All paths are relative to `Projects/<Active_Project>/`. Defined in `src/lib/views.ts`.
-Only Live Sandbox Runner is listed in the sidebar (`SIDEBAR_VIEW_IDS`); the other views open by URL.
+Live Sandbox Runner and Study Guides are listed in the sidebar (`SIDEBAR_VIEW_IDS`); the other views open by URL.
 
 | Folder | View | Notes |
 |---|---|---|
@@ -13,7 +13,7 @@ Only Live Sandbox Runner is listed in the sidebar (`SIDEBAR_VIEW_IDS`); the othe
 | `05_Firmware_and_Embedded` | — hidden | untouched on disk |
 | `06_Digital_Oscilloscope_CRO` | — hidden | untouched on disk |
 | `07_Lab_Testing_and_Verification` | — hidden | untouched on disk |
-| `08_Study_and_Important_Notes` | Quick Idea Capture | final study material only, flat in `PDF/` and `HTML/`; hidden: `_Tool_Reference/` (tool files) and `_Archive/` (everything else; new ideas appended to `_Archive/Quick_Ideas.md`) |
+| `08_Study_and_Important_Notes` | Study Guides (`/ideas`) | final study material only, flat in `PDF/` and `HTML/`; hidden: `_Tool_Reference/` (tool files) and `_Archive/` (everything else; new ideas appended to `_Archive/Quick_Ideas.md`) |
 | `09_Interactive_Sandboxes` | Live Sandbox Runner | `.html .htm .js .svg`; `vendor/`, `assets/`, `lib/` excluded from the list |
 | `10_AI_Agents_and_Automation` | Settings | |
 | `11_React_Sandboxes` | — hidden | untouched on disk |

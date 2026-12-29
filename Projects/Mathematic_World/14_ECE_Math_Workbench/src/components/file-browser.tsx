@@ -77,6 +77,8 @@ export function FileRow({ f, onPreview }: { f: FileEntry; onPreview?: (p: string
 
 /** Folder groups of one view for the active project, with a filter box. */
 export function FileBrowser({ view, archive = false, emptyHint }: { view: ViewId; archive?: boolean; emptyHint?: string }) {
+  // Study guides are read in order (001, 002, … with each PDF next to its HTML), and previewing their HTML would only show code.
+  const study = view === "ideas";
   const { project, version } = useProject();
   const [q, setQ] = useState("");
   const [limit, setLimit] = useState(PAGE);
@@ -86,8 +88,11 @@ export function FileBrowser({ view, archive = false, emptyHint }: { view: ViewId
 
   const groups = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return (data?.groups ?? []).map((g) => ({ ...g, shown: needle ? g.files.filter((f) => f.path.toLowerCase().includes(needle)) : g.files }));
-  }, [data, q]);
+    return (data?.groups ?? []).map((g) => {
+      const shown = needle ? g.files.filter((f) => f.path.toLowerCase().includes(needle)) : g.files;
+      return { ...g, shown: study ? [...shown].sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true })) : shown };
+    });
+  }, [data, q, study]);
 
   return (
     <div className="space-y-4">
@@ -120,7 +125,7 @@ export function FileBrowser({ view, archive = false, emptyHint }: { view: ViewId
           ) : (
             <ul className="divide-y divide-slate-100">
               {g.shown.slice(0, limit).map((f) => (
-                <FileRow key={f.path} f={f} onPreview={setPreview} />
+                <FileRow key={f.path} f={f} onPreview={study ? undefined : setPreview} />
               ))}
             </ul>
           )}
