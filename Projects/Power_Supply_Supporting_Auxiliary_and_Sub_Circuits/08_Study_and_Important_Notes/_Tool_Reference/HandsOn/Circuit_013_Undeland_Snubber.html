@@ -1,0 +1,526 @@
+<!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/Circuit_013_Undeland_Snubber/Circuit_013_HandsOn.m -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuit 013: Undeland snubber (one snubber for a half-bridge), hands-on Simulink and Simscape guide</title>
+<!-- css -->
+</head>
+<body>
+
+<h1>Circuit 013: Undeland snubber</h1>
+<p class="sub">Build it yourself in Simulink and Simscape Electrical, with the mouse, one step at a time</p>
+
+<p>A half-bridge has two transistors, one above the other. Circuit 011 slowed the voltage at turn-off. Circuit 012 slowed the current at turn-on. The <b>Undeland snubber</b> does both jobs at once, for <b>both</b> transistors, with one inductor, one snubber capacitor, one clamp capacitor, one resistor and two diodes. It is named after Tore Undeland.</p>
+
+<h3>What you need</h3>
+<ul>
+<li>MATLAB R2026a or later with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
+<li>Two finished models to compare with, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / Circuit_013_Undeland_Snubber</code>: <code>Circuit_013_HandsOn_Model.slx</code> is what you build in Steps 1 to 10. <code>Circuit_013_Undeland_Snubber.slx</code> is the full masked block.</li>
+</ul>
+
+<h3>How to work through it</h3>
+<ol>
+<li>Work out the numbers of Step 0 on paper. Every line of the calculation is shown.</li>
+<li>Do the steps in order. You place every block and draw every wire with the mouse. There is no code to type.</li>
+<li>Run the model, measure on the scope, and compare with the green table.</li>
+</ol>
+<div class="box"><p><b>How to read a block table.</b></p>
+<ul>
+<li><b>Name:</b> click the text under the block and type this name.</li>
+<li><b>Library:</b> where the block is in the Library Browser. A quicker way: double-click an empty spot in the model and type the block's name.</li>
+<li><b>Set:</b> double-click the block and enter these values. Everything not listed keeps its default.</li>
+<li><b>Ctrl+R:</b> how many times to press it. Each press turns the selected block a quarter turn clockwise.</li>
+</ul></div>
+<div class="box"><p><b>How to measure on a scope.</b> Double-click the Scope and open its <b>Measurements</b> tab.</p>
+<ul>
+<li><b>Signal Statistics</b> gives Max and Min of the part of the curve you can see. So zoom in on the right time first.</li>
+<li><b>Data Cursors</b> puts two lines on the curve. It shows time and value at each line and the time between them.</li>
+<li><b>Peak Finder</b> lists the peaks with their times.</li>
+</ul></div>
+
+<h3>What is new compared with circuits 001 to 012</h3>
+<ul>
+<li>a <b>half-bridge leg</b> with two gate signals and a <b>dead time</b> between them;</li>
+<li>one snubber that works at turn-on <b>and</b> at turn-off;</li>
+<li>a <b>clamp capacitor</b> whose voltage settles by itself, so you must calculate it in rounds.</li>
+</ul>
+
+<h2 class="new">The circuit in plain words</h2>
+<figure>
+<svg viewBox="-50 20 860 465" role="img" aria-label="Circuit diagram: L_s joins the 400 V bus to the top of a half-bridge leg with Q1 above Q2. D_s leads from the top of the leg to node B, D_ov from node B to node C. C_s joins node B to the output node. C_ov and R_s join node C to the bus. The load current source feeds the output node." font-family="Segoe UI, Arial, sans-serif" font-size="14">
+<g fill="none" stroke="#1c2430" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+<path d="M50 246V40H690M50 294V460H560"/><circle cx="50" cy="270" r="24"/><path d="M44 259h12M50 253v12M44 282h12"/>
+<g transform="translate(-150 -94)"><path d="M390 270V286L372 301M372 293v38M365 297v30M365 312H350M372 323L390 338V354"/><path d="M389 337l-9-2 6-7z" fill="#1c2430"/></g><g transform="translate(-150 66)"><path d="M390 270V286L372 301M372 293v38M365 297v30M365 312H350M372 323L390 338V354"/><path d="M389 337l-9-2 6-7z" fill="#1c2430"/></g><path d="M240 260V336M240 420V460M240 176H310V208M310 229V280H240M240 340H310V368M310 389V440H240"/><path d="M298 208h24M310 208l-12 21h24z"/><path d="M298 368h24M310 368l-12 21h24z"/>
+<path d="M240 300H560V362M560 398V460"/><circle cx="560" cy="380" r="18"/><path d="M560 391v-20M554 377l6-7 6 7"/>
+<path d="M140 460v12M124 472h32M130 478h20M136 484h8"/></g>
+<g fill="none" stroke="#1f5fae" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M240 40V66a10 10 0 0 1 0 20a10 10 0 0 1 0 20a10 10 0 0 1 0 20V176M240 150H350M350 138v24l21-12zM371 138v24M371 150H500M500 138v24l21-12zM521 138v24M521 150H690"/>
+<path d="M440 150V216M424 216h32M424 226h32M440 226V300M600 150V100M584 100h32M584 90h32M600 90V40M690 150V126l8-4-16-7 16-7-16-7 16-7-16-7 8-4V40"/></g>
+<g fill="#1c2430"><circle cx="240" cy="40" r="4"/><circle cx="240" cy="280" r="4"/><circle cx="240" cy="300" r="4"/><circle cx="240" cy="340" r="4"/><circle cx="240" cy="440" r="4"/><circle cx="240" cy="460" r="4"/><circle cx="140" cy="460" r="4"/><circle cx="240" cy="176" r="4"/></g>
+<g fill="#1f5fae"><circle cx="240" cy="150" r="4"/><circle cx="440" cy="150" r="4"/><circle cx="600" cy="150" r="4"/><circle cx="600" cy="40" r="4"/><circle cx="440" cy="300" r="4"/></g>
+<g fill="#1c2430"><text x="84" y="266">V_bus</text><text x="84" y="284">400 V</text><text x="166" y="223">Q1</text><text x="166" y="383">Q2</text><text x="330" y="224">D1</text><text x="330" y="384">D2</text><text x="588" y="376">I_load</text><text x="588" y="394">24.5 A</text><text x="478" y="292">output</text></g>
+<g fill="#1f5fae"><text x="262" y="92">L_s</text><text x="262" y="110">28.5 µH</text><text x="350" y="128">D_s</text><text x="500" y="128">D_ov</text><text x="436" y="138" font-weight="700">B</text><text x="596" y="172" font-weight="700">C</text><text x="466" y="219">C_s</text><text x="466" y="237">129 nF</text><text x="624" y="82">C_ov</text><text x="624" y="122">10 µF</text><text x="706" y="98">R_s</text><text x="706" y="116">15 Ω</text></g>
+</svg>
+<figcaption>The half-bridge in black, the Undeland snubber in blue.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Part</th><th>What it is</th></tr></thead>
+<tr><td>Q1, Q2, D1, D2</td><td>The two IGBTs of the leg, never on together. D1 and D2 are the diodes beside them.</td></tr>
+<tr><td>I_load</td><td>The load. A large inductance keeps its current at 24.5 A. It flows into the output node.</td></tr>
+<tr><td>L_s</td><td>Sits between the bus and the leg. Lets the current rise only slowly.</td></tr>
+<tr><td>C_s</td><td>Sits between node B and the output. Lets the voltage rise only slowly.</td></tr>
+<tr><td>D_s, D_ov</td><td>Lead the energy of L_s and C_s to the clamp capacitor.</td></tr>
+<tr><td>C_ov</td><td>The clamp capacitor. Collects that energy at a steady voltage V_ov, above the bus.</td></tr>
+<tr><td>R_s</td><td>Turns the collected energy into heat.</td></tr>
+</table>
+<h3>One cycle of Q2</h3>
+<ol>
+<li><b>Q2 is off.</b> The load current flows up through D1 and L_s into the bus. So the current of L_s is −24.5 A.</li>
+<li><b>Q2 turns on.</b> V_CE is gone at once. The whole bus voltage sits across L_s, and I_C rises in a ramp.</li>
+<li><b>C_s charges.</b> When D1 stops, L_s charges C_s through D_s and Q2. This makes a hump in I_C.</li>
+<li><b>L_s empties</b> into C_ov, through D_s and D_ov.</li>
+<li><b>Q2 turns off.</b> The load current now flows through C_s and D_ov. C_s empties, and V_CE rises in a ramp.</li>
+<li><b>L_s takes the load current again.</b> The voltage V_ov pushes it back to −24.5 A. Until then V_CE stands above the bus.</li>
+</ol>
+<p>If the load current flows the other way, the same parts protect Q1. You will test this in Step 7.</p>
+
+<h2 class="new">Step 0. Predict the answer first</h2>
+<h3>Given values</h3>
+<given>
+V | 400 V | Bus voltage | V=400
+I | 24.5 A | Load current | I=24.5
+f_{sw} | 20 kHz | Switching frequency, period 50 µs | f=20e3
+t_e | 100 ns | Length of one switching edge without a snubber (assumed) | te=100e-9
+L_s | 28.5 µH | Snubber inductor | Ls=28.5e-6
+C_s | 129 nF | Snubber capacitor | Cs=129e-9
+R_s | 15 Ω | Reset resistor | Rs=15
+</given>
+<h3>Calculation, line by line</h3>
+<calc>
+# Heat without the snubber
+At each edge the full current meets a voltage that is 200 V on average:
+eq: E_{edge} = \frac{V\,I\,t_e}{2} = \frac{400\times24.5\times100\times10^{-9}}{2} = 0.49\ \text{mJ}
+chk: Ee = V*I*te/2 ~ 0.49e-3
+There are two edges in each cycle:
+eq: P_{hard} = 2\,E_{edge}\,f_{sw} = 2\times0.49\times10^{-3}\times20\times10^{3} = 19.6\ \text{W}
+chk: Ph = 2*Ee*f ~ 19.6
+# The two slopes
+eq: \frac{dI}{dt} = \frac{V}{L_s} = \frac{400}{28.5\times10^{-6}} = 14.0\ \text{A}/\mu\text{s}
+chk: s1 = V/Ls ~ 14.04e6
+eq: \frac{dV}{dt} = \frac{I}{C_s} = \frac{24.5}{129\times10^{-9}} = 190\ \text{V}/\mu\text{s}
+chk: s2 = I/Cs ~ 189.9e6
+# The hump at turn-on
+L_s and C_s swing together. Their characteristic impedance sets the height of the hump:
+eq: Z = \sqrt{\frac{L_s}{C_s}} = \sqrt{\frac{28.5\times10^{-6}}{129\times10^{-9}}} = 14.9\ \Omega
+chk: Z = sqrt(Ls/Cs) ~ 14.86
+eq: I_{C,max} = I+\frac{V}{Z} = 24.5+\frac{400}{14.86} = 51.4\ \text{A}
+chk: Ip = I+V/Z ~ 51.4
+# Heat in R_s and the clamp voltage
+In each cycle C_s and L_s give up their energy once. C_s charges to the bus voltage plus V_ov:
+eq: P_R = f_{sw}\left(\frac{C_s(V+V_{ov})^2}{2}+\frac{L_sI^2}{2}\right)
+All this heat is made in R_s:
+eq: V_{ov} = \sqrt{P_R\,R_s}
+V_ov is on both sides. So start with zero and repeat. Round 1:
+eq: P_R = 20\times10^{3}\times(10.32+8.55)\times10^{-3} = 377\ \text{W}
+chk: P1 = f*(Cs*V**2/2+Ls*I**2/2) ~ 377.5
+eq: V_{ov} = \sqrt{377\times15} = 75\ \text{V}
+chk: V1 = sqrt(P1*Rs) ~ 75.2
+Round 2:
+eq: P_R = 20\times10^{3}\times(14.57+8.55)\times10^{-3} = 462\ \text{W}
+chk: P2 = f*(Cs*(V+V1)**2/2+Ls*I**2/2) ~ 462.4
+eq: V_{ov} = \sqrt{462\times15} = 83\ \text{V}
+chk: V2 = sqrt(P2*Rs) ~ 83.3
+Round 3 gives 472 W, and round 4 stays there:
+eq: P_R = 474\ \text{W}
+chk: P3 = f*(Cs*(V+84.29)**2/2+Ls*I**2/2) ~ 473.6
+eq: V_{ov} = \sqrt{474\times15} = 84\ \text{V}
+chk: Vo = sqrt(P3*Rs) ~ 84.3
+# Highest voltage at turn-off
+eq: V_{CE,max} = V+V_{ov} = 400+84 = 484\ \text{V}
+chk: Vm = V+Vo ~ 484.3
+# How long does turn-on take?
+First the current of L_s goes from −24.5 A to zero:
+eq: t_1 = \frac{L_s\,I}{V} = \frac{28.5\times10^{-6}\times24.5}{400} = 1.75\ \mu\text{s}
+chk: t1 = Ls*I/V ~ 1.746e-6
+Then C_s charges from 0 to 484 V, as a part of a swing. The angle is in radians:
+eq: t_2 = \sqrt{L_sC_s}\,\arccos\left(1-\frac{V+V_{ov}}{V}\right) = 1.917\ \mu\text{s}\times1.783 = 3.42\ \mu\text{s}
+chk: t2 = sqrt(Ls*Cs)*acos(1-Vm/V) ~ 3.42e-6
+Now L_s still carries {{tex:26.9\times\sin(1.783)=26.3\ \text{A} }}. V_ov empties it:
+eq: t_3 = \frac{L_s\times26.3}{V_{ov}} = \frac{28.5\times10^{-6}\times26.3}{84.3} = 8.9\ \mu\text{s}
+chk: t3 = Ls*V/Z*sin(1.783)/Vo ~ 8.89e-6
+eq: t_{on,min} = 1.75+3.42+8.9 = 14.1\ \mu\text{s}
+chk: ts = t1+t2+t3 ~ 14.06e-6
+# How long does turn-off take?
+eq: t_{ramp} = \frac{C_s(V+V_{ov})}{I} = \frac{129\times10^{-9}\times484}{24.5} = 2.55\ \mu\text{s}
+chk: tr = Cs*Vm/I ~ 2.55e-6
+eq: t_{reset} = \frac{L_s\,I}{V_{ov}} = \frac{28.5\times10^{-6}\times24.5}{84.3} = 8.3\ \mu\text{s}
+chk: tq = Ls*I/Vo ~ 8.28e-6
+eq: t_{off,min} = 2.55+8.3 = 10.8\ \mu\text{s}
+chk: tz = tr+tq ~ 10.83e-6
+Each IGBT is on for about 25 µs, so both times fit.
+</calc>
+<div class="box warn"><p><b>Look at the two heat values again.</b> The snubber can save at most 19.6 W, but R_s burns 474 W. That is a bad trade if heat is all you care about. These parts buy something else: slow edges. In Step 7 you will find parts that cost only 28 W.</p></div>
+<div class="box"><p><b>Rule for the dead time.</b> Q1 must stay off until the voltage ramp has ended. If it turns on too early, it shorts the rest of the ramp and the edge gets hard. The ramp takes 2.55 µs, so the dead time here is <b>3 µs</b>. With a smaller load current the ramp takes longer: 12 µs at 5 A.</p></div>
+
+<h2 class="new">Mask table: every component</h2>
+<p>A <b>mask</b> is the settings window of your own block. This table is for <code>Undeland_Snubber_Cell</code>, the block in the finished model <code>Circuit_013_Undeland_Snubber.slx</code>. It is grouped by component, so you can see where each number ends up.</p>
+<ul>
+<li><b>Block field</b> is the box you see when you double-click the component inside the block.</li>
+<li><b>Parameter name</b> is the setting on the outside. "Fixed" means typed inside the component. "Calculated" means worked out from the other settings.</li>
+<li><b>Mask initialization formula</b> converts the outside value to volts, amperes, ohms, henries, farads or seconds. Type the part after the equals sign in the block field.</li>
+</ul>
+<masktable>
+# V_bus | Simscape > Electrical > Sources > Voltage Source
+DC voltage | V_bus | V_bus | 400 | V | Bus voltage | =
+# I_load | Simscape > Electrical > Sources > Current Source
+DC current | I_load | I_load | 24.5 | A | Load current into the output node | =
+# Q1, Q2 | Simscape > Electrical > Semiconductors & Converters > IGBT (Ideal, Switching)
+Forward voltage | V_on | V_on | 1.5 | V | Voltage drop at small current | =
+On-state resistance | R_on_mOhm | R_on | 20 | mΩ | Extra drop per ampere | R_on = R_on_mOhm*1e-3
+Off-state conductance | - | G_off | 1e-9 | S | Leakage when off | -
+Threshold voltage | - | V_th | 6 | V | On when the gate is above this (library value) | -
+# D_br | Simscape > Electrical > Semiconductors & Converters > Diode: beside Q2, its breakdown
+Forward voltage | V_br | V_br | 1200 | V | Above this voltage the IGBT breaks down and conducts | =
+# D1, D2, D_s, D_ov | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | - | V_f | 0.8 | V | Voltage drop of the diode | -
+On resistance | - | R_d | 0.02 | Ω | Extra drop per ampere (D_br too) | -
+Off conductance | - | G_off | 1e-9 | S | Leakage when blocking (D_br too) | -
+# L_s | Simscape > Electrical > Passive > Inductor
+Inductance | L_s_uH | L_s | 28.5 | µH | Sets the current slope | L_s = L_s_uH*1e-6
+Parallel conductance | - | G_core | 1e-5 | S | Core loss, the same as 100 kΩ beside L_s | -
+# C_s | Simscape > Electrical > Passive > Capacitor
+Capacitance | C_s_nF | C_s | 129 | nF | Sets the voltage slope | C_s = C_s_nF*1e-9
+Series resistance | - |  | 0 | Ω | Not needed here | -
+# C_ov | Simscape > Electrical > Passive > Capacitor
+Capacitance | C_ov_uF | C_ov | 10 | µF | Holds V_ov steady | C_ov = C_ov_uF*1e-6
+Capacitor voltage at the start | - | V_start | 78 | V | Close to the final value, so the run settles at once | V_start = 0.93*V_ov
+# R_s | Simscape > Electrical > Passive > Resistor
+Resistance | R_s | R_s | 15 | Ω | Burns the energy, sets V_ov | =
+# D_s_sw, R_s_sw | Simscape > Electrical > Switches & Breakers > SPST Switch: in series with D_s and R_s
+Closed resistance | - | R_closed | 1e-3 | Ω | Contact resistance when closed | -
+Open conductance | - | G_open | 1e-9 | S | Leakage when open | -
+Threshold | - |  | 0.5 |  | Closed when the control input is above this | -
+# gate_Q1, gate_Q2 | Simulink > Sources > Pulse Generator, each followed by a Gain
+Period | f_sw_kHz | T_sw | 20 | kHz | Switching frequency | T_sw = 1e-3/f_sw_kHz
+Pulse width of Q2 | duty_pct | D | 50 | % | Share of the period in which Q2 is on | =
+Phase delay of Q2 | - | t_first | 10 | µs | First turn-on | t_first = T_sw/5
+Pulse width of Q1 | t_dead_us | t_dead | 3 | µs | Pause between the two gates | width_1 = 100 - duty_pct - 200*t_dead/T_sw
+Gain | - | V_GE | 15 | V | Gate voltage when on | -
+# VS_CE, VS_C, VS_ov, I_C_sense, I_L_sense | Simscape > Electrical > Sensors & Transducers, each with a PS-Simulink Converter
+Unit (converter) | - |  | V, V, V, A, A |  | V_CE, V_Cs, V_ov, IGBT current, current of L_s | -
+# Whole block | not a component
+outside only | fault_mode |  | D_s open |  | None, D_s open or R_s open | F_diode_en = double(fault_mode == 2); F_res_en = double(fault_mode == 3)
+</masktable>
+<h3>Make this mask yourself</h3>
+<ol>
+<li>Select the subsystem and press <kbd>Ctrl</kbd>+<kbd>M</kbd>.</li>
+<li>Add one <b>Edit</b> parameter for each parameter name in the table, and one <b>Popup</b> for <code>fault_mode</code>. Enter the default values.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. In each block field type the parameter name, or the formula from the last column. Example: for <code>L_s</code> type <code>L_s_uH*1e-6</code>. The block then follows the outside setting.</li>
+<li>If a formula contains another calculated name, type that name's own formula in brackets in its place.</li>
+</ol>
+<p>The mask also calculates V_ov, so you do not have to repeat the rounds of Step 0. It solves the same balance as a quadratic equation:</p>
+{{TEX:a=\frac{C_sR_sf_{sw} }{2},\quad b=\frac{L_sI^2R_sf_{sw} }{2},\quad V_{ov}=\frac{aV+\sqrt{(aV)^2+(1-a)(aV^2+b)} }{1-a} }}
+<h3>Ports of the block</h3>
+<table>
+<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
+<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
+<tr><td>V_CE_beh, V_CE_ee</td><td>Simulink outputs 1, 2</td><td>Collector voltage of Q2, V (equations, Simscape)</td></tr>
+<tr><td>I_C_beh, I_C_ee</td><td>Simulink outputs 3, 4</td><td>Current of Q2, A</td></tr>
+<tr><td>V_Cs_beh, V_Cs_ee</td><td>Simulink outputs 5, 6</td><td>Voltage of C_s, V</td></tr>
+<tr><td>I_L_beh, I_L_ee</td><td>Simulink outputs 7, 8</td><td>Current of L_s, A</td></tr>
+<tr><td>V_ov_beh, V_ov_ee</td><td>Simulink outputs 9, 10</td><td>Voltage of C_ov above the bus, V</td></tr>
+<tr><td>+</td><td>Physical conserving port</td><td>V_bus, left open in the test model</td></tr>
+<tr><td>−</td><td>Physical conserving port</td><td>0 V return and reference ground: connect Electrical Reference and Solver Configuration here</td></tr>
+</table>
+
+<h2>Step 1. Make an empty model</h2>
+<ol>
+<li>On the MATLAB <b>Home</b> tab click <b>Simulink</b>, then <b>Blank Model</b>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> and save it as <code>my_undeland</code>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> to open the Library Browser, where all blocks live.</li>
+</ol>
+
+<h2 class="new">Step 2. Bus, half-bridge leg and load</h2>
+<h3>Build it</h3>
+{{build:2}}
+<p>Leave the emitter of Q1 open towards Q2. A meter goes there in Step 3.</p>
+{{fig:m2.png|The leg after Step 2. Q1 and Q2 are not joined yet.}}
+<div class="box"><p><b>The two gates.</b> Q2 is on from 10 to 35 µs, then every 50 µs. Q1 is on from 38 to 57 µs, then every 50 µs. So there are 3 µs of dead time on each side.</p></div>
+<div class="box"><p><b>Why D_br?</b> A real IGBT cannot block any voltage. D_br is a diode that starts to conduct at 1200 V, so it plays the <b>breakdown</b> of Q2. In normal use it does nothing. You need it in Step 9.</p></div>
+
+<h2 class="new">Step 3. Ground, solver, meters and the scopes</h2>
+<h3>Build it</h3>
+{{build:3}}
+{{fig:m4.png|Your model after Step 3. There is no snubber yet.}}
+
+<h2 class="new">Step 4. Run it without the snubber</h2>
+<p>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>, <b>Solver</b> page: Stop time <code>110e-6</code>, Solver <code>ode23t</code>, Max step size <code>2e-8</code>, Relative tolerance <code>1e-6</code>. Then <kbd>Ctrl</kbd>+<kbd>T</kbd> and open the scopes. Look at the second cycle: Q2 turns on at 60 µs and off at 85 µs.</p>
+<h3>Read it on the scope</h3>
+<read>
+V_CE while Q2 is off | Scope_V, Data Cursor at 55 µs | 401.3 V
+V_CE while Q2 is on | Scope_V, Data Cursor at 80 µs | 1.99 V
+10 ns after the gate goes on | Scope_V and Scope_I, Data Cursors at 60.01 µs | 2.0 V and 24.5 A
+</read>
+<p><b>What it means.</b> Voltage and current jump in no time, because the IGBT block is ideal. A real IGBT needs about 100 ns, but that is still very fast: 245 A/µs and 4000 V/µs. Such edges disturb other circuits and stress the diodes.</p>
+
+<h2 class="new">Step 5. Add the snubber</h2>
+<p><b>Predict:</b> how much current will flow 1.5 µs after the gate goes on?</p>
+<h3>Build it</h3>
+<p>L_s goes into the wire between the bus and the leg. Click the wire from V_bus (+) to Q1 and press <kbd>Delete</kbd>. If the wire between Q1 and D1 goes too, draw it again.</p>
+{{build:5}}
+<p>Run again with <kbd>Ctrl</kbd>+<kbd>T</kbd>.</p>
+<div class="box"><p><b>Why does C_ov start at 78 V?</b> It would need hundreds of microseconds to charge from zero. With a start value close to the answer, the second cycle is already right.</p></div>
+{{fig:m5.png|The circuit with the snubber. L_s feeds the leg from the top. C_s joins node B to the output. C_ov and R_s return to the bus.|big}}
+<h3 style="break-before:page">Read it on the scope</h3>
+<read>
+I_C at 0.5 and 1.5 µs after turn-on | Scope_I, Data Cursors at 60.5 and 61.5 µs | 7.0 A and 21.0 A
+Slope of I_C | difference divided by 1 µs | 14.0 A/µs
+Highest I_C | Scope_I, 60 to 85 µs: Max | 51.3 A
+V_Cs after the hump | Scope_C, 60 to 85 µs: Max | 484 V
+V_CE at 0.5 and 1.5 µs after turn-off | Scope_V, Data Cursors at 85.5 and 86.5 µs | 98 V and 290 V
+Slope of V_CE | difference divided by 1 µs | 192 V/µs
+Highest V_CE | Scope_V, 85 to 109 µs: Max | 492 V
+</read>
+<p>Step 0 said 14.0 A/µs, 51.4 A, 190 V/µs and 484 V. V_CE is 8 V higher in the model, because V_ov rises by some volts at the moment it collects the energy.</p>
+{{fig:w4.png|Q2 without and with the snubber. Both edges become ramps. The price is the hump in I_C and the extra voltage after turn-off.}}
+
+<h2 class="new">Step 6. Follow the energy</h2>
+<div class="box"><p><b>A heat meter for R_s.</b> The heat is voltage squared divided by R. Connect PS_ov to <b>both</b> inputs of a <b>Product</b> block (Simulink &gt; Math Operations), then to an <b>Integrator</b> (Simulink &gt; Continuous), then to a new Scope, Scope_R. Its rise in one cycle, divided by 15 Ω, is the heat.</p></div>
+<h3>Read it on the scope</h3>
+<read>
+I_L while Q2 is off | Scope_L, Data Cursor at 59 µs | -24.5 A
+Highest I_L | Scope_L, 60 to 85 µs: Max | 26.8 A
+I_L is empty again | Scope_L, time of the zero minus 60 µs | 13.9 µs
+L_s has the load current again | Scope_L, time of −24.4 A minus 85 µs | 10.1 µs
+V_ov at the start and end of a cycle | Scope_ov, Data Cursors at 35 and 85 µs | 80.1 V and 78.9 V
+Rise of Scope_R in one cycle | 85 µs minus 35 µs | 0.3527 V²s
+Heat in R_s in one cycle | divided by 15 Ω | 23.5 mJ
+The same in watts | times 20 kHz | 470 W
+</read>
+{{fig:w5.png|One full cycle. The dashed lines mark the turn-on and the turn-off of Q2. V_ov rises twice: once for each edge.}}
+<p><b>What it means.</b></p>
+<ul>
+<li><b>Both edges use the same parts.</b> C_ov gets energy after the turn-on hump, and again at turn-off.</li>
+<li><b>The hand times fit.</b> Step 0 said 14.1 µs and 10.8 µs.</li>
+<li><b>The energy is not saved.</b> R_s burns 470 W. The leg handles 400 V × 24.5 A × 0.5 = 4.9 kW, so this is almost 10 % of it.</li>
+</ul>
+
+<h2 class="new">Step 7. Experiments: smaller parts, R_s and the load current</h2>
+<p><b>Predict:</b> what happens to the heat when L_s and C_s get smaller?</p>
+<h3>Experiment 1: L_s and C_s</h3>
+<p>Set L_s, C_s and the start voltage of C_ov as in the table, one run each. For 8 µH type <code>8e-6</code>, for 47 nF type <code>47e-9</code>.</p>
+{{runs:1|L_s (µH)|C_s (nF)|Start of C_ov (V)|V/L_s (A/µs)|I/C_s (V/µs)|Highest V_CE (V)|Highest I_C (A)|Heat in R_s (W)|Change of V_ov in one cycle (V)}}
+<ul>
+<li><b>The heat falls with the size of the parts.</b> 2 µH and 10 nF cost only 28 W instead of 470 W.</li>
+<li><b>The edges get faster.</b> They are still slower than the 245 A/µs and 4000 V/µs without a snubber.</li>
+<li><b>The peak of I_C stays between 51 and 55 A,</b> because it depends on the ratio of L_s and C_s, not on their size.</li>
+</ul>
+{{fig:w7.png|Three sets of parts. The large set gives soft edges and much heat. The small set gives fast edges and little heat.}}
+<div class="box"><p><b>The lesson of this circuit.</b> Choose the slopes first, and only as slow as you really need. Every step slower costs heat in R_s.</p></div>
+
+<h3>Experiment 2: R_s</h3>
+<p>Set L_s back to <code>28.5e-6</code> and C_s to <code>129e-9</code>. Now change R_s and the start voltage of C_ov.</p>
+{{runs:2|R_s (Ω)|Start of C_ov (V)|V_ov (V)|Highest V_CE (V)|I_L empty after turn-on (µs)|I_L back after turn-off (µs)|Heat in R_s (W)|Change of V_ov in one cycle (V)}}
+<ul>
+<li><b>Large R_s:</b> V_ov is high. L_s empties fast, but the IGBTs must stand more voltage.</li>
+<li><b>Small R_s:</b> V_ov is low, but L_s needs longer. At 10 Ω turn-on takes 16 µs. A short on-time is then too short.</li>
+<li><b>The heat changes only a little.</b></li>
+</ul>
+<p>Set R_s back to <code>15</code> and the start voltage to <code>78</code>.</p>
+
+<h3>Experiment 3: the load current the other way</h3>
+<p>Set the DC current of I_load to <code>-24.5</code>. The current now flows out of the output node. Q1 switches it, and D2 carries it while Q1 is off. Q1 turns on at 38 µs and off at 57 µs. Scope_V now shows the output voltage.</p>
+<read>
+Slope of the falling output voltage | Scope_V, Data Cursors at 57.5 and 58.5 µs, difference | 190 V/µs
+Highest I_L | Scope_L: Max | 51.2 A
+Lowest and highest output voltage | Scope_V: Min and Max | -1 V and 483 V
+</read>
+<p>Q1 gets the same soft edges as Q2 before: the same slope and the same hump. <b>One snubber really protects both IGBTs.</b> Set the current back to <code>24.5</code>.</p>
+
+<h2 class="new">Step 8. Build the same circuit from its equations</h2>
+<p>Three parts store energy: L_s, C_s and C_ov. So you need three <b>Integrator</b> blocks. They give i_L, v_Cs and v_ov.</p>
+<p><b>Node C</b> sits above the bus by v_ov and one diode drop:</p>
+{{TEX:v_C=v_{ov}+400.8}}
+<p><b>The voltage of Q2.</b> While the gate is on it is {{tex:1.5+0.02\times24.5\approx2\ \text{V} }}. While the gate is off, the load current flows through C_s to node C. When L_s carries the whole load current, D1 holds the output at 400.8 V:</p>
+{{TEX:v_{CE}=v_C-v_{Cs}\quad\text{until}\quad i_L=-24.5\ \text{A},\quad\text{then}\quad v_{CE}=400.8}}
+<p><b>The top of the leg</b>, v_P, decides what L_s does. D1 does not let it fall below the output. D_s does not let it rise above node B. Between these limits L_s has no current and v_P is the bus voltage:</p>
+{{TEX:v_P=\min\big(v_{CE}+v_{Cs}+0.8,\ \ \max(v_{CE}-0.8,\ \ 400+10^5\,i_L)\big)}}
+{{TEX:L_s\frac{di_L}{dt}=400-v_P}}
+<p><b>The current of D_ov</b> feeds C_ov. While Q2 is off it is what L_s does not take. While Q2 is on, D_ov conducts only if node B is above node C. A gain of 50 plays its 0.02 Ω:</p>
+{{TEX:i_{ov}=24.5+i_L\ \ \text{(off)},\qquad i_{ov}=50\,\max(0,\ \ 2+v_{Cs}-v_C)\ \ \text{(on)}}}
+<p><b>The two capacitors</b> then follow. Only positive i_L flows through D_s into node B:</p>
+{{TEX:C_s\frac{dv_{Cs} }{dt}=\max(0,i_L)-i_{ov},\qquad C_{ov}\frac{dv_{ov} }{dt}=i_{ov}-\frac{v_{ov} }{15} }}
+<h3>Plan the blocks from the equations</h3>
+<table>
+<thead><tr><th>Row</th><th>Blocks</th><th>Gives</th></tr></thead>
+<tr><td>Top</td><td>Add, Bias and two Switch blocks</td><td>v_CE</td></tr>
+<tr><td>Middle</td><td>Bias, Gain, two MinMax blocks, Add, Gain 1/28.5e-6, Integrator with lower limit −24.5</td><td>i_L</td></tr>
+<tr><td>Bottom</td><td>Gain 50 with Saturation, Switch, then two Integrators</td><td>v_Cs and v_ov</td></tr>
+</table>
+<p>The rows need values from each other. Instead of long wires, use <b>Goto</b> and <b>From</b> blocks. A Goto sends a signal under a tag name, and every From with the same tag receives it. A <b>Bias</b> block just adds a fixed number.</p>
+{{fig:m8.png|Top row: the voltage of Q2.|0,0.5,0.6,0.675|big}}
+{{fig:m8.png|Middle row: the current of L_s.|0,0.66,0.7,0.82|big}}
+{{fig:m8.png|Bottom row: the voltages of C_s and C_ov.|0,0.825,0.8,1|big}}
+<h3 style="break-before:page">Build it</h3>
+{{build:8}}
+<h3 style="break-before:page">Compare the two models</h3>
+<p>Give Scope_eq a second input: open its settings and set <b>Number of input ports</b> to 2. Connect PS_V to input 2.</p>
+<read>
+V_CE at 86.5 µs, Simscape | PS_V curve, Data Cursor | 290 V
+V_CE at 86.5 µs, equations | v_CE curve, Data Cursor | 290 V
+Peak, both | Max | 493 V
+</read>
+{{fig:w8.png|Both models draw the same curve.}}
+
+<h2 class="new">Step 9. Break it on purpose</h2>
+<p><b>Predict:</b> D_s breaks open while Q2 is on. How high does V_CE go at the next turn-off?</p>
+<h3>Build it</h3>
+<p>Click the wire between the top of the leg and D_s and press <kbd>Delete</kbd>. Put the switch in the gap. The Step block controls it: 1 closes the switch, 0 opens it.</p>
+{{build:9}}
+<p>Set the Stop time to <code>420e-6</code>, so that you see eight turn-offs. Then run.</p>
+{{fig:m9.png|S_fault can now open the path through D_s.|0,0,0.88,0.47|big}}
+<h3>Calculate the first peak</h3>
+<calc>
+In the healthy circuit D_s stops C_s from going below zero. Without D_s, C_s goes on and takes all the energy of L_s:
+eq: V_{peak} = V+0.8+I\,Z = 400+0.8+24.5\times14.86 = 765\ \text{V}
+chk: Vk = V+0.8+I*Z ~ 764.9
+When the breakdown voltage is reached, Q2 takes this energy itself, and the bus adds some more:
+eq: E = \frac{L_sI^2}{2}\cdot\frac{V_{br}}{V_{br}-401} = 8.55\times\frac{1200}{1200-401} = 12.85\ \text{mJ}
+chk: Ek = Ls*I**2/2*1200/799 ~ 12.85e-3
+eq: P = 12.85\times10^{-3}\times20\times10^{3} = 257\ \text{W}
+chk: Pk = Ek*f ~ 257
+</calc>
+<h3>Read it on the scope</h3>
+<p>For the heat in Q2, connect PS_V and PS_I to a <b>Product</b> block, then to an <b>Integrator</b> and a new Scope, Scope_Q.</p>
+<read>
+First peak of V_CE | Scope_V, 35 to 59 µs: Max | 766 V
+Second and third peak | Scope_V, 85 to 109 µs and 135 to 159 µs: Max | 902 V and 1006 V
+Fourth and fifth peak | Scope_V, around 185 and 235 µs: Max | 1097 V and 1178 V
+From the sixth peak on | Scope_V: Max | 1200 V
+V_Cs after the first turn-off | Scope_C, Data Cursor at 59 µs | -278 V
+Heat in Q2 at the last turn-off | Scope_Q, 409 µs minus 385 µs | 12.2 mJ
+The same in watts | times 20 kHz | 244 W
+</read>
+{{fig:w9.png|With D_s open, V_CE climbs from pulse to pulse until Q2 breaks down at 1200 V. V_Cs stays negative and gets lower each time.}}
+<p><b>What it means.</b> Nothing charges C_s back up any more. Each turn-off starts where the last one ended, and pushes C_s lower. After six pulses Q2 goes into breakdown in every cycle. Most IGBTs are not made for this and fail within a short time. All this takes only 0.3 ms, so a protection circuit must act fast.</p>
+
+<h2 class="new">Step 10. Make your own block and a 4-channel scope</h2>
+<h3>Build it</h3>
+<ol>
+<li>Select S_fault, D_s, D_ov, C_s, C_ov, R_s, L_s, I_L_meter, V_Cs_meter and V_ov_meter and press <kbd>Ctrl</kbd>+<kbd>G</kbd>. Rename the subsystem Undeland.</li>
+<li>Double-click it. Simulink named its ports Conn1 to Conn7. Follow the wire of each port and rename it, as in the table below. Go back up with <kbd>Esc</kbd>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>M</kbd> and add the three <b>Edit</b> parameters from the mask table below.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look under the mask. Type <code>L_s_uH*1e-6</code> as the inductance of L_s, <code>C_s_nF*1e-9</code> as the capacitance of C_s and <code>R_s</code> as the resistance of R_s.</li>
+<li>Add one more <b>Scope</b> block and name it Scope. In its settings set <b>Number of input ports</b> = 4 and <b>Layout</b> = 4 rows by 1 column. Connect PS_V, PS_I, PS_C and PS_L to inputs 1 to 4.</li>
+<li>Set the Step time of Fault to <code>130e-6</code> and the Stop time to <code>260e-6</code>. Run.</li>
+</ol>
+<h3>The seven ports of Undeland</h3>
+<table class="mask short"><thead><tr><th style="width:13%">Port</th><th style="width:17%">Wire</th><th style="width:36%">Connect it to</th><th>What it does</th></tr></thead>
+<tr><td><b>bus</b></td><td>blue, electrical</td><td>V_bus (+)</td><td>feeds L_s; C_ov and R_s return here</td></tr>
+<tr><td><b>leg_top</b></td><td>blue, electrical</td><td>Q1 collector, D1 cathode</td><td>top of the leg, behind L_s</td></tr>
+<tr><td><b>output</b></td><td>blue, electrical</td><td>D1 anode, Q1 emitter, I_load (+)</td><td>output node, lower end of C_s</td></tr>
+<tr><td><b>fault</b></td><td>brown, signal in</td><td>Fault → S2PS_fault → fault</td><td>1 = D_s connected, 0 = open</td></tr>
+<tr><td><b>I_L_out</b></td><td>brown, signal out</td><td>PS_L</td><td>current of L_s, from I_L_meter</td></tr>
+<tr><td><b>V_Cs_out</b></td><td>brown, signal out</td><td>PS_C</td><td>voltage of C_s, from V_Cs_meter</td></tr>
+<tr><td><b>V_ov_out</b></td><td>brown, signal out</td><td>PS_ov</td><td>voltage of C_ov, from V_ov_meter</td></tr>
+</table>
+<p>Blue joins only to blue, and brown only to brown. The wires stay connected when you press <kbd>Ctrl</kbd>+<kbd>G</kbd>, so check them against the table.</p>
+<p>The mask of this small block:</p>
+<table>
+<thead><tr><th>Component</th><th>Parameter name</th><th>Symbol</th><th>Default</th><th>Unit</th><th>Physical meaning</th><th>Mask initialization formula</th></tr></thead>
+<tr><td>L_s</td><td><code>L_s_uH</code></td><td>L_s</td><td>28.5</td><td>µH</td><td>Snubber inductor</td><td><code>L_s = L_s_uH*1e-6</code></td></tr>
+<tr><td>C_s</td><td><code>C_s_nF</code></td><td>C_s</td><td>129</td><td>nF</td><td>Snubber capacitor</td><td><code>C_s = C_s_nF*1e-9</code></td></tr>
+<tr><td>R_s</td><td><code>R_s</code></td><td>R_s</td><td>15</td><td>Ω</td><td>Reset resistor</td><td>used as it is, must be above 0</td></tr>
+</table>
+{{fig:m11.png|Inside Undeland: L_s with its meter, the two diodes, C_s, and C_ov beside R_s.|big}}
+<h3>The complete circuit</h3>
+{{fig:m10.png|The finished circuit. The snubber is now a single block with seven ports.|0,0,1,0.47|big}}
+<div class="box"><p><b>Compare with the finished model.</b> Open <code>Circuit_013_HandsOn_Model.slx</code> and press Run. It holds this circuit and the equation model of Step 8.</p></div>
+<h3>Read it on the scope</h3>
+<read>
+Highest V_CE, healthy | Scope channel 1, 85 to 109 µs: Max | 492 V
+First three peaks with D_s open | Channel 1, after 135, 185 and 235 µs: Max | 766 V, 902 V and 1007 V
+</read>
+{{fig:w10.png|The four scope channels: collector voltage, IGBT current, voltage of C_s and current of L_s. The dashed line marks the fault.}}
+<p><b>How to spot the fault on a scope.</b> Channel 1 grows from pulse to pulse. Channel 2 has lost its hump. Channel 3 goes negative and stays there. Channel 4 no longer rises above zero.</p>
+
+<h2 class="new">The finished model</h2>
+<p>Open <code>Circuit_013_Undeland_Snubber.slx</code> and press <kbd>Ctrl</kbd>+<kbd>T</kbd>. Both models sit inside one masked block, Undeland_Snubber_Cell. The test model breaks D_s at 130 µs. Open the Scope: each channel shows both models. You should read:</p>
+<table>
+<thead><tr><th>Quantity</th><th>Hand</th><th>Equations</th><th>Simscape</th></tr></thead>
+<tr><td>Slope of I_C at turn-on</td><td>14.0 A/µs</td><td>14.2 A/µs</td><td>14.2 A/µs</td></tr>
+<tr><td>Slope of V_CE at turn-off</td><td>190 V/µs</td><td>192 V/µs</td><td>192 V/µs</td></tr>
+<tr><td>Highest I_C</td><td>51.4 A</td><td>51.3 A</td><td>51.3 A</td></tr>
+<tr><td>Highest V_CE, healthy</td><td>484 V</td><td>492 V</td><td>492 V</td></tr>
+<tr><td>V_ov (rms)</td><td>84.3 V</td><td>84.3 V</td><td>84.2 V</td></tr>
+<tr><td>Heat in R_s</td><td>474 W</td><td>474 W</td><td>472 W</td></tr>
+<tr><td>First peak with D_s open</td><td>765 V</td><td>767 V</td><td>766 V</td></tr>
+</table>
+<p><b>Try the other fault.</b> With "R_s open", C_ov can no longer get rid of its energy. V_ov climbs in every cycle, and V_CE climbs with it. Set the Stop time to <code>1.2e-3</code>: V_CE then reaches about 768 V. This fault is slower than an open D_s, and R_s stays cold.</p>
+<p><b>Limit of the equation model.</b> It assumes that the dead time is longer than the voltage ramp. With 5 A and 3 µs it is not, and the two models differ by up to 11 V in the healthy cycles and much more in the fault. With a dead time of 12 µs they agree to 1 V again.</p>
+
+<h3>Where this guide differs from the lab page</h3>
+<table>
+<thead><tr><th></th><th>Lab page</th><th>This guide</th><th>Why</th></tr></thead>
+<tr><td>Heat in R_s</td><td>377 W</td><td>470 W</td><td>The page charges C_s only to the bus voltage. It really charges to the bus plus V_ov. 377 W is round 1 of Step 0.</td></tr>
+<tr><td>Trace I_Ls</td><td>0 to 51.4 A</td><td>−24.5 to 26.8 A</td><td>The page draws the current of Q2 under this name.</td></tr>
+<tr><td>D_s open</td><td>1200 V at once</td><td>766 V, then higher in every cycle</td><td>C_s must first be pushed down, step by step.</td></tr>
+<tr><td>Upper switch</td><td>no gate signal and no dead time</td><td>Q1 with 3 µs dead time</td><td>Without it you cannot see the most common mistake.</td></tr>
+<tr><td>Load</td><td>drawn to half the bus voltage</td><td>constant current into the output</td><td>Easier to build, and the edges are the same.</td></tr>
+</table>
+<p><b>Taken from the lab page:</b> 400 V, 24.5 A, 20 kHz, 50 %, L_s 28.5 µH, C_s 129 nF, R_s 15 Ω, C_ov 10 µF and 1200 V IGBTs. <b>Assumed here:</b> switching edge 100 ns, IGBT 1.5 V and 20 mΩ, diodes 0.8 V and 20 mΩ, core loss 100 kΩ. <b>Left out:</b> stray inductance, the recovery of the diodes, the tail current of the IGBTs and the switching heat that remains in them.</p>
+
+<h2 class="new">Practice: three small projects</h2>
+<p>Try each one before you read the answers on the last page. Start from the Step 5 model.</p>
+<ol>
+<li><b>Short on-time.</b> Q2 is on for only 20 % of the period, so for 10 µs. Set Gate_2 to 20 %. Set Gate_1 to a phase delay of <code>23e-6</code> and a pulse width of 68 %. Is L_s empty when Q2 turns off? Which R_s would empty it in time, and what does that cost?</li>
+<li><b>The Fast SiC preset of the lab page.</b> 400 V, 15 A, 40 kHz, 8 µH, 47 nF, 22 Ω. Calculate both slopes, the highest I_C and V_CE, and the heat. Then check. Gate_2: period <code>25e-6</code>, delay <code>5e-6</code>. Gate_1: period <code>25e-6</code>, delay <code>20.5e-6</code>, width 26 %. Use your own V_ov as the start voltage of C_ov.</li>
+<li><b>Design it yourself.</b> 400 V, 24.5 A, 20 kHz. Allowed are 100 A/µs, 1000 V/µs and 490 V. Choose L_s, C_s and R_s. How much heat do you get?</li>
+</ol>
+
+<h2>When something goes wrong</h2>
+<table>
+<thead><tr><th>What you see</th><th>Cause and fix</th></tr></thead>
+<tr><td>V_CE rises as a ramp at turn-off, then jumps before it reaches the top</td><td>The dead time is shorter than the ramp. Check Gate_1: Phase delay <code>38e-6</code>, Pulse width 38.</td></tr>
+<tr><td>I_C climbs to about 200 A, and V_CE reaches about 790 V</td><td>Q1 and Q2 are on together. The Phase delay of Gate_1 is still 0.</td></tr>
+<tr><td>I_C has no hump, and V_CE reaches about 1000 V at turn-off</td><td>D_s is the wrong way round. Its arrow must point to node B.</td></tr>
+<tr><td>A very short spike of thousands of amperes in I_C, and V_CE reaches 1200 V</td><td>D_ov is the wrong way round. Its arrow must point to C_ov.</td></tr>
+<tr><td>I_C climbs to about 350 A, and V_Cs stays at 0</td><td>C_s is 129, not <code>129e-9</code>. The block wants farads.</td></tr>
+<tr><td>I_C jumps to 24.5 A at once, and I_L stays at 0</td><td>L_s is 28.5, not <code>28.5e-6</code>. The block wants henries.</td></tr>
+<tr><td>V_ov is only 40 to 60 V and still rising, and the heat is about 225 W</td><td>C_ov starts at 0 V. Type 78 under Initial Targets and set the Priority to High.</td></tr>
+<tr><td>I_C is never positive</td><td>The load current flows the wrong way. Its arrow must point to the output node.</td></tr>
+<tr><td>V_CE stays at 401 V and I_C at 0</td><td>Q2 gets no gate signal. The Amplitude of Gate_2 must be 15, above the threshold of 6 V.</td></tr>
+<tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default. Press Stop, then type <code>110e-6</code> as the Stop time.</td></tr>
+</table>
+
+<div class="box warn"><p><b>Before you try this on a bench.</b> 400 V DC can kill. It is energy class ES3, the highest in IEC 62368-1 and UL 62368-1. Here some nodes stand at almost 500 V, which is more than the bus. The bus capacitor and C_ov stay charged after switch-off. Discharge both and measure before you touch anything. Never open the path through D_s or R_s while the circuit runs. R_s makes hundreds of watts and burns skin and boards. Use a high-voltage differential probe. Work with someone qualified.</p></div>
+
+<h2 class="new">Choosing real parts</h2>
+<ul>
+<li><b>L_s:</b> must carry 27 A in both directions without saturating. An air-core coil never saturates.</li>
+<li><b>C_s:</b> a film capacitor made for high pulse currents. It gets up to 27 A in every cycle and sees 484 V, so take 630 V or more.</li>
+<li><b>C_ov:</b> a film capacitor for 200 V or more. Put it close to D_ov and the bus.</li>
+<li><b>R_s:</b> non-inductive. For 470 W it must be a large part on a heat sink. With the small parts of Step 7 a 50 W type is enough.</li>
+<li><b>D_s, D_ov:</b> ultrafast diodes. Each blocks about 484 V, so take 800 V or more.</li>
+<li><b>Q1, Q2:</b> see 492 V. For a 650 V type that is 76 %, just inside the common 80 % limit. Stray inductance adds to this, so the lab page uses 1200 V types.</li>
+</ul>
+
+<h2>What to remember</h2>
+<ul>
+<li>L_s sets the current slope {{tex:V/L_s}}. C_s sets the voltage slope {{tex:I/C_s}}.</li>
+<li>All their energy ends in R_s: {{tex:\tfrac12\left[C_s(V+V_{ov})^2+L_sI^2\right]f_{sw} }}. So make the parts only as large as you need.</li>
+<li>R_s sets V_ov. A high V_ov empties L_s fast, but the IGBTs must stand it.</li>
+<li>The dead time must be longer than the voltage ramp, {{tex:C_s(V+V_{ov})/I}}.</li>
+<li>If D_s breaks, V_CE climbs from pulse to pulse. If R_s breaks, it climbs more slowly.</li>
+</ul>
+
+<h2 class="new">Answers</h2>
+<p><b>1. Short on-time.</b> L_s needs 14 µs and gets only 10. So 11.9 A is left when Q2 turns off. The circuit still works, but V_CE rises to 503 V and the heat to 534 W. To empty L_s in time you need a higher V_ov. The first two parts of turn-on take about 5 µs, so 5 µs are left for the third:</p>
+<p>{{tex:V_{ov}\approx\frac{28.5\ \mu\text{H}\times26\ \text{A} }{5\ \mu\text{s} }=148\ \text{V} }}. But a higher V_ov also makes the second part longer. By trying values in the model you find 60 Ω with a start voltage of 175 V. L_s is then empty after 10.0 µs, and V_ov is 181 V. The price is high: V_CE reaches 591 V and the heat is 548 W. It is better to live with the 11.9 A, or to use smaller parts.</p>
+<p><b>2. Fast SiC preset.</b> {{tex:\frac{400}{8\ \mu\text{H} }=50\ \text{A}/\mu\text{s} }} and {{tex:\frac{15}{47\ \text{nF} }=319\ \text{V}/\mu\text{s} }}. {{tex:Z=\sqrt{8000/47}=13.0\ \Omega}}, so the highest I_C is {{tex:15+400/13.0=45.7\ \text{A} }}. The rounds of Step 0 end at 247 W and V_ov = 74 V, so V_CE is 474 V. With a start voltage of 72 V the model shows 45.5 A, 477 V and 241 W.</p>
+<p><b>3. Design it yourself.</b> {{tex:L_s=\frac{400}{100\times10^{6} }=4\ \mu\text{H} }} and {{tex:C_s=\frac{24.5}{1000\times10^{6} }=24.5\ \text{nF} }}. Allow V_ov = 80 V, which leaves 10 V of room. Then the heat is {{tex:20000\times\left(\tfrac12\times24.5\ \text{nF}\times480^2+\tfrac12\times4\ \mu\text{H}\times24.5^2\right)=80\ \text{W} }} and {{tex:R_s=\frac{80^2}{80}=80\ \Omega}}. The nearest standard value is 82 Ω. The model shows 100 A/µs, 1002 V/µs, 486 V and 80.5 W. That is one sixth of the heat of the lab page's parts. For a safety margin choose the next larger L_s and C_s.</p>
+
+</body>
+</html>
