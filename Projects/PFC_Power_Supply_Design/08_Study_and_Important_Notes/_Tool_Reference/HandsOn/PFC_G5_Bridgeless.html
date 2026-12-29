@@ -1,0 +1,979 @@
+<!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/PFC_G5_Bridgeless/PFC_G5_Bridgeless_HandsOn.m -->
+<!-- extra sin_n: Sample time = <code>1e-5</code> -->
+<!-- extra cos_n: Sample time = <code>1e-5</code> -->
+<!-- extra D_body: <b>Modeling option</b> = <code>Detailed with charge dynamics</code>, choose this first -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PFC guide 5: bridgeless PFC, from the diode bridge to the totem-pole, hands-on Simulink and Simscape guide</title>
+<!-- css -->
+<style>.tight td,.tight th{padding-top:.18em!important;padding-bottom:.18em!important}</style>
+</head>
+<body>
+
+<h1>PFC guide 5: bridgeless PFC</h1>
+<p class="sub">Calculate it by hand, then build it in Simulink and Simscape Electrical, with the mouse, one step at a time</p>
+
+<p>The converter of guide 2 has a diode bridge at its input. At 90 V this bridge wastes more power than choke, transistor and boost diode together. In this guide you remove it, step by step. You build four circuits for the same job, with the same controller, and measure two things in each: how much power is lost, and how much the output shakes against earth.</p>
+<table>
+<thead><tr><th>Specification</th><th>Value</th></tr></thead>
+<tr><td>Mains</td><td>90 V to 264 V AC, 50 Hz. The neutral wire is connected to earth</td></tr>
+<tr><td>Output</td><td>400 V DC, 300 W</td></tr>
+<tr><td>Switching</td><td>100 kHz, continuous conduction</td></tr>
+<tr><td>Choke, bus capacitor</td><td>600 µH, 270 µF, both from guide 2</td></tr>
+</table>
+<p>What you will measure in your own model at 300 W:</p>
+<table>
+<thead><tr><th rowspan="2">Circuit</th><th colspan="2">Loss of the stage, W</th><th colspan="2">Noise of the bus against earth, V RMS</th><th rowspan="2">Slow diodes in the path</th><th rowspan="2">Chokes</th></tr><tr><th>90 V</th><th>230 V</th><th>90 V</th><th>230 V</th></tr></thead>
+<tr><td>1. Bridge and boost</td><td>10.74</td><td>3.41</td><td>0.2</td><td>0.2</td><td>2</td><td>1</td></tr>
+<tr><td>2. Basic bridgeless</td><td>6.51</td><td>2.10</td><td>109.9</td><td>122.6</td><td>0</td><td>1</td></tr>
+<tr><td>3. Semi-bridgeless</td><td>7.01</td><td>2.30</td><td>6.5</td><td>6.6</td><td>1</td><td>2</td></tr>
+<tr><td>4. Totem-pole, two slow diodes</td><td>7.01</td><td>1.74</td><td>4.2</td><td>33.9</td><td>1</td><td>1</td></tr>
+<tr><td>4. Totem-pole, four transistors of 50 mΩ</td><td><b>3.50</b></td><td><b>0.67</b></td><td>4.2</td><td>3.7</td><td>0</td><td>1</td></tr>
+</table>
+<p>These losses are the conduction losses of the switches, the diodes and the copper. Switching losses come on top. Step 11 measures the most important one.</p>
+
+<h3>What this guide covers</h3>
+<table>
+<thead><tr><th>Topic</th><th>Idea</th><th>Calculation</th><th>In the model</th></tr></thead>
+<tr><td>What a diode bridge costs</td><td>1</td><td>Parts A to C</td><td>Steps 2 to 5</td></tr>
+<tr><td>Basic bridgeless PFC and its noise</td><td>2</td><td>Parts D, E</td><td>Step 6</td></tr>
+<tr><td>Semi-bridgeless and dual-boost PFC</td><td>3</td><td>Parts D, F</td><td>Step 7</td></tr>
+<tr><td>Totem-pole PFC, dead time, zero crossing</td><td>4</td><td>Parts D, G</td><td>Steps 8 to 10, finished model</td></tr>
+<tr><td>Why the totem-pole needs GaN or SiC</td><td>5</td><td>Part H</td><td>Step 11</td></tr>
+</table>
+
+<h3>What you need</h3>
+<ul>
+<li>MATLAB with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
+<li>The finished model <code>PFC_G5_Bridgeless.slx</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / PFC_G5_Bridgeless</code>, to compare with at the end.</li>
+<li>Patience: one run takes up to a minute. Save after every step.</li>
+<li>If you built guide 2: bridge, boost stage and voltage loop are the same. You can start from a copy of that model.</li>
+</ul>
+
+<h3>How to work through it</h3>
+<ol>
+<li>Read the five ideas. They need no formula.</li>
+<li>Work out the numbers of Step 0 on paper. Every line of the calculation is shown.</li>
+<li>Read the chapter about the ten modules. It explains every part, with a worked example.</li>
+<li>Do the steps in order. You place every block and draw every wire with the mouse. There is no code to type.</li>
+<li>Run the model, read the displays, and compare with the green table.</li>
+</ol>
+<div class="box"><p><b>How to read a block table.</b></p>
+<ul>
+<li><b>Name:</b> click the text under the block and type this name. Several names in one row are several blocks with the same settings.</li>
+<li><b>Library:</b> where the block is in the Library Browser. A quicker way: double-click an empty spot in the model and type the block's name.</li>
+<li><b>Set:</b> double-click the block and enter these values. Everything not listed keeps its default.</li>
+<li><b>Ctrl+R:</b> how many times to press it. Each press turns the selected block a quarter turn clockwise.</li>
+</ul></div>
+
+<h2 class="new">Five ideas in plain words</h2>
+<figure>
+<svg viewBox="0 0 760 410" role="img" aria-label="The four circuits. One: diode bridge with four slow diodes, choke, transistor and boost diode. Two: choke in the line, two legs of boost diode and transistor, no bridge. Three: the same with a second choke and two return diodes. Four: totem-pole with two transistors in one leg and two slow diodes in the other." font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#1c2430"><g transform="translate(6,4)"><text x="4" y="13" font-weight="700" font-size="13">1. Bridge and boost</text><path d="M22 80V89M22 115V124" stroke="#46525f" stroke-width="2" fill="none"/><circle cx="22" cy="102" r="13" fill="#fff" stroke="#46525f" stroke-width="2"/><path d="M15 102q3.500 -8 7 0t7 0" stroke="#46525f" stroke-width="1.6" fill="none"/><path d="M80 36H120M214 36H230M276 36H340V94M329 94H351M329 101H351M340 101V166M80 166H340" stroke="#46525f" stroke-width="2" fill="none"/><text x="336" y="28" text-anchor="end">+400 V</text><text x="22" y="73" text-anchor="middle">L</text><text x="22" y="141" text-anchor="middle">N</text><text x="180" y="190" text-anchor="middle" fill="#c0392b">two of four slow diodes conduct, all the time</text><path d="M22 80H80M22 124H124M80 36V166M124 36V166M120 36H166" stroke="#46525f" stroke-width="2" fill="none"/><path d="M214 36H340M236 36V166" stroke="#143f78" stroke-width="2" fill="none"/><path d="M72 65H88L80 51zM72 51H88" stroke="#c0392b" stroke-width="2" fill="#fff"/><text x="93" y="62">D1</text><path d="M116 65H132L124 51zM116 51H132" stroke="#c0392b" stroke-width="2" fill="#fff"/><text x="137" y="62">D2</text><path d="M72 153H88L80 139zM72 139H88" stroke="#c0392b" stroke-width="2" fill="#fff"/><text x="93" y="150">D3</text><path d="M116 153H132L124 139zM116 139H132" stroke="#c0392b" stroke-width="2" fill="#fff"/><text x="137" y="150">D4</text><path d="M166 36q6 -13 12 0q6 -13 12 0q6 -13 12 0q6 -13 12 0" stroke="#143f78" stroke-width="2" fill="none"/><text x="190" y="24" text-anchor="middle">L1</text><rect x="223" y="99" width="26" height="22" rx="3" fill="#fff" stroke="#143f78" stroke-width="2"/><text x="236" y="114" text-anchor="middle" font-weight="600">Q1</text><path d="M277 28V44L291 36zM291 28V44" stroke="#143f78" stroke-width="2" fill="#fff"/><text x="284" y="58" text-anchor="middle">D5</text><circle cx="80" cy="80" r="3" fill="#46525f"/><circle cx="124" cy="124" r="3" fill="#46525f"/><circle cx="236" cy="36" r="3" fill="#46525f"/></g><g transform="translate(392,4)"><text x="4" y="13" font-weight="700" font-size="13">2. Basic bridgeless</text><path d="M22 80V89M22 115V124" stroke="#46525f" stroke-width="2" fill="none"/><circle cx="22" cy="102" r="13" fill="#fff" stroke="#46525f" stroke-width="2"/><path d="M15 102q3.500 -8 7 0t7 0" stroke="#46525f" stroke-width="1.6" fill="none"/><path d="M180 36H340V94M329 94H351M329 101H351M340 101V166M180 166H340" stroke="#46525f" stroke-width="2" fill="none"/><text x="336" y="28" text-anchor="end">+400 V</text><text x="22" y="73" text-anchor="middle">L</text><text x="22" y="141" text-anchor="middle">N</text><text x="180" y="190" text-anchor="middle" fill="#c0392b">no slow diode at all</text><path d="M22 80H76M22 124H250" stroke="#46525f" stroke-width="2" fill="none"/><path d="M124 80H180V36M180 80V166M250 36V166" stroke="#143f78" stroke-width="2" fill="none"/><path d="M76 80q6 -13 12 0q6 -13 12 0q6 -13 12 0q6 -13 12 0" stroke="#143f78" stroke-width="2" fill="none"/><text x="100" y="68" text-anchor="middle">L1</text><path d="M172 65H188L180 51zM172 51H188" stroke="#143f78" stroke-width="2" fill="#fff"/><text x="193" y="62">D5</text><path d="M242 65H258L250 51zM242 51H258" stroke="#143f78" stroke-width="2" fill="#fff"/><text x="263" y="62">D6</text><rect x="167" y="135" width="26" height="22" rx="3" fill="#fff" stroke="#143f78" stroke-width="2"/><text x="180" y="150" text-anchor="middle" font-weight="600">Q1</text><rect x="237" y="135" width="26" height="22" rx="3" fill="#fff" stroke="#143f78" stroke-width="2"/><text x="250" y="150" text-anchor="middle" font-weight="600">Q2</text><circle cx="180" cy="80" r="3" fill="#46525f"/><circle cx="250" cy="124" r="3" fill="#46525f"/></g><g transform="translate(6,210)"><text x="4" y="13" font-weight="700" font-size="13">3. Semi-bridgeless</text><path d="M22 80V89M22 115V124" stroke="#46525f" stroke-width="2" fill="none"/><circle cx="22" cy="102" r="13" fill="#fff" stroke="#46525f" stroke-width="2"/><path d="M15 102q3.500 -8 7 0t7 0" stroke="#46525f" stroke-width="1.6" fill="none"/><path d="M204 36H340V94M329 94H351M329 101H351M340 101V166M50 166H340" stroke="#46525f" stroke-width="2" fill="none"/><text x="336" y="28" text-anchor="end">+400 V</text><text x="22" y="73" text-anchor="middle">L</text><text x="22" y="141" text-anchor="middle">N</text><text x="180" y="190" text-anchor="middle" fill="#c0392b">one slow diode conducts, D3 or D4</text><path d="M22 80H120M22 124H120M50 80V166M86 124V166" stroke="#46525f" stroke-width="2" fill="none"/><path d="M168 80H204V36M204 80V166M168 124H270M270 36V166" stroke="#143f78" stroke-width="2" fill="none"/><path d="M120 80q6 -13 12 0q6 -13 12 0q6 -13 12 0q6 -13 12 0" stroke="#143f78" stroke-width="2" fill="none"/><text x="144" y="68" text-anchor="middle">L1</text><path d="M120 124q6 -13 12 0q6 -13 12 0q6 -13 12 0q6 -13 12 0" stroke="#143f78" stroke-width="2" fill="none"/><text x="144" y="112" text-anchor="middle">L2</text><path d="M42 153H58L50 139zM42 139H58" stroke="#c0392b" stroke-width="2" fill="#fff"/><text x="61" y="150">D3</text><path d="M78 153H94L86 139zM78 139H94" stroke="#c0392b" stroke-width="2" fill="#fff"/><text x="97" y="150">D4</text><path d="M196 65H212L204 51zM196 51H212" stroke="#143f78" stroke-width="2" fill="#fff"/><text x="217" y="62">D5</text><path d="M262 65H278L270 51zM262 51H278" stroke="#143f78" stroke-width="2" fill="#fff"/><text x="283" y="62">D6</text><rect x="191" y="135" width="26" height="22" rx="3" fill="#fff" stroke="#143f78" stroke-width="2"/><text x="204" y="150" text-anchor="middle" font-weight="600">Q1</text><rect x="257" y="135" width="26" height="22" rx="3" fill="#fff" stroke="#143f78" stroke-width="2"/><text x="270" y="150" text-anchor="middle" font-weight="600">Q2</text><circle cx="204" cy="80" r="3" fill="#46525f"/><circle cx="270" cy="124" r="3" fill="#46525f"/><circle cx="50" cy="80" r="3" fill="#46525f"/><circle cx="86" cy="124" r="3" fill="#46525f"/></g><g transform="translate(392,210)"><text x="4" y="13" font-weight="700" font-size="13">4. Totem-pole</text><path d="M22 80V89M22 115V124" stroke="#46525f" stroke-width="2" fill="none"/><circle cx="22" cy="102" r="13" fill="#fff" stroke="#46525f" stroke-width="2"/><path d="M15 102q3.500 -8 7 0t7 0" stroke="#46525f" stroke-width="1.6" fill="none"/><path d="M180 36H340V94M329 94H351M329 101H351M340 101V166M180 166H340" stroke="#46525f" stroke-width="2" fill="none"/><text x="336" y="28" text-anchor="end">+400 V</text><text x="22" y="73" text-anchor="middle">L</text><text x="22" y="141" text-anchor="middle">N</text><text x="180" y="190" text-anchor="middle" fill="#c0392b">one slow diode or slow transistor, D2 or D4</text><path d="M22 80H76M22 124H260M260 36V166" stroke="#46525f" stroke-width="2" fill="none"/><path d="M124 80H180M180 36V166" stroke="#143f78" stroke-width="2" fill="none"/><path d="M76 80q6 -13 12 0q6 -13 12 0q6 -13 12 0q6 -13 12 0" stroke="#143f78" stroke-width="2" fill="none"/><text x="100" y="68" text-anchor="middle">L1</text><rect x="167" y="47" width="26" height="22" rx="3" fill="#fff" stroke="#143f78" stroke-width="2"/><text x="180" y="62" text-anchor="middle" font-weight="600">Q2</text><rect x="167" y="135" width="26" height="22" rx="3" fill="#fff" stroke="#143f78" stroke-width="2"/><text x="180" y="150" text-anchor="middle" font-weight="600">Q1</text><path d="M252 65H268L260 51zM252 51H268" stroke="#c0392b" stroke-width="2" fill="#fff"/><text x="273" y="62">D2</text><path d="M252 153H268L260 139zM252 139H268" stroke="#c0392b" stroke-width="2" fill="#fff"/><text x="273" y="150">D4</text><circle cx="180" cy="80" r="3" fill="#46525f"/><circle cx="260" cy="124" r="3" fill="#46525f"/></g></svg>
+<figcaption>The four circuits. Red: slow diodes that switch 100 times a second. Blue: fast parts that switch 100 000 times a second. L is the live wire, N the neutral wire.</figcaption>
+</figure>
+<figure>
+<svg viewBox="0 0 760 168" role="img" aria-label="Voltage of the bus minus against earth during one line cycle. Bridge and semi-bridgeless follow the negative half wave slowly. Basic bridgeless jumps between zero and minus 400 volts at the switching frequency in the negative half wave. Totem-pole jumps once to minus 400 volts and stays there." font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#1c2430"><text x="110" y="16" text-anchor="middle" font-weight="700">1. Bridge</text><path d="M44 44.0H176" stroke="#c4ccd4" stroke-width="1" fill="none"/><path d="M44 132.0H176" stroke="#c4ccd4" stroke-width="1" fill="none"/><text x="38" y="48.0" text-anchor="end">0 V</text><text x="38" y="136.0" text-anchor="end">−400</text><path d="M44.0 44.0H110.0L110.0 44.0L112.2 51.5L114.4 58.9L116.6 66.1L118.8 73.1L121.0 79.8L123.2 86.0L125.4 91.8L127.6 97.1L129.8 101.8L132.0 105.9L134.2 109.3L136.4 112.0L138.6 113.9L140.8 115.1L143.0 115.5L145.2 115.1L147.4 113.9L149.6 112.0L151.8 109.3L154.0 105.9L156.2 101.8L158.4 97.1L160.6 91.8L162.8 86.0L165.0 79.8L167.2 73.1L169.4 66.1L171.6 58.9L173.8 51.5L176.0 44.0" stroke="#c0392b" stroke-width="2.2" fill="none"/><text x="110" y="158" text-anchor="middle">quiet</text><text x="292" y="16" text-anchor="middle" font-weight="700">2. Basic</text><path d="M226 44.0H358" stroke="#c4ccd4" stroke-width="1" fill="none"/><path d="M226 132.0H358" stroke="#c4ccd4" stroke-width="1" fill="none"/><path d="M226.0 44.0H292.0V44.0H293.9V132.0H294.2V44.0H296.1V44.0H297.7V132.0H298.7V44.0H300.2V44.0H301.5V132.0H303.1V44.0H304.4V44.0H305.4V132.0H307.5V44.0H308.5V44.0H309.3V132.0H311.9V44.0H312.6V44.0H313.2V132.0H316.2V44.0H316.8V44.0H317.2V132.0H320.4V44.0H320.9V44.0H321.3V132.0H324.6V44.0H325.0V44.0H325.4V132.0H328.7V44.0H329.1V44.0H329.6V132.0H332.8V44.0H333.2V44.0H333.8V132.0H336.8V44.0H337.4V44.0H338.1V132.0H340.7V44.0H341.5V44.0H342.5V132.0H344.6V44.0H345.6V44.0H346.9V132.0H348.5V44.0H349.8V44.0H351.3V132.0H352.3V44.0H353.9V44.0H355.8V132.0H356.1V44.0H358.0" stroke="#c0392b" stroke-width="1.6" fill="none"/><text x="292" y="158" text-anchor="middle">jumps at 100 kHz</text><text x="474" y="16" text-anchor="middle" font-weight="700">3. Semi</text><path d="M408 44.0H540" stroke="#c4ccd4" stroke-width="1" fill="none"/><path d="M408 132.0H540" stroke="#c4ccd4" stroke-width="1" fill="none"/><path d="M408.0 44.0H474.0L474.0 44.0L476.2 51.5L478.4 58.9L480.6 66.1L482.8 73.1L485.0 79.8L487.2 86.0L489.4 91.8L491.6 97.1L493.8 101.8L496.0 105.9L498.2 109.3L500.4 112.0L502.6 113.9L504.8 115.1L507.0 115.5L509.2 115.1L511.4 113.9L513.6 112.0L515.8 109.3L518.0 105.9L520.2 101.8L522.4 97.1L524.6 91.8L526.8 86.0L529.0 79.8L531.2 73.1L533.4 66.1L535.6 58.9L537.8 51.5L540.0 44.0" stroke="#c0392b" stroke-width="2.2" fill="none"/><text x="474" y="158" text-anchor="middle">quiet</text><text x="656" y="16" text-anchor="middle" font-weight="700">4. Totem-pole</text><path d="M590 44.0H722" stroke="#c4ccd4" stroke-width="1" fill="none"/><path d="M590 132.0H722" stroke="#c4ccd4" stroke-width="1" fill="none"/><path d="M590.0 44.0H656.0V132.0H722.0" stroke="#c0392b" stroke-width="2.2" fill="none"/><text x="656" y="158" text-anchor="middle">one jump per half wave</text></svg>
+<figcaption>The voltage of the bus minus against earth, during one cycle of the mains at 230 V. The jumps of circuit 2 are drawn much slower than they are.</figcaption>
+</figure>
+
+<h3>Idea 1. The bridge: two toll gates on every trip</h3>
+<p>A road has two toll gates. Every car pays twice, on every trip, in both directions. The toll is the same for a small car and for a truck full of gold. If the truck carries little value, the toll hurts.</p>
+<table class="tight">
+<thead><tr><th>Road</th><th>Converter</th></tr></thead>
+<tr><td>Toll gate</td><td>Slow diode of the bridge, about 1 V</td></tr>
+<tr><td>Two gates on every trip</td><td>Two diodes in series with the current, always</td></tr>
+<tr><td>Value of the load</td><td>Mains voltage</td></tr>
+<tr><td>A road without gates</td><td>Bridgeless PFC</td></tr>
+</table>
+<p><b>What happens.</b> The current must pass two diodes, and each one takes about 1 V. At 230 V that is 2 V out of 230 V. At 90 V it is 2 V out of 90 V, more than twice as much. So the bridge hurts most at low mains voltage.</p>
+<div class="box"><p><b>Remember:</b> the bridge costs about 2 V divided by the mains voltage: 2 % at 90 V.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “Better diodes solve it.” A diode always keeps a forward voltage. Only a transistor has none: its loss is resistance times current squared, and the resistance can be made small.</p></div>
+
+<h3>Idea 2. Basic bridgeless: a table on a trampoline</h3>
+<p>You put a table on a trampoline and jump 100 000 times a second. A glass on the table does not notice, because everything on the table moves together. But everybody who stands next to the trampoline feels the wind.</p>
+<table class="tight">
+<thead><tr><th>Trampoline</th><th>Converter</th></tr></thead>
+<tr><td>The table and everything on it</td><td>The whole 400 V bus, with the load</td></tr>
+<tr><td>The floor</td><td>Earth</td></tr>
+<tr><td>Up and down</td><td>Bus minus jumps between 0 V and −400 V</td></tr>
+<tr><td>The wind</td><td>Current through stray capacitance to earth: common-mode noise</td></tr>
+</table>
+<p><b>What happens.</b> Without the bridge, only the choke sits between the live wire and the bus. In the negative half wave the neutral wire becomes the switching node. But the neutral wire is tied to earth. So it cannot move, and the bus moves instead: 400 V up and down, at the switching frequency.</p>
+<div class="box"><p><b>Remember:</b> ask of every bridgeless circuit: what ties the bus to the mains? If it is only a switch, the bus jumps.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “The output voltage is clean, so the converter is quiet.” The scope between bus plus and bus minus shows 400 V DC in all four circuits. You must measure bus minus <b>against earth</b> to see the difference.</p></div>
+
+<h3>Idea 3. Semi-bridgeless: a table with a fixed leg</h3>
+<p>Now the table on the trampoline gets a fixed leg. In fact there are two legs, one for each half wave, and one of them always stands on the floor. The table moves slowly with the building, but it no longer jumps.</p>
+<table class="tight">
+<thead><tr><th>Table</th><th>Converter</th></tr></thead>
+<tr><td>Fixed leg</td><td>Return diode, D3 or D4</td></tr>
+<tr><td>Changing the leg 100 times a second</td><td>D4 in the positive half wave, D3 in the negative one</td></tr>
+<tr><td>Two springs, one for each side</td><td>Two chokes, L1 and L2</td></tr>
+</table>
+<p><b>What happens.</b> Two complete boost converters share one bus, one for each half wave. That is why the circuit is also called <b>dual-boost PFC</b>. The return diode ties the bus minus directly to the mains. One diode is back in the path, so a part of the saving is lost. And there are two chokes, although only one works at a time.</p>
+<div class="box"><p><b>Remember:</b> semi-bridgeless buys silence with one diode and a second choke.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “All of the current returns through the diode.” The other choke and transistor are still connected to the neutral wire. About half of the current takes that road. So a current sensor in the return path reads nonsense.</p></div>
+
+<h3>Idea 4. Totem-pole: a two-person saw</h3>
+<p>Two people work with a long saw. One pulls while the other one follows. When they turn around, they swap roles. They must never pull at the same time.</p>
+<table class="tight">
+<thead><tr><th>Saw</th><th>Totem-pole</th></tr></thead>
+<tr><td>The one who pulls</td><td>Main switch: charges the choke</td></tr>
+<tr><td>The one who follows</td><td>Takes over the job of the boost diode</td></tr>
+<tr><td>Turning around</td><td>Zero crossing of the mains</td></tr>
+<tr><td>A short pause between the strokes</td><td>Dead time</td></tr>
+<tr><td>The stand that holds the wood</td><td>Slow leg: ties the neutral wire to bus minus or bus plus</td></tr>
+</table>
+<p><b>What happens.</b> Two transistors stand on top of each other, like the figures of a totem pole. In the positive half wave the lower one is the main switch. In the negative half wave it is the upper one. The second leg only follows the polarity of the mains, 100 times a second, so it can be made of diodes or of large, slow transistors.</p>
+<div class="box"><p><b>Remember:</b> one choke, no bridge, a quiet bus. This circuit has the smallest number of parts in the current path: one fast and one slow switch.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “At the zero crossing, simply swap everything at once.” If the slow leg changes a little too late, the full 400 V lie across the choke. Step 10 shows 5 A within 10 µs, at a moment when the current should be zero. First switch the old one off, then wait, then switch the new one on.</p></div>
+
+<h3>Idea 5. Why GaN or SiC: a door that closes slowly</h3>
+<p>A door closes behind the last guest. A good door shuts at once. A heavy old door needs time, and while it swings, people run back in. The faster they push, the more of them get through.</p>
+<table class="tight">
+<thead><tr><th>Door</th><th>Transistor of the fast leg</th></tr></thead>
+<tr><td>Door</td><td>Body diode</td></tr>
+<tr><td>Guests who run back</td><td>Reverse recovery charge</td></tr>
+<tr><td>Heavy old door</td><td>Silicon MOSFET: about 1000 nC</td></tr>
+<tr><td>Light door</td><td>Silicon carbide: about 125 nC. Gallium nitride: none</td></tr>
+</table>
+<p><b>What happens.</b> In the dead time the current flows through the body diode of the second transistor. When the main switch turns on, this diode must block. First it lets its stored charge flow backwards, straight from the 400 V bus through the main switch. That happens in every period, 100 000 times a second.</p>
+<div class="box"><p><b>Remember:</b> each coulomb of recovery charge costs 400 J. At 100 kHz, 100 nC cost 4 W.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “A silicon MOSFET with a low resistance does it, too.” In the simulation of Step 11 the silicon body diode adds 10 W. That is more than the whole bridge wasted. In continuous conduction, the totem-pole makes sense with GaN or SiC only. With critical conduction (guide 3) the current reaches zero first, and silicon is possible again.</p></div>
+
+<h2 class="new">Step 0. Predict the answer first</h2>
+<h3>Given values</h3>
+<given>
+P | 300 W | Load power | P=300
+V_o | 400 V | Bus voltage | Vo=400
+V_{ac} | 90 V | Lowest line voltage, RMS. The highest is 264 V | U=90
+f_l | 50 Hz | Line frequency | fl=50
+f_s | 100 kHz | Switching frequency | fs=100e3
+\eta | 95 % | Efficiency, a first guess | eta=0.95
+L | 600 µH | Choke, from guide 2 | L=600e-6
+R_L | 0.18 Ω | Winding of the choke, hot | RL=0.18
+V_f,\ R_d | 0.8 V, 0.05 Ω | Slow diode: forward voltage and slope | Vf=0.8
+V_D,\ R_D | 1 V, 0.1 Ω | Fast boost diode, silicon carbide | VD=1
+R_Q | 0.15 Ω | Silicon transistor, hot | RQ=0.15
+R_G | 0.05 Ω | GaN or SiC transistor, and slow-leg transistor | RG=0.05
+</given>
+<h3>How each calculation is written</h3>
+<p>Every calculation has the same order: what you look for, the formula, the numbers put in, one line of arithmetic at a time, and the result with its unit. Put every value in basic units first: 600 µH is 600 × 10<sup>−6</sup> H.</p>
+<h3>Part A. Currents</h3>
+<calc>
+# Input power
+eq: P_{in} = \frac{P}{\eta} = \frac{300}{0.95} = 316\ \text{W}
+chk: Pin = P/eta ~ 316
+# Mains current at 90 V
+eq: I = \frac{P_{in} }{V_{ac} } = \frac{316}{90} = 3.51\ \text{A RMS}
+chk: I = Pin/U ~ 3.51
+eq: \hat I = \sqrt2\times3.51 = 4.96\ \text{A}
+chk: Ip = sqrt(2)*I ~ 4.96
+The average of a half sine wave is 2/π of its peak. A diode cares about this value:
+eq: \bar I = \frac{2}{\pi}\times4.96 = 3.16\ \text{A}
+chk: Ia = 2/pi*Ip ~ 3.16
+A resistor cares about the square of the RMS value:
+eq: I^2 = 3.51^2 = 12.3\ \text{A}^2
+chk: I2 = I**2 ~ 12.3
+# At 230 V
+eq: I = \frac{316}{230} = 1.37\ \text{A RMS}
+chk: Ih = Pin/230 ~ 1.373
+eq: \hat I = \sqrt2\times1.37 = 1.94\ \text{A}
+eq: \bar I = \frac{2}{\pi}\times1.94 = 1.24\ \text{A}
+eq: I^2 = 1.37^2 = 1.88\ \text{A}^2
+chk: Iph = sqrt(2)*Ih ~ 1.942
+chk: Iah = 2/pi*Iph ~ 1.236
+chk: I2h = Ih**2 ~ 1.885
+</calc>
+<h3>Part B. The loss of the bridge</h3>
+<calc>
+# One slow diode at 90 V
+Forward voltage times average current, plus slope times current squared:
+eq: P_d = V_f\,\bar I+R_d\,I^2
+eq: P_d = 0.8\times3.16+0.05\times12.3 = 2.53+0.62 = 3.14\ \text{W}
+chk: Pd = Vf*Ia+0.05*I2 ~ 3.14
+# Two diodes in the path
+eq: P_B = 2\times3.14 = 6.29\ \text{W}
+chk: PB = 2*Pd ~ 6.29
+eq: \frac{6.29}{316} = 2.0\ \%\ \text{of the input power}
+chk: pB = PB/Pin*100 ~ 1.99
+# At 230 V
+eq: P_d = 0.8\times1.24+0.05\times1.88 = 0.99+0.09 = 1.08\ \text{W}
+chk: Pdh = Vf*Iah+0.05*I2h ~ 1.083
+eq: P_B = 2.17\ \text{W} = 0.7\ \%
+chk: PBh = 2*Pdh ~ 2.17
+chk: pBh = PBh/Pin*100 ~ 0.69
+</calc>
+<p>The literature gives a similar number: at low mains voltage the bridge costs 2 % to 3 % of the output power [1].</p>
+<h3>Part C. The loss of the boost stage</h3>
+<calc>
+# How long does the transistor conduct?
+In a boost converter the off time has the share
+eq: 1-D = \frac{|v|}{V_o} = m\,\sin\theta
+with the angle θ of the sine wave, and
+eq: m = \frac{\sqrt2\,V_{ac} }{V_o}
+At 90 V:
+eq: m = \frac{127.3}{400} = 0.318
+chk: m = sqrt(2)*U/Vo ~ 0.318
+# Average of current squared in the off time
+The average of sin³ over a half wave is 4/(3π), and the peak squared is 2 I²:
+eq: I_{off}^2 = 2\,I^2\,m\,\frac{4}{3\pi} = I^2\,\frac{8\,m}{3\pi}
+eq: I_{off}^2 = 12.3\times0.270 = 3.33\ \text{A}^2
+chk: k90 = 8*m/(3*pi) ~ 0.270
+chk: I2off = I2*k90 ~ 3.33
+The rest flows in the on time:
+eq: I_{on}^2 = 12.3-3.33 = 9.00\ \text{A}^2
+chk: I2on = I2-I2off ~ 9.0
+# Average current in the off time
+The average of sin² is one half:
+eq: \bar I_{off} = \frac{\hat I\,m}{2} = \frac{4.96\times0.318}{2} = 0.79\ \text{A}
+chk: Iaoff = Ip*m/2 ~ 0.79
+That is 316 W divided by 400 V: the current that arrives at the bus.
+chk: ib = Pin/Vo ~ 0.79
+# Choke
+eq: P_L = 0.18\times12.3 = 2.22\ \text{W}
+chk: PL = RL*I2 ~ 2.22
+# Transistor
+eq: P_Q = 0.15\times9.00 = 1.35\ \text{W}
+chk: PQ = RQ*I2on ~ 1.35
+# Boost diode
+eq: P_D = 1\times0.79+0.1\times3.33 = 1.12\ \text{W}
+chk: PD = VD*Iaoff+0.1*I2off ~ 1.123
+# Together
+eq: P_{boost} = 2.22+1.35+1.12 = 4.69\ \text{W}
+chk: P0 = PL+PQ+PD ~ 4.69
+# Circuit 1: bridge and boost
+eq: P_1 = 6.29+4.69 = 10.98\ \text{W}
+chk: P1 = PB+P0 ~ 10.98
+</calc>
+<p><b>The bridge makes 57 % of the loss.</b> No other part comes close.</p>
+<h3>Part D. The other three circuits at 90 V</h3>
+<calc>
+# Circuit 2: basic bridgeless
+The bridge is gone. The current now returns through the second transistor. In the on time it is on:
+eq: P_{on} = 0.15\times9.00 = 1.35\ \text{W}
+chk: Pon = RQ*I2on ~ 1.35
+In the off time its body diode conducts, 0.8 V and 0.05 Ω:
+eq: P_{off} = 0.8\times0.79+0.05\times3.33 = 0.80\ \text{W}
+chk: Poff = 0.8*Iaoff+0.05*I2off ~ 0.80
+eq: P_2 = 4.69+1.35+0.80 = 6.84\ \text{W}
+chk: P2 = P0+Pon+Poff ~ 6.84
+# Circuit 3: semi-bridgeless
+One slow diode is back in the return path. If it carries all of the current:
+eq: P_3 = 4.69+3.14 = 7.84\ \text{W}
+chk: P3 = P0+Pd ~ 7.83
+In truth a part of the current takes the other road (Part F), so this is the upper limit.
+# Circuit 4: totem-pole with two slow diodes
+Choke, one fast transistor of 0.15 Ω at any time, and one slow diode:
+eq: P_4 = 2.22+0.15\times12.3+3.14 = 2.22+1.85+3.14 = 7.21\ \text{W}
+chk: P4 = PL+RQ*I2+Pd ~ 7.21
+# Circuit 4 with four transistors of 0.05 Ω
+eq: P_5 = 2.22+0.05\times12.3+0.05\times12.3 = 2.22+0.62+0.62 = 3.45\ \text{W}
+chk: P5 = PL+2*RG*I2 ~ 3.45
+# The dead time
+Twice in each period both fast transistors are off for 100 ns. That is 2 % of the time. A GaN transistor or the body diode of a SiC transistor then needs about 3 V:
+eq: P_{dead} = 0.02\times3\times3.16 = 0.19\ \text{W}
+chk: Pde = 2*100e-9*fs*3*Ia ~ 0.19
+eq: P_5 = 3.45+0.19 = 3.64\ \text{W}
+chk: P5d = P5+Pde ~ 3.64
+# What do you gain?
+eq: 10.98-3.64 = 7.34\ \text{W} = 2.3\ \%\ \text{of 316 W}
+chk: dP = P1-P5d ~ 7.34
+chk: dp = dP/Pin*100 ~ 2.32
+</calc>
+<p>The same formulas for both mains voltages:</p>
+<table class="read">
+<thead><tr><th>Loss by hand, W</th><th>90 V</th><th>230 V</th></tr></thead>
+<tr><td>1. Bridge and boost</td><td>10.98</td><td>3.52</td></tr>
+<tr><td>2. Basic bridgeless</td><td>6.84</td><td>2.13</td></tr>
+<tr><td>3. Semi-bridgeless, upper limit</td><td>7.84</td><td>2.43</td></tr>
+<tr><td>4. Totem-pole, two slow diodes</td><td>7.21</td><td>1.71</td></tr>
+<tr><td>4. Totem-pole, four transistors, without dead time</td><td>3.45</td><td>0.53</td></tr>
+</table>
+<p>At 230 V every circuit is good. Whoever builds a power supply for 230 V only gains 3 W of 300 W. At 90 V, the bridgeless circuits are worth the trouble.</p>
+<h3>Part E. How much does the bus shake?</h3>
+<calc>
+# Circuit 2 in the negative half wave
+In the on time both transistors tie the bus minus to the neutral wire: 0 V. In the off time the neutral wire is tied to bus plus, so bus minus is at −400 V. The off time has the share |v|/400.
+# Square wave around its average, at one moment
+eq: V_n = V_o\sqrt{D\,(1-D)}
+At the crest of 230 V, with D = 0.187:
+eq: V_n = 400\times\sqrt{0.187\times0.813} = 156\ \text{V}
+chk: Dh = 1-sqrt(2)*230/Vo ~ 0.187
+chk: Vn = Vo*sqrt(Dh*(1-Dh)) ~ 156
+# Average over the whole line cycle
+The averages of m sin and of m² sin² are 2m/π and m²/2. And in the positive half wave nothing jumps, so there is one more factor of one half:
+eq: V_n = V_o\sqrt{\tfrac12\left(\frac{2m}{\pi}-\frac{m^2}{2}\right)}
+At 230 V, with m = 0.813:
+eq: V_n = 400\times\sqrt{\tfrac12\,(0.518-0.331)} = 400\times0.306 = 122\ \text{V}
+chk: mh = sqrt(2)*230/Vo ~ 0.813
+chk: Vnh = Vo*sqrt((2*mh/pi-mh**2/2)/2) ~ 122
+At 90 V, with m = 0.318:
+eq: V_n = 400\times\sqrt{\tfrac12\,(0.203-0.051)} = 110\ \text{V}
+chk: Vnl = Vo*sqrt((2*m/pi-m**2/2)/2) ~ 110
+# What does it do?
+The whole power supply has some capacitance to earth. Take 1 nF, an assumed value. The jump of 400 V takes about 20 ns:
+eq: i = C\,\frac{\Delta V}{\Delta t} = 1\times10^{-9}\times\frac{400}{20\times10^{-9} } = 20\ \text{A}
+chk: ic = 1e-9*400/20e-9 ~ 20
+Short needles of 20 A, 200 000 times a second, in the earth wire.
+# And its 100 kHz part alone, at the crest of 230 V
+eq: \hat V_1 = \frac{2V_o}{\pi}\sin(\pi D) = 254.6\times0.554 = 141\ \text{V}
+chk: V1 = 2*Vo/pi*sin(pi*Dh) ~ 141
+eq: \hat I_1 = 2\pi f_s\,C\,\hat V_1 = 6.283\times10^{5}\times10^{-9}\times141 = 89\ \text{mA}
+chk: I1n = 2*pi*fs*1e-9*V1 ~ 88.7e-3
+# The same capacitance in circuit 1
+The bus minus follows the mains slowly. Its fastest change is at the zero crossing:
+eq: i = C\,2\pi f_l\sqrt2\,V_{ac} = 10^{-9}\times314\times325 = 0.1\ \text{mA}
+chk: ib1 = 1e-9*2*pi*50*sqrt(2)*230 ~ 0.102e-3
+</calc>
+<p>Almost 900 times less. That is the difference between a small filter and a problem.</p>
+<h3>Part F. Which road does the return current take?</h3>
+<p>Circuit 3, positive half wave, crest of 90 V. The current of 4.96 A comes back to the neutral wire. Road one: diode D4. Road two: transistor Q2, its body diode, and choke L2. Both transistors get the same gate signal.</p>
+<calc>
+# Road one
+eq: V = 0.8+0.05\,I_{D4}
+# Road two, averaged over a switching period
+D = 0.68: Q2 is on and has 0.15 Ω. In the other 0.32 its body diode conducts. L2 has 0.18 Ω and no average voltage besides that:
+eq: V = 0.68\times0.15\,I_2+0.32\times(0.8+0.05\,I_2)+0.18\,I_2 = 0.25+0.30\,I_2
+chk: ra = (1-m)*0.15+m*0.05+0.18 ~ 0.298
+chk: va = m*0.8 ~ 0.255
+# Both roads have the same voltage, and the currents add up
+eq: 0.8+0.05\,(4.96-I_2) = 0.25+0.30\,I_2
+eq: 0.8+0.25-0.25 = (0.30+0.05)\,I_2
+eq: I_2 = \frac{0.79}{0.348} = 2.28\ \text{A}
+chk: i2 = (0.8+0.05*Ip-va)/(ra+0.05) ~ 2.28
+eq: \frac{2.28}{4.96} = 46\ \%
+chk: s2 = i2/Ip*100 ~ 46
+</calc>
+<p>When the current is smaller, the share is larger, because the diode needs its 0.8 V in any case. Step 7 will measure 52 % on average.</p>
+<h3>Part G. The controller</h3>
+<calc>
+# The loops are those of guide 2
+Same choke, same bus, same power:
+eq: K_p = \frac{2\pi f_c\,L}{V_o} = \frac{6.283\times8000\times600\times10^{-6} }{400} = 0.0754\ \tfrac{1}{\text{A} }
+chk: Kp = 2*pi*8000*L/Vo ~ 0.0754
+eq: K_i = 0.0754\times2\pi\times1000 = 474\ \tfrac{1}{\text{A\,s} }
+chk: Ki = Kp*2*pi*1000 ~ 473.7
+# What is new: the polarity
+There is no bridge, so voltage and current have both signs. Multiply both by p = +1 or −1. Then the loop sees positive values only, as in guide 2.
+# Dead time
+The carrier runs from 0 to 1 in 5 µs. Q1 turns on when d is more than 0.01 above it, Q2 when d is more than 0.01 below it. The time in between:
+eq: t_d = \frac{2\times0.01}{0.2\ \text{per}\ \mu\text{s} } = 0.1\ \mu\text{s} = 100\ \text{ns}
+chk: td = 0.02/(1/5e-6) ~ 100e-9
+# When may the slow leg switch?
+It rests while the mains is within ± 10 V. At 230 V the voltage crosses zero with
+eq: \frac{dv}{dt} = 2\pi f_l\sqrt2\,V_{ac} = 314.2\times325.3 = 102\ \text{V/ms}
+chk: sl = 2*pi*fl*sqrt(2)*230 ~ 102.2e3
+eq: t = \frac{10}{102} = 98\ \mu\text{s before and after zero}
+chk: ts = 10/sl ~ 97.9e-6
+The mains current in this moment, with g = 0.0057 A/V, is only
+eq: 0.0057\times10 = 0.06\ \text{A}
+chk: iz = 0.0057*10 ~ 0.057
+The body diodes carry it easily.
+# And if the lower transistor of the slow leg turns off too late?
+Let it turn off at −1 V instead of +10 V. After the zero crossing that takes
+eq: t = \frac{1}{102} = 9.8\ \mu\text{s}
+chk: tl = 1/sl ~ 9.79e-6
+In this time the upper fast transistor already works as the main switch. The choke lies between bus plus and bus minus:
+eq: \Delta I = \frac{V_o\,t}{L} = \frac{400\times9.8\times10^{-6} }{600\times10^{-6} } = 6.5\ \text{A}
+chk: dIl = Vo*tl/L ~ 6.53
+</calc>
+<p>The current loop will fight against it, so the model will show a little less. But 6.5 A at the moment of zero current tells you how careful the zero crossing must be handled.</p>
+<h3>Part H. What a slow body diode costs</h3>
+<p>The data sheet of a silicon MOSFET with a <i>fast</i> body diode and 80 mΩ says 1000 nC at 26.3 A [6]. A silicon carbide MOSFET with 48 mΩ has 125 nC at 20.1 A, including the charge of its output capacitance [5]. GaN has no body diode with stored charge.</p>
+<calc>
+# Charge at the crest of 90 V
+The stored charge grows about in proportion to the current. At 5 A, for silicon:
+eq: Q = 1000\times\frac{5}{26.3} = 190\ \text{nC}
+chk: qs = 1000*5/26.3 ~ 190
+For silicon carbide:
+eq: Q = 125\times\frac{5}{20.1} = 31\ \text{nC}
+chk: qc = 125*5/20.1 ~ 31.1
+# Energy for each turn-on
+This charge comes from the 400 V bus and flows through the main switch, while it still has almost the full voltage:
+eq: E = V_o\,Q = 400\times190\times10^{-9} = 76\ \mu\text{J}
+chk: es = Vo*qs*1e-9 ~ 76e-6
+eq: E = 400\times31\times10^{-9} = 12\ \mu\text{J}
+chk: ec = Vo*qc*1e-9 ~ 12.4e-6
+# Power at 100 kHz
+eq: P = 76\times10^{-6}\times10^{5} = 7.6\ \text{W}
+chk: ps = es*fs ~ 7.6
+eq: P = 1.2\ \text{W}
+chk: pc = ec*fs ~ 1.24
+</calc>
+<p>And that is only the charge. While the diode recovers, the voltage across the main switch stays at 400 V for some nanoseconds longer, and the load current of 5 A flows through it, too. 10 ns more cost</p>
+<calc>
+eq: E = 400\times5\times10\times10^{-9} = 20\ \mu\text{J}
+chk: ex = 400*5*10e-9 ~ 20e-6
+eq: 76+20 = 96\ \mu\text{J} = 9.6\ \text{W at 100 kHz}
+chk: ey = es+ex ~ 96e-6
+</calc>
+<p>With silicon the totem-pole saves 6.3 W of bridge loss and pays 9.6 W for the body diode. Step 11 measures it.</p>
+
+<h2 class="new">The ten modules, one by one</h2>
+<p>Every module has one job. This chapter shows what goes in, what comes out, how its numbers are found, and one worked example.</p>
+
+<h3>Module 1: Mains, neutral and earth</h3>
+<table class="mod"><tr><th>Job</th><td>Deliver the mains voltage, and fix one point of the circuit to earth.</td></tr><tr><th>Goes in</th><td>A sine wave as a Simulink signal.</td></tr><tr><th>Comes out</th><td>The live wire and the neutral wire. The signals v and i, both with their sign.</td></tr><tr><th>Blocks in the model</th><td>Mains, S2PS_v, V_ac, I_line, Earth, Solver (Step 2)</td></tr><tr><th>Formula</th><td>{{tex:v = \sqrt2\,V_{ac}\,\sin(2\pi f_l t)}}</td></tr><tr><th>On a real board</th><td>Fuse, surge protection and EMI filter come first. In a real building, neutral and earth are connected at one point, as in the model.</td></tr><tr><th>If it is wrong</th><td>Bus minus stays at 0 V in all circuits: Earth is connected to the bus instead of the neutral wire.</td></tr></table>
+<p><b>Why the earth matters here.</b> In guides 2 to 4 the ground symbol sat at the bus minus, because that was convenient. Then the jumps of circuit 2 would be invisible. Here it sits at the neutral wire, as in reality.</p>
+<calc>
+# Bus minus against earth in circuit 1, at the crest of the negative half wave
+The current leaves the neutral wire through D2 and returns through D3. So bus minus is one diode voltage above the live wire:
+eq: v_- = -325.3+0.8+0.05\times1.94 = -324\ \text{V}
+chk: vb = -sqrt(2)*230+0.8+0.05*1.94 ~ -324.4
+In the positive half wave D4 ties it to the neutral wire:
+eq: v_- = +0.9\ \text{V}
+chk: vp = 0.8+0.05*1.94 ~ 0.897
+</calc>
+
+<h3>Module 2: Choke and fast leg</h3>
+<table class="mod"><tr><th>Job</th><td>Store energy in the on time, and deliver it to the bus in the off time.</td></tr><tr><th>Goes in</th><td>The mains voltage, and the gate signals q and q2.</td></tr><tr><th>Comes out</th><td>Current pulses into the bus.</td></tr><tr><th>Blocks in the model</th><td>L1, Q1, D5 (Step 2). Q2, D6 (Step 6). L2 (Step 7). Q1 and Q2 on top of each other (Step 8)</td></tr><tr><th>Formula</th><td>{{tex:V_o = \frac{|v|}{1-D} }}, in all four circuits</td></tr><tr><th>On a real board</th><td>A half bridge with an isolated driver for the upper transistor. Keep the loop of both transistors and a small ceramic capacitor as short as possible.</td></tr><tr><th>If it is wrong</th><td>The current grows without limit: the main switch and the second switch are swapped, or both are on.</td></tr></table>
+<calc>
+# Ripple of the choke at the crest of 90 V
+eq: \Delta I = \frac{v\,D}{L\,f_s} = \frac{127.3\times0.682}{600\times10^{-6}\times100\,000} = 1.45\ \text{A}
+chk: dI = sqrt(2)*U*(1-m)/(L*fs) ~ 1.447
+eq: \hat I_L = 4.96+\frac{1.45}{2} = 5.69\ \text{A}
+chk: iLp = Ip+dI/2 ~ 5.69
+Step 6 measures 5.67 A. The ripple does not depend on the circuit, so the choke of guide 2 fits everywhere: Kool Mµ toroid 0077083A7 with 110 turns.
+# The second choke of circuit 3
+Each choke works in one half wave only, so each has half of the heat. But both must be large enough for the full peak:
+Two chokes of 600 µH: twice the copper and iron.
+</calc>
+
+<h3>Module 3: Return path</h3>
+<table class="mod"><tr><th>Job</th><td>Bring the current back to the mains. This is the part that is different in each circuit.</td></tr><tr><th>Goes in</th><td>The current out of the bus minus.</td></tr><tr><th>Comes out</th><td>A path to the live wire or to the neutral wire, with a voltage drop.</td></tr><tr><th>Blocks in the model</th><td>D1 to D4 (Step 2). Q2 (Step 6). D3, D4, Q2, L2 (Step 7). D2, D4 (Step 8). Q3, Q4 (Step 9)</td></tr><tr><th>Formula</th><td>Diode: {{tex:P = V_f\,\bar I+R_d\,I^2}}. Transistor: {{tex:P = R\,I^2}}</td></tr><tr><th>On a real board</th><td>Slow silicon diodes for 600 V or 800 V, or slow silicon MOSFETs with a very low resistance. They switch 100 times a second, so switching loss does not matter.</td></tr><tr><th>If it is wrong</th><td>High loss with four transistors: Q3 and Q4 are never on, and their body diodes do the work.</td></tr></table>
+<calc>
+# When is a transistor better than a slow diode?
+At 90 V the diode loses 3.14 W. The same loss in a transistor:
+eq: R = \frac{3.14}{12.3} = 0.255\ \Omega
+chk: Req = Pd/I2 ~ 0.255
+Any transistor with less than 0.25 Ω is better. With 0.05 Ω:
+eq: P = 0.05\times12.3 = 0.62\ \text{W instead of 3.14 W}
+chk: Ps = RG*I2 ~ 0.616
+# At 230 V
+eq: P = 0.05\times1.88 = 0.09\ \text{W instead of 1.08 W}
+chk: Psh = RG*I2h ~ 0.094
+</calc>
+
+<h3>Module 4: Bus capacitor and load</h3>
+<table class="mod"><tr><th>Job</th><td>Smooth the pulsing power, and feed the load when the mains fails.</td></tr><tr><th>Goes in</th><td>Current pulses of the boost stage.</td></tr><tr><th>Comes out</th><td>The bus, 400 V ± 5 V. The signals vo, ib and vm.</td></tr><tr><th>Blocks in the model</th><td>I_bus, C_bus, Load, V_bus, V_minus (Step 2)</td></tr><tr><th>Formula</th><td>{{tex:C\,V_o\,\frac{dV_o}{dt} = p_{in}-P}}</td></tr><tr><th>On a real board</th><td>270 µF, 450 V. One more small capacitor between bus and earth can help the EMI filter, but the leakage current is limited by safety rules.</td></tr><tr><th>If it is wrong</th><td>The simulation stops at the start: the start voltage of C_bus is missing.</td></tr></table>
+<calc>
+# Bus ripple at 100 Hz, peak to peak
+eq: \Delta V = \frac{P}{2\pi f_l\,C\,V_o} = \frac{300}{314.2\times270\times10^{-6}\times400} = 8.8\ \text{V}
+chk: dV = P/(2*pi*fl*270e-6*Vo) ~ 8.84
+# Hold-up time down to 320 V
+eq: t_h = \frac{C\,(V_o^2-320^2)}{2P} = \frac{270\times10^{-6}\times57\,600}{600} = 25.9\ \text{ms}
+chk: th = 270e-6*(Vo**2-320**2)/(2*P) ~ 25.9e-3
+Both are the same in all four circuits.
+</calc>
+
+<h3>Module 5: Polarity</h3>
+<table class="mod"><tr><th>Job</th><td>Tell the controller which half wave it is. Turn voltage and current into positive values.</td></tr><tr><th>Goes in</th><td>v and i, with sign.</td></tr><tr><th>Comes out</th><td>p = +1 or −1, p·v and p·i.</td></tr><tr><th>Blocks in the model</th><td>Polarity, To_pol, v_plus, i_plus (Step 4)</td></tr><tr><th>Formula</th><td>{{tex:|v| = p\,v}} and {{tex:i_+ = p\,i}}</td></tr><tr><th>On a real board</th><td>A comparator with a filter and hysteresis, or a phase-locked loop in a microcontroller. A noisy mains voltage must not flip it several times.</td></tr><tr><th>If it is wrong</th><td>The current is a sine wave in one half wave and runs to the limit in the other one: i is not multiplied by p.</td></tr></table>
+<calc>
+# Negative half wave, v = −200 V, wanted current g·|v|
+eq: p\,v = (-1)\times(-200) = +200\ \text{V}
+chk: pv = (-1)*(-200) ~ 200
+eq: i_{want} = 0.0057\times200 = 1.14\ \text{A}
+chk: iw = 0.0057*200 ~ 1.14
+The real current is −1.10 A. The loop sees +1.10 A:
+eq: e = 1.14-1.10 = 0.04\ \text{A}
+chk: er = iw-1.10 ~ 0.04
+The error is positive, so the duty cycle grows, and the current gets more negative. Right.
+</calc>
+<p>In circuit 1 you could do without the polarity, if you measured the current behind the bridge. The other three circuits have no such place.</p>
+
+<h3>Module 6: Current loop</h3>
+<table class="mod"><tr><th>Job</th><td>Make the choke current follow the sine wave.</td></tr><tr><th>Goes in</th><td>The command g·|v| and the measured current p·i.</td></tr><tr><th>Comes out</th><td>The duty cycle d, from 0 to 0.99.</td></tr><tr><th>Blocks in the model</th><td>i_want, I_limit, Sense, i_error, Kp_i, Ki_i, Int_i, one, v_by_Vo, d, d_limit (Step 4)</td></tr><tr><th>Formula</th><td>{{tex:d = 1-\frac{|v|}{400}+K_p\,e+K_i\int e\,dt}}</td></tr><tr><th>On a real board</th><td>The current sensor sits in the live wire, so it must be isolated: a Hall sensor or an isolated amplifier. The cheap shunt of guide 2 has no fixed point to sit any more.</td></tr><tr><th>If it is wrong</th><td>Error about an algebraic loop: Sense is missing.</td></tr></table>
+<calc>
+# The feed-forward does most of the work, at v = −200 V
+eq: d = 1-\frac{200}{400} = 0.50
+chk: ff = 1-200/400 ~ 0.5
+# Correction for an error of 0.04 A
+eq: 0.0754\times0.04 = 0.003
+chk: co = 0.0754*0.04 ~ 0.003
+The loop only corrects the voltage drops of diodes and copper. That is why the same gains fit all four circuits.
+# Error when one diode is removed
+eq: \Delta d = \frac{0.9}{400} = 0.0023
+chk: dd = 0.9/400 ~ 0.00225
+</calc>
+
+<h3>Module 7: PWM, swap and dead time</h3>
+<table class="mod"><tr><th>Job</th><td>Turn the duty cycle into gate signals, and decide which transistor is the main switch.</td></tr><tr><th>Goes in</th><td>d and p.</td></tr><tr><th>Comes out</th><td>q for Q1 and q2 for Q2, 0 V or 15 V.</td></tr><tr><th>Blocks in the model</th><td>Carrier, compare, PWM, To_q (Step 4). In_pol, swap, PWM_2, To_q2 (Step 8)</td></tr><tr><th>Formula</th><td>Q1 on when p·(d − carrier) is above 0.01. Q2 on when it is below −0.01</td></tr><tr><th>On a real board</th><td>A PWM unit with complementary outputs and dead-time registers. Drivers with isolation: the source of Q2 jumps by 400 V.</td></tr><tr><th>If it is wrong</th><td>A short circuit through both transistors: PWM and PWM_2 have the same sign of the threshold.</td></tr></table>
+<table class="tight">
+<thead><tr><th>p</th><th>d − carrier</th><th>swap</th><th>Q1, lower</th><th>Q2, upper</th><th>Choke</th></tr></thead>
+<tr><td>+1</td><td>+0.3</td><td>+0.3</td><td>on</td><td>off</td><td>is charged by Q1</td></tr>
+<tr><td>+1</td><td>−0.3</td><td>−0.3</td><td>off</td><td>on</td><td>delivers through Q2</td></tr>
+<tr><td>−1</td><td>+0.3</td><td>−0.3</td><td>off</td><td>on</td><td>is charged by Q2</td></tr>
+<tr><td>−1</td><td>−0.3</td><td>+0.3</td><td>on</td><td>off</td><td>delivers through Q1</td></tr>
+<tr><td>any</td><td>0.005</td><td>± 0.005</td><td>off</td><td>off</td><td>dead time: a body diode carries the current</td></tr>
+</table>
+<p>One multiplication swaps the roles. In circuits 1 to 3, both transistors simply get the same signal q.</p>
+<calc>
+# Main switch with d = 0.50
+The dead time takes 0.01 from each edge of the carrier:
+eq: D = 0.50-0.01 = 0.49
+chk: De = 0.5-0.01 ~ 0.49
+The loop corrects this small loss of duty cycle.
+</calc>
+
+<h3>Module 8: Slow leg and zero crossing</h3>
+<table class="mod"><tr><th>Job</th><td>Tie the neutral wire to bus minus in the positive half wave, and to bus plus in the negative one. Never both.</td></tr><tr><th>Goes in</th><td>v</td></tr><tr><th>Comes out</th><td>q3 for the upper transistor Q3, q4 for the lower transistor Q4.</td></tr><tr><th>Blocks in the model</th><td>Slow_3, Slow_4, To_q3, To_q4 (Step 9)</td></tr><tr><th>Formula</th><td>Q4 on when v > +10 V. Q3 on when v < −10 V</td></tr><tr><th>On a real board</th><td>A slow, simple driver. Good controllers also start the fast leg softly after each zero crossing: first with short pulses, then with the normal duty cycle.</td></tr><tr><th>If it is wrong</th><td>A current spike at every zero crossing, as in Step 10: the old transistor turns off too late.</td></tr></table>
+<calc>
+# Rest time around zero
+At 230 V:
+eq: 2\times98 = 196\ \mu\text{s} = 2\ \%\ \text{of a half wave}
+chk: rh = 2*ts*1e6 ~ 196
+At 90 V the mains rises more slowly:
+eq: \frac{dv}{dt} = 314.2\times127.3 = 40\ \text{V/ms}
+chk: sl9 = 2*pi*50*sqrt(2)*90 ~ 39986
+eq: 2\times\frac{10}{40} = 0.5\ \text{ms} = 5\ \%
+chk: r9 = 2*10/sl9 ~ 0.0005
+In this time the body diodes of Q3 and Q4 work like the slow diodes of Step 8.
+# What would happen at −10 V instead of −1 V?
+eq: \Delta I = \frac{400\times98\times10^{-6} }{600\times10^{-6} } = 65\ \text{A}
+chk: dI10 = Vo*ts/L ~ 65.3
+The choke would saturate, and the transistors would break.
+</calc>
+
+<h3>Module 9: Voltage loop, multiplier, feed-forward</h3>
+<table class="mod"><tr><th>Job</th><td>Keep the bus at 400 V, and tell the current loop how much current is needed.</td></tr><tr><th>Goes in</th><td>vo and v</td></tr><tr><th>Comes out</th><td>g, the conductance that the mains sees, in A/V</td></tr><tr><th>Blocks in the model</th><td>V_set, vo_error, Kp_v, Ki_v, Int_v, v_pi, pole_in, pole_w, pole, V_ea, K_m, g, v_abs, ff1_in, ff1_w, ff1, ff2_in, ff2_w, ff2, V_rms (Step 5)</td></tr><tr><th>Formula</th><td>{{tex:g = \frac{K_m V_{ea} }{V_{rms}^2} }}</td></tr><tr><th>On a real board</th><td>The same as in guide 2. The voltage sensor sits on the bus, and the bus moves against earth. So the controller lives at bus minus, too.</td></tr><tr><th>If it is wrong</th><td>The bus settles at a wrong value: the start values or K_m are those of guide 4.</td></tr></table>
+<calc>
+# Error voltage at full load
+eq: V_{ea} = \frac{316}{100} = 3.16\ \text{V}
+chk: ve = Pin/100 ~ 3.16
+# Conductance
+At 230 V:
+eq: g = \frac{316}{230^2} = 0.0060\ \text{A/V}
+chk: g2 = Pin/230**2 ~ 0.00597
+At 90 V:
+eq: g = \frac{316}{90^2} = 0.0390\ \text{A/V}
+chk: g9 = Pin/90**2 ~ 0.0390
+Step 4 uses 0.0057 A/V. The model has no switching loss and needs less.
+eq: 0.0057\times230^2 = 302\ \text{W}
+chk: p4 = 0.0057*230**2 ~ 301.5
+</calc>
+
+<h3>Module 10: Meter</h3>
+<table class="mod"><tr><th>Job</th><td>Measure like a power analyzer. And measure what this guide is about: the loss of the stage, and the noise of the bus against earth.</td></tr><tr><th>Goes in</th><td>v, i, vm, vo, ib</td></tr><tr><th>Comes out</th><td>Show_P, Show_PF, Show_I, Show_THD, Show_loss, Show_noise</td></tr><tr><th>Blocks in the model</th><td>Everything of Step 3</td></tr><tr><th>Formula</th><td>{{tex:P_{loss} = \overline{v\,i}-\overline{v_o\,i_b} }} and {{tex:V_n = \sqrt{\overline{v_m^2}-\overline{\bar v_m^2} } }}</td></tr><tr><th>On a real bench</th><td>A power analyzer with two channels, and a differential probe for bus minus against earth. For the real noise test: a line impedance stabilization network and a receiver.</td></tr><tr><th>If it is wrong</th><td>Show_loss is negative or huge: I_bus sits behind the capacitor instead of in front of it.</td></tr></table>
+<p><b>Loss.</b> The meter takes the power from the mains, minus the power that arrives at the bus. The heat of the capacitor's series resistance is not in it. The difference of two large numbers needs exact numbers: 1 % error in one of them would be 3 W. In a simulation it works, but only with a fine solver: with a relative tolerance of 1e-4 instead of 1e-5, Show_loss reads 0.3 W too much. On a bench you measure the heat instead.</p>
+<p><b>Noise.</b> The five signals are averaged over each switching period. The average of v<sub>m</sub>² has everything in it, slow and fast. The square of the averages has the slow part only. The difference is the fast part.</p>
+<calc>
+# From the readings of Step 6, 230 V
+eq: PF = \frac{300.5}{230\times1.308} = \frac{300.5}{300.8} = 0.999
+chk: mp = 300.5/(230*1.308) ~ 0.999
+# Power that arrives at the bus
+eq: 300.5-2.10 = 298.4\ \text{W}
+chk: mb = 300.5-2.10 ~ 298.4
+A little less than 300 W: the voltage loop is still settling, and the capacitor delivers the rest.
+</calc>
+
+
+<h2 class="new">The finished block: every setting of its mask</h2>
+<p>The finished model packs everything into one block, <b>Bridgeless_PFC_Cell</b>. Double-click it to see this mask. The first setting, <b>Circuit</b>, chooses one of the four circuits. Inside are both models, the equations and the switching circuit. The table shows which value goes into which component, and how the mask converts its unit. The loop gains are not typed in: the mask calculates them from the parts, with the formulas of Part G.</p>
+<masktable>
+# Sine, V_ac | Simulink > Sources > Sine Wave, Simscape > Electrical > Electrical Sources > Controlled Voltage Source
+Amplitude | V_ac | V_ac | 230 | V | Line voltage, RMS | V_ac*sqrt(2)
+Frequency (rad/sec) | f_line | f_l | 50 | Hz | Line frequency | 2*pi*f_line
+# L1, L2 | Simscape > Electrical > Passive > Inductor
+Inductance | L_uH | L | 600 | µH | Each choke | L = L_uH*1e-6
+Series resistance | R_L_mOhm | R_L | 180 | mΩ | Winding at 100 °C | R_L = R_L_mOhm*1e-3
+# D1 to D4, and the body diodes of slow transistors | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | V_f | V_f | 0.8 | V | Slow diode | =
+On resistance | R_d_mOhm | R_d | 50 | mΩ | Slope of the diode curve | R_d = R_d_mOhm*1e-3
+# D5, D6 | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | V_D | V_D | 1 | V | Fast boost diode | =
+On resistance | R_bd_mOhm | R_D | 100 | mΩ | Slope of the diode curve | R_bd = R_bd_mOhm*1e-3
+# Q1, Q2 of circuits 1 to 3 | Simscape > Electrical > Semiconductors & Converters > MOSFET (Ideal, Switching)
+Drain-source on resistance | R_on_mOhm | R_Q | 150 | mΩ | Silicon transistor, hot | R_on = R_on_mOhm*1e-3
+# Q1 to Q4 of the totem-pole | Simscape > Electrical > Semiconductors & Converters > MOSFET (Ideal, Switching)
+Drain-source on resistance, Q1 and Q2 | R_fast_mOhm | R_G | 50 | mΩ | Fast leg, GaN or SiC | R_fast = R_fast_mOhm*1e-3
+Drain-source on resistance, Q3 and Q4 | R_slow_mOhm | R_G | 50 | mΩ | Slow leg, silicon | R_slow = R_slow_mOhm*1e-3
+Forward voltage of the body diode, Q1 and Q2 | V_sd | V_sd | 3 | V | Voltage in the dead time | =
+# PWM_1, PWM_2 | Simulink > Discontinuities > Relay
+Switch on point, switch off point | t_dead_ns | t_d | 100 | ns | Time with both transistors off | t_dead = t_dead_ns*1e-9; t_dead*f_sw
+# C_bus | Simscape > Electrical > Passive > Capacitor
+Capacitance | C_uF | C | 270 | µF | Ripple and hold-up time | C = C_uF*1e-6
+Series resistance | ESR_mOhm | ESR | 200 | mΩ | Heat of the ripple current | ESR = ESR_mOhm*1e-3
+Capacitor voltage at the start | V_o | V_o | 400 | V | Set value of the bus | =
+# Load_stays, Load_drops | Simscape > Electrical > Passive > Constant Power Load
+Consumed power, both together | P_o | P_o | 300 | W | The converter behind the bus | =
+Share of Load_stays | P_low_pct | P_low | 10 | % | What is left in the fault. Load_drops has the rest | P_low = P_low_pct/100
+# Carrier | Simulink > Sources > Repeating Sequence
+Time values | f_sw_kHz | f_s | 100 | kHz | Switching frequency | f_sw = f_sw_kHz*1e3; [0 0.5 1]/f_sw
+# Kp_i, Ki_i | Simulink > Math Operations > Gain: current loop
+Gain | f_ci_kHz | f_c | 8 | kHz | Crossover of the current loop | Kp_i = 2*pi*f_ci*L/V_o; Ki_i = Kp_i*2*pi*f_ci/8
+# Kp_v, Ki_v, pole_w | Simulink > Math Operations > Gain: voltage loop
+Gain | f_cv | f_cv | 10 | Hz | Crossover of the voltage loop | Kp_v = 2*pi*f_cv*C*V_o/K_m; Ki_v = Kp_v*2*pi*f_cv/4; f_p = 4*f_cv
+# K_m, V_ea, I_limit, OVP | Simulink: multiplier and limits
+Gain | K_m | K_m | 100 | W/V | Power for 1 V of V_ea | =
+Upper limit | V_ea_max | V_ea,max | 4 | V | Highest power, 400 W | =
+Upper limit | I_lim | I_lim | 7 | A | Highest current command | =
+Switch on point | V_ovp | V_ovp | 430 | V | Over-voltage protection. It ends 20 V lower | =
+# Whole block | not a component
+outside only | circuit |  | Totem-pole |  | Bridge and boost, Basic bridgeless, Semi-bridgeless or Totem-pole | chooses the variant of Power_Stage and the row of voltage drops in the equations
+outside only | fault_mode |  | Mains lost |  | None, Mains lost or Load drops | F_line_en = double(fault_mode == 2); F_load_en = double(fault_mode == 3)
+</masktable>
+<h3>Ports of the block</h3>
+<table>
+<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
+<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
+<tr><td>v_ac_beh, v_ac_ee</td><td>Simulink outputs 1, 2</td><td>Line voltage, V (equations, Simscape)</td></tr>
+<tr><td>i_line_beh, i_line_ee</td><td>Simulink outputs 3, 4</td><td>Line current, A. Simscape shows the ripple, the equations show the average</td></tr>
+<tr><td>v_minus_beh, v_minus_ee</td><td>Simulink outputs 5, 6</td><td>Bus minus against earth, V. The equations show the average of each switching period</td></tr>
+<tr><td>V_bus_beh, V_bus_ee</td><td>Simulink outputs 7, 8</td><td>Bus voltage, V</td></tr>
+</table>
+<h3>Four circuits in one block</h3>
+<p><b>Power_Stage</b> inside Physical_Simscape is a <b>Variant Subsystem</b>. It holds all four circuits with the same four connections: line, neutral, bus_plus, bus_minus. Only the chosen one takes part in the simulation. The others are grey. The controller, the mains, the bus and the load exist once.</p>
+
+<h2>Step 1. Make an empty model</h2>
+<ol>
+<li>Start MATLAB and click <b>Simulink</b> on the Home tab. Choose <b>Blank Model</b>.</li>
+<li>Save it as <code>bridgeless_handson</code> in a folder of your own.</li>
+<li>Click <b>Library Browser</b> on the Simulation tab. You need two branches: <b>Simulink</b> and <b>Simscape</b>.</li>
+</ol>
+
+<h2>Step 2. Circuit 1: bridge and boost</h2>
+<p>These are the <b>modules 1 to 4</b>. Place the blocks like in the picture. The wires are then short and easy to check. Leave some room between the choke and the bus: you will change this part four times.</p>
+{{build:2}}
+{{fig:m2.png|Circuit 1. S2PS_q1 has no signal yet, so the transistor stays off. The earth is at the neutral wire.|big}}
+<div class="box"><p><b>Goto and From: a wire without a line.</b> Every <b>From</b> block delivers the signal of the <b>Goto</b> block with the same tag. Type the tags exactly like this: <code>v</code>, <code>i</code>, <code>ib</code>, <code>vo</code>, <code>vm</code>. The small antenna signs in the pictures mark signals that were recorded for this guide. You do not need them.</p></div>
+
+<h2>Step 3. The meter</h2>
+<p>This is the largest step, but you do it only once. It is <b>module 10</b>. Place it to the right of the power stage.</p>
+{{blocks:3}}
+{{wires:3}}
+<p><b>The outputs of split, from the top:</b> 1 is the power from the mains. 2 and 3 are the forty sine parts and the forty cosine parts of the current. 4 is the slow part of v<sub>m</sub>². 5 is the power that arrives at the bus. 6 is all of v<sub>m</sub>².</p>
+{{fig:m3.png|The left half: average of each switching period, products, and the average over the last line cycle.|0.485,0,0.785,1|big}}
+{{fig:m3.png|The right half: from the averages to the six displays.|0.785,0,1,1|big}}
+
+<h2>Step 4. Polarity, current loop and PWM</h2>
+<p>These are the <b>modules 5, 6 and 7</b>. The command is still a fixed conductance, 0.0057 A/V, and there is no voltage loop yet.</p>
+{{build:4}}
+{{fig:m4.png|Polarity, current loop and PWM.|0,0.7,0.36,1|big}}
+<ol>
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>. Set <b>Stop time</b> = <code>0.06</code>, <b>Type</b> = Variable-step, <b>Solver</b> = <code>ode23t</code>, <b>Max step size</b> = <code>2e-7</code> and <b>Relative tolerance</b> = <code>1e-5</code>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>T</kbd> to run. The displays show the last line cycle.</li>
+</ol>
+<read>
+Power | Show_P | 300.5 W
+Power factor, distortion | Show_PF, Show_THD | 1.000, 2.1 %
+Loss of the stage | Show_loss | 3.40 W
+Noise of the bus against earth | Show_noise | 0.2 V
+</read>
+<p>By hand it was 3.52 W, for an input power of 316 W. The model has no switching loss and takes less, so its currents and losses are 2 % to 5 % smaller. You will see this in every step.</p>
+
+<h2>Step 5. Voltage loop and feed-forward</h2>
+<p>This is <b>module 9</b>. Delete <b>g_fixed</b> and its wire first.</p>
+{{build:5}}
+{{fig:m5.png|Voltage loop, multiplier and feed-forward, as in guide 2.|0,0.76,0.31,1|big}}
+<p>Run at 230 V. Then change four blocks for 90 V: <b>Mains</b>, Amplitude = <code>90*sqrt(2)</code>. <b>ff1</b> and <b>ff2</b>, Initial condition = <code>0.9*90</code>. <b>S</b>, Gain = <code>90</code>. Run again, and go back to 230 V. You will do the same in each of the next steps.</p>
+<read>
+230 V: power, current | Show_P, Show_I | 302.0 W, 1.314 A
+230 V: power factor, distortion | Show_PF, Show_THD | 0.999, 4.5 %
+230 V: loss, noise | Show_loss, Show_noise | 3.41 W, 0.2 V
+90 V: power, current | Show_P, Show_I | 310.7 W, 3.455 A
+90 V: power factor, distortion | Show_PF, Show_THD | 0.999, 3.4 %
+90 V: loss, noise | Show_loss, Show_noise | 10.74 W, 0.2 V
+</read>
+{{fig:w5.png|Circuit 1 at 230 V. Bus minus follows the negative half wave. The zoom shows 400 µs at the crest: a calm line.|big}}
+<ul>
+<li><b>The loss fits:</b> 10.98 W by hand, 10.74 W in the model.</li>
+<li><b>Bus minus is not at earth.</b> It goes down to −324 V, as in module 1. Never connect it to the ground clip of a probe.</li>
+<li><b>The small steps in the current</b> near 2 ms and 12 ms: here the choke changes from discontinuous to continuous conduction (guide 3).</li>
+</ul>
+
+<h2>Step 6. Circuit 2: basic bridgeless</h2>
+<p>Now the bridge goes. The controller stays as it is.</p>
+<ol>
+<li>Delete <b>D1</b> and <b>D2</b>. Some wires are left over, red and dashed. Delete them, too.</li>
+<li>Select <b>D3</b> and <b>D4</b>, right-click, and choose <b>Comment Out</b>. They turn grey and take no part in the simulation. You will need them again.</li>
+<li>Place the new blocks and draw the wires.</li>
+</ol>
+{{build:6}}
+{{fig:m6.png|Circuit 2. The choke is directly in the live wire, and the neutral wire goes to the drain of Q2. D3 and D4 are commented out. The bus side at the right edge stays as it was.|0,0,0.39,0.45|big}}
+<read>
+230 V: loss, noise | Show_loss, Show_noise | 2.10 W, 122.6 V
+230 V: current, distortion | Show_I, Show_THD | 1.308 A, 4.8 %
+90 V: loss, noise | Show_loss, Show_noise | 6.51 W, 109.9 V
+90 V: current, distortion | Show_I, Show_THD | 3.400 A, 3.3 %
+</read>
+{{fig:w6.png|Circuit 2 at 230 V. The current looks the same. The average of bus minus looks the same. But the zoom shows what really happens: jumps of 400 V, 100 000 times a second.|big}}
+<ul>
+<li><b>The loss falls</b> from 10.74 W to 6.51 W at 90 V.</li>
+<li><b>The noise rises</b> from 0.2 V to more than 100 V. Part E gave 122 V and 110 V.</li>
+<li><b>Nothing of this can be seen between bus plus and bus minus.</b> Look at Scope_vm.</li>
+</ul>
+<p>That is why this circuit is in every textbook and in few products.</p>
+
+<h2>Step 7. Circuit 3: semi-bridgeless</h2>
+<ol>
+<li>Select D3 and D4, right-click, and choose <b>Uncomment</b>.</li>
+<li>Delete the wire from <b>V_ac</b> (−) to the drain of <b>Q2</b>. The wire from Q2 to D6 must stay, or be drawn again.</li>
+<li>Put the second choke and its current sensor in this place. The table names D3 and D4 again, but you have them already.</li>
+</ol>
+{{build:7}}
+{{fig:m7.png|Circuit 3. Each wire of the mains has its own boost converter. D3 and D4 tie bus minus to the mains.|0,0,0.39,0.45|big}}
+<read>
+230 V: loss, noise | Show_loss, Show_noise | 2.30 W, 6.6 V
+90 V: loss, noise | Show_loss, Show_noise | 7.01 W, 6.5 V
+90 V: current, distortion | Show_I, Show_THD | 3.407 A, 3.3 %
+90 V, positive half wave: line current, average | Scope_i | 3.03 A
+The part of it that returns through choke 2 | To see it: a Scope at a From block with tag iL2 | 1.58 A
+</read>
+{{fig:w7.png|Circuit 3 at 230 V. The zoom is calm again.|big}}
+<ul>
+<li><b>The bus is quiet again.</b> The 6.6 V that are left come from the moments around the zero crossing. There the current stops in every period, no diode conducts, and bus minus floats for some microseconds.</li>
+<li><b>The loss is 7.01 W</b>, less than the 7.84 W of Part D. That is more than the usual few percent, because half of the return current takes the other road.</li>
+<li><b>1.58 / 3.03 = 52 %.</b> Part F gave 46 % at the crest, and more at smaller currents.</li>
+</ul>
+
+<h2>Step 8. Circuit 4: totem-pole with two slow diodes</h2>
+<p>The largest change. Only one choke stays, and the two boost diodes go.</p>
+<ol>
+<li>Delete <b>D3</b>, <b>D5</b>, <b>D6</b>, <b>L2</b>, <b>I_L2</b>, <b>PS_iL2</b> and <b>To_iL2</b>, and all wires that are left over.</li>
+<li>Delete the wires of <b>Q2</b>. Drag <b>Q2</b>, <b>S2PS_q2</b> and <b>At_q2</b> to the place above Q1.</li>
+<li>Drag <b>D4</b> to the right of Q1, and put the new D2 above it.</li>
+<li>In the controller, delete the wire from <b>compare</b> to <b>PWM</b>.</li>
+<li>Place the new blocks and draw the wires. Q2 now has its source at the drain of Q1.</li>
+</ol>
+{{build:8}}
+{{fig:m8.png|Circuit 4. Fast leg: Q1 and Q2. Slow leg: D2 and D4. The neutral wire goes to the middle of the slow leg.|0,0,0.39,0.45|big}}
+{{fig:m8.png|The controller. swap decides which transistor is the main switch.|0,0.49,0.36,0.75|big}}
+<read>
+230 V: loss, noise | Show_loss, Show_noise | 1.74 W, 33.9 V
+230 V: current, distortion | Show_I, Show_THD | 1.306 A, 4.7 %
+90 V: loss, noise | Show_loss, Show_noise | 7.01 W, 4.2 V
+90 V: current, distortion | Show_I, Show_THD | 3.407 A, 3.3 %
+</read>
+{{fig:w8.png|Circuit 4 at 230 V. Bus minus sits at 0 V in one half wave and at −400 V in the other one. The rounded corners show that the slow diodes let go near the zero crossing.|big}}
+<ul>
+<li><b>Bus minus changes once per half wave,</b> not once per switching period.</li>
+<li><b>33.9 V of noise at 230 V</b> are more than expected. Near the zero crossing the current reaches zero in every period. Then the slow diode blocks, and for a moment nothing ties the neutral wire to the bus. At 90 V the current is larger, this part is short, and only 4.2 V are left.</li>
+<li><b>At 90 V the loss is not better than in circuit 3.</b> One slow diode is still in the path, and this fast leg has 0.15 Ω. Better transistors must follow.</li>
+</ul>
+
+<h2>Step 9. Four transistors</h2>
+<p>This is <b>module 8</b>. Delete <b>D2</b> and <b>D4</b> and their wires.</p>
+{{build:9}}
+{{fig:m9.png|Q3 and Q4 are the slow leg now.|0,0,0.39,0.45|big}}
+{{fig:m9.png|Slow_3 and Slow_4 make the gate signals from the mains voltage.|0,0.49,0.36,0.75|big}}
+<ol>
+<li>First run at 90 V <b>without</b> the change of Q1 and Q2 that is named under the table. This is a slow leg of 50 mΩ with the old fast leg of 150 mΩ.</li>
+<li>Now make this change. It turns the fast leg into GaN or SiC: <b>Q1</b> and <b>Q2</b> to Drain-source on resistance = <code>0.05</code> and Body diode: Forward voltage = <code>3</code>. Run at 90 V, then at 230 V.</li>
+</ol>
+<read>
+90 V, fast leg 150 mΩ: loss | Show_loss | 4.53 W
+90 V, all 50 mΩ: loss, noise | Show_loss, Show_noise | 3.50 W, 4.2 V
+90 V, all 50 mΩ: power, current | Show_P, Show_I | 302.3 W, 3.361 A
+230 V, all 50 mΩ: loss, noise | Show_loss, Show_noise | 0.67 W, 3.7 V
+230 V, all 50 mΩ: current, distortion | Show_I, Show_THD | 1.299 A, 3.1 %
+</read>
+<p style="break-after:avoid">Now you have all five results. Compare them with the hand calculation of Part D:</p>
+<table class="tight">
+<thead><tr><th rowspan="2">Loss, W</th><th colspan="2">90 V</th><th colspan="2">230 V</th></tr><tr><th>By hand</th><th>Model</th><th>By hand</th><th>Model</th></tr></thead>
+<tr><td>1. Bridge and boost</td><td>10.98</td><td>10.74</td><td>3.52</td><td>3.41</td></tr>
+<tr><td>2. Basic bridgeless</td><td>6.84</td><td>6.51</td><td>2.13</td><td>2.10</td></tr>
+<tr><td>3. Semi-bridgeless</td><td>7.84</td><td>7.01</td><td>2.43</td><td>2.30</td></tr>
+<tr><td>4. Totem-pole, two slow diodes</td><td>7.21</td><td>7.01</td><td>1.71</td><td>1.74</td></tr>
+<tr><td>4. Totem-pole, four transistors, with dead time</td><td>3.64</td><td>3.50</td><td>0.60</td><td>0.67</td></tr>
+</table>
+<ul>
+<li><b>From 10.74 W to 3.50 W.</b> That saves 2.4 % of the power. Part D gave 3.64 W.</li>
+<li><b>The noise at 230 V falls</b> from 33.9 V to 3.7 V. A transistor that is on ties the bus in both directions, also when the current is zero.</li>
+<li><b>More than half of what is left is copper:</b> 2.0 W in the choke. The next improvement would be a better choke.</li>
+</ul>
+
+<h2>Step 10. The zero crossing, and your own block</h2>
+<h3>What if the slow leg is late?</h3>
+<ol>
+<li>At 230 V, set <b>Slow_4</b>: Switch off point = <code>-1</code>. And <b>Slow_3</b>: Switch on point = <code>1</code>, Switch off point = <code>-10</code>. Now each slow transistor turns off about 10 µs after the zero crossing instead of 100 µs before.</li>
+<li>Run, and zoom in on 50 ms in <b>Scope_i</b>.</li>
+</ol>
+<read>
+Highest line current | Scope_i, near 50 ms | 5.14 A
+Distortion | Show_THD | 6.2 %
+Loss | Show_loss | 0.72 W
+</read>
+{{fig:w10.png|The line current around one zero crossing. Above: in time. Below: 10 µs too late.|big}}
+<ul>
+<li><b>5.14 A, where the current should be zero.</b> In normal operation the highest value is 2.40 A. Part G gave 6.5 A without the help of the current loop.</li>
+<li><b>Loss and power factor hardly notice.</b> Only the scope shows the danger. With 100 µs instead of 10 µs, the transistors would be gone.</li>
+<li>Set the thresholds back: <b>Slow_4</b>, Switch off point = <code>10</code>. <b>Slow_3</b>, Switch on point = <code>-10</code>. Watch the order: the switch on point of a Relay must never be below its switch off point.</li>
+</ul>
+<h3>Your own block</h3>
+<ol start="3">
+<li>Hold <kbd>Shift</kbd> and click Q1 to Q4 and S2PS_q1 to S2PS_q4. Press <kbd>Ctrl</kbd>+<kbd>G</kbd>. They become one block. Name it <code>Totem_Pole</code>.</li>
+<li>Double-click it. Name its ports <code>q1</code> to <code>q4</code>, <code>choke</code>, <code>neutral</code>, <code>bus_plus</code> and <code>bus_minus</code>. Go back up.</li>
+<li>Select the block and press <kbd>Ctrl</kbd>+<kbd>M</kbd>. In the Mask Editor add two <b>Edit</b> parameters:</li>
+</ol>
+<table>
+<thead><tr><th>Name</th><th>Prompt</th><th>Value</th><th>Type inside the block</th></tr></thead>
+<tr><td><code>R_fast_mOhm</code></td><td>Fast leg on-resistance [mOhm]</td><td>50</td><td>Q1 and Q2, On resistance = <code>R_fast_mOhm*1e-3</code></td></tr>
+<tr><td><code>R_slow_mOhm</code></td><td>Slow leg on-resistance [mOhm]</td><td>50</td><td>Q3 and Q4, On resistance = <code>R_slow_mOhm*1e-3</code></td></tr>
+</table>
+<ol start="6">
+<li>Save the mask. Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look inside, and type the names in the four transistors.</li>
+<li>Run at 90 V with 50 and 50. Then type 150 for the fast leg and 20 for the slow leg.</li>
+</ol>
+<read>
+50 mΩ and 50 mΩ | Show_loss | 3.50 W
+150 mΩ and 20 mΩ | Show_loss | 4.30 W
+</read>
+<p>The first number proves that your block does the same as the four single transistors. The second one shows a cheap mix: a silicon fast leg would have this resistance. But Step 11 shows why it is not allowed.</p>
+
+<h2>Step 11. What a slow body diode costs</h2>
+<p>The transistors of Steps 2 to 10 switch in no time and store no charge. Now one single turn-on, seen under a microscope: 3 µs instead of 60 ms. It is the second half of the <b>double-pulse test</b> that every power laboratory uses. The choke carries 5 A through the diode. Then the transistor turns on.</p>
+<ol>
+<li>Make a new Blank Model and save it as <code>recovery_test</code>.</li>
+<li>Place the blocks. The <b>Diode</b> needs a more detailed model than before. Choose it first, at the top of its dialog, because the other settings appear only then.</li>
+</ol>
+{{build:11}}
+{{fig:m11.png|The recovery test. The choke current flows in a circle through D_body, until Q turns on.|big}}
+<ol start="3">
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>: <b>Stop time</b> = <code>3e-6</code>, <b>Solver</b> = <code>ode23t</code>, <b>Max step size</b> = <code>2e-9</code>, <b>Relative tolerance</b> = <code>1e-5</code>.</li>
+<li>The table above gives <b>D_body</b> the values of a silicon body diode. Run.</li>
+<li><b>Silicon carbide:</b> set the four values of D_body to <code>-8.4</code>, <code>20.1</code>, <code>-1000</code> and <code>125</code>. Run.</li>
+<li><b>No recovery, like GaN:</b> set Charge dynamics to <code>Do not model charge dynamics</code>. Run.</li>
+</ol>
+<read>
+Silicon: energy of one turn-on, highest current | Show_E, Scope | 131.1 µJ, 18.9 A
+Silicon carbide: energy, highest current | Show_E, Scope | 46.8 µJ, 8.7 A
+No recovery: energy, highest current | Show_E, Scope | 31.4 µJ, 5.6 A
+</read>
+{{fig:w11.png|One turn-on at 400 V and 5 A. The transistor current must first carry the load current, and then the charge that leaves the diode.|big}}
+<calc>
+# What the diode adds, at 100 kHz
+eq: (131.1-31.4)\ \mu\text{J}\times100\,000 = 10.0\ \text{W with silicon}
+chk: w1 = (131.1-31.4)*0.1 ~ 9.97
+eq: (46.8-31.4)\ \mu\text{J}\times100\,000 = 1.5\ \text{W with silicon carbide}
+chk: w2 = (46.8-31.4)*0.1 ~ 1.54
+</calc>
+<ul>
+<li><b>Silicon: 100 µJ more.</b> Part H gave 96 µJ. At 100 kHz this is more heat than the whole bridge made.</li>
+<li><b>Silicon carbide: 15 µJ more,</b> close to the 12 µJ of Part H.</li>
+<li><b>The first 31 µJ</b> have nothing to do with the diode. They come from the time that the transistor itself needs. In circuits 1 to 3 they are there, too.</li>
+<li><b>The current of the main switch jumps to 18.9 A,</b> almost four times the load current. That also makes noise.</li>
+</ul>
+<div class="box"><p><b>How honest is this test?</b> 5 A is the crest at 90 V. At other moments the current and the loss are smaller. The charges are typical data sheet values, and the output capacitance of the transistors is not in this model. So take the test as a comparison, not as a loss budget.</p></div>
+
+<h2 class="new">The finished model</h2>
+<p>Open <code>PFC_G5_Bridgeless.slx</code> and press <kbd>Ctrl</kbd>+<kbd>T</kbd>. Choose the circuit in the mask of Bridgeless_PFC_Cell. The fault comes at 40 ms and lasts 20 ms. Open the Scope: each channel shows both models. You should read, at 230 V without a fault:</p>
+<table>
+<thead><tr><th rowspan="2">230 V, 300 W</th><th colspan="2">Bridge and boost</th><th colspan="2">Basic bridgeless</th><th colspan="2">Semi-bridgeless</th><th colspan="2">Totem-pole</th></tr><tr><th>Equ.</th><th>Simsc.</th><th>Equ.</th><th>Simsc.</th><th>Equ.</th><th>Simsc.</th><th>Equ.</th><th>Simsc.</th></tr></thead>
+<tr><td>Input power, W</td><td>300.9</td><td>301.2</td><td>299.6</td><td>299.8</td><td>299.9</td><td>300.0</td><td>298.0</td><td>298.4</td></tr>
+<tr><td>Line current, A RMS</td><td>1.309</td><td>1.311</td><td>1.303</td><td>1.305</td><td>1.304</td><td>1.306</td><td>1.297</td><td>1.298</td></tr>
+<tr><td>Mean of bus minus, V</td><td>−103.5</td><td>−102.7</td><td>−103.5</td><td>−102.9</td><td>−103.5</td><td>−103.0</td><td>−200.9</td><td>−200.8</td></tr>
+<tr><td>Bus ripple, V</td><td>9.1</td><td>9.2</td><td>9.1</td><td>9.2</td><td>9.1</td><td>9.2</td><td>9.1</td><td>9.1</td></tr>
+<tr><td>Noise of bus minus, V</td><td>none</td><td>0.2</td><td>none</td><td>122.8</td><td>none</td><td>6.7</td><td>none</td><td>3.7</td></tr>
+</table>
+<p>The equations know the average of each switching period only. So they cannot see the noise, and that is why this guide needs the switching model. One run takes about a minute.</p>
+<h3>What the picture shows</h3>
+{{fig:final.png|The totem-pole. The mains fails from 40 to 60 ms. Below: bus minus against earth in all four circuits, 40 µs at a crest of the negative half wave.|big}}
+<ul>
+<li><b>40 to 60 ms:</b> no mains, no current. The bus falls to 340 V.</li>
+</ul>
+<calc>
+eq: V = \sqrt{401^2-\frac{2\times300\times0.02}{270\times10^{-6} } } = \sqrt{160\,801-44\,444} = 341\ \text{V}
+chk: hv = sqrt(401**2-2*300*0.02/270e-6) ~ 341.1
+</calc>
+<ul>
+<li><b>After 60 ms:</b> the voltage loop asks for everything. The current runs at its limit of 7 A, until the bus reaches 430 V. There the over-voltage protection stops the converter, and at 410 V it starts again.</li>
+<li><b>Both half waves work in the same way.</b> At 75 ms the current is negative, and the same loop controls it.</li>
+<li><b>Load drops to 10 %:</b> choose this fault in the mask. The bus rises to 430.0 V, and the protection acts.</li>
+<li><b>The lower row</b> is the whole story of idea 2 in one line: only circuit 2 jumps.</li>
+</ul>
+
+<h2>When something goes wrong</h2>
+<table>
+<thead><tr><th>What you see</th><th>Cause and fix</th></tr></thead>
+<tr><td>Error: a From block has no matching Goto</td><td>A tag is spelled differently, or the From block of a deleted signal is still there, for example <code>iL2</code>.</td></tr>
+<tr><td>Error about an algebraic loop</td><td><b>Sense</b> is missing.</td></tr>
+<tr><td>Error about the size of a signal at <b>split</b></td><td>The Demux needs <code>[1 40 40 1 1 1]</code>, and both sine blocks need the list <code>(1:40)</code>.</td></tr>
+<tr><td>Bus minus is always 0 V</td><td>Earth sits at the bus. It belongs to the minus side of V_ac.</td></tr>
+<tr><td>In Step 6 the current flows in one half wave only</td><td>D3 and D4 are still active, or the neutral wire is not at the drain of Q2.</td></tr>
+<tr><td>In Step 8 the bus falls to zero at once</td><td>Both transistors are on. PWM_2 needs the thresholds <code>-0.01</code> and the outputs 0 and 15, the other way round than PWM.</td></tr>
+<tr><td>In Step 8 one half wave is right and the other one is at the limit</td><td><b>swap</b> does not get the tag <code>pol</code>.</td></tr>
+<tr><td>In Step 9 the loss is still 7 W</td><td>Q3 and Q4 have swapped signals or never turn on. Slow_4 must give 15 V in the positive half wave.</td></tr>
+<tr><td>Error: switch on point below switch off point</td><td>In Step 10, change both values of <b>Slow_3</b> together, and only then click OK.</td></tr>
+<tr><td>In Step 11 the current starts at zero</td><td>The initial current of the choke is not set: 5 A, Priority High.</td></tr>
+<tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default.</td></tr>
+</table>
+
+<div class="box warn"><p><b>Before you try this on a bench.</b> Every part of these circuits is connected directly to the mains, and the bus has 400 V DC. Both can kill. In a bridgeless converter bus minus jumps against earth: it is <b>not</b> a ground, not even for a moment. The capacitor stores 22 J and stays charged after you unplug. Discharge it and measure before you touch anything. Test with a low voltage from an isolated, current-limited supply first, and work with someone qualified. Use differential probes. Never connect the ground clip of a normal oscilloscope probe to this circuit. This guide is a study design. It has not been built or tested as hardware.</p></div>
+
+<h2>Practice: three small projects</h2>
+<p>Try each one before you read the answers at the end.</p>
+<ol>
+<li><b>A better slow leg.</b> How small must the resistance of Q3 and Q4 be, so that they lose 0.3 W at 90 V? What is gained compared with 50 mΩ?</li>
+<li><b>A careful driver.</b> Somebody chooses a dead time of 300 ns instead of 100 ns. What does it cost at 90 V, with 3 V in the dead time?</li>
+<li><b>Three times faster.</b> At 300 kHz the choke could be 200 µH. What does the recovery cost then, with silicon and with silicon carbide? Use the energies of Step 11.</li>
+</ol>
+
+<h2>Choosing real parts</h2>
+<ul>
+<li><b>Circuit:</b> up to about 100 W stay with the bridge. For high efficiency at a few hundred watts and more, the totem-pole. Semi-bridgeless when you want silicon transistors and a normal analog controller, for example with UCC28070 as described in [3].</li>
+<li><b>Q1, Q2:</b> GaN or SiC for 650 V, 50 mΩ, for example GS66508B [4] or IMW65R048M1H [5]. Each with an isolated driver.</li>
+<li><b>Q3, Q4:</b> silicon super-junction MOSFET for 600 V or 650 V, 50 mΩ or less. Speed does not matter.</li>
+<li><b>L1:</b> Kool Mµ toroid 0077083A7, 110 turns of 1.0 mm wire, as in guide 2.</li>
+<li><b>C_bus:</b> 270 µF, 450 V, 105 °C.</li>
+<li><b>Current sensor:</b> isolated, fast, and for both signs. It sits in the live wire.</li>
+<li><b>Before the converter:</b> a resistor with a relay, against the inrush current. Without a bridge, the charging current flows through the body diodes of Q3 and Q4.</li>
+</ul>
+<p>The 3 kW totem-pole of this project uses the same circuit with two interleaved fast legs. After this guide you can read every part of it.</p>
+
+<h2>What to remember</h2>
+<ul>
+<li>The bridge costs two diode voltages: 2 % at 90 V, 0.7 % at 230 V.</li>
+<li>Bus minus against earth tells you how noisy a circuit is. Bridge and semi-bridgeless follow the mains, basic bridgeless jumps with f<sub>s</sub>, the totem-pole jumps once per half wave.</li>
+<li>Semi-bridgeless: two boost converters, two chokes, one slow diode in the path. Half of the return current takes the wrong road.</li>
+<li>Totem-pole: one choke, two transistors in the path. Main switch and second switch swap roles with the polarity.</li>
+<li>At the zero crossing: first the old transistor off, then a pause, then the new one on.</li>
+<li>Recovery costs {{tex:P = V_o\,Q\,f_s}} and more. In continuous conduction, the fast leg must be GaN or SiC.</li>
+<li>One controller fits all four circuits, if voltage and current are multiplied by the polarity.</li>
+</ul>
+
+<h3>What is assumed</h3>
+<p>The four circuits and their names follow [1] and [2]. The core is the one of guide 2. The resistances, the forward voltages, the 1 nF to earth and the 20 ns of Part E are assumed, typical values. No measured data were used. Every result here is a calculation or a simulation.</p>
+
+<h2 class="new">Answers</h2>
+<p><b>1. A better slow leg.</b></p>
+<calc>
+eq: R = \frac{P}{I^2} = \frac{0.3}{12.3} = 24\ \text{m}\Omega
+chk: a1 = 0.3/I2*1000 ~ 24.3
+eq: 0.62-0.30 = 0.32\ \text{W}
+chk: a2 = RG*I2-0.3 ~ 0.316
+</calc>
+<p>One tenth of a percent of 316 W. Transistors with 24 mΩ cost more, and the choke still loses 2 W. Better spend the money there.</p>
+<p><b>2. A careful driver.</b></p>
+<calc>
+Twice 300 ns in each period of 10 µs:
+eq: 2\times\frac{0.3}{10} = 6\ \%
+chk: b1 = 2*0.3/10 ~ 0.06
+eq: P = 0.06\times3\times3.16 = 0.57\ \text{W}
+chk: b2 = 0.06*3*Ia ~ 0.569
+eq: 0.57-0.19 = 0.38\ \text{W more}
+chk: b3 = b2-Pde ~ 0.379
+</calc>
+<p>As much as two thirds of a whole 50 mΩ leg. With fast transistors the dead time should be as short as the driver allows. At 300 kHz it would be three times as much.</p>
+<p><b>3. Three times faster.</b></p>
+<calc>
+eq: 99.7\ \mu\text{J}\times300\,000 = 29.9\ \text{W with silicon}
+chk: c1 = 99.7e-6*300e3 ~ 29.9
+eq: 15.4\ \mu\text{J}\times300\,000 = 4.6\ \text{W with silicon carbide}
+chk: c2 = 15.4e-6*300e3 ~ 4.62
+</calc>
+<p>With silicon carbide 4.6 W, more than all conduction losses together. For high frequencies GaN is the better choice, or critical conduction as in guide 3, where the current is zero before the switch turns on. All values are for 5 A, the crest at 90 V. The average over the sine wave is lower.</p>
+
+<h3>Sources</h3>
+<p>[1] S. Chellappan, “A comparative analysis of topologies for a bridgeless-boost PFC circuit,” Texas Instruments, <i>Analog Des. J.</i>, SLYT750, 2018. [Online]. Available: https://www.ti.com/lit/pdf/slyt750<br>
+[2] L. Huber, Y. Jang, and M. M. Jovanović, “Performance evaluation of bridgeless PFC boost rectifiers,” <i>IEEE Trans. Power Electron.</i>, vol. 23, no. 3, pp. 1381–1390, 2008.<br>
+[3] Texas Instruments, “UCC28070 implement bridgeless power factor correction (PFC) pre-regulator design,” Appl. Rep. SLUA517, 2009. [Online]. Available: https://www.ti.com/lit/pdf/slua517<br>
+[4] GaN Systems, “GS665BTP-REF bridgeless totem-pole PFC reference design,” rev. 170411, 2017.<br>
+[5] Infineon Technologies, “IMW65R048M1H CoolSiC MOSFET 650 V,” data sheet.<br>
+[6] Infineon Technologies, “IPW65R080CFD 650 V CoolMOS CFD2 power transistor,” data sheet.</p>
+
+</body>
+</html>

@@ -1,0 +1,65 @@
+######## %% Step 0: predict the losses with hand formulas
+                               Loss_90V    Loss_230V
+                               ________    _________
+
+    Bridge and boost            10.98        3.52   
+    Basic bridgeless             6.84        2.13   
+    Semi-bridgeless              7.84        2.43   
+    Totem-pole, diodes           7.21        1.71   
+    Totem-pole, transistors      3.45        0.53   
+
+Basic bridgeless, 100 kHz part of the bus-minus voltage: 110 V at 90 V, 122 V at 230 V
+
+######## %% Step 1: make a new, empty model
+
+######## %% Step 2: circuit 1, the bridge and the boost stage, with neutral on earth
+
+######## %% Step 3: the meter: power, power factor, THD, loss of the stage and noise voltage of the bus
+
+######## %% Step 4: polarity, current loop and PWM, with a fixed current command
+Show_P 300.5 W, Show_I 1.307 A, Show_PF 1.000, Show_THD 2.1 %, Show_loss 3.40 W, Show_noise 0.2 V
+Bus minus against earth: -324 to 1 V. Highest line current 2.37 A. Bus 393.9 to 403.3 V
+
+######## %% Step 5: voltage loop and line voltage feed-forward: circuit 1 complete
+230 V: Show_P 302.0 W, Show_I 1.314 A, Show_PF 0.999, Show_THD 4.5 %, Show_loss 3.41 W, Show_noise 0.2 V
+Bus minus against earth: -324 to 1 V. Highest line current 2.44 A. Bus 396.0 to 405.7 V
+90 V: Show_P 310.7 W, Show_I 3.455 A, Show_PF 0.999, Show_THD 3.4 %, Show_loss 10.74 W, Show_noise 0.2 V
+Bus minus against earth: -126 to 1 V. Highest line current 5.75 A. Bus 395.5 to 405.5 V
+
+######## %% Step 6: circuit 2, the basic bridgeless boost: no bridge, a second transistor and a second boost diode
+230 V: Show_P 300.5 W, Show_I 1.308 A, Show_PF 0.999, Show_THD 4.8 %, Show_loss 2.10 W, Show_noise 122.6 V
+Bus minus against earth: -407 to 1 V. Highest line current 2.43 A. Bus 396.1 to 405.8 V
+90 V: Show_P 305.8 W, Show_I 3.400 A, Show_PF 0.999, Show_THD 3.3 %, Show_loss 6.51 W, Show_noise 109.9 V
+Bus minus against earth: -407 to 1 V. Highest line current 5.67 A. Bus 395.9 to 405.9 V
+
+######## %% Step 7: circuit 3, semi-bridgeless: two chokes, and the two lower bridge diodes come back
+230 V: Show_P 300.7 W, Show_I 1.309 A, Show_PF 0.999, Show_THD 4.7 %, Show_loss 2.30 W, Show_noise 6.6 V
+Bus minus against earth: -344 to 1 V. Highest line current 2.43 A. Bus 396.1 to 405.8 V
+90 V: Show_P 306.4 W, Show_I 3.407 A, Show_PF 0.999, Show_THD 3.3 %, Show_loss 7.01 W, Show_noise 6.5 V
+Bus minus against earth: -241 to 1 V. Highest line current 5.68 A. Bus 395.9 to 405.8 V
+90 V, positive half wave: average line current 3.03 A, of this 1.58 A return through choke 2 and transistor 2
+
+######## %% Step 8: circuit 4, the totem-pole: one choke, the transistors on top of each other, two slow diodes for the neutral
+230 V: Show_P 300.1 W, Show_I 1.306 A, Show_PF 0.999, Show_THD 4.7 %, Show_loss 1.74 W, Show_noise 33.9 V
+Bus minus against earth: -407 to 1 V. Highest line current 2.42 A. Bus 396.2 to 405.8 V
+90 V: Show_P 306.4 W, Show_I 3.407 A, Show_PF 0.999, Show_THD 3.3 %, Show_loss 7.01 W, Show_noise 4.2 V
+Bus minus against earth: -407 to 1 V. Highest line current 5.68 A. Bus 395.9 to 405.8 V
+
+######## %% Step 9: four transistors: a slow leg of transistors, then a fast leg of GaN or SiC
+90 V, slow leg 50 mOhm: Show_P 303.5 W, Show_I 3.374 A, Show_PF 0.999, Show_THD 3.3 %, Show_loss 4.53 W, Show_noise 4.2 V
+90 V, all 50 mOhm: Show_P 302.3 W, Show_I 3.361 A, Show_PF 0.999, Show_THD 3.3 %, Show_loss 3.50 W, Show_noise 4.2 V
+Bus minus against earth: -406 to 1 V. Highest line current 5.62 A. Bus 396.2 to 406.1 V
+230 V, all 50 mOhm: Show_P 298.6 W, Show_I 1.299 A, Show_PF 0.999, Show_THD 3.1 %, Show_loss 0.67 W, Show_noise 3.7 V
+Bus minus against earth: -406 to 1 V. Highest line current 2.40 A. Bus 396.5 to 406.0 V
+
+######## %% Step 10: the slow leg switches 10 us late, then your own block with a mask
+Slow leg late: Show_P 298.8 W, Show_I 1.301 A, Show_PF 0.998, Show_THD 6.2 %, Show_loss 0.72 W, Show_noise 6.4 V
+Bus minus against earth: -406 to 1 V. Highest line current 5.14 A. Bus 396.4 to 406.0 V
+Mask, 90 V, 50 and 50 mOhm: Show_P 302.3 W, Show_I 3.361 A, Show_PF 0.999, Show_THD 3.3 %, Show_loss 3.50 W, Show_noise 4.2 V
+Mask, 90 V, 150 and 20 mOhm: Show_P 303.2 W, Show_I 3.371 A, Show_PF 0.999, Show_THD 3.3 %, Show_loss 4.30 W, Show_noise 4.2 V
+
+######## %% Step 11: a second model: what the body diode costs at every turn-on
+no recovery: 31.4 uJ per turn-on, highest transistor current 5.6 A, at 100 kHz 3.1 W
+SiC body diode: 46.8 uJ per turn-on, highest transistor current 8.7 A, at 100 kHz 4.7 W
+silicon body diode: 131.1 uJ per turn-on, highest transistor current 18.9 A, at 100 kHz 13.1 W
+

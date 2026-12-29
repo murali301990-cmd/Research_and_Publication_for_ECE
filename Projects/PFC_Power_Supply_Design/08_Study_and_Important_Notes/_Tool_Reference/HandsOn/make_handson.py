@@ -107,6 +107,7 @@ ARRIVES = {"Voltage Source": 1, "DC Voltage Source": 1, "Controlled Voltage Sour
            "Pulse Voltage Source": 1, "Pulse Current Source": 1}            # blocks that come out of the library turned down
 PINS = {"Diode": {"LConn 1": "anode", "RConn 1": "cathode"},
         "MOSFET (Ideal, Switching)": {"LConn 1": "gate", "RConn 1": "drain", "RConn 2": "source"},
+        "N-Channel MOSFET": {"LConn 1": "gate", "RConn 1": "drain", "RConn 2": "source"},
         "IGBT (Ideal, Switching)": {"LConn 1": "gate", "RConn 1": "collector", "RConn 2": "emitter"},
         "Controlled Voltage Source": {"LConn 1": "(+)", "RConn 1": "control", "RConn 2": "(−)"},
         "Controlled Current Source": {"LConn 1": "arrow end", "RConn 1": "control", "RConn 2": "other end"},
@@ -194,6 +195,8 @@ def setting(key, prompt, value):
     prompt = "Output signal unit" if key == "Unit" else prompt
     if key.startswith("diode_"):
         prompt = "Body diode: " + prompt
+    if value.startswith("ee.enum.diode.recoveryParam."):
+        value = {"peakcharge": "Use peak reverse current and reverse recovery charge", "off": "Do not model charge dynamics"}[value.split(".")[-1]]
     if value in ("on", "true"):
         return f"tick <b>{html.escape(prompt)}</b>"
     if value in ("off", "false"):
