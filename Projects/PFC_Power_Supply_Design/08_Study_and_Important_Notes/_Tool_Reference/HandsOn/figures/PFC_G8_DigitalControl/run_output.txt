@@ -1,0 +1,100 @@
+######## %% Step 0: predict the result with hand formulas
+    V_ac    I_rms_A    I_peak_A    Duty     Ripple_A    Choke_peak_A
+    ____    _______    ________    _____    ________    ____________
+
+     85      12.25      17.33      0.699       3.4         19.03    
+    230       4.53        6.4      0.187      2.46          7.64    
+    265       3.93       5.56      0.063      0.96          6.04    
+
+Bus ripple 9.7 V, hold-up to 320 V 23.6 ms
+Current PI: b0 0.18346, b1 -0.17650. Voltage PI: b0 7.2809, b1 -7.2598. Kmul 0.484
+Phase margins: current loop 51.1 deg, voltage loop 75.0 deg, with the notch filter 68.0 deg
+
+######## %% Step 1: make a new, empty model
+
+######## %% Step 2: blocks 1 and 2: filter, bridge and boost stage
+
+######## %% Step 3: block 7, the pulse width modulator. Checkpoint 1: open-loop test with DC
+Duty 0.5, 200 V DC: bus 393.0 V, choke current 4.91 A, ripple 4.02 A
+Duty 0.6, 200 V DC: bus 489.6 V, choke current 7.64 A, ripple 4.81 A
+
+######## %% Step 4: block 3, sensing and the analog-to-digital converter
+Show_v_adc 1.4687 V, Show_i_adc 0.6494 V, Show_vo_adc 2.5926 V
+Back in volts and amperes: 200.3 V, 4.92 A, 392.8 V
+
+######## %% Step 5: block 6, the digital current loop. Checkpoint 2: step of the current command
+4 kHz, no filter: the current passes 90 % of the step after 4 samples, overshoot 16 %, within 2 % after 0.55 ms
+4 kHz: the current passes 90 % of the step after 5 samples, overshoot 28 %, within 2 % after 0.55 ms
+6.5 kHz: the current passes 90 % of the step after 3 samples, overshoot 44 %, within 2 % after 0.46 ms
+
+######## %% Step 6: the meter, and the first run on AC
+Show_P 1035.5 W, Show_I 4.508 A, Show_PF 0.9987, Show_THD 0.95 %
+Bus 401.5 V on average, 396.0 to 407.1 V in the last line cycle, highest choke current 7.69 A
+
+######## %% Step 7: blocks 4 and 5, the voltage loop, the notch filter and the multiplier
+Show_P 1015.7 W, Show_I 4.422 A, Show_PF 0.9986, Show_THD 0.97 %
+Bus 400.6 V on average, 395.4 to 405.8 V in the last line cycle, highest choke current 7.56 A
+Vc 2.04 V. Second method: PF 0.9986, THD up to n = 40 0.44 %, highest share of a class A limit 5 % (n = 39)
+
+######## %% Step 8: experiments: mains voltage, load, and what each part of the software does
+85 V: THD up to n = 40 5.03 %
+85 V, duty limit 0.98: Show_P 1066.7 W, Show_I 12.552 A, Show_PF 0.9998, Show_THD 2.09 %
+    V_ac    P_in    I_rms      PF      THD     Peak_iL
+    ____    ____    ______    _____    ____    _______
+
+     85     1067    12.569    0.999    5.06     19.58 
+    230     1016     4.422    0.999    0.97      7.56 
+    265     1013     3.835    0.997    1.79      6.06 
+
+    P_out    P_in    I_rms     PF       THD 
+    _____    ____    _____    _____    _____
+
+    1000     1016    4.422    0.999     0.97
+     500      508    2.232     0.99    12.83
+     200      220    1.083    0.882    53.01
+
+No notch filter: Show_P 1016.2 W, Show_I 4.453 A, Show_PF 0.9923, Show_THD 5.99 %
+Third harmonic 5.9 %, with the filter 0.1 %
+No duty feed-forward: Show_P 1018.8 W, Show_I 4.763 A, Show_PF 0.9300, Show_THD 28.33 %
+Current loop 6.5 kHz: Show_P 1015.7 W, Show_I 4.423 A, Show_PF 0.9984, Show_THD 0.88 %
+Bus 400.6 V on average, 395.5 to 405.9 V in the last line cycle, highest choke current 7.56 A
+
+######## %% Step 9: numbers with a limited number of bits
+    Bits    P_in     PF      THD      Bus 
+    ____    ____    _____    ____    _____
+
+     24     1018    0.999    0.96    399.2
+     12     1018    0.999    0.97    399.2
+      8     1021    0.999    1.32    399.3
+
+
+######## %% Step 10: the supervisor: IDLE, SOFT_START, RUN and FAULT_LATCH
+Start-up: SOFT_START after 2.8 ms, RUN after 65.7 ms, highest bus 404.8 V, highest choke current 6.9 A, state at the end 2
+Over-current test at 6 A: FAULT_LATCH after 2.74 ms, highest choke current 7.94 A, state at the end 3
+The same with a reset at 5 ms: state at the end 2
+
+######## %% Step 11: checkpoint 3: the closed loop on AC with load and line transients
+Load 1000 W to 500 W: bus 395.4 to 418.1 V, highest choke current 8.4 A, state at the end 2
+Load 500 W to 1000 W: bus 381.1 to 403.2 V, highest choke current 7.5 A, state at the end 2
+Mains 230 V to 115 V: bus 382.0 to 406.8 V, highest choke current 15.9 A, state at the end 2
+Mains 230 V to 60 V: bus 257.4 to 406.8 V, highest choke current 10.4 A, state at the end 3
+FAULT_LATCH 8.2 ms after the brownout began
+Load 1000 W to 50 W: bus 395.4 to 430.1 V, highest choke current 8.4 A, state at the end 2
+The same with the limit at 420 V: bus 395.4 to 420.6 V, highest choke current 8.4 A, state at the end 3
+FAULT_LATCH 6.8 ms after the load was lost
+
+######## %% Step 12: your own block with a mask: the digital controller
+Inport: 1=v 2=iL 3=vo
+Outport: 1=d_out 2=q 3=Vc_out 4=state_out
+Mask, 400 V: Show_P 1015.7 W, Show_I 4.422 A, Show_PF 0.9986, Show_THD 0.97 %
+Bus 400.6 V on average, 395.4 to 405.8 V in the last line cycle, highest choke current 7.55 A
+Mask, 390 V: Show_P 964.9 W, Show_I 4.202 A, Show_PF 0.9984, Show_THD 1.01 %
+Bus 390.3 V on average, 385.3 to 395.4 V in the last line cycle, highest choke current 7.11 A
+
+######## %% Step 13: the same converter as equations, with a copy of your controller
+Steady state: bus Simscape 395.4 to 406.8 V, equations 395.7 to 406.4 V, difference 0.04 % RMS
+Input power Simscape 1015.7 W, equations 1013.3 W. Current 4.422 A and 4.406 A RMS. THD up to n = 40 0.44 % and 0.41 %
+Power balance in Simscape: output 1003.0 W, losses 12.7 W, efficiency of the model 98.8 %
+Load 1000 W to 500 W: bus Simscape 395.4 to 418.1 V, equations 395.7 to 417.8 V, difference 0.04 % RMS
+Mains 230 V to 115 V: bus Simscape 382.0 to 406.8 V, equations 382.5 to 406.4 V, difference 0.11 % RMS
+

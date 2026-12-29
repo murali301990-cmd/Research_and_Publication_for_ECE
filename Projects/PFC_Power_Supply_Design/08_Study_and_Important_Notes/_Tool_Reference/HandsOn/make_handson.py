@@ -98,7 +98,10 @@ SIM = {"DiscretePulseGenerator": "Sources > Pulse Generator", "Step": "Sources >
        "Display": "Sinks > Display", "Mux": "Signal Routing > Mux", "Demux": "Signal Routing > Demux",
        "Selector": "Signal Routing > Selector", "Abs": "Math Operations > Abs", "Delay": "Discrete > Delay", "TransferFcn": "Continuous > Transfer Fcn",
        "ManualSwitch": "Signal Routing > Manual Switch", "SumOfElements": "Math Operations > Sum of Elements", "Signum": "Math Operations > Sign",
-       "Memory": "Discrete > Memory", "Bias": "Math Operations > Bias", "Math": "Math Operations > Math Function"}
+       "Memory": "Discrete > Memory", "Bias": "Math Operations > Bias", "Math": "Math Operations > Math Function",
+       "Quantizer": "Discontinuities > Quantizer", "RateLimiter": "Discontinuities > Rate Limiter", "DiscreteFilter": "Discrete > Discrete Filter",
+       "DiscreteFir": "Discrete > Discrete FIR Filter", "Logic": "Logic and Bit Operations > Logical Operator", "RelationalOperator": "Logic and Bit Operations > Relational Operator",
+       "DataTypeConversion": "Signal Attributes > Data Type Conversion", "Terminator": "Sinks > Terminator"}
 FL = {"Electrical Reference": "Connectors & References", "Voltage Sensor": "Sensors & Transducers",
       "Current Sensor": "Sensors & Transducers", "Controlled Voltage Source": "Electrical Sources", "Controlled Current Source": "Electrical Sources",
       "DC Voltage Source": "Electrical Sources", "Ideal Transformer": "Electrical Elements", "Mutual Inductor": "Electrical Elements"}
@@ -251,8 +254,13 @@ def block_table(design, n, extra):
     return res
 
 
-def pin(design, n, p):
+PORTS = {}                                    # names of the ports of a subsystem: <!-- ports Block: in 1=a 2=b out 1=c -->
+
+
+def pin(design, n, p, out=False):
     name, port = p.split("/")
+    if name in PORTS:
+        return f"<b>{name}</b> {PORTS[name]['out' if out else 'in'][port]}", ""
     b = design[n]["blocks"].get(name) or next(design[k]["blocks"][name] for k in sorted(design, reverse=True)
                                               if name in design[k]["blocks"])
     kind = b["lib"].split("/")[-1]
@@ -274,7 +282,7 @@ def wire_list(design, n):
     def source(a):                               # a Demux has several outputs, so say which one
         name, port = a.split("/")
         many = any(design[k]["blocks"].get(name, {}).get("type") == "Demux" for k in design)
-        return pin(design, n, a)[0] + (f" output {port}" if many else "")
+        return pin(design, n, a, True)[0] + (f" output {port}" if many else "")
     for a, c in design[n]["wires"]:
         dst, port = pin(design, n, c)
         name = c.split("/")[0]
@@ -379,6 +387,10 @@ def build(template):
     design = load_design(figs / "design.json")
     extra = {m[0]: m[1].split(";;") for m in re.findall(r"<!-- extra (\w+): (.+?) -->\n", text)}
     text = re.sub(r"<!-- extra .+? -->\n", "", text)
+    PORTS.clear()
+    for name, a, b in re.findall(r"<!-- ports (\w+): in (.+?) out (.+?) -->\n", text):
+        PORTS[name] = {"in": dict(x.split("=") for x in a.split()), "out": dict(x.split("=") for x in b.split())}
+    text = re.sub(r"<!-- ports .+? -->\n", "", text)
 
     def fig(m):
         name, cap, *crop = m.group(1).split("|")
