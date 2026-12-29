@@ -1,0 +1,19 @@
+flowchart TD
+    A[Enable Aux Bias] --> B{Is AC Valid?}
+    B -->|Yes - Grid Mode| C[Stage 1 PFC Soft-Start]
+    B -->|No - UPS Mode| D{Is Battery Healthy?}
+    D -->|Yes - Backup Mode| F[Stage 3 BMS OR-ing]
+    D -->|No - Depleted| Z[System Fault Lockout]
+    C -->|V400 > 385 V| E[Stage 2 LLC Conversion]
+    E -->|V_LLC > 44 V| F
+    F --> G[Stage 4 Bench Channel]
+    F --> H[Stage 5 Aux Rails]
+    G --> I{Any Hardware Fault?}
+    H --> I
+    I -->|Yes - Trip Active| Z
+    I -->|No - Normal| J{Has The Source Changed?}
+    J -->|No| G
+    J -->|Mains Lost, V48 < 46 V| F
+    J -->|Mains Back| C
+    Z -->|Hardware Fault: Reset Button| A
+    Z -->|No Source: Mains Returns| A

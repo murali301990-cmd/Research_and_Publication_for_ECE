@@ -1,0 +1,55 @@
+symbol,value,unit,origin,section,meaning
+Vac_min,85,V,spec,1,Lowest mains voltage (RMS)
+Vac_max,265,V,spec,1,Highest mains voltage (RMS)
+Vac_low_trip,75,V,spec,1,Mains too low: brownout lockout (RMS)
+Vac_high_trip,275,V,spec,1,Mains too high: lockout (RMS)
+f_sw,65000,Hz,spec,6,Master PWM clock and fast control rate
+N_outer,10,-,spec,6,Fast cycles per outer voltage loop run
+N_sup,65,-,spec,6,Fast cycles per supervisor run
+f_bb,130000,Hz,spec,4,Buck-boost pre-regulator switching frequency
+V400_nom,400,V,spec,1,PFC bus set-point
+V400_tol,5,V,spec,1,PFC bus tolerance (plus and minus)
+V400_on,385,V,spec,0,LLC may start above this bus voltage
+V400_off,350,V,choice,0,LLC must stop below this bus voltage
+C400,820e-6,F,Guide 8,1,PFC bus capacitor
+Kp_v400,23.5,W/V,Guide 8,1,PFC voltage loop: proportional gain as power per volt
+Ki_v400,443,W/(V s),Guide 8,1,PFC voltage loop: integral gain as power per volt-second
+P_pfc_max,1200,W,choice,1,Power limit of the PFC stage in the model
+V48_nom,48,V,spec,2,LLC output and 48 V bus set-point
+V48_on,44,V,spec,0,Bench and auxiliary outputs may start above this bus voltage
+V48_off,40,V,choice,0,Outputs must stop below this bus voltage
+V48_ups,46,V,choice,3,Hardware comparator closes the battery discharge switch below this
+V48_regen,49.5,V,spec,3,Charger absorbs returned energy above this (grid mode only)
+V48_ovp,62,V,choice,2,Bus over-voltage trip in hardware
+C_LLC,2200e-6,F,choice,2,Capacitor on the LLC side of its ideal diode
+C48,1000e-6,F,choice,3,Capacitor on the 48 V bus
+R_llc_path,0.010,ohm,assumed,2,LLC ideal diode and wiring
+I_llc_max,25,A,choice,2,LLC output current limit in the model
+Vpack_min,40,V,spec,3,Pack voltage limit (2.50 V per cell)
+Vpack_nom,51.2,V,spec,3,Pack nominal voltage (3.20 V per cell)
+Vpack_max,58.4,V,spec,3,Pack voltage limit (3.65 V per cell)
+Vpack_rest,52.8,V,assumed,3,Typical resting pack voltage (3.30 V per cell)
+R_pack_path,0.030,ohm,assumed,3,"Pack, switches and wiring"
+P_chg_max,250,W,choice,3,Charger power limit
+P_LLC,1000,W,spec,2,LLC output power
+eta_PFC,0.95,-,assumed,1,PFC efficiency at 85 V
+PF,0.99,-,spec,1,Power factor
+eta_LLC,0.96,-,spec,2,LLC efficiency
+P_bench,600,W,spec,4,Highest bench output power
+eta_bench,0.94,-,assumed,4,Bench channel efficiency at full power
+V_ana,15,V,spec,5,Analog rail voltage (plus and minus)
+I_ana,1.5,A,spec,5,Analog rail current (each rail)
+V_log,5,V,spec,5,Logic rail voltage
+I_log,5,A,spec,5,Logic rail current
+eta_aux,0.87,-,assumed,5,Isolated auxiliary converter efficiency
+P_pd,100,W,spec,5,USB-C port power
+eta_pd,0.95,-,assumed,5,USB-C converter efficiency
+t_ac_lost,0.010,s,choice,0,Mains missing this long counts as lost
+t_ac_good,0.200,s,choice,0,Mains must be good this long before a start
+t_return,2.0,s,choice,0,LLC must be ready this long before the load goes back to the grid
+t_pfc_ramp,0.060,s,choice,1,PFC soft-start ramp
+t_llc_ramp,0.020,s,choice,2,LLC soft-start ramp (frequency sweep)
+t_ups_max,10e-6,s,spec,3,Longest allowed battery switch-over time
+t_ups_act,5e-6,s,assumed,3,Comparator plus gate driver delay used in the model
+t_trip_max,500e-9,s,spec,0,Longest allowed Tier 1 trip time
+t_leb,200e-9,s,choice,6,Leading-edge blanking (inside the 0 to 2 us range of the spec)
