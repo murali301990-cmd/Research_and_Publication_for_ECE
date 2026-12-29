@@ -1,5 +1,5 @@
 %% 3 kW totem-pole PFC: the tested steps behind the PDF guide
-% The guide PFC_3kW_TotemPole_HandsOn_RevA.pdf builds this model with the mouse.
+% The guide PFC_3kW_TotemPole_HandsOn_RevA.html builds this model with the mouse.
 % This file repeats the same steps, so every number in the guide can be checked.
 % Run it section by section (Ctrl+Enter), in order. To start again, run Step 1 again.
 % Needs Simulink, Simscape and Simscape Electrical (tested in R2026b).

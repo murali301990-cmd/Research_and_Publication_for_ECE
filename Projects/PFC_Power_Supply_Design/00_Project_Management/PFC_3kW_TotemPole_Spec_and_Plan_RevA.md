@@ -31,7 +31,7 @@ EMI filter, inrush/pre-charge circuit, gate-drive and PCB design, firmware, the 
 | File | Where |
 |---|---|
 | `PFC_3kW_TotemPole.slx` + paired `build_PFC_3kW_TotemPole.m`, `PFC_3kW_TotemPole_HandsOn.m` | `02_Simulations_and_Calculations/MATLAB_Simulink/PFC_3kW_TotemPole/` |
-| `PFC_3kW_TotemPole_HandsOn_RevA.pdf` / `.html` | `08_Study_and_Important_Notes/PDF`, `HTML` |
+| `PFC_3kW_TotemPole_HandsOn_RevA.html` (PDF removed 2026-12-29) | `08_Study_and_Important_Notes/HTML` |
 | Template, figures, run output, builder | `08_Study_and_Important_Notes/_Tool_Reference/HandsOn/` |
 
 ## Plan

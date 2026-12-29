@@ -8,7 +8,7 @@ function r = build_PFC_3kW_TotemPole()
 %     Behavioral_Simulink : energy balance of the bus capacitor, no switching
 %     Physical_Simscape   : Simscape Electrical switches at 100 kHz, with both control loops
 %   The Scope overlays them, so a mistake shows up as two different traces.
-%   To build it by mouse, step by step, follow PFC_3kW_TotemPole_HandsOn_RevA.pdf.
+%   To build it by mouse, step by step, follow PFC_3kW_TotemPole_HandsOn_RevA.html.
 %
 %   Needs Simulink, Simscape and Simscape Electrical (tested in R2026b).
 %   Re-running overwrites the .slx.
