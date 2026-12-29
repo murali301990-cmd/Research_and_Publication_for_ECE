@@ -1,0 +1,68 @@
+######## %% Step 0: predict the result with hand formulas
+Inrush through 700 uH and 0.93 Ohm: 137 A, bus up to 449 V
+Inrush through 100 uH and 0.67 Ohm: 277 A, bus up to 364 V
+Differential noise at 200 kHz: 0.119 A, 100.1 dBuV without filter, limit (average) 53.6 dBuV
+Bleeder for 2 uF: 547 kOhm for 60 V in 2 s, 209 kOhm for 34 V in 1 s
+Bus from 400 to 420 V with 270 W too much: 8.2 ms
+
+######## %% Step 1: make a new, empty model
+
+######## %% Step 2: mains, bridge, choke and an empty bus capacitor
+
+######## %% Step 3: the meter for highest values, and the first switch-on
+No limiter, no bypass diode: Show_I_line 138.1 A, Show_I_choke 135.6 A, Show_V_rect 535 V, Show_V_bus 433.2 V
+
+######## %% Step 4: the bypass diode, the resistor and its relay
+With the bypass diode: Show_I_line 276.3 A, Show_I_choke 2.8 A, Show_V_rect 362 V, Show_V_bus 360.8 V
+10 Ohm, relay after 100 ms: Show_I_line 29.8 A, Show_I_choke 0.8 A, Show_V_rect 324 V, Show_V_bus 322.5 V
+Energy in the resistor 11.3 J
+Hot thermistor, 1 Ohm: Show_I_line 155.9 A, Show_I_choke 1.9 A, Show_V_rect 324 V, Show_V_bus 322.6 V
+Mains back at 200 V bus, relay still closed: Show_I_line 104.7 A, Show_I_choke 1.0 A, Show_V_rect 336 V, Show_V_bus 335.1 V
+
+######## %% Step 5: a surge from the mains: varistor and bypass diode
+Surge, nothing against it: Show_I_line 71.9 A, Show_I_choke 58.9 A, Show_V_rect 1704 V, Show_V_bus 434.9 V
+Varistor: Show_I_line 49.6 A, Show_I_choke 42.4 A, Show_V_rect 1046 V, Show_V_bus 419.6 V
+Highest varistor current 278 A
+Varistor and bypass diode: Show_I_line 147.5 A, Show_I_choke 0.5 A, Show_V_rect 447 V, Show_V_bus 446.1 V
+Highest varistor current 278 A
+
+######## %% Step 6: a second model: the mains as a test laboratory sees it, and a noise meter
+No filter: Show_line 100.1 dBuV, Show_DM 100.1 dBuV, Show_CM -60.0 dBuV
+
+######## %% Step 7: the differential-mode filter
+1 uF more: Show_line 90.1 dBuV, Show_DM 90.1 dBuV, Show_CM -60.0 dBuV
+Differential filter: Show_line 40.4 dBuV, Show_DM 40.4 dBuV, Show_CM -60.0 dBuV
+
+######## %% Step 8: common-mode noise, the common-mode choke, Y capacitors and a shield
+Drain with 100 pF to earth: Show_line 107.7 dBuV, Show_DM 40.8 dBuV, Show_CM 107.7 dBuV
+Common-mode choke: Show_line 105.2 dBuV, Show_DM 56.5 dBuV, Show_CM 105.2 dBuV
+Choke and Y capacitors: Show_line 61.8 dBuV, Show_DM 40.8 dBuV, Show_CM 61.2 dBuV
+And a shield, 10 pF: Show_line 46.1 dBuV, Show_DM 40.5 dBuV, Show_CM 41.0 dBuV
+
+######## %% Step 9: a third model: what stays on the plug
+R_bleed 1e6: 1 s after the plug was pulled 226.4 V, 2 s after it Show_v 137.3 V
+R_bleed 510e3: 1 s after the plug was pulled 140.1 V, 2 s after it Show_v 52.5 V
+510 kOhm at 230 V, one line cycle: Show_mW 103.7 mW
+
+######## %% Step 10: active discharge: connect the resistor only when the mains is gone
+Limit 40 ms: below 60 V after 134 ms, below 34 V after 165 ms, Show_v at the end 4.4 V
+Limit 40 ms at 230 V, one line cycle: Show_mW 0.01 mW
+Limit 8 ms at 230 V, one line cycle: Show_mW 81.4 mW
+
+######## %% Step 11: a fourth model: the brownout detector
+No detector: Show_I 6.02 A, Show_V 404.3 V, switched off 0 times
+One threshold: Show_I 4.60 A, Show_V 404.3 V, switched off 23 times
+82 V on, 72 V off: Show_I 4.67 A, Show_V 404.3 V, switched off 1 times
+Off at 69.6 V, on again at 84.2 V on the inlet
+
+######## %% Step 12: over-voltage protection, and its own divider
+Load from 300 to 30 W, no protection: Show_I 1.57 A, Show_V 429.4 V, switched off 0 times
+OVP at 420 V: Show_I 1.57 A, Show_V 420.0 V, switched off 0 times
+420 V reached 13.5 ms after the load change, 408 V 45 ms later
+Divider 12 % wrong, OVP on the same divider: Show_I 1.66 A, Show_V 470.4 V, switched off 0 times
+Divider 12 % wrong, OVP with its own divider: Show_I 1.66 A, Show_V 420.0 V, switched off 0 times
+
+######## %% Step 13: your own block: the brownout detector with a mask
+Mask 82 V, 72 V, 0.1 s: Show_I 4.67 A, Show_V 404.3 V, switched off 1 times
+Mask 75 V, 55 V, 0.1 s: Show_I 6.02 A, Show_V 404.3 V, switched off 0 times
+

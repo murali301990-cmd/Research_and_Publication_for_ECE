@@ -97,10 +97,11 @@ SIM = {"DiscretePulseGenerator": "Sources > Pulse Generator", "Step": "Sources >
        "Sin": "Sources > Sine Wave", "Sqrt": "Math Operations > Sqrt", "TransportDelay": "Continuous > Transport Delay", "Lookup_n-D": "Lookup Tables > 1-D Lookup Table",
        "Display": "Sinks > Display", "Mux": "Signal Routing > Mux", "Demux": "Signal Routing > Demux",
        "Selector": "Signal Routing > Selector", "Abs": "Math Operations > Abs", "Delay": "Discrete > Delay", "TransferFcn": "Continuous > Transfer Fcn",
-       "ManualSwitch": "Signal Routing > Manual Switch", "SumOfElements": "Math Operations > Sum of Elements", "Signum": "Math Operations > Sign"}
+       "ManualSwitch": "Signal Routing > Manual Switch", "SumOfElements": "Math Operations > Sum of Elements", "Signum": "Math Operations > Sign",
+       "Memory": "Discrete > Memory", "Bias": "Math Operations > Bias", "Math": "Math Operations > Math Function"}
 FL = {"Electrical Reference": "Connectors & References", "Voltage Sensor": "Sensors & Transducers",
       "Current Sensor": "Sensors & Transducers", "Controlled Voltage Source": "Electrical Sources", "Controlled Current Source": "Electrical Sources",
-      "DC Voltage Source": "Electrical Sources", "Ideal Transformer": "Electrical Elements"}
+      "DC Voltage Source": "Electrical Sources", "Ideal Transformer": "Electrical Elements", "Mutual Inductor": "Electrical Elements"}
 TWO = {"LConn 1": "(+)", "RConn 1": "(−)"}
 SENSOR = lambda q: {"LConn 1": "(+)", "RConn 1": q, "RConn 2": "(−)"}
 ARRIVES = {"Voltage Source": 1, "DC Voltage Source": 1, "Controlled Voltage Source": 1, "Controlled Current Source": 1, "Current Source": 1, "Voltage Sensor": 1, "Electrical Reference": 1,
@@ -129,6 +130,9 @@ def load_design(path):
     steps, four, data = {}, [], json.loads(path.read_text(encoding="utf-8"))
     first = data[0].get("model")
     LAST = max(s["step"] for s in data if s.get("model") == first)     # the step that adds the 4-channel Scope
+    ends = lambda s: s["wires"][len(s["wires"]) // 2:]
+    if len({s["step"] for s in data if s.get("model") == first and any(c.startswith("Scope/") for c in ends(s))}) == 1:
+        LAST = 0                                                       # wired in one step: show it there
     for s in data:
         n, blocks, w = s["step"], {}, s["wires"]
         for b in as_list(s["blocks"]):
@@ -144,7 +148,7 @@ def load_design(path):
             if b["type"] == "Switch":            # the library block already comes with these
                 b["set"] = [x for x in b["set"] if x[0] not in ("Criteria", "InputSameDT", "SaturateOnIntegerOverflow")]
             have = {x[0] for x in b["set"]}
-            if b["type"] in ("Mux", "Display", "Abs"):   # only what a reader must change in the library block
+            if b["type"] in ("Mux", "Display", "Abs", "Bias"):   # only what a reader must change in the library block
                 b["set"] = [x for x in b["set"] if x[0] not in ("DisplayOption", "Decimation", "SaturateOnIntegerOverflow")]
             if b["type"] == "Mux" and "Inputs" not in have:
                 b["set"].append(("Inputs", "Number of inputs", "4"))
@@ -197,7 +201,7 @@ def setting(key, prompt, value):
         prompt = "Body diode: " + prompt
     if value.startswith("ee.enum.diode.recoveryParam."):
         value = {"peakcharge": "Use peak reverse current and reverse recovery charge", "off": "Do not model charge dynamics"}[value.split(".")[-1]]
-    if value in ("on", "true"):
+    if value in ("on", "true") and key != "GotoTag":         # a tag may be called "on"
         return f"tick <b>{html.escape(prompt)}</b>"
     if value in ("off", "false"):
         return f"untick <b>{html.escape(prompt)}</b>"

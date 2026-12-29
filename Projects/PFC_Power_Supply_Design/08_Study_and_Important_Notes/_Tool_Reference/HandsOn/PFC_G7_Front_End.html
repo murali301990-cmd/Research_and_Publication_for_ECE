@@ -1,0 +1,1108 @@
+<!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/PFC_G7_Front_End/PFC_G7_Front_End_HandsOn.m -->
+<!-- extra C_x1: Capacitance = <code>1e-6</code> (already the default) -->
+<!-- extra C_x2: Capacitance = <code>1e-6</code> (already the default) -->
+<!-- extra T_cm: unit of both inductances = <code>mH</code> -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PFC guide 7: the mains front end (inrush, surge, EMI filter, X-capacitor discharge, brownout, OVP), hands-on Simulink and Simscape guide</title>
+<!-- css -->
+<style>.tight td,.tight th{padding-top:.18em!important;padding-bottom:.18em!important}li code{white-space:nowrap}</style>
+</head>
+<body>
+
+<h1>PFC guide 7: the mains front end</h1>
+<p class="sub">Calculate it by hand, then build it in Simulink and Simscape Electrical, with the mouse, one step at a time</p>
+
+<p>Guides 1 to 6 were about the converter. This guide is about everything around it: the parts between the plug and the choke, and the two circuits that switch the converter off when something is wrong. They do nothing for the power factor. But without them the power supply blows its fuse, dies in a thunderstorm, disturbs the radio, or gives a shock to the person who pulls the plug.</p>
+<table>
+<thead><tr><th>Specification</th><th>Value</th></tr></thead>
+<tr><td>Mains</td><td>90 V to 264 V AC, 50 Hz</td></tr>
+<tr><td>Bus</td><td>400 V DC, 300 W, 270 µF, capacitor rated for 450 V</td></tr>
+<tr><td>PFC stage</td><td>Boost converter of guide 2, 100 kHz, choke 600 µH</td></tr>
+</table>
+<p>What you will measure in your own model:</p>
+<table>
+<thead><tr><th>Danger</th><th>Without protection</th><th>With protection</th></tr></thead>
+<tr><td>Switching on at 230 V</td><td>138 A through the choke</td><td>30 A, and almost nothing through the choke</td></tr>
+<tr><td>1 kV surge from the mains</td><td>1704 V behind the bridge</td><td>447 V</td></tr>
+<tr><td>Noise on the line at 200 kHz</td><td>107.7 dBµV</td><td>46.1 dBµV, limit 53.6 dBµV</td></tr>
+<tr><td>Voltage on the pins 1 s after the plug is pulled</td><td>226 V with a 1 MΩ bleeder</td><td>below 5 V after 0.3 s</td></tr>
+<tr><td>Mains falls to 60 V</td><td>6.0 A from the mains</td><td>4.7 A, then a clean stop</td></tr>
+<tr><td>Load drops, voltage divider 12 % wrong</td><td>470 V on the bus</td><td>420 V</td></tr>
+</table>
+
+<h3>What this guide covers</h3>
+<table>
+<thead><tr><th>Topic</th><th>Idea</th><th>Calculation</th><th>In the model</th></tr></thead>
+<tr><td>Inrush current limiting and surge bypass diode</td><td>1, 2</td><td>Parts A, B</td><td>Steps 2 to 5</td></tr>
+<tr><td>EMI filter, differential and common mode</td><td>3</td><td>Parts C to E</td><td>Steps 6 to 8</td></tr>
+<tr><td>Active discharge of the X capacitors</td><td>4</td><td>Part F</td><td>Steps 9, 10</td></tr>
+<tr><td>Brownout detection and over-voltage protection</td><td>5</td><td>Parts G, H</td><td>Steps 11 to 13</td></tr>
+</table>
+
+<h3>What you need</h3>
+<ul>
+<li>MATLAB with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
+<li>The finished model <code>PFC_G7_Front_End.slx</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / PFC_G7_Front_End</code>, to compare with at the end.</li>
+<li>You build four small models instead of one large one. Each run takes only seconds. Save after every step.</li>
+</ul>
+
+<h3>How to work through it</h3>
+<ol>
+<li>Read the five ideas. They need no formula.</li>
+<li>Work out the numbers of Step 0 on paper. Every line of the calculation is shown.</li>
+<li>Read the chapter about the ten modules. It explains every part, with a worked example.</li>
+<li>Do the steps in order. You place every block and draw every wire with the mouse. There is no code to type.</li>
+<li>Run the model, read the displays, and compare with the green table.</li>
+</ol>
+<div class="box"><p><b>How to read a block table.</b></p>
+<ul>
+<li><b>Name:</b> click the text under the block and type this name. Several names in one row are several blocks with the same settings.</li>
+<li><b>Library:</b> where the block is in the Library Browser. A quicker way: double-click an empty spot in the model and type the block's name.</li>
+<li><b>Set:</b> double-click the block and enter these values. Everything not listed keeps its default.</li>
+<li><b>Ctrl+R:</b> how many times to press it. Each press turns the selected block a quarter turn clockwise.</li>
+</ul></div>
+
+<h2 class="new">Five ideas in plain words</h2>
+<figure>
+<svg viewBox="0 0 760 232" role="img" aria-label="The mains front end as a chain. From left to right: plug, varistor, X capacitor with discharge, EMI filter, inrush resistor with relay, bridge, choke and boost diode with a bypass diode above them, bus capacitor. A brownout detector watches the mains, an over-voltage protection watches the bus." font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#1c2430"><path d="M46 110H716" stroke="#46525f" stroke-width="2" fill="none" /><rect x="4" y="88" width="44" height="44" rx="4" fill="#fff" stroke="#46525f" stroke-width="2"/><text x="26.0" y="114.0" text-anchor="middle">plug</text><rect x="66" y="88" width="62" height="44" rx="4" fill="#fff" stroke="#143f78" stroke-width="2"/><text x="97.0" y="114.0" text-anchor="middle">varistor</text><rect x="146" y="88" width="74" height="44" rx="4" fill="#fff" stroke="#143f78" stroke-width="2"/><text x="183.0" y="107.0" text-anchor="middle">X caps +</text><text x="183.0" y="121.0" text-anchor="middle">discharge</text><rect x="238" y="88" width="74" height="44" rx="4" fill="#fff" stroke="#143f78" stroke-width="2"/><text x="275.0" y="107.0" text-anchor="middle">EMI</text><text x="275.0" y="121.0" text-anchor="middle">filter</text><rect x="330" y="88" width="84" height="44" rx="4" fill="#fff" stroke="#143f78" stroke-width="2"/><text x="372.0" y="107.0" text-anchor="middle">resistor +</text><text x="372.0" y="121.0" text-anchor="middle">relay</text><rect x="432" y="88" width="56" height="44" rx="4" fill="#fff" stroke="#46525f" stroke-width="2"/><text x="460.0" y="114.0" text-anchor="middle">bridge</text><rect x="520" y="88" width="88" height="44" rx="4" fill="#fff" stroke="#46525f" stroke-width="2"/><text x="564.0" y="107.0" text-anchor="middle">choke + D5</text><text x="564.0" y="121.0" text-anchor="middle">(PFC)</text><rect x="650" y="88" width="72" height="44" rx="4" fill="#fff" stroke="#46525f" stroke-width="2"/><text x="686.0" y="107.0" text-anchor="middle">bus cap.</text><text x="686.0" y="121.0" text-anchor="middle">400 V</text><path d="M504 110V46H552M574 46H632V110" stroke="#143f78" stroke-width="2" fill="none" /><path d="M552 38V54L574 46zM574 38V54" stroke="#143f78" stroke-width="2" fill="#fff"/><text x="563" y="30" text-anchor="middle" fill="#1c2430" >bypass diode D6</text><path d="M183 132V186H250" stroke="#2a7f4f" stroke-width="1.6" fill="none" stroke-dasharray="5 4"/><rect x="250" y="168" width="98" height="36" rx="4" fill="#fff" stroke="#2a7f4f" stroke-width="2"/><text x="299.0" y="183.0" text-anchor="middle">brownout</text><text x="299.0" y="197.0" text-anchor="middle">detector</text><path d="M348 186H564V132" stroke="#2a7f4f" stroke-width="1.6" fill="none" stroke-dasharray="5 4"/><path d="M686 132V186H664" stroke="#2a7f4f" stroke-width="1.6" fill="none" stroke-dasharray="5 4"/><rect x="584" y="168" width="80" height="36" rx="4" fill="#fff" stroke="#2a7f4f" stroke-width="2"/><text x="624.0" y="190.0" text-anchor="middle">OVP</text><path d="M584 186H564" stroke="#2a7f4f" stroke-width="1.6" fill="none" stroke-dasharray="5 4"/><text x="456" y="204" text-anchor="middle" fill="#2a7f4f" >“PFC may run” or “stop”</text><circle cx="372" cy="74" r="10" fill="#143f78"/><text x="372" y="78" text-anchor="middle" fill="#fff" font-weight="700">1</text><circle cx="563" cy="64" r="10" fill="#143f78"/><text x="563" y="68" text-anchor="middle" fill="#fff" font-weight="700">2</text><circle cx="97" cy="74" r="10" fill="#143f78"/><text x="97" y="78" text-anchor="middle" fill="#fff" font-weight="700">2</text><circle cx="275" cy="74" r="10" fill="#143f78"/><text x="275" y="78" text-anchor="middle" fill="#fff" font-weight="700">3</text><circle cx="183" cy="74" r="10" fill="#143f78"/><text x="183" y="78" text-anchor="middle" fill="#fff" font-weight="700">4</text><circle cx="299" cy="154" r="10" fill="#143f78"/><text x="299" y="158" text-anchor="middle" fill="#fff" font-weight="700">5</text><circle cx="624" cy="154" r="10" fill="#143f78"/><text x="624" y="158" text-anchor="middle" fill="#fff" font-weight="700">5</text><text x="380" y="228" text-anchor="middle" fill="#46525f" >The numbers are the numbers of the five ideas. Blue: parts that carry power. Green: parts that only watch.</text></svg>
+<figcaption>The mains front end, from the plug to the 400 V bus.</figcaption>
+</figure>
+
+<h3>Idea 1. Inrush current: open the big valve slowly</h3>
+<p>You connect an empty water tank to a pipe under high pressure. If you open the main valve at once, the water shoots in, and the pipes shake. A careful plumber first opens a thin bypass pipe. When the tank is full, the main valve can be opened without any danger.</p>
+<table class="tight">
+<thead><tr><th>Water</th><th>Power supply</th></tr></thead>
+<tr><td>Empty tank</td><td>Bus capacitor at 0 V</td></tr>
+<tr><td>Pressure in the pipe</td><td>Mains voltage, up to 325 V</td></tr>
+<tr><td>Thin bypass pipe</td><td>Resistor or NTC thermistor</td></tr>
+<tr><td>Main valve</td><td>Relay across the resistor</td></tr>
+</table>
+<p><b>What happens.</b> An empty capacitor is almost a short circuit. Only the small resistance and inductance of the wires limit the current. For a millisecond, more than 100 A flow. A resistor of 10 Ω brings that down to 30 A. After 100 ms the capacitor is full, and a relay bridges the resistor, so that it causes no loss later.</p>
+<div class="box"><p><b>Remember:</b> first fill the bus slowly through a resistor. Then close the relay. Then start the PFC.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “An NTC alone is enough.” An NTC limits only while it is cold. In operation it is hot and has perhaps 1 Ω. If the mains fails for a moment and comes back, the current is 156 A in the model. A relay that is still closed is just as bad.</p></div>
+
+<h3>Idea 2. Bypass diode and varistor: a spillway for the flood</h3>
+<p>A dam has a turbine for normal days. When a flood comes, the water must not go through the turbine. It goes over a spillway straight into the lake. And upstream, a second gate lets a part of the flood out before it reaches the dam.</p>
+<table class="tight">
+<thead><tr><th>Dam</th><th>Power supply</th></tr></thead>
+<tr><td>Turbine</td><td>Choke and boost diode D5</td></tr>
+<tr><td>Spillway</td><td>Bypass diode D6, straight to the bus</td></tr>
+<tr><td>Lake</td><td>Bus capacitor</td></tr>
+<tr><td>Gate upstream</td><td>Varistor (MOV) at the inlet</td></tr>
+</table>
+<p><b>What happens.</b> In normal operation the bus is higher than the mains, so D6 blocks and does nothing. During switch-on or a surge the mains is higher than the bus. Then D6 conducts and leads the current around the choke and the fast, delicate diode D5. The large bus capacitor takes the energy, and its voltage rises only a little.</p>
+<div class="box"><p><b>Remember:</b> the varistor limits the voltage. The bypass diode leads the rest into the largest capacitor. You need both.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “The bypass diode reduces the inrush current.” It does the opposite: 276 A instead of 138 A, because the choke no longer slows the current down. It protects D5, the choke and the transistor. The resistor must limit the current.</p></div>
+
+<h3>Idea 3. EMI filter: two kinds of noise, two kinds of walls</h3>
+<figure>
+<svg viewBox="0 0 760 206" role="img" aria-label="Two kinds of noise current. Left: differential mode, the current goes out on the line and comes back on the neutral. Right: common mode, the current goes out on both wires in the same direction and comes back through earth." font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#1c2430"><text x="190" y="16" text-anchor="middle" fill="#1c2430" font-weight="700" font-size="13">Differential mode (DM)</text><rect x="20" y="42" width="70" height="88" rx="4" fill="#fff" stroke="#46525f" stroke-width="2"/><text x="55.0" y="90.0" text-anchor="middle">mains</text><rect x="290" y="42" width="70" height="88" rx="4" fill="#fff" stroke="#46525f" stroke-width="2"/><text x="325.0" y="90.0" text-anchor="middle">PFC</text><path d="M90 62H290M90 110H290" stroke="#46525f" stroke-width="2" fill="none" /><path d="M34 160H346" stroke="#46525f" stroke-width="2" fill="none" /><text x="190" y="178" text-anchor="middle" fill="#46525f" >earth: no noise current</text><text x="190" y="200" text-anchor="middle" fill="#c0392b" >out on one wire, back on the other</text><path d="M260 52H120M129 47L120 52L129 57" stroke="#c0392b" stroke-width="2.4" fill="none" /><path d="M120 122H260M251 117L260 122L251 127" stroke="#c0392b" stroke-width="2.4" fill="none" /><text x="575" y="16" text-anchor="middle" fill="#1c2430" font-weight="700" font-size="13">Common mode (CM)</text><rect x="405" y="42" width="70" height="88" rx="4" fill="#fff" stroke="#46525f" stroke-width="2"/><text x="440.0" y="90.0" text-anchor="middle">mains</text><rect x="675" y="42" width="70" height="88" rx="4" fill="#fff" stroke="#46525f" stroke-width="2"/><text x="710.0" y="90.0" text-anchor="middle">PFC</text><path d="M475 62H675M475 110H675" stroke="#46525f" stroke-width="2" fill="none" /><path d="M419 160H731" stroke="#46525f" stroke-width="2" fill="none" /><text x="575" y="178" text-anchor="middle" fill="#46525f" >earth</text><text x="575" y="200" text-anchor="middle" fill="#c0392b" >out on both wires, back through earth</text><path d="M645 52H505M514 47L505 52L514 57" stroke="#c0392b" stroke-width="2.4" fill="none" /><path d="M645 122H505M514 117L505 122L514 127" stroke="#c0392b" stroke-width="2.4" fill="none" /><path d="M505 150H645M636 145L645 150L636 155" stroke="#c0392b" stroke-width="2.4" fill="none" /><path d="M710 130V138M699 138H721M699 144H721M710 144V160M440 130V160" stroke="#c0392b" stroke-width="2" fill="none" /><text x="667" y="143" text-anchor="end" fill="#c0392b" font-size="1"></text></svg>
+<figcaption>The same two wires carry two different noise currents.</figcaption>
+</figure>
+<p>A neighbour is loud in two ways. Music comes through the open window. The footsteps come through the floor. A better window does not help against footsteps, and a carpet does not help against music.</p>
+<table class="tight">
+<thead><tr><th>Noise in a house</th><th>Noise on the mains</th></tr></thead>
+<tr><td>Music through the window</td><td>Differential mode: ripple current of the choke</td></tr>
+<tr><td>Window glass</td><td>X capacitors and a differential choke</td></tr>
+<tr><td>Footsteps through the floor</td><td>Common mode: the drain pushes current into the heat sink</td></tr>
+<tr><td>Carpet</td><td>Common-mode choke and Y capacitors</td></tr>
+<tr><td>Softer shoes</td><td>Shield between transistor and heat sink</td></tr>
+</table>
+<p><b>What happens.</b> A test laboratory measures the noise on each mains wire, from 150 kHz up. Both kinds are mixed there. First you find out which kind is too large, then you choose the part that works against it.</p>
+<div class="box"><p><b>Remember:</b> X capacitors sit between the two wires and help against differential mode. Y capacitors go to earth and help against common mode. Y capacitors must stay small, because they let a current flow to earth.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “A large common-mode choke solves it.” Alone it brings 2.5 dB in the model. The noise source has a high impedance, and a choke in series hardly changes that. Together with the Y capacitors it brings 46 dB.</p></div>
+
+<h3>Idea 4. X-capacitor discharge: a night porter instead of an open tap</h3>
+<p>A bathtub must be empty when somebody touches it. The simple way: leave the drain slightly open all the time. That works, but it wastes water day and night. The clever way: a porter who listens to the tap. Only when the tap is silent does the porter pull the plug.</p>
+<table class="tight">
+<thead><tr><th>Bathtub</th><th>Power supply</th></tr></thead>
+<tr><td>Water in the tub</td><td>Charge of the X capacitors after unplugging</td></tr>
+<tr><td>Drain slightly open</td><td>Bleeder resistor, always connected</td></tr>
+<tr><td>Porter who listens</td><td>Circuit that watches the zero crossings</td></tr>
+<tr><td>Pulling the plug</td><td>Switch connects a resistor of 27 kΩ</td></tr>
+</table>
+<p><b>What happens.</b> When you pull the plug at the crest of the mains, up to 373 V stay on the pins. The larger the filter capacitors, the smaller the bleeder must be, and the more power it burns all day long: 104 mW here. The active circuit burns almost nothing, and it is faster.</p>
+<div class="box"><p><b>Remember:</b> no zero crossing for some time means: the plug is out. Then discharge.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “React as fast as possible.” The mains itself has a zero crossing only every 10 ms at 50 Hz. With a limit of 8 ms the circuit thinks in every half wave that the plug is out, and it burns 81 mW.</p></div>
+
+<h3>Idea 5. Brownout and OVP: knowing when to stop</h3>
+<p>A cyclist wants to keep the same speed. On a steep hill they must push harder and harder, until something breaks. A sensible cyclist gets off at some point, and gets on again only when the road is clearly flatter. Downhill they need a brake, and it must not hang on the same cable as the pedals.</p>
+<table class="tight">
+<thead><tr><th>Cyclist</th><th>PFC</th></tr></thead>
+<tr><td>Same speed on a steeper hill</td><td>Same power at a lower mains voltage: more current</td></tr>
+<tr><td>Getting off</td><td>Brownout: off below 72 V</td></tr>
+<tr><td>Getting on only when it is clearly flatter</td><td>Hysteresis: on again above 82 V</td></tr>
+<tr><td>Brake with its own cable</td><td>OVP with its own voltage divider</td></tr>
+</table>
+<p><b>What happens.</b> The voltage loop is slow on purpose (guide 2). It cannot see that the mains is too weak, and it cannot react fast when the load disappears. So two simple comparators watch over it. Each has one threshold for “stop” and another one for “go on”.</p>
+<div class="box"><p><b>Remember:</b> every protection needs two thresholds, and it needs its own sensor.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “One threshold is simpler.” When the PFC stops, the mains voltage recovers a little, because the current is gone. The detector sees that and starts again. In the model this happens 23 times.</p></div>
+
+<h2 class="new">Step 0. Predict the answer first</h2>
+<h3>Given values</h3>
+<given>
+V_{ac} | 230 V | Line voltage, RMS | U=230
+f_l | 50 Hz | Line frequency | fl=50
+V_o | 400 V | Bus voltage | Vo=400
+P | 300 W | Power of the load | P=300
+\eta | 0.95 | Efficiency of the PFC stage | eta=0.95
+C | 270 µF | Bus capacitor | C=270e-6
+L_1 | 600 µH | Choke of the PFC | L1=600e-6
+L_{line} | 100 µH | Inductance of mains and filter | Ll=100e-6
+C_{in} | 0.47 µF | Film capacitor after the bridge | Cin=0.47e-6
+f_s | 100 kHz | Switching frequency | fs=100e3
+C_X | 2 µF | X capacitors, sum | Cx=2e-6
+</given>
+<h3>How each calculation is written</h3>
+<p>Every calculation has the same order: what you look for, the formula, the numbers put in, one line of arithmetic at a time, and the result with its unit. Put every value in basic units first: 270 µF is 270 × 10<sup>−6</sup> F.</p>
+<h3>Part A. Switching on</h3>
+<calc>
+# The worst moment
+At the crest of the mains. The diodes take about 2 V:
+eq: U = \sqrt2\times230-2 = 323.3\ \text{V}
+chk: U1 = sqrt(2)*U-2 ~ 323.3
+# Without bypass diode: all inductances and resistances in one loop
+eq: L = 100+600 = 700\ \mu\text{H}
+chk: La = Ll+L1 ~ 700e-6
+eq: R = 0.4+0.1+2\times0.05+0.18+0.1+0.05 = 0.93\ \Omega
+chk: Ra = 0.4+0.1+0.1+0.18+0.1+0.05 ~ 0.93
+These are: mains wire, its inductance, two bridge diodes, choke, D5, capacitor.
+# Impedance of the resonant circuit
+eq: Z = \sqrt{\frac{L}{C} } = \sqrt{\frac{700}{270} } = 1.61\ \Omega
+chk: Za = sqrt(La/C) ~ 1.61
+eq: \zeta = \frac{R}{2Z} = \frac{0.93}{3.22} = 0.289
+chk: za = Ra/2/Za ~ 0.289
+# Highest current
+eq: \hat I = \frac{U}{Z}\,e^{-\zeta\arccos\zeta/\sqrt{1-\zeta^2} }
+eq: \hat I = 200.8\times e^{-0.386} = 200.8\times0.680 = 137\ \text{A}
+chk: Ia = U1/Za*exp(-za*acos(za)/sqrt(1-za**2)) ~ 136.6
+# Highest bus voltage
+The choke pushes the capacitor above the crest of the mains:
+eq: V = U\left(1+e^{-\pi\zeta/\sqrt{1-\zeta^2} }\right) = 323.3\times(1+0.388) = 449\ \text{V}
+chk: Va = U1*(1+exp(-pi*za/sqrt(1-za**2))) ~ 448.7
+That is just below the 450 V of the capacitor. At 264 V AC it would be 515 V.
+chk: Va2 = (264*sqrt(2)-2)*Va/U1 ~ 515
+# With the bypass diode
+Only 100 µH and 0.67 Ω are left:
+eq: Z = \sqrt{\frac{100}{270} } = 0.609\ \Omega
+chk: Zb = sqrt(Ll/C) ~ 0.6086
+eq: \zeta = \frac{0.67}{1.217} = 0.55
+chk: zb = 0.67/2/Zb ~ 0.5505
+eq: \hat I = \frac{323.3}{0.609}\times0.521 = 277\ \text{A}
+chk: Ib = U1/Zb*exp(-zb*acos(zb)/sqrt(1-zb**2)) ~ 277
+eq: V = 323.3\times(1+0.126) = 364\ \text{V}
+chk: Vb = U1*(1+exp(-pi*zb/sqrt(1-zb**2))) ~ 364
+# With 10 Ω in series
+Now the resistance is so large that nothing rings:
+eq: \hat I = \frac{323.3}{10+0.67} = 30.3\ \text{A}
+chk: Ic = U1/10.67 ~ 30.3
+# Energy in the resistor
+Not more than the capacitor stores:
+eq: E = \frac{C\,\hat V^2}{2} = \frac{270\times10^{-6}\times325.3^2}{2} = 14.3\ \text{J}
+chk: Ec = C*(U*sqrt(2))**2/2 ~ 14.3
+# Why a relay?
+Without it, the resistor would carry the line current all the time. At 90 V:
+eq: I = \frac{P}{\eta\,V_{ac} } = \frac{300}{0.95\times90} = 3.51\ \text{A}
+chk: I90 = P/eta/90 ~ 3.51
+eq: P_R = 10\times3.51^2 = 123\ \text{W}
+chk: PR = 10*I90**2 ~ 123
+# The mains comes back while the relay is still closed
+The bus has fallen to 200 V. The step is only 123.3 V, but nothing limits the current:
+eq: \hat I = \frac{123.3}{0.609}\times0.521 = 106\ \text{A}
+chk: Id = Ib*(U1-200)/U1 ~ 105.6
+</calc>
+<h3>Part B. A surge from the mains</h3>
+<p>Lightning near a power line gives a short pulse on the mains. The test generator for this delivers 1 kV here, with a rise time of 1.2 µs and a time of 50 µs down to one half. Its inner resistance is 2 Ω [7].</p>
+<calc>
+# Without protection
+The line inductance and the small film capacitor form a resonant circuit:
+eq: T = 2\pi\sqrt{L_{line}\,C_{in} } = 6.283\times\sqrt{100\times0.47\times10^{-12} } = 43\ \mu\text{s}
+chk: Tr = 2*pi*sqrt(Ll*Cin) ~ 43.1e-6
+After half of this time the capacitor could reach the mains voltage plus twice the surge:
+eq: V \le 325+2\times1000 = 2325\ \text{V}
+chk: Vs = 325+2000 ~ 2325
+Losses and the falling pulse make it lower. The model will show 1704 V. The transistor and D5 are made for 600 V or 650 V.
+# With a varistor
+It holds the line at about 700 V and has 0.2 Ω. The rest of the voltage falls across the 2 Ω of the generator:
+eq: I = \frac{1000+325-700}{2+0.2} = 284\ \text{A}
+chk: Im = 625/2.2 ~ 284
+# How long does it conduct?
+Until the surge is down to 375 V. The pulse falls with a time constant of 68.2 µs:
+eq: t = 68.2\times\ln\frac{1000}{375} = 66.9\ \mu\text{s}
+chk: tm = 68.2e-6*log(1000/375) ~ 66.9e-6
+# Energy in the varistor, as a triangle
+eq: E = \frac{700\times284\times66.9\times10^{-6} }{2} = 6.7\ \text{J}
+chk: Em = 700*Im*tm/2 ~ 6.65
+# Why the bypass diode is needed, too
+The varistor still lets 756 V pass at 278 A, and the resonance makes even more of it. With D6 the current flows into the bus at 400 V. It grows with
+eq: \frac{di}{dt} = \frac{756-400}{100\ \mu\text{H} } = 3.6\ \text{A per}\ \mu\text{s}
+chk: di = 356/100 ~ 3.56
+In some 50 µs this is more than 100 A. D6 must be able to carry that. The fast diode D5 is not made for it.
+</calc>
+<h3>Part C. How loud is the converter?</h3>
+<p>The limits start at 150 kHz [3]. The switching frequency of 100 kHz is below that and does not count. The first harmonic that counts is the second one, 200 kHz.</p>
+<calc>
+# Ripple current of the choke
+The second harmonic is largest at the moment when the mains is at 300 V:
+eq: D = 1-\frac{300}{400} = 0.25
+chk: D = 1-300/Vo ~ 0.25
+eq: \Delta I = \frac{|v|\,D}{L_1\,f_s} = \frac{300\times0.25}{600\times10^{-6}\times10^{5} } = 1.25\ \text{A}
+chk: dI = 300*D/(L1*fs) ~ 1.25
+# Its part at 200 kHz
+For harmonic number n of a triangle:
+eq: \hat I_n = \frac{\Delta I\,|\sin(n\pi D)|}{\pi^2 n^2 D(1-D)}
+eq: \hat I_2 = \frac{1.25\times1}{9.87\times4\times0.1875} = 0.169\ \text{A}
+chk: I2p = dI*sin(2*pi*D)/(pi**2*4*D*(1-D)) ~ 0.1689
+eq: I_2 = \frac{0.169}{\sqrt2} = 0.119\ \text{A RMS}
+chk: I2 = I2p/sqrt(2) ~ 0.1194
+# Voltage on the film capacitor
+eq: X_C = \frac{1}{2\pi f\,C_{in} } = \frac{1}{6.283\times2\times10^{5}\times0.47\times10^{-6} } = 1.69\ \Omega
+chk: Xc = 1/(2*pi*2e5*Cin) ~ 1.693
+eq: V = 0.119\times1.69 = 0.202\ \text{V}
+chk: Vn = I2*Xc ~ 0.2022
+Each of the two wires carries one half of it: 0.101 V.
+# In dBµV
+This unit compares with 1 µV:
+eq: 20\log_{10}\frac{0.101\ \text{V} }{1\ \mu\text{V} } = 100.1\ \text{dB}\mu\text{V}
+chk: N0 = 20*log(Vn/2*1e6)/log(10) ~ 100.1
+# The limit at 200 kHz
+For average values it falls from 56 dBµV at 150 kHz to 46 dBµV at 500 kHz, as a straight line over the logarithm of the frequency:
+eq: 56-10\times\frac{\log_{10}(200/150)}{\log_{10}(500/150)} = 56-10\times\frac{0.125}{0.523} = 53.6\ \text{dB}\mu\text{V}
+chk: Lim = 56-10*log(200/150)/log(500/150) ~ 53.6
+# What the filter must do
+eq: 100.1-53.6 = 46.5\ \text{dB}
+chk: Need = N0-Lim ~ 46.5
+Add 6 dB of reserve: 53 dB.
+</calc>
+<div class="box"><p><b>Decibels in one minute.</b> 20 dB is a factor of 10 in voltage. 40 dB is 100, 60 dB is 1000. 6 dB is a factor of 2. So 46.5 dB is a factor of 211.</p></div>
+<h3>Part D. Filter against differential mode</h3>
+<calc>
+# First: 1 µF more, next to the film capacitor
+eq: 20\log_{10}\frac{0.47+1}{0.47} = 9.9\ \text{dB}
+chk: a1 = 20*log(1.47/0.47)/log(10) ~ 9.90
+eq: 100.1-9.9 = 90.2\ \text{dB}\mu\text{V}
+chk: N1 = N0-a1 ~ 90.2
+Useful, but far from enough. Capacitors alone cannot do it.
+# Then: 2 × 100 µH, and another 1 µF at the mains side
+eq: \omega = 2\pi\times2\times10^{5} = 1.257\times10^{6}\ \tfrac{1}{\text{s} }
+chk: w = 2*pi*2e5 ~ 1.2566e6
+eq: \omega^2 L\,C-1 = 1.579\times10^{12}\times200\times10^{-6}\times10^{-6}-1 = 315
+chk: at = w**2*200e-6*1e-6-1 ~ 314.8
+eq: 20\log_{10}315 = 50\ \text{dB}
+chk: a2 = 20*log(at)/log(10) ~ 49.96
+eq: 90.2-50 = 40.2\ \text{dB}\mu\text{V}
+chk: N2 = N1-a2 ~ 40.2
+13 dB below the limit.
+# Resonance of this filter
+eq: f = \frac{1}{2\pi\sqrt{200\times10^{-6}\times10^{-6} } } = 11.3\ \text{kHz}
+chk: ff = 1/(2*pi*sqrt(200e-6*1e-6)) ~ 11.25e3
+Far below 100 kHz, and far above 50 Hz. That is where it belongs.
+# The price of X capacitors
+They draw a current from the mains, day and night, also without load:
+eq: I = 2\pi f_l\,C_X\,V_{ac} = 314.2\times2\times10^{-6}\times230 = 0.145\ \text{A}
+chk: Ix = 2*pi*fl*Cx*U ~ 0.1445
+At small load this current spoils the power factor. And they hold a charge: see Part F.
+</calc>
+<h3>Part E. Filter against common mode</h3>
+<calc>
+# Where does it come from?
+The drain of the transistor jumps between 0 V and 400 V. Between drain and heat sink there is a capacitance, here 100 pF. At 200 kHz:
+eq: V_2 = \frac{2\times400}{2\pi\sqrt2}\,|\sin(2\pi\times0.75)| = 90\ \text{V RMS}
+chk: V2 = 2*400/(2*pi)/sqrt(2) ~ 90.0
+eq: I = \omega\,C_{par}\,V_2 = 1.257\times10^{6}\times100\times10^{-12}\times90 = 11.3\ \text{mA}
+chk: Icm = w*100e-12*V2 ~ 11.31e-3
+# What the laboratory sees
+The current splits into the two wires and flows through 50 Ω in each, together 25 Ω:
+eq: 11.3\ \text{mA}\times25\ \Omega = 0.283\ \text{V} = 109\ \text{dB}\mu\text{V}
+chk: Nc = 20*log(Icm*25*1e6)/log(10) ~ 109.0
+55 dB too much, from only 100 pF.
+# Only a common-mode choke of 15 mH
+Its impedance is
+eq: \omega L = 1.257\times10^{6}\times0.015 = 18.8\ \text{k}\Omega
+chk: Xl = w*0.015 ~ 18.85e3
+The 100 pF have
+eq: \frac{1}{\omega C_{par} } = 7.96\ \text{k}\Omega
+chk: Xp = 1/(w*100e-12) ~ 7958
+Inductor and capacitor in series: the two values <b>subtract</b>.
+eq: 18.8-8.0 = 10.9\ \text{k}\Omega
+chk: Xs = Xl-Xp ~ 10.9e3
+eq: 20\log_{10}\frac{10.9}{7.96} = 2.7\ \text{dB}
+chk: ac = 20*log(Xs/Xp)/log(10) ~ 2.73
+Almost nothing!
+# Now with two Y capacitors of 4.7 nF
+They offer the current a short way back to its source:
+eq: X_Y = \frac{1}{\omega\times9.4\ \text{nF} } = 84.7\ \Omega
+chk: Xy = 1/(w*9.4e-9) ~ 84.7
+eq: V_Y = 11.3\ \text{mA}\times84.7\ \Omega = 0.958\ \text{V}
+chk: Vy = Icm*Xy ~ 0.958
+Only this voltage still pushes current through the choke to the mains:
+eq: I = \frac{0.958}{18\,850} = 51\ \mu\text{A}
+chk: Iy = Vy/Xl ~ 50.8e-6
+eq: 51\ \mu\text{A}\times25\ \Omega = 1.27\ \text{mV} = 62.1\ \text{dB}\mu\text{V}
+chk: Ny = 20*log(Iy*25*1e6)/log(10) ~ 62.1
+Better by 47 dB, but still 8.5 dB above the limit.
+# And a shield
+A copper foil between transistor and heat sink, connected to the source, leaves 10 pF. Ten times less is 20 dB:
+eq: 62.1-20 = 42.1\ \text{dB}\mu\text{V}
+chk: Nz = Ny-20 ~ 42.1
+# Both kinds together on one wire
+In the worst case the voltages add. 40.2 dBµV is 102 µV, 42.1 dBµV is 127 µV:
+chk: q1 = exp(N2/20*log(10)) ~ 102.5
+chk: q2 = exp(Nz/20*log(10)) ~ 127
+eq: 102+127 = 229\ \mu\text{V} = 47.2\ \text{dB}\mu\text{V}
+chk: Nt = 20*log(q1+q2)/log(10) ~ 47.2
+6.4 dB below the limit.
+# Why not larger Y capacitors?
+Each one lets a current flow to earth. If the earth wire is broken, it flows through the person who touches the case:
+eq: I = 2\pi\times50\times4.7\times10^{-9}\times264 = 0.39\ \text{mA}
+chk: Ie = 2*pi*50*4.7e-9*264 ~ 0.39e-3
+The safety standard of the product sets the limit.
+</calc>
+<h3>Part F. Voltage on the plug</h3>
+<p>Two rules are used in public documents: below 60 V after 2 s, or below 34 V after 1 s [2], [6]. Which one applies depends on the safety standard and its edition. This guide uses the first one and checks the second one, too.</p>
+<calc>
+# Worst start: the crest of 264 V
+eq: V_0 = \sqrt2\times264 = 373.4\ \text{V}
+chk: V0 = sqrt(2)*264 ~ 373.4
+# Bleeder for 60 V after 2 s
+eq: R = \frac{t}{C_X\,\ln(V_0/60)} = \frac{2}{2\times10^{-6}\times1.828} = 547\ \text{k}\Omega
+chk: Rb = 2/(Cx*log(V0/60)) ~ 547e3
+Next lower standard value: 510 kΩ. Check:
+eq: V = 373.4\times e^{-2/1.02} = 52.6\ \text{V}
+chk: Vx = V0*exp(-2/(510e3*Cx)) ~ 52.6
+# Its price at 230 V
+eq: P = \frac{230^2}{510\,000} = 104\ \text{mW}
+chk: Px = U**2/510e3 ~ 0.1037
+For 34 V after 1 s it would need 209 kΩ, and that burns 253 mW.
+chk: Ry = 1/(Cx*log(V0/34)) ~ 208.6e3
+chk: Py = U**2/209e3 ~ 0.253
+# Active discharge with 27 kΩ
+The timer needs 40 ms without a zero crossing. The plug is pulled 5 ms after the last one, so 35 ms are left. Then:
+eq: \tau = 27\,000\times2\times10^{-6} = 54\ \text{ms}
+chk: td = 27e3*Cx ~ 0.054
+eq: t_{60} = 35+54\times\ln\frac{373.4}{60} = 35+99 = 134\ \text{ms}
+chk: t60 = 0.035+td*log(V0/60) ~ 0.1337
+eq: t_{34} = 35+54\times\ln\frac{373.4}{34} = 164\ \text{ms}
+chk: t34 = 0.035+td*log(V0/34) ~ 0.1644
+# Can a small resistor do this?
+It must absorb the energy of the capacitor, once:
+eq: E = \frac{2\times10^{-6}\times373.4^2}{2} = 0.14\ \text{J}
+chk: Ed = Cx*V0**2/2 ~ 0.139
+Yes. The power is 5.2 W, but only for the first moment.
+chk: Pd = V0**2/27e3 ~ 5.16
+</calc>
+<h3>Part G. Brownout: when to stop, when to go on</h3>
+<calc>
+# Why stop at all?
+The PFC wants to deliver 300 W, whatever the mains does. At 60 V:
+eq: I = \frac{300}{0.95\times60} = 5.26\ \text{A}
+chk: I60 = P/eta/60 ~ 5.26
+At 90 V it was 3.51 A. The heat in bridge, choke and transistor grows with the square:
+eq: \left(\frac{5.26}{3.51}\right)^2 = 2.25\ \text{times}
+chk: hh = (I60/I90)**2 ~ 2.25
+# The divider
+Average of |v| at 82 V:
+eq: \frac{2\sqrt2}{\pi}\times82 = 0.9003\times82 = 73.8\ \text{V}
+chk: Um = 2*sqrt(2)/pi*82 ~ 73.8
+The comparator switches at 2.5 V:
+eq: k = \frac{2.5}{73.8} = 0.0339
+chk: kd = 2.5/Um ~ 0.0339
+Off at 72 V:
+eq: 0.0339\times0.9003\times72 = 2.195\ \text{V}
+chk: Vlo = 2.5*72/82 ~ 2.195
+# Why a gap of 10 V?
+The mains has an impedance, here 1 Ω. When the PFC stops at 72 V, its current disappears and the voltage recovers by
+eq: \frac{300}{0.95\times72}\times1 = 4.4\ \text{V}
+chk: Ur = P/eta/72 ~ 4.39
+The filter leaves some 100 Hz ripple. |v| has a 100 Hz part of two thirds of its average:
+eq: 72\times\frac{2/3}{2\pi\times100\times0.1} = 0.76\ \text{V, up and down}
+chk: rr = 72*(2/3)/(2*pi*100*0.1) ~ 0.764
+eq: 4.4+2\times0.76 = 5.9\ \text{V}
+chk: gp = Ur+2*rr ~ 5.92
+10 V is more than that. The detector will not chatter.
+# The filter is late
+The mains falls by 30 V per second. The filter follows 0.1 s later:
+eq: 72-30\times0.1 = 69\ \text{V}
+And on the way up it is late in the other direction:
+eq: 82+30\times0.1 = 85\ \text{V}
+</calc>
+<h3>Part H. Over-voltage protection</h3>
+<calc>
+# Normal ripple of the bus
+eq: \Delta V = \frac{P}{2\pi f_l\,C\,V_o} = \frac{300}{314.2\times270\times10^{-6}\times400} = 8.8\ \text{V}
+chk: dV = P/(2*pi*fl*C*Vo) ~ 8.84
+So the bus reaches 404.4 V in normal operation. The OVP must be clearly higher: 420 V, which is 105 %. The capacitor is rated for 450 V.
+# How fast must it be?
+The load falls from 300 W to 30 W. If the PFC went on as before, 270 W would be left over:
+eq: E = \frac{C}{2}\left(420^2-400^2\right) = \frac{270\times10^{-6}\times16\,400}{2} = 2.21\ \text{J}
+chk: Eo = C/2*(420**2-400**2) ~ 2.214
+eq: t = \frac{2.21}{270} = 8.2\ \text{ms}
+chk: to = Eo/270 ~ 8.2e-3
+The voltage loop has a crossover of 10 Hz. It needs tens of milliseconds. It is too slow.
+# How long does the PFC pause?
+Until the load has emptied the bus from 420 V to 408 V:
+eq: t = \frac{270\times10^{-6}\times(420^2-408^2)}{2\times30} = 44.7\ \text{ms}
+chk: tp = C/2*(420**2-408**2)/30 ~ 44.7e-3
+# One divider for both?
+Suppose a resistor has aged and the divider reads 12 % too little. The loop then holds
+eq: 400\times1.12 = 448\ \text{V}
+chk: Vw = 400*1.12 ~ 448
+If the OVP uses the same divider, it is wrong, too:
+eq: 420\times1.12 = 470\ \text{V}
+chk: Vx2 = 420*1.12 ~ 470.4
+The capacitor is destroyed, and the protection has seen nothing.
+</calc>
+
+<h2 class="new">The ten modules, one by one</h2>
+<p>Every module has one job. This chapter shows what goes in, what comes out, how its numbers are found, and one worked example.</p>
+
+<h3>Module 1: Mains, line impedance and bridge</h3>
+<table class="mod"><tr><th>Job</th><td>Deliver the mains voltage like a real wall socket, and turn its negative half waves over.</td></tr><tr><th>Goes in</th><td>A sine wave as a Simulink signal.</td></tr><tr><th>Comes out</th><td>|v| on C_in.</td></tr><tr><th>Blocks in the model</th><td>Mains, S2PS_v, V_ac, R_line, L_line, I_line, D1 to D4, C_in, Earth, Solver (Step 2)</td></tr><tr><th>Formula</th><td>{{tex:Z = \sqrt{L/C} }}: together with the bus capacitor, the line impedance sets the inrush current</td></tr><tr><th>On a real board</th><td>A socket close to the transformer of the building has a lower impedance than one at the end of a long cable. Then the inrush current is higher. A data sheet value for the inrush current is only useful with the line impedance of the test. Behind the inlet sits a fuse. It must survive every inrush, and still open in a fault.</td></tr><tr><th>If it is wrong</th><td>The simulation stops at the start: Earth or Solver is not connected.</td></tr></table>
+<calc>
+# Which part of the loop limits the current?
+Without the choke, at 230 V. If there were only the resistance of 0.67 Ω:
+eq: \frac{323.3}{0.67} = 483\ \text{A}
+chk: ma = U1/0.67 ~ 482.5
+If there were only the inductance of 100 µH with the bus capacitor:
+eq: \frac{323.3}{0.609} = 531\ \text{A}
+chk: mb = U1/Zb ~ 531
+Both together gave 277 A in Part A. Each one alone would allow far more.
+</calc>
+
+<h3>Module 2: Bypass diode D6</h3>
+<table class="mod"><tr><th>Job</th><td>Lead inrush and surge currents around the choke and D5.</td></tr><tr><th>Goes in</th><td>The voltage behind the bridge, and the bus voltage.</td></tr><tr><th>Comes out</th><td>Current into the bus, but only while the mains is higher than the bus.</td></tr><tr><th>Blocks in the model</th><td>D6 (Step 4)</td></tr><tr><th>Formula</th><td>D6 conducts if |v| is more than 1 V above V<sub>bus</sub></td></tr><tr><th>On a real board</th><td>A normal, slow diode for 600 V. It never has to switch fast. What counts is its surge rating, called I<sub>FSM</sub> in the data sheet. Fast silicon carbide diodes like D5 allow much less.</td></tr><tr><th>If it is wrong</th><td>The choke still carries the full inrush current: D6 is turned around, or it is not connected to the bus.</td></tr></table>
+<calc>
+# Which surge rating?
+The data sheet gives I<sub>FSM</sub> for one half wave of 10 ms. For short pulses compare the value I²t. The pulse of 276 A lasts about 0.6 ms and looks like half a sine wave:
+eq: I^2t = \frac{276^2\times0.0006}{2} = 23\ \text{A}^2\text{s}
+chk: ia = 276**2*0.0006/2 ~ 22.9
+A diode with I<sub>FSM</sub> = 100 A allows
+eq: I^2t = \frac{100^2\times0.01}{2} = 50\ \text{A}^2\text{s}
+chk: ib = 100**2*0.01/2 ~ 50
+That is enough, with a factor of two in reserve. The bridge needs the same value.
+</calc>
+
+<h3>Module 3: Inrush resistor and relay</h3>
+<table class="mod"><tr><th>Job</th><td>Limit the first current, and then disappear.</td></tr><tr><th>Goes in</th><td>The mains voltage, and the command “closed”.</td></tr><tr><th>Comes out</th><td>A current of not more than 30 A.</td></tr><tr><th>Blocks in the model</th><td>R_inr, Relay, Relay_on, S2PS_r (Step 4)</td></tr><tr><th>Formula</th><td>{{tex:\hat I = \hat V/R}} and {{tex:E \approx \tfrac12 C\hat V^2}}</td></tr><tr><th>On a real board</th><td>Often an NTC thermistor of 5 Ω to 10 Ω when cold. The relay contact must stand the small current pulse when it closes. The controller must open the relay again when the mains fails, or measure the bus voltage before it closes it.</td></tr><tr><th>If it is wrong</th><td>The run with the relay gives the same current as without it: the Step block Relay_on still has the time 0.</td></tr></table>
+<calc>
+# How long must the relay wait?
+Time constant of resistor and bus capacitor:
+eq: \tau = 10.67\times270\times10^{-6} = 2.9\ \text{ms}
+chk: ta = 10.67*C ~ 2.88e-3
+But current flows only near the crests of the mains, twice in 20 ms. In the picture of Step 4 the bus needs about five half waves. 100 ms are ten half waves: safe.
+# What is left for the relay?
+After 100 ms the bus stands at about 322 V, and the crest is 325 V. Two or three volts across the contact are harmless.
+# Heat pulse of a hot restart
+Switching off and on again puts 11 J into the resistor every time. If the user does this ten times in a minute:
+eq: \frac{10\times11.3}{60} = 1.9\ \text{W}
+chk: hp = 10*11.3/60 ~ 1.88
+</calc>
+
+<h3>Module 4: Varistor</h3>
+<table class="mod"><tr><th>Job</th><td>Take the peak off a surge before it gets into the device.</td></tr><tr><th>Goes in</th><td>The surge, 1 kV through 2 Ω.</td></tr><tr><th>Comes out</th><td>A voltage of not more than about 750 V.</td></tr><tr><th>Blocks in the model</th><td>MOV, I_mov, Surge, Shape, v_all (Step 5)</td></tr><tr><th>Formula</th><td>Below the clamp voltage almost no current. Above it 0.2 Ω</td></tr><tr><th>On a real board</th><td>A disc of zinc oxide, right behind the fuse, between line and neutral. For 264 V AC a type for 275 V or 300 V AC is common. It ages with each large surge and can fail as a short circuit. That is why it sits behind the fuse, and often has a thermal fuse of its own.</td></tr><tr><th>If it is wrong</th><td>The run stops with an error, or the varistor conducts all the time: the clamp voltage is typed as 70 instead of 700.</td></tr></table>
+<calc>
+# Does it stay cool in normal operation?
+Crest of 264 V AC, compared with the clamp voltage:
+eq: \frac{373.4}{700} = 53\ \%
+chk: vr = V0/700*100 ~ 53.3
+Far below. It only wakes up for a surge.
+# Voltage at the highest current
+eq: V = 700+0.2\times278 = 756\ \text{V}
+chk: vm = 700+0.2*278 ~ 755.6
+# Shape of the test pulse
+The transfer function <b>Shape</b> has a slow time constant of 68.2 µs and a fast one of 0.405 µs. The slow one gives the time to one half:
+eq: 68.2\times\ln2 = 47\ \mu\text{s}
+chk: th = 68.2*log(2) ~ 47.3
+Together with the rise this is the 50 µs of the standard pulse.
+</calc>
+
+<h3>Module 5: LISN and noise meter</h3>
+<table class="mod"><tr><th>Job</th><td>Measure the noise in the same way as a test laboratory.</td></tr><tr><th>Goes in</th><td>Noise current from the device.</td></tr><tr><th>Comes out</th><td>Noise voltage on each wire, in dBµV at 200 kHz.</td></tr><tr><th>Blocks in the model</th><td>L_L, C_L, R_L, V_L, L_N, C_N, R_N, V_N, and all blocks of the meter (Step 6)</td></tr><tr><th>Formula</th><td>{{tex:DM = \frac{v_L-v_N}{2} }}, {{tex:CM = \frac{v_L+v_N}{2} }}</td></tr><tr><th>In the laboratory</th><td>LISN means Line Impedance Stabilization Network. It is a box between socket and device. It lets the 50 Hz pass, keeps noise from the building out, and gives the noise of the device exactly 50 Ω on each wire. The laboratory uses a receiver with a quasi-peak and an average detector.</td></tr><tr><th>If it is wrong</th><td>All displays show −60: this is the lowest value of the meter. The Goto tags do not match, or the noise source is not connected.</td></tr></table>
+<calc>
+# What does the LISN do at 200 kHz?
+eq: 2\pi f\times50\ \mu\text{H} = 62.8\ \Omega
+chk: la = w*50e-6 ~ 62.8
+eq: \frac{1}{2\pi f\times0.1\ \mu\text{F} } = 7.96\ \Omega
+chk: lb = 1/(w*0.1e-6) ~ 7.96
+Most of the noise current goes through the capacitor into the 50 Ω, but not all. That is why the model shows about 1.4 dB less than Part E for common mode.
+# How does the meter find 200 kHz?
+It multiplies the noise by a sine and a cosine of 200 kHz and takes the average over 1 ms. Every other frequency averages out. One millisecond contains
+eq: 200\,000\times0.001 = 200\ \text{full cycles}
+chk: lc = 2e5*1e-3 ~ 200
+# From volts to dBµV
+eq: N = 20\log_{10}V+120
+The 120 comes from 1 V = 10<sup>6</sup> µV, and 20 × 6 = 120.
+</calc>
+
+<h3>Module 6: Differential-mode filter</h3>
+<table class="mod"><tr><th>Job</th><td>Keep the ripple current of the choke inside the device.</td></tr><tr><th>Goes in</th><td>Ripple current, a triangle of 1.25 A at 100 kHz.</td></tr><tr><th>Comes out</th><td>40 dBµV at 200 kHz.</td></tr><tr><th>Blocks in the model</th><td>C_in, C_x1, C_x2, L_d1, L_d2 (Step 7)</td></tr><tr><th>Formula</th><td>Attenuation = {{tex:20\log_{10}\left(\omega^2 LC-1\right)}}</td></tr><tr><th>On a real board</th><td>Often there is no separate differential choke. The leakage inductance of the common-mode choke does the job: 100 µH here. X capacitors must have the safety class X1 or X2. If they fail, they must not start a fire.</td></tr><tr><th>If it is wrong</th><td>The value does not change after you have added the coils: an old wire still runs past them.</td></tr></table>
+<calc>
+# What would half of the inductance do?
+eq: \omega^2 LC-1 = 157
+chk: fa = w**2*100e-6*1e-6-1 ~ 156.9
+eq: 20\log_{10}157 = 43.9\ \text{dB}
+chk: fb = 20*log(fa)/log(10) ~ 43.9
+eq: 90.2-43.9 = 46.3\ \text{dB}\mu\text{V}
+chk: fc = N1-fb ~ 46.3
+6 dB less attenuation, and still 7 dB below the limit. But the common mode needs a part of this reserve, too.
+# Will the filter disturb the PFC?
+Impedance of the filter near its resonance:
+eq: Z = \sqrt{\frac{200\ \mu\text{H} }{1\ \mu\text{F} } } = 14\ \Omega
+chk: fd = sqrt(200e-6/1e-6) ~ 14.1
+The PFC looks like a resistor. It is smallest at 90 V:
+eq: R_e = \frac{90^2}{316} = 25.6\ \Omega
+chk: fe = 90**2/(P/eta) ~ 25.65
+14 Ω is smaller, but not by much. Many designs put a resistor in series with an extra capacitor here, to damp the resonance.
+</calc>
+
+<h3>Module 7: Common-mode choke, Y capacitors and shield</h3>
+<table class="mod"><tr><th>Job</th><td>Send the current of the drain back to its source, before it finds the mains.</td></tr><tr><th>Goes in</th><td>Current through the 100 pF between drain and heat sink.</td></tr><tr><th>Comes out</th><td>41 dBµV of common mode at 200 kHz.</td></tr><tr><th>Blocks in the model</th><td>V_drain, C_par, T_cm, R_core, C_y1, C_y2, Earth_Y (Step 8)</td></tr><tr><th>Formula</th><td>{{tex:I_{mains} = I_{par}\cdot\frac{X_Y}{\omega L_{cm} } }}</td></tr><tr><th>On a real board</th><td>Two windings on one ring core. The 50 Hz currents flow in opposite directions, and their fields cancel. So the core does not saturate, although 15 mH are a lot. Y capacitors have the safety class Y1 or Y2. The core material loses inductance above some 100 kHz, and at a few megahertz the winding capacitance takes over.</td></tr><tr><th>If it is wrong</th><td>Differential mode falls, too, by a very large amount: the coupling factor is 0, so both windings act as separate chokes of 15 mH.</td></tr></table>
+<calc>
+# How large is the leakage inductance?
+The Mutual Inductor has a coupling factor of 1 − 0.1/15 = 0.99333. What is left for the differential mode:
+eq: L_{dm} = 2\,L\,(1-k) = 2\times15\ \text{mH}\times0.00667 = 200\ \mu\text{H}
+chk: ga = 2*0.015*(0.1/15) ~ 200e-6
+The same as L_d1 and L_d2 together. That is why these two can go.
+# Why can this core survive 4.7 A of mains current?
+Only the leakage field remains, which is made by 100 µH:
+eq: \frac{100\ \mu\text{H} }{15\ \text{mH} } = 0.7\ \%
+chk: gb = 0.1/15*100 ~ 0.667
+</calc>
+
+<h3>Module 8: X-capacitor discharge</h3>
+<table class="mod"><tr><th>Job</th><td>Make the plug safe to touch.</td></tr><tr><th>Goes in</th><td>The voltage between line and neutral.</td></tr><tr><th>Comes out</th><td>A closed switch, when no zero crossing has come for 40 ms.</td></tr><tr><th>Blocks in the model</th><td>Sense, sign, clock_1, Timer, too_long, S_dis, R_dis (Step 10)</td></tr><tr><th>Formula</th><td>{{tex:t = t_{wait}+R\,C_X\ln\frac{V_0}{V} }}</td></tr><tr><th>On a real board</th><td>A small IC between the X capacitor terminals and two resistors, or a function of the PFC or LLC controller. The IC must not fail silently. Certified parts are tested with single faults [2]. Several modern controllers have this function built in.</td></tr><tr><th>If it is wrong</th><td>The resistor burns power all the time: the timer limit is shorter than one half wave, or the reset of the timer does not work.</td></tr></table>
+<calc>
+# Why 40 ms, and not 12 ms?
+At 50 Hz a half wave takes 10 ms, at 47 Hz 10.6 ms. A short interruption of one cycle should not count as unplugging:
+eq: 20+10.6 = 30.6\ \text{ms}
+chk: ka = 20+1000/47/2 ~ 30.6
+40 ms are above that, and far below the 1 s of the safety rule.
+# How much time could the resistor take?
+For 34 V after 1 s, with 40 ms of waiting:
+eq: R = \frac{1-0.04}{2\times10^{-6}\times\ln(373.4/34)} = 200\ \text{k}\Omega
+chk: kb = 0.96/(Cx*log(V0/34)) ~ 200.3e3
+27 kΩ leaves a large reserve, also for capacitors with + 20 %.
+</calc>
+
+<h3>Module 9: Brownout detector</h3>
+<table class="mod"><tr><th>Job</th><td>Allow the PFC to run only if the mains is high enough.</td></tr><tr><th>Goes in</th><td>|v| through a divider.</td></tr><tr><th>Comes out</th><td>run = 1 or 0</td></tr><tr><th>Blocks in the model</th><td>v_abs, k_div, Filter, Brownout (Step 11). Later one block of your own: Line_Guard (Step 13)</td></tr><tr><th>Formula</th><td>On above 2.5 V, off below 2.195 V, after a filter of 0.1 s</td></tr><tr><th>On a real board</th><td>Many PFC controllers have a pin for it, for example VINS of the UCC28019A: it stops below 0.82 V and starts above 1.5 V, typical values [5]. The divider consists of several resistors in series, because one resistor does not stand 373 V for years.</td></tr><tr><th>If it is wrong</th><td>The PFC starts and stops many times: the two thresholds are too close together.</td></tr></table>
+<calc>
+# Resistors for the divider
+Lower resistor for k = 0.0339 with 10 MΩ on top:
+eq: R_2 = 10\ \text{M}\Omega\times\frac{0.0339}{1-0.0339} = 351\ \text{k}\Omega
+chk: na = 10e6*0.0339/(1-0.0339) ~ 350.9e3
+# Its power at 264 V
+eq: P = \frac{264^2}{10.35\ \text{M}\Omega} = 6.7\ \text{mW}
+chk: nb = 264**2/10.351e6 ~ 6.73e-3
+# The filter capacitor for 0.1 s
+The filter sees both resistors in parallel, 339 kΩ:
+eq: C = \frac{0.1}{339\ \text{k}\Omega} = 295\ \text{nF}
+chk: nc = 0.1/(1/(1/10e6+1/350.9e3)) ~ 295e-9
+</calc>
+
+<h3>Module 10: Voltage loop and over-voltage protection</h3>
+<table class="mod"><tr><th>Job</th><td>Hold the bus at 400 V, and stop at once at 420 V.</td></tr><tr><th>Goes in</th><td>The bus voltage, through two separate dividers.</td></tr><tr><th>Comes out</th><td>The input power, 0 W to 360 W.</td></tr><tr><th>Blocks in the model</th><td>V_set, Divider, error, Kp, Ki, Int, P_sum, P_max, OVP, Own_vb, allow (Steps 11 and 12)</td></tr><tr><th>Formula</th><td>{{tex:K_p = 2\pi f_c\,C\,V_o}} and {{tex:t = \frac{C\,(V_1^2-V_2^2)}{2P} }}</td></tr><tr><th>On a real board</th><td>Controllers often have the OVP on the feedback pin, for example at 105 % in the UCC28019A [5]. That does not help against a wrong divider. Good designs have a second divider to a second pin, or a comparator of their own.</td></tr><tr><th>If it is wrong</th><td>The bus reaches 470 V although the OVP is there: it reads the same divider as the loop.</td></tr></table>
+<calc>
+# Loop gains for a crossover of 10 Hz
+One watt too much raises the bus by 1/(C·V<sub>o</sub>) volts per second:
+eq: K_p = 2\pi\times10\times270\times10^{-6}\times400 = 6.8\ \text{W/V}
+chk: pa = 2*pi*10*C*Vo ~ 6.79
+eq: K_i = K_p\,\frac{2\pi\times10}{4} = 107\ \tfrac{\text{W} }{\text{V\,s} }
+chk: pb = pa*2*pi*10/4 ~ 106.6
+# How far does the loop alone let the bus rise?
+A first guess: the load is gone, and the loop reacts with its proportional part only. It takes away 270 W when the bus is too high by
+eq: \frac{270}{6.8} = 40\ \text{V}
+chk: pc = 270/6.8 ~ 39.7
+The integral part helps, too. The model shows 29.4 V. That is too close to the 450 V of the capacitor.
+</calc>
+
+
+<h2 class="new">Every mask value and its component</h2>
+<p>The finished model has one masked block, <b>Front_End_Cell</b>. Four menus choose the inrush limiter, the discharge circuit, the operation and the fault. Inside are two models with the same control: the equations and the Simscape circuit. The table shows which value goes into which component, and how the mask converts its unit.</p>
+<masktable>
+# Sine, V_rms, V_ac | Simulink > Sources > Sine Wave, Constant, Simscape > Electrical > Electrical Sources > Controlled Voltage Source
+Constant value of V_rms | V_ac | V_ac | 230 | V | Line voltage, RMS | =
+Frequency (rad/sec) | f_line | f_l | 50 | Hz | Line frequency | 2*pi*f_line
+Phase (rad) | phi_on | φ | 90 | ° | Moment of switching on. 90° is the crest, the worst case | phi_0 = phi_on*pi/180
+# R_line, L_line | Simscape > Electrical > Passive > Resistor, Inductor
+Resistance | R_line | R_line | 0.4 | Ω | Mains wire | =
+Inductance | L_line_uH | L_line | 100 | µH | Mains and EMI filter together | L_line = L_line_uH*1e-6
+Series resistance | R_L | R_L | 0.1 | Ω | Winding of the filter | =
+# C_x, R_dis, S_dis | Simscape > Electrical > Passive > Capacitor, Resistor, Switches & Breakers > SPST Switch
+Capacitance | C_x_uF | C_X | 2 | µF | All X capacitors together | C_x = C_x_uF*1e-6
+Resistance, if Active | R_act_kOhm | R_dis | 27 | kΩ | Discharge resistor behind the switch | R_dis = R_act_kOhm*1e3
+Resistance, if Bleeder | R_bl_kOhm | R_b | 510 | kΩ | Always connected | R_dis = R_bl_kOhm*1e3
+# R_inr, Relay | Simscape > Electrical > Passive > Resistor, Switches & Breakers > SPST Switch
+Resistance | R_ntc | R_inr | 10 | Ω | Inrush resistor. With the menu at None it becomes 0.001 Ω | R_inr = R_ntc
+Switch on point of waited | t_relay_ms | t_relay | 100 | ms | Delay of the relay. The PFC starts 20 ms later | t_relay = t_relay_ms*1e-3
+# D1 to D4 | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | V_f | V_f | 0.8 | V | Slow diode of the bridge | =
+On resistance | R_d_mOhm | R_d | 50 | mΩ | Slope of the diode curve | R_d = R_d_mOhm*1e-3
+# D6 | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | V_D | V_D | 1 | V | Bypass diode at high current | =
+On resistance | R_D6_mOhm | R_D6 | 20 | mΩ | Slope of the diode curve | R_D6 = R_D6_mOhm*1e-3
+# C_in, C_bus | Simscape > Electrical > Passive > Capacitor
+Capacitance of C_in | C_in_uF | C_in | 0.47 | µF | Film capacitor after the bridge, Simscape model only | C_in = C_in_uF*1e-6
+Capacitance of C_bus | C_uF | C | 270 | µF | Bus capacitor | C = C_uF*1e-6
+Series resistance of C_bus | ESR_mOhm | ESR | 50 | mΩ | Heat of the ripple current | ESR = ESR_mOhm*1e-3
+# too_long | Simulink > Discontinuities > Relay
+Switch on point | t_dis_ms | t_dis | 40 | ms | Time without a zero crossing that means “unplugged” | t_dis = t_dis_ms*1e-3
+# Filter, Brownout | Simulink > Continuous > Transfer Fcn, Discontinuities > Relay
+Denominator coefficients | tau_bo | τ | 0.1 | s | Filter of the brownout detector | [tau_bo 1]
+Switch on point | V_on | V_on | 82 | V | The PFC may start above this value, RMS | =
+Switch off point | V_off | V_off | 72 | V | The PFC stops below this value, RMS | =
+# V_set, Kp_v, Ki_v, P_limit | Simulink > Sources > Constant, Math Operations > Gain, Discontinuities > Saturation
+Constant value | V_o | V_o | 400 | V | Set value of the bus | =
+Gain | f_cv | f_c | 10 | Hz | Crossover of the voltage loop | Kp_v = 2*pi*f_cv*C*V_o; Ki_v = Kp_v*2*pi*f_cv/4
+Upper limit | P_max | P_max | 380 | W | Highest input power that the loop may ask for | =
+# OVP | Simulink > Discontinuities > Relay
+Switch on point | V_ovp | V_ovp | 420 | V | The PFC stops | =
+Switch off point | V_re | V_re | 408 | V | The PFC goes on | =
+# P_o, UVLO, eta | Simulink > Math Operations > Gain, Discontinuities > Relay
+Gain of P_o | P_o | P | 300 | W | Load, a constant power | =
+Gain of eta | eta_pct | η | 95 | % | Efficiency of the PFC stage | eta = eta_pct/100
+Switch on point of UVLO | V_uv_on | V_uv | 380 | V | The load starts | =
+Switch off point of UVLO | V_uv_off |  | 320 | V | The load stops | =
+# sag, less, error_ | Simulink > Math Operations > Gain: the faults
+Gain of sag | V_sag |  | 60 | V | Line voltage during the brownout | V_ac - V_sag
+Gain of less | P_low_pct |  | 10 | % | Load that is left when the load drops | P_low = P_low_pct/100
+Gain of error_ | div_err_pct |  | 10.7 | % | The divider of the loop reads too low. 10.7 % too low is the same as a bus 12 % too high | div_err = div_err_pct/100
+# Whole block | not a component
+outside only | limiter |  | Resistor and relay |  | None, or Resistor and relay | R_inr
+outside only | discharge |  | Active |  | Bleeder resistor, or Active | k_act = double(discharge == 2)
+outside only | operation |  | Full load |  | Standby (PFC and load off), or Full load | k_op = double(operation == 2)
+outside only | fault_mode |  | Load drops |  | None, Plug pulled, Brownout, Load drops or Bus divider wrong | F_plug, F_sag, F_load, F_div
+</masktable>
+<p>The mask also checks the values. It stops with a message if an “off” threshold is above its “on” threshold, if the discharge circuit would react within a normal half wave, or if the bus is lower than the crest of the mains.</p>
+<h3>Ports of the block</h3>
+<table>
+<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
+<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
+<tr><td>v_plug_beh, v_plug_ee</td><td>Simulink outputs 1, 2</td><td>Voltage on the X capacitor, V (equations, Simscape)</td></tr>
+<tr><td>i_line_beh, i_line_ee</td><td>Simulink outputs 3, 4</td><td>Line current after the X capacitor, A</td></tr>
+<tr><td>PFC_on_beh, PFC_on_ee</td><td>Simulink outputs 5, 6</td><td>1 = the PFC runs, 0 = stopped by brownout, delay or OVP</td></tr>
+<tr><td>V_bus_beh, V_bus_ee</td><td>Simulink outputs 7, 8</td><td>Bus voltage, V</td></tr>
+</table>
+<h3>What is not inside</h3>
+<p>The PFC stage is averaged: it has no transistor and no 100 kHz ripple. So this block shows seconds of operation, but no EMI and no surge. For those two you have your own models of Steps 5 to 8.</p>
+<h2>Step 1. Make an empty model</h2>
+<ol>
+<li>Start MATLAB and click <b>Simulink</b> on the Home tab. Choose <b>Blank Model</b>.</li>
+<li>Save it as <code>inrush_handson</code> in a folder of your own.</li>
+<li>Click <b>Library Browser</b> on the Simulation tab. You need two branches: <b>Simulink</b> and <b>Simscape</b>.</li>
+</ol>
+
+<h2>Step 2. Mains, bridge, choke and an empty bus capacitor</h2>
+<p>This is <b>module 1</b>, plus the choke and the diode of the boost converter. The transistor is left out: during switch-on it is off. Place the blocks like in the picture. Leave some room between L_line and I_line, and above the choke. New parts will come there.</p>
+{{build:2}}
+{{fig:m2.png|The left half: mains, line impedance and bridge. The Phase of pi/2 in Mains means: switched on exactly at the crest.|0,0,0.53,1|big}}
+{{fig:m2.png|The right half: from the bridge to the bus capacitor.|0.47,0,1,1|big}}
+<div class="box"><p><b>Goto and From: a wire without a line.</b> Every <b>From</b> block delivers the signal of the <b>Goto</b> block with the same tag. Type the tags exactly like this: <code>i</code>, <code>iL</code>, <code>vr</code>, <code>vb</code>. The small antenna signs in the pictures mark signals that were recorded for this guide. You do not need them.</p></div>
+
+<h2>Step 3. A meter for the highest values, and the first switch-on</h2>
+<p>A normal display shows the last value of a run. For surges you need the highest one. The block <b>so_far</b> remembers the highest value up to now. The block <b>larger</b> compares it with the new value and keeps the larger one.</p>
+{{build:3}}
+{{fig:m3.png|The meter. It holds the highest value of all four signals.|0.74,0,1,0.8|big}}
+<ol>
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>. Set <b>Stop time</b> = <code>0.12</code>, <b>Type</b> = Variable-step, <b>Solver</b> = <code>ode23tb</code>, <b>Max step size</b> = <code>5e-6</code> and <b>Relative tolerance</b> = <code>1e-5</code>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>T</kbd> to run.</li>
+</ol>
+<read>
+Highest line current | Show_I_line | 138.1 A
+Highest choke current | Show_I_choke | 135.6 A
+Highest voltage behind the bridge | Show_V_rect | 535 V
+Highest bus voltage | Show_V_bus | 433.2 V
+</read>
+{{fig:w3.png|Switching on at the crest of 230 V. One pulse of 1.4 ms fills the bus.|big}}
+<ul>
+<li><b>137 A by hand,</b> and the model agrees. No choke of a 300 W converter is made for that. It saturates, and then the current is even higher. This model does not show saturation.</li>
+<li><b>The bus:</b> 449 V by hand, 433 V here. The formula treats the mains as constant. In 1.4 ms the sine wave has already come down a little.</li>
+<li><b>The small waves</b> on the current come from C_in, which rings with L_line. They lift the voltage behind the bridge to 535 V.</li>
+</ul>
+
+<h2>Step 4. Bypass diode, resistor and relay</h2>
+<p>These are the <b>modules 2 and 3</b>. Do it in two parts, because you will learn something from the part in the middle.</p>
+<h3>First part: only the bypass diode</h3>
+<ol>
+<li>Place <b>D6</b> above the choke. Connect its left pin to the plus side of the bridge, its right pin to the top of <b>C_bus</b>. Run.</li>
+</ol>
+<h3>Second part: resistor and relay</h3>
+<ol start="2">
+<li>Delete the wire between <b>L_line</b> and <b>I_line</b>. Place the other blocks of the table and draw the wires.</li>
+<li>The table and the line “Change” show the values of the <b>last</b> run of a step. For the first run here set <b>R_inr</b> = <code>10</code>, in <b>Relay_on</b> Step time = <code>0.1</code>, and in <b>C_bus</b> the start voltage <code>0</code>. Run.</li>
+<li>A hot thermistor: set <b>R_inr</b> = <code>1</code> and run.</li>
+<li>The mains comes back after a short failure: set <b>R_inr</b> = <code>10</code> again, <b>Relay_on</b> Step time = <code>0</code>, and the start voltage of <b>C_bus</b> = <code>200</code>. Run.</li>
+</ol>
+{{build:4}}
+{{fig:m4.png|D6 leads from the bridge straight to the bus. The relay sits across R_inr.|0,0,0.72,1|big}}
+<read>
+Only D6: line current, choke current | Show_I_line, Show_I_choke | 276.3 A, 2.8 A
+Only D6: voltage behind the bridge, bus | Show_V_rect, Show_V_bus | 362 V, 360.8 V
+10 Ω and relay: line current, choke current | Show_I_line, Show_I_choke | 29.8 A, 0.8 A
+10 Ω and relay: bus | Show_V_bus | 322.5 V
+10 Ω: energy in the resistor | calculated from the recorded current | 11.3 J
+Hot thermistor, 1 Ω: line current | Show_I_line | 155.9 A
+Mains comes back, relay closed: line current | Show_I_line | 104.7 A
+</read>
+{{fig:w4.png|Above: the first 3 ms. The bypass diode doubles the current, the resistor stops it. Below: with the resistor the bus fills in several steps.|big}}
+<ul>
+<li><b>D6 alone doubles the line current,</b> but only 2.8 A are left for the choke and D5. So D6 protects them, and the resistor protects D6, the bridge and the fuse.</li>
+<li><b>30.3 A by hand,</b> 29.8 A in the model.</li>
+<li><b>11.3 J</b> in the resistor. Part A gave 14.3 J as the upper limit.</li>
+<li><b>The last two runs are the ones that kill power supplies in the field.</b> The controller must open the relay as soon as the mains is gone.</li>
+</ul>
+
+<h2>Step 5. A surge from the mains</h2>
+<p>This is <b>module 4</b>. Now the supply is running, the bus is at 400 V, and a pulse of 1 kV comes exactly at the crest of the mains.</p>
+<ol>
+<li>Set <b>Mains</b>, Phase = <code>0</code>. Set <b>R_line</b> = <code>2</code>: the inner resistance of the test generator. Set the start voltage of <b>C_bus</b> = <code>400</code>. The relay stays closed (Step time <code>0</code>).</li>
+<li>Delete the wire from <b>Mains</b> to <b>S2PS_v</b>. Place <b>v_all</b>, <b>Surge</b>, <b>Shape</b> and <b>R_load</b>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>: <b>Stop time</b> = <code>0.006</code>, <b>Max step size</b> = <code>1e-7</code>.</li>
+<li>Click <b>D6</b> with the right mouse button and choose <b>Comment Out</b>. The block turns grey. Run, still without the varistor.</li>
+<li>Place <b>MOV</b>, <b>I_mov</b>, <b>PS_im</b> and <b>Show_I_mov</b>. Run.</li>
+<li>Click <b>D6</b> with the right mouse button and choose <b>Uncomment</b>. Run.</li>
+</ol>
+{{build:5}}
+{{fig:m5.png|The left half. The surge is added to the mains voltage. The varistor sits between the two wires, before the inductance.|0,0,0.365,1|big}}
+{{fig:m5.png|The right half, with D6 and the load resistor.|0.335,0,0.72,1|big}}
+<read>
+No protection: voltage behind the bridge | Show_V_rect | 1704 V
+No protection: choke current, bus | Show_I_choke, Show_V_bus | 58.9 A, 434.9 V
+Varistor: voltage behind the bridge | Show_V_rect | 1046 V
+Varistor: choke current, bus | Show_I_choke, Show_V_bus | 42.4 A, 419.6 V
+Varistor: its highest current | Scope at PS_im | 278 A
+Varistor and D6: voltage behind the bridge | Show_V_rect | 447 V
+Varistor and D6: line current, choke current | Show_I_line, Show_I_choke | 147.5 A, 0.5 A
+Varistor and D6: bus | Show_V_bus | 446.1 V
+</read>
+<p>The display <b>Show_I_mov</b> shows only the last value, almost zero. To see the peak, connect a Scope to PS_im.</p>
+{{fig:w5.png|Voltage and current behind the inlet after the surge. Only varistor and bypass diode together keep the voltage below 600 V.|big}}
+<ul>
+<li><b>The varistor alone is not enough.</b> It holds 756 V at the inlet, but L_line and C_in ring up to 1046 V.</li>
+<li><b>With D6 the bus capacitor catches the wave.</b> 270 µF are almost 600 times larger than C_in.</li>
+<li><b>The bus rises by 46 V</b> and stays just below its rating of 450 V. A published test of an 800 W board shows the same picture: 308 A through the bypass diode and 23.4 A through the boost diode [4].</li>
+</ul>
+
+<h2>Step 6. The mains of a test laboratory, and a noise meter</h2>
+<p>A new model for EMI. This is <b>module 5</b>. Here the mains voltage itself does not matter, only the noise. So there is no 50 Hz source: the PFC is a current source with the ripple of its choke.</p>
+<ol>
+<li>Make a new Blank Model and save it as <code>emi_handson</code>.</li>
+<li>Place the blocks and draw the wires. Leave a wide gap between the LISN on the left and C_in on the right: the filter will go there.</li>
+</ol>
+{{blocks:6}}
+{{wires:6}}
+{{fig:m6.png|The LISN on the left, once for each wire. On the right: the film capacitor and the ripple current of the PFC.|0,0,0.465,1|big}}
+{{fig:m6.png|The meter. Three signals are examined at the same time: the line, DM and CM.|0.465,0,1,0.72|big}}
+<p>All ground symbols are the same point, the earth. Several symbols only make the picture easier to read.</p>
+<ol start="3">
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>: <b>Stop time</b> = <code>0.008</code>, <b>Solver</b> = <code>ode23tb</code>, <b>Max step size</b> = <code>5e-8</code>, <b>Relative tolerance</b> = <code>1e-5</code>. Run.</li>
+</ol>
+<read>
+Noise on the line conductor | Show_line | 100.1 dBµV
+Differential mode | Show_DM | 100.1 dBµV
+Common mode | Show_CM | -60.0 dBµV
+</read>
+{{fig:w6.png|The noise without a filter. The line at 0.1 MHz is the highest, but it lies below 150 kHz, where no limit applies.|big}}
+<ul>
+<li><b>100.1 dBµV by hand,</b> and the model agrees.</li>
+<li><b>−60 means zero.</b> The meter cannot show less. There is no common mode yet, because nothing is connected to earth.</li>
+<li>The spectra in the pictures come from a second, independent calculation, a Fourier analysis of the recorded voltage. At 200 kHz it agrees with your displays within 0.4 dB.</li>
+</ul>
+
+<h2>Step 7. The differential-mode filter</h2>
+<p>This is <b>module 6</b>, again in two parts.</p>
+<ol>
+<li>Place <b>C_x2</b> next to <b>C_in</b> and connect it in parallel. Run.</li>
+<li>Delete the two wires that lead from the LISN to the capacitors, and the wires of <b>C_in</b>, <b>C_x2</b> and <b>I_rip</b>. Place <b>L_d1</b>, <b>L_d2</b> and <b>C_x1</b>. Draw the wires of the table. Run.</li>
+</ol>
+{{build:7}}
+{{fig:m7.png|From the left: C_x1 at the mains side, one coil in each wire, C_x2 and C_in at the PFC side.|0,0,0.465,1|big}}
+<read>
+1 µF more: differential mode | Show_DM | 90.1 dBµV
+Complete filter: differential mode | Show_DM | 40.4 dBµV
+Complete filter: line conductor | Show_line | 40.4 dBµV
+</read>
+{{fig:w7.png|Two coils and two capacitors bring every line below both limits.|big}}
+<ul>
+<li><b>90.2 and 40.2 dBµV by hand.</b> The formula is good enough to choose the parts.</li>
+<li><b>13 dB below the average limit.</b> Is the filter finished? A real converter would still fail, as the next step shows.</li>
+</ul>
+
+<h2>Step 8. Common mode: the noise through the floor</h2>
+<p>This is <b>module 7</b>. Four runs, one after the other:</p>
+<ol>
+<li>Place <b>V_drain</b>, <b>S2PS_d</b>, <b>Edges</b>, <b>Drain</b>, <b>C_par</b> and <b>Earth_P</b>. The table shows the last value of <b>C_par</b>. For now set its Capacitance = <code>100e-12</code>. Run.</li>
+<li>Delete <b>L_d1</b> and <b>L_d2</b> with their wires. Place <b>T_cm</b> and <b>R_core</b> and connect them. Run.</li>
+<li>Place <b>C_y1</b>, <b>C_y2</b> and <b>Earth_Y</b>. Run.</li>
+<li>Set <b>C_par</b> = <code>10e-12</code>: the shield. Run.</li>
+</ol>
+{{build:8}}
+{{fig:m8_circuit.png|The complete filter. V_drain pushes current through C_par into the earth. The Y capacitors lead it back.|0,0,0.475,1|big}}
+<read>
+100 pF, no common-mode filter: line, DM, CM | Show_line, Show_DM, Show_CM | 107.7, 40.8, 107.7 dBµV
+Common-mode choke: line, DM, CM | Show_line, Show_DM, Show_CM | 105.2, 56.5, 105.2 dBµV
+Choke and Y capacitors: line, DM, CM | Show_line, Show_DM, Show_CM | 61.8, 40.8, 61.2 dBµV
+Choke, Y capacitors and shield: line, DM, CM | Show_line, Show_DM, Show_CM | 46.1, 40.5, 41.0 dBµV
+</read>
+{{fig:w8.png|Common mode is strong up to several megahertz, because the edges of the drain are steep. The highest line, near 2 MHz, is a resonance of the small filter parts and lies behind the legend.|big}}
+<ul>
+<li><b>Only 100 pF</b> make the noise 67 dB stronger than what the differential filter had left. The meter shows clearly that it is common mode: DM has not changed.</li>
+<li><b>The choke alone brings 2.5 dB.</b> By hand: 2.7 dB. Now you know why.</li>
+<li><b>With Y capacitors and shield</b> the line is at 46.1 dBµV, 7.5 dB below the average limit. By hand, with the worst addition: 47.2 dBµV.</li>
+<li><b>The laboratory will still find something new.</b> Above a few megahertz the layout, the winding capacitance and the radiation of the choke decide. This model does not contain them. It shows you which part works against which noise.</li>
+</ul>
+
+<h2>Step 9. What stays on the plug</h2>
+<p>A third model. The plug is a switch that opens at 25 ms, at a crest of 264 V.</p>
+<ol>
+<li>Make a new Blank Model and save it as <code>plug_handson</code>. Place the blocks and draw the wires.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>: <b>Stop time</b> = <code>2.025</code>, <b>Solver</b> = <code>ode23tb</code>, <b>Max step size</b> = <code>2e-4</code>, <b>Relative tolerance</b> = <code>1e-5</code>.</li>
+<li>Check <b>Mains</b>: Amplitude = <code>264*sqrt(2)</code>. Run with <b>R_bleed</b> = <code>1e6</code>, then with <code>510e3</code>.</li>
+<li>For the loss: set <b>Mains</b>, Amplitude = <code>230*sqrt(2)</code>, and <b>Stop time</b> = <code>0.02</code>. In this first line cycle the plug is still in. Run. Then set both values back.</li>
+</ol>
+{{build:9}}
+{{fig:m9.png|The X capacitors, the bleeder resistor and a meter for its average power.|big}}
+<read>
+1 MΩ: 1 s after the plug was pulled | Scope | 226.4 V
+1 MΩ: 2 s after it | Show_v | 137.3 V
+510 kΩ: 1 s after the plug was pulled | Scope | 140.1 V
+510 kΩ: 2 s after it | Show_v | 52.5 V
+510 kΩ: loss at 230 V | Show_mW | 103.7 mW
+</read>
+{{fig:w9.png|A bleeder must be small enough. 1 MΩ is a common value, but not for 2 µF.|big}}
+<p>104 mW sounds like nothing. But a modern adapter may use less than 100 mW in total when nothing is connected. A published article gives the same comparison for a smaller filter: 1 MΩ costs 53 mW, an IC less than 5 mW [2].</p>
+
+<h2>Step 10. Active discharge</h2>
+<p>This is <b>module 8</b>. The resistor becomes 20 times smaller, but it is connected only when the mains is gone.</p>
+<ol>
+<li>Delete <b>R_bleed</b> and its wires. Place the new blocks.</li>
+<li>In <b>Timer</b> choose External reset = <b>either</b>. The integrator then starts again from zero with every change of <b>sign</b>.</li>
+<li>Set <b>Stop time</b> = <code>0.3</code>, <b>Max step size</b> = <code>1e-4</code>, <b>Mains</b> = <code>264*sqrt(2)</code>, and in <b>too_long</b> both thresholds = <code>0.04</code>. Run.</li>
+<li>For the loss: <b>Mains</b> = <code>230*sqrt(2)</code>, <b>Stop time</b> = <code>0.02</code>. Run.</li>
+<li>Too impatient: set both thresholds of <b>too_long</b> to <code>0.008</code>. Run. Then set them back to <code>0.04</code>, and Mains to <code>264*sqrt(2)</code>.</li>
+</ol>
+{{build:10}}
+{{fig:m10.png|Below: the porter. Timer counts the time since the last change of sign. Above: the switch S_dis and the resistor R_dis.|big}}
+<read>
+Limit 40 ms: below 60 V, below 34 V | Scope | 134 ms, 165 ms
+Limit 40 ms: at the end of the run | Show_v | 4.4 V
+Limit 40 ms: loss at 230 V | Show_mW | 0.01 mW
+Limit 8 ms: loss at 230 V | Show_mW | 81.4 mW
+</read>
+{{fig:w10.png|Above: the voltage on the pins. Below: the timer. Each zero crossing sets it back, until the plug is pulled.|big}}
+<ul>
+<li><b>134 ms and 164 ms by hand.</b></li>
+<li><b>The loss is ten thousand times smaller</b> than with the bleeder. A real IC needs a few milliwatts for itself. The model does not contain that.</li>
+<li><b>8 ms is shorter than a half wave of 10 ms.</b> The switch closes at the end of every half wave, and the advantage is gone.</li>
+</ul>
+
+<h2>Step 11. The brownout detector</h2>
+<p>The fourth model has no circuit, only signals. The PFC is described by its power: what the loop asks for, minus what the load takes, charges the bus. So a run of 4 seconds is finished at once. The detector is <b>module 9</b>, the loop is the first part of <b>module 10</b>.</p>
+<ol>
+<li>Make a new Blank Model and save it as <code>guard_handson</code>. Place the blocks and draw the wires.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>: <b>Stop time</b> = <code>4</code>, <b>Solver</b> = <code>ode23tb</code>, <b>Max step size</b> = <code>5e-4</code>, <b>Relative tolerance</b> = <code>1e-5</code>.</li>
+<li>No detector: set <b>Brownout</b>, Switch on point = <code>0.5</code>, Switch off point = <code>0.1</code>. Run.</li>
+<li>One threshold: <code>2.35</code> and <code>2.349</code>. Run.</li>
+<li>Two thresholds: <code>2.5</code> and <code>2.195</code>. Run.</li>
+</ol>
+{{blocks:11}}
+{{wires:11}}
+{{fig:m11.png|Top: mains, divider, filter, detector. Below: the voltage loop, the bus and the load.|0,0,0.73,1|big}}
+{{fig:m11.png|The meter and the Scope.|0.74,0,1,0.83}}
+<read>
+No detector: highest line current | Show_I | 6.02 A
+One threshold: line current, number of stops | Show_I, Scope | 4.60 A, 23
+Two thresholds: line current, number of stops | Show_I, Scope | 4.67 A, 1
+Two thresholds: stops at, starts again at | Scope | 69.6 V, 84.2 V
+</read>
+{{fig:w11.png|The mains sinks from 90 V to 60 V and comes back. Without a detector the current rises to 6 A.|big}}
+<ul>
+<li><b>6.02 A</b> is more than the 5.26 A of Part G. The mains impedance of 1 Ω takes another 6 V away, so only 54 V reach the PFC.</li>
+<li><b>One threshold:</b> the PFC stops, the voltage recovers by 4 V, the PFC starts, and so on. 23 stops in one brownout. Relay, choke and load would not like that.</li>
+<li><b>69.6 V and 84.2 V</b> instead of 72 V and 82 V: the filter is late, as in Part G, 69 V and 85 V.</li>
+</ul>
+
+<h2>Step 12. Over-voltage protection</h2>
+<p>This is the second part of <b>module 10</b>. The mains stays at 230 V now. At 0.5 s the load falls from 300 W to 30 W.</p>
+<ol>
+<li>In <b>U_grid</b> type the output values <code>[230 230 230 230 230]</code>. In <b>P_load</b> set the Final value = <code>30</code>. Set <b>Stop time</b> = <code>1</code> and <b>Max step size</b> = <code>2e-4</code>. Run without any protection.</li>
+<li>Delete the wire from <b>At_vb</b> to <b>error</b> and the wire from <b>P_max</b> to <b>P_in</b>. Place <b>Divider</b>, <b>OVP</b> and <b>allow</b>. The first three wires of the list exist already.</li>
+<li>Connect the output of <b>Divider</b> to <b>OVP</b> for now. The table shows the last state, with <b>Own_vb</b> instead. Set <b>Divider</b> = <code>1</code>. Run.</li>
+<li>An aged resistor: set <b>Divider</b> = <code>1/1.12</code>. Run.</li>
+<li>Delete the wire from <b>Divider</b> to <b>OVP</b>. Place <b>Own_vb</b> and connect it to <b>OVP</b>. Run. Then set <b>Divider</b> = <code>1</code> again.</li>
+</ol>
+{{build:12}}
+{{fig:m12.png|The OVP has its own path from the bus. Its output 0 or 1 is multiplied with the power.|0,0,0.73,1|big}}
+<read>
+No protection: highest bus voltage | Show_V | 429.4 V
+OVP at 420 V: highest bus voltage | Show_V | 420.0 V
+OVP: time until 420 V, length of the pause | Scope, lowest channel | 13.5 ms, 45 ms
+Wrong divider, OVP on the same divider | Show_V | 470.4 V
+Wrong divider, OVP with its own divider | Show_V | 420.0 V
+</read>
+{{fig:w12.png|Above: the load change with and without OVP. Below: the same with a wrong divider in the loop. The red bus voltage is too high even before the load change.|big}}
+<ul>
+<li><b>13.5 ms instead of 8.2 ms</b> until 420 V: the loop reacts a little, and the load change comes at a moment when the mains delivers little power.</li>
+<li><b>45 ms by hand and in the model</b> for the pause.</li>
+<li><b>470 V on a 450 V capacitor,</b> and the OVP says that everything is fine. That is the reason for the second divider.</li>
+<li><b>With its own divider the OVP works even here.</b> The supply runs on, but it switches on and off all the time. A good controller would report this as a fault.</li>
+</ul>
+
+<h2>Step 13. Your own block: a brownout detector with a mask</h2>
+<ol>
+<li>Set <b>U_grid</b> = <code>[90 90 60 90 90]</code>, <b>P_load</b> Final value = <code>300</code>, <b>Stop time</b> = <code>4</code>, <b>Max step size</b> = <code>5e-4</code>.</li>
+<li>Hold <kbd>Shift</kbd> and click <b>v_abs</b>, <b>k_div</b>, <b>Filter</b> and <b>Brownout</b>. Press <kbd>Ctrl</kbd>+<kbd>G</kbd>. They become one block. Name it <code>Line_Guard</code>.</li>
+<li>Select the block and press <kbd>Ctrl</kbd>+<kbd>M</kbd>. In the Mask Editor add three <b>Edit</b> parameters:</li>
+</ol>
+<table>
+<thead><tr><th>Name</th><th>Prompt</th><th>Value</th><th>Type inside the block</th></tr></thead>
+<tr><td><code>V_on</code></td><td>Switch on above [V rms]</td><td>82</td><td>k_div, Gain = <code>2.5/(2*sqrt(2)/pi*V_on)</code></td></tr>
+<tr><td><code>V_off</code></td><td>Switch off below [V rms]</td><td>72</td><td>Brownout, Switch off point = <code>2.5*V_off/V_on</code></td></tr>
+<tr><td><code>tau</code></td><td>Filter time constant [s]</td><td>0.1</td><td>Filter, Denominator = <code>[tau 1]</code></td></tr>
+</table>
+<ol start="4">
+<li>Save the mask. Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look inside, and type the expressions in the three blocks.</li>
+<li>Run with 82, 72 and 0.1. Then type 75 and 55 and run again.</li>
+</ol>
+{{fig:m13_guard.png|Four blocks have become one.|0,0,0.49,0.335|big}}
+<read>
+82 V and 72 V: highest line current, stops | Show_I, Scope | 4.67 A, 1
+75 V and 55 V: highest line current, stops | Show_I, Scope | 6.02 A, 0
+</read>
+<p>The first run gives the same numbers as Step 11. That proves your block. The second one shows a detector that is set too low: the mains stays above 55 V for the filter, so it never acts, and the current rises to 6 A.</p>
+
+<h2 class="new">The finished model</h2>
+<p>Open <code>PFC_G7_Front_End.slx</code> and press <kbd>Ctrl</kbd>+<kbd>T</kbd>. Choose limiter, discharge, operation and fault in the mask of Front_End_Cell. The supply is switched on at time 0. The fault comes at 0.6 s and lasts 0.4 s. Open the Scope: each channel shows both models.</p>
+<table>
+<thead><tr><th>Case</th><th>What you read</th><th>Equations</th><th>Simscape</th></tr></thead>
+<tr><td rowspan="2">Switch on at 230 V, highest line current</td><td>Inrush limiter: None</td><td>276.2 A</td><td>275.6 A</td></tr>
+<tr><td>Resistor and relay</td><td>29.8 A</td><td>29.6 A</td></tr>
+<tr><td rowspan="2">230 V, full load, before the fault</td><td>Line current, RMS</td><td>1.38 A</td><td>1.40 A</td></tr>
+<tr><td>Bus voltage, average</td><td>399.5 V</td><td>399.5 V</td></tr>
+<tr><td>Load drops to 10 %</td><td>Highest bus voltage</td><td>420.0 V</td><td>420.0 V</td></tr>
+<tr><td>Bus divider wrong</td><td>Highest bus voltage</td><td>420.0 V</td><td>420.0 V</td></tr>
+<tr><td rowspan="2">Brownout from 100 V to 60 V</td><td>PFC stops after</td><td>106.0 ms</td><td>106.1 ms</td></tr>
+<tr><td>Lowest bus voltage</td><td>320.0 V</td><td>320.0 V</td></tr>
+<tr><td rowspan="2">Plug pulled at 264 V, standby, active discharge</td><td>Below 60 V after</td><td>133.8 ms</td><td>133.8 ms</td></tr>
+<tr><td>Below 34 V after</td><td>164.5 ms</td><td>164.5 ms</td></tr>
+</table>
+<p>Both models agree within 2 %, and the bus voltages lie at most 0.6 % apart. One run takes some ten seconds.</p>
+<h3>What the picture shows</h3>
+{{fig:final.png|Top: one complete run with a load change. Below: the other four cases.|big}}
+<ul>
+<li><b>0 to 160 ms:</b> the resistor fills the bus. The brownout filter needs 44 ms to believe that the mains is there. Then the relay delay of 100 ms runs, and 20 ms later the PFC starts.</li>
+<li><b>600 ms, the load drops:</b> the OVP stops the PFC twice at 420 V, then the slow loop has settled.</li>
+<li><b>1000 ms, the load comes back:</b> the bus falls to about 365 V for a moment. The slow loop needs some time again.</li>
+<li><b>Brownout from 100 V to 60 V:</b> the loop asks for full power, but its feed-forward still believes in 100 V. The power is too small, and the bus falls to 320 V. There the load switches off for a moment. After 106 ms the detector stops the PFC. When the mains is back, everything starts again from the beginning.</li>
+<li><b>Bus divider wrong:</b> the loop wants 448 V, but the OVP with its own divider holds the bus at 420 V.</li>
+<li><b>Plug pulled:</b> 35 ms of waiting, then the discharge. Choose Standby for this test: under load the PFC empties the X capacitors by itself.</li>
+</ul>
+
+<h2>When something goes wrong</h2>
+<table>
+<thead><tr><th>What you see</th><th>Cause and fix</th></tr></thead>
+<tr><td>Error: a From block has no matching Goto</td><td>A tag is spelled differently, for example <code>il</code> instead of <code>iL</code>.</td></tr>
+<tr><td>Step 3: all displays show the same number</td><td>The Mux <b>four</b> or the Demux <b>highest</b> does not have 4 ports.</td></tr>
+<tr><td>Step 4: 0 A with the resistor</td><td>The wire from L_line to R_inr is missing. A red dashed line is a wire that ends nowhere.</td></tr>
+<tr><td>Step 5: no surge in the Scope</td><td>Stop time is still 0.12 s and the Max step size 5e-6, or the Surge block steps at 1 s, its default.</td></tr>
+<tr><td>Step 6: Show_CM is not −60</td><td>One of the two LISN halves has another value, or a wire goes to the wrong pin of <b>plus</b>.</td></tr>
+<tr><td>Step 7: still 90 dBµV after adding the coils</td><td>The old wire from the LISN to C_in is still there and bypasses the coil.</td></tr>
+<tr><td>Step 8: DM falls below 0 dBµV</td><td>The coupling factor of T_cm must be <code>1 - 0.1/15</code>, not 0.</td></tr>
+<tr><td>Step 10: error about an algebraic loop</td><td><b>Sense</b> is missing between In_v and sign.</td></tr>
+<tr><td>Step 10: the resistor is connected all the time</td><td>The integrator <b>Timer</b> has External reset = none.</td></tr>
+<tr><td>Step 11: the bus stays at 325 V</td><td>The detector never says “run”: k_div is 0.339 or 0.00339, or the tags <code>run</code> do not match.</td></tr>
+<tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default, with a very small step size.</td></tr>
+</table>
+
+<div class="box warn"><p><b>Before you try this on a bench.</b> Every part in this guide is connected directly to the mains, and touching it can kill. The bus capacitor stays charged to 400 V after you unplug, and the X capacitors stay charged to more than 300 V. Discharge and measure before you touch anything. Surge tests need a proper generator, a cover and a safe distance: varistors and capacitors can burst. Never remove the fuse or replace it with a wire. X and Y capacitors, varistor, fuse and discharge IC are safety parts. Use only certified ones. Never connect the ground clip of a normal oscilloscope probe to the primary side. Work with someone qualified. This guide is a study design. It has not been built or tested as hardware.</p></div>
+
+<h2>Practice: three small projects</h2>
+<p>Try each one before you read the answers at the end.</p>
+<ol>
+<li><b>Inrush of a 3 kW supply.</b> The bus capacitor is 2200 µF. The inrush current may be 40 A at 264 V AC. Which resistor? How much energy must it absorb? How large is the time constant?</li>
+<li><b>A bleeder for a small filter.</b> The X capacitors have 1 µF together. Which bleeder gives 60 V after 2 s from 264 V AC? What does it cost at 230 V?</li>
+<li><b>Brownout for Europe only.</b> A supply for 1000 W, 95 % efficient, shall start above 180 V and stop below 160 V. The mains has 2 Ω. Which divider for a 2.5 V comparator? Is the gap of 20 V large enough?</li>
+</ol>
+
+<h2>Choosing real parts</h2>
+<ul>
+<li><b>Fuse:</b> time-lag type, 250 V AC. Its I²t must be larger than that of the inrush pulse, see module 2.</li>
+<li><b>MOV:</b> 14 mm disc for 275 V or 300 V AC. Compare its energy rating with Part B, and take the number of surges into account.</li>
+<li><b>R_inr:</b> NTC of 10 Ω. Check the largest capacitor that its data sheet allows at 264 V AC.</li>
+<li><b>Relay:</b> contact for the line current at 90 V, 250 V AC. In supplies above about 1 kW triacs or transistors are used, too.</li>
+<li><b>D6:</b> standard recovery diode, 600 V, I<sub>FSM</sub> 100 A or more.</li>
+<li><b>C_x1, C_x2:</b> 1 µF, class X2. <b>C_y1, C_y2:</b> 4.7 nF, class Y2 or Y1.</li>
+<li><b>T_cm:</b> 2 × 15 mH for 4 A or more, with about 100 µH of leakage inductance.</li>
+<li><b>Discharge:</b> an IC for this job, or a PFC or LLC controller with this function built in.</li>
+<li><b>Bus capacitor:</b> 450 V, 105 °C. The OVP must act below 450 V in every case, tolerances included.</li>
+</ul>
+
+<h2>What to remember</h2>
+<ul>
+<li>Inrush: resistor first, then relay, then PFC. After every mains failure start again from the beginning.</li>
+<li>The bypass diode protects choke, transistor and D5. It does not limit the current.</li>
+<li>Varistor and bypass diode work as a team: one limits the voltage, one uses the bus capacitor.</li>
+<li>Measure DM and CM separately. X capacitors against DM, common-mode choke <b>with</b> Y capacitors against CM.</li>
+<li>With 100 kHz, the second harmonic is the first one that counts: {{tex:\omega^2LC}} at 200 kHz.</li>
+<li>X capacitors must be empty after the plug is pulled. An active circuit does it without a loss.</li>
+<li>Every protection has two thresholds, a filter that is not too slow, and its own sensor.</li>
+</ul>
+
+<h3>What is assumed</h3>
+<p>The values of this design are my own calculation. The line impedance of 0.4 Ω and 100 µH, the forward voltages and resistances, the 100 pF between drain and heat sink, 10 pF with a shield, 47 kΩ of core loss and 0.1 mH of leakage inductance are assumed, typical values. The varistor is a simple model: 700 V plus 0.2 Ω. The surge generator is simplified, too: a voltage source with 2 Ω. The choke does not saturate in the model, but a real one would. The noise model contains no parasitics of the filter parts and no radiation. The EMI limits are those of a public regulation [3]. The limits for the plug voltage and the surge come from public documents, not from the paid texts of the standards. Check the edition that applies to your product. No measured data were used. Every result here is a calculation or a simulation.</p>
+
+<h2 class="new">Answers</h2>
+<p><b>1. Inrush of a 3 kW supply.</b></p>
+<calc>
+eq: R = \frac{373.4}{40} = 9.3\ \Omega
+chk: z1 = V0/40 ~ 9.33
+Take 10 Ω: 37 A.
+eq: E = \frac{2200\times10^{-6}\times373.4^2}{2} = 153\ \text{J}
+chk: z2 = 2200e-6*V0**2/2 ~ 153
+eq: \tau = 10\times2200\times10^{-6} = 22\ \text{ms}
+chk: z3 = 10*2200e-6 ~ 0.022
+</calc>
+<p>That is more than ten times the energy of the 300 W design. A small NTC would burst. Use several in series, or a wire-wound resistor for high pulse energy. The bus needs a few hundred milliseconds to fill, so the relay must wait longer than 100 ms.</p>
+<p><b>2. A bleeder for a small filter.</b></p>
+<calc>
+eq: R = \frac{2}{10^{-6}\times\ln(373.4/60)} = 1.09\ \text{M}\Omega
+chk: z4 = 2/(1e-6*log(V0/60)) ~ 1.094e6
+Take 1 MΩ:
+eq: V = 373.4\times e^{-2} = 50.5\ \text{V}
+chk: z5 = V0*exp(-2) ~ 50.5
+eq: P = \frac{230^2}{10^{6} } = 53\ \text{mW}
+chk: z6 = U**2/1e6 ~ 0.0529
+</calc>
+<p>The same 53 mW as in the article [2]. For such a small filter the simple bleeder can be good enough.</p>
+<p><b>3. Brownout for Europe only.</b></p>
+<calc>
+eq: k = \frac{2.5}{0.9003\times180} = 0.0154
+chk: z7 = 2.5/(2*sqrt(2)/pi*180) ~ 0.01543
+eq: V_{off} = 2.5\times\frac{160}{180} = 2.22\ \text{V}
+chk: z8 = 2.5*160/180 ~ 2.222
+# Recovery of the mains after the stop
+eq: \frac{1000}{0.95\times160}\times2 = 13.2\ \text{V}
+chk: z9 = 1000/0.95/160*2 ~ 13.16
+# Ripple behind the filter of 0.1 s
+eq: 2\times160\times\frac{2/3}{62.8} = 3.4\ \text{V}
+chk: z10 = 2*160*(2/3)/(2*pi*10) ~ 3.4
+eq: 13.2+3.4 = 16.6\ \text{V}
+chk: z11 = z9+z10 ~ 16.55
+</calc>
+<p>20 V is just enough. With a mains impedance of 3 Ω it would chatter.</p>
+
+<h3>Sources</h3>
+<p>[1] B. Sun, “How to limit PFC re-rush current,” Texas Instruments, <i>Analog Design Journal</i>, SLYT865, 2025. [Online]. Available: https://www.ti.com/lit/pdf/slyt865<br>
+[2] E. Ong, “Reducing idle losses while meeting IEC 62368-1 using CAPZero-2,” Power Integrations, 2016. [Online]. Available: https://www.power.com<br>
+[3] <i>Conducted Limits</i>, 47 CFR § 15.107. [Online]. Available: https://www.law.cornell.edu/cfr/text/47/15.107<br>
+[4] “Smart handling with surge current in PFC using a silicon carbide Schottky diode,” <i>EE Power</i>, technical article. [Online]. Available: https://eepower.com<br>
+[5] Texas Instruments, “UCC28019A 8-pin continuous conduction mode (CCM) PFC controller,” data sheet SLUS828D. [Online]. Available: https://www.ti.com/lit/gpn/ucc28019a<br>
+[6] Texas Instruments, “UCC25640x LLC resonant controller,” data sheet. It has a built-in X-capacitor discharge.<br>
+[7] <i>Electromagnetic Compatibility (EMC)—Part 4-5: Surge Immunity Test</i>, IEC 61000-4-5. The values used here come from public descriptions of the test generator, not from the text of the standard.</p>
+
+</body>
+</html>

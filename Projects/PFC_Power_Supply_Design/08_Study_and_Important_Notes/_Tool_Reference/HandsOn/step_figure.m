@@ -6,6 +6,7 @@ if isfield(s, 'g3'), step_figure_g3(n, s.g3, outdir); return, end      % guide 3
 if isfield(s, 'g4'), step_figure_g4(n, s.g4, outdir); return, end      % guide 4 too
 if isfield(s, 'g5'), step_figure_g5(n, s.g5, outdir); return, end      % guide 5 too
 if isfield(s, 'g6'), step_figure_g6(n, s.g6, outdir); return, end      % guide 6 too
+if isfield(s, 'g7'), step_figure_g7(n, s.g7, outdir); return, end      % guide 7 too
 blue = [0.12 0.37 0.68];  red = [0.75 0.22 0.17];  grey = [0.45 0.5 0.55];
 if ~ismember(n, [4 5 6 7 8 9 10 11]), return, end
 f = figure('Visible', 'off', 'Color', 'w', 'Position', [100 100 1000 560], 'DefaultAxesFontSize', 12);
