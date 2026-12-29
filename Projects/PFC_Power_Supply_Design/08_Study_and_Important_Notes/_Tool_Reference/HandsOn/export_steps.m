@@ -1,7 +1,7 @@
 function export_steps(script, outdir, draw_only, full)
 %EXPORT_STEPS  Run a tested ..._HandsOn.m step by step and save what the PDF guide needs.
 %   run_output.txt : what each step printed          design.json : blocks, settings and wires per step
-%   mN.png         : picture of the model after step N
+%   mN.svg, mN.json : coloured picture of the model after step N (paint_model), then clean it with clean_svg.py
 %   draw_only = true is a quick test: every run lasts only 0.5 ms, so the printed numbers mean nothing.
 %   full = [8 9] runs only these steps at full length and the others for 0.5 ms. Several MATLABs can then share a long
 %   script. Each writes part_8.mat (first full step); join_parts puts the parts together and draws the figures.
@@ -36,7 +36,7 @@ for q_ = 1:numel(cut) - 1
     if n_ >= 1
         design{end+1} = snapshot(mdl, n_); %#ok<AGROW>
         setappdata(0, 'wires', cell(0, 2));
-        if ~part || ismember(n_, full), print(['-s' mdl], '-dpng', '-r160', fullfile(outdir, sprintf('m%d.png', n_))); end
+        if ~part || ismember(n_, full), paint_model(mdl, fullfile(outdir, sprintf('m%d', n_))); end
     end
     if ~draw_only && ~part && exist('step_figure', 'file')
         s_ = struct();

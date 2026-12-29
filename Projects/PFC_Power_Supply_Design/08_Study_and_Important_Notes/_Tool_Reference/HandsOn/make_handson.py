@@ -15,7 +15,7 @@ Tokens in a template:
   <calc> ... </calc>       hand calculation:  "# title", "eq: a = b = c" (one line per "="),
                            "chk: name = expression ~ result" (recalculated here), other lines are text
   {{runs:k|head|head...}}  the k-th table that the tested run of this step printed
-  {{fig:file.png|caption}} a figure from figures/<slug>/; optional third part "top" (circuit) or "bottom"
+  {{fig:file.png|caption}} a figure from figures/<slug>/; optional third part "-Name1,Name2" hides neighbours in a vector drawing; "top" (circuit) or "bottom"
                            (equation model), or "x0,y0,x1,y1" (0..1), crops it
   {{tex:...}}              inline formula      {{TEX:...}}  formula on its own line
                            (inside a formula write nested closing braces as "} }", with a space)
@@ -26,7 +26,8 @@ Tokens in a template:
       is checked against build_*.m, and every parameter of that mask must appear.
 The first line of a template is <!-- script: path/from/project/to/HandsOn.m -->
 """
-import base64, html, io, json, math, re, shutil, subprocess, sys, tempfile, time
+import base64
+import html, io, json, math, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 from PIL import Image, ImageFilter
 
@@ -243,7 +244,8 @@ def block_table(design, n, extra):
         for i, ((sets, turn), names) in enumerate(rows[lib].items()):
             name = ", ".join(names)
             cell = f'<td rowspan="{len(rows[lib])}">{html.escape(lib)}</td>' if not i else ""
-            out.append(f"<tr><td><b>{name}</b></td>{cell}<td>{sets}</td><td>{turn}</td></tr>")
+            k = kind(now[names[0]]["lib"])
+            out.append(f"<tr><td>{chip(k) if k else ''}<b>{name}</b></td>{cell}<td>{sets}</td><td>{turn}</td></tr>")
     res = ""
     if out:
         res = (f'<table class="mask{" short" if len(out) < 11 else ""}"><thead><tr><th style="width:15%">Name</th><th style="width:33%">Library</th>'
@@ -378,6 +380,134 @@ def calc(text, env):
 
 
 
+KINDS = json.loads((HERE / "block_colors.json").read_text(encoding="utf-8"))      # the same list colours the drawings
+
+
+def kind(lib):
+    lib = re.sub(r"\s+", " ", lib)
+    if re.search(r"Reference$|Solver Configuration|Mux$|Demux$|port$", lib):
+        return None
+    return next((k for k in KINDS if re.search(k["match"], lib)), None)
+
+
+def chip(k):
+    return f'<i class="chip" style="background:{k["fill"]};border-color:{k["line"]}"></i>'
+
+
+LEGEND = '<p class="legend">' + " ".join(f'<span>{chip(k)}{k["name"]}</span>' for k in KINDS) + "</p>"
+
+
+def extent(part):
+    """Box around one element of a drawing."""
+    a, b, c, d, e, f = map(float, re.search(r'matrix\(([^)]*)\)', part)[1].split(","))
+    s = re.search(r'<text[^>]*font-size="([\d.]+)"[^>]*textLength="([\d.]+)" x="([-\d.]+)" y="([-\d.]+)"', part)
+    if s:
+        z, w, x, y = map(float, s.groups())
+        pts = [(x, y - 0.8 * z), (x + w, y + 0.2 * z), (x, y + 0.2 * z), (x + w, y - 0.8 * z)]
+    else:
+        n = [float(x) for x in re.findall(r"-?[\d.]+(?:e-?\d+)?", " ".join(re.findall(r' (?:d|points)="([^"]*)"', part)))]
+        pts = list(zip(n[::2], n[1::2])) or [(0, 0)]
+    xs, ys = [a * x + c * y + e for x, y in pts], [b * x + d * y + f for x, y in pts]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def segments(part):
+    """The straight pieces of a wire, each as a box. Closed shapes and text have none."""
+    d = re.search(r' (?:d|points)="([^"]*)"', part)
+    if not d or 'fill="none"' not in part or "z" in d[1] or "C" in d[1]:
+        return []
+    a, b, c, e, x0, y0 = map(float, re.search(r'matrix\(([^)]*)\)', part)[1].split(","))
+    n = [float(x) for x in re.findall(r"-?[\d.]+(?:e-?\d+)?", d[1])]
+    q = [(a * x + c * y + x0, b * x + e * y + y0) for x, y in zip(n[::2], n[1::2])]
+    return [(min(u[0], v[0]), min(u[1], v[1]), max(u[0], v[0]), max(u[1], v[1])) for u, v in zip(q, q[1:])]
+
+
+def drawing(path, crop, hide=()):
+    """A part of a vector drawing. Blocks that the crop would cut are left out, and empty margins are trimmed."""
+    info = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
+    dx, dy, w, h = info["frame"]
+    a, b, c, d = map(float, crop.split(",")) if crop else (-1, -1, 2, 2)
+    box = (a * w + dx, b * h + dy, c * w + dx, d * h + dy)
+    gone = []
+    for k in info["blocks"]:
+        x0, y0, x1, y1 = k["pos"]
+        if k["name"] in hide or x0 < box[0] - 2 or y0 < box[1] - 2 or x1 > box[2] + 2 or y1 > box[3] + 2:
+            gone.append((x0 - 7, y0 - 7, x1 + 7, y1 + 7))
+            n, cx, cy = 3 * len(k["name"]) + 6, (x0 + x1) / 2, (y0 + y1) / 2
+            gone.append({"top": (cx - n, y0 - 16, cx + n, y0), "left": (x0 - 2 * n - 6, cy - 9, x0, cy + 9),
+                         "right": (x1, cy - 9, x1 + 2 * n + 6, cy + 9)}.get(k["label"], (cx - n, y1, cx + n, y1 + 16)))
+    stay = {k["name"]: k for k in info["blocks"] if not any(isinstance(g, tuple) and g[:2] == (k["pos"][0] - 7, k["pos"][1] - 7) for g in gone)}
+    parts = re.findall(r"<g .*?</g>", path.read_text(encoding="utf-8"), re.S)
+    # The wires of hidden blocks go too, with all their branches and dots
+    near = lambda u, v: u[0] < v[2] + 3 and v[0] < u[2] + 3 and u[1] < v[3] + 3 and v[1] < u[3] + 3
+    dead, lines = [(k["pos"][0] - 9, k["pos"][1] + 4, k["pos"][2] + 9, k["pos"][3] - 4) for k in info["blocks"] if k["name"] in hide], [(p, segments(p)) for p in parts] if hide else []
+    lines, wiped = [(p, s) for p, s in lines if s], set()
+    while True:
+        new = [(p, s) for p, s in lines if p not in wiped and any(near(u, v) for u in s for v in dead)]
+        if not new:
+            break
+        for p, s in new:
+            wiped.add(p)
+            dead += s
+    keep, ink, names = [], [], []
+    for part in parts:
+        if part in wiped or (dead and max(extent(part)[2] - extent(part)[0], extent(part)[3] - extent(part)[1]) < 9
+                             and any(near(extent(part), v) for v in dead)):
+            continue
+        x0, y0, x1, y1 = extent(part)
+        s = re.search(r'font-family="Arial[^>]*>([^<]+)</text>', part)
+        k = stay.get(html.unescape(s[1]).strip()) if s else None
+        if k and abs((x0 + x1) / 2 - (k["pos"][0] + k["pos"][2]) / 2) < (x1 - x0 + k["pos"][2] - k["pos"][0]) / 2 + 20 \
+                and k["pos"][1] - 25 < y1 and y0 < k["pos"][3] + 25 and not (k["pos"][1] < y0 and y1 < k["pos"][3] and k["pos"][0] < x0 and x1 < k["pos"][2]):
+            names.append((part, k, (x0, y0, x1, y1)))
+            continue
+        if x1 < box[0] or y1 < box[1] or x0 > box[2] or y0 > box[3] or (x1 - x0 > 0.98 * w and y1 - y0 > 0.9 * h):
+            continue
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        if any(g[0] <= cx <= g[2] and g[1] <= cy <= g[3] and x1 - x0 <= g[2] - g[0] + 2 and y1 - y0 <= g[3] - g[1] + 2 for g in gone):
+            continue
+        vx, vy = min(x1, box[2]) - max(x0, box[0]), min(y1, box[3]) - max(y0, box[1])
+        if max(vx, vy) < 32 and max(x1 - x0, y1 - y0) > max(vx, vy) + 3:      # only the end of a wire reaches into the picture
+            continue
+        keep.append(part)
+        ink.append((max(x0, box[0]), max(y0, box[1]), min(x1, box[2]), min(y1, box[3])))
+
+    # The wider the drawing, the larger the names, as long as they touch no other block, name or wire
+    wide = max(q[2] for q in ink) - min(q[0] for q in ink)
+    want = min(1.8, max(1, wide / 480))
+    wires = [s for part in keep for s in segments(part)]
+    done = [q for _, _, q in names]
+    hit = lambda a, b: a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+    for n, (part, k, q) in enumerate(names):
+        x0, y0, x1, y1 = q
+        l, t, r, b = k["pos"]
+        w2, h2, cx, cy = (x1 - x0) / 2, (y1 - y0) / 2, (l + r) / 2, (t + b) / 2
+
+        def place(side, f):
+            x, y = {"right": (r + 4 + w2 * f, cy), "left": (l - 4 - w2 * f, cy), "top": (cx, t - 2 - h2 * f)}.get(side, (cx, b + 2 + h2 * f))
+            if side == k["label"]:      # stay where Simulink has put it
+                x = {"right": x0 + w2 * f, "left": x1 - w2 * f}.get(side, (x0 + x1) / 2)
+                y = {"right": (y0 + y1) / 2, "left": (y0 + y1) / 2, "top": y1 - h2 * f}.get(side, y0 + h2 * f)
+            return x - w2 * f, y - h2 * f, x + w2 * f, y + h2 * f
+
+        def bad(z):
+            return (3 * sum(hit(z, e) for m, e in enumerate(done) if m != n) + sum(hit(z, e) for e in wires)
+                    + 3 * sum(hit(z, e["pos"]) for e in stay.values() if e is not k))
+
+        sizes = [want - 0.1 * i for i in range(int((want - 1) / 0.1) + 1)] + [1]
+        sides = [k["label"]] + [s for s in ("bottom", "top", "right", "left") if s != k["label"]]
+        tries = [(sides[0], f) for f in sizes if f >= min(want, 1.3)] + [(s, f) for f in sizes for s in sides]
+        side, f = next((c for c in tries if not bad(place(*c))), None) or min(tries, key=lambda c: (bad(place(*c)), -c[1]))
+        new = done[n] = place(side, f)
+        halo = re.sub(r'<text[^>]*?(?= font-family)', '<text class="halo"', part)      # a white copy below, so that wires do not cross the letters
+        keep.append(f'<g class="name" transform="matrix({f:g},0,0,{f:g},{new[0] - x0 * f:g},{new[1] - y0 * f:g})">{halo}{part}</g>')
+        ink.append(new)
+    x0, y0, x1, y1 = (f(q) for f, q in zip((min, min, max, max), zip(*ink)))
+    wide, high = x1 - x0 + 8, y1 - y0 + 8
+    return (f'<svg class="model" role="img" viewBox="{x0 - 4:.1f} {y0 - 4:.1f} {wide:.1f} {high:.1f}" '
+            f'style="width:{min(100, wide * 0.21):.1f}%">' + "".join(keep) + "</svg>")
+
+
 def build(template):
     slug = template.stem
     figs = HERE / "figures" / slug
@@ -392,10 +522,15 @@ def build(template):
         PORTS[name] = {"in": dict(x.split("=") for x in a.split()), "out": dict(x.split("=") for x in b.split())}
     text = re.sub(r"<!-- ports .+? -->\n", "", text)
 
+    first = [LEGEND]
+
     def fig(m):
         name, cap, *crop = m.group(1).split("|")
         big = ' class="big"' if "big" in crop else ""     # may fill most of a page
         crop = [c for c in crop if c != "big"]
+        if (figs / name).with_suffix(".svg").exists():
+            return (f'<figure{big}>{drawing((figs / name).with_suffix(".svg"), next((c for c in crop if c[0] != "-"), ""), "".join(c[1:] for c in crop if c[0] == "-").split(","))}'
+                    f'{first.pop() if first else ""}<figcaption>{cap}</figcaption></figure>')
         im = Image.open(figs / name).convert("RGB")
         if crop and crop[0] in ("top", "bottom"):
             im = split_gap(im, crop[0])
@@ -438,6 +573,9 @@ def build(template):
     page = NOTES / "HTML" / f"{slug}_HandsOn_RevA.html"
     pdf = NOTES / "PDF" / f"{slug}_HandsOn_RevA.pdf"
     page.write_text(text, encoding="utf-8")
+    if "<!-- html only -->" in text:                      # this guide has no PDF
+        print(f"{page.name}: {page.stat().st_size // 1024} KB")
+        return
     new = Path(tempfile.mkdtemp()) / pdf.name
     subprocess.run([str(EDGE), "--headless", "--disable-gpu", "--no-pdf-header-footer",
                     "--virtual-time-budget=5000", f"--print-to-pdf={new}", page.as_uri()],
