@@ -89,7 +89,7 @@ SKIP = {"auto_seed", "PulseType", "IconShape", "NumberOfTableDimensions", "Inter
         "ActiveDisplayString", "Title", "ZeroCross", "Port", "InitialConditionSetting"}
 SIM = {"DiscretePulseGenerator": "Sources > Pulse Generator", "Step": "Sources > Step", "Constant": "Sources > Constant",
        "Sum": "Math Operations > Add", "Gain": "Math Operations > Gain", "Product": "Math Operations > Product",
-       "MinMax": "Math Operations > MinMax", "Integrator": "Continuous > Integrator",
+       "MinMax": "Math Operations > MinMax", "Trigonometry": "Math Operations > Trigonometric Function", "Integrator": "Continuous > Integrator",
        "Saturate": "Discontinuities > Saturation", "Scope": "Sinks > Scope",
        "Switch": "Signal Routing > Switch", "Goto": "Signal Routing > Goto", "From": "Signal Routing > From",
        "UnitDelay": "Discrete > Unit Delay", "ZeroOrderHold": "Discrete > Zero-Order Hold",

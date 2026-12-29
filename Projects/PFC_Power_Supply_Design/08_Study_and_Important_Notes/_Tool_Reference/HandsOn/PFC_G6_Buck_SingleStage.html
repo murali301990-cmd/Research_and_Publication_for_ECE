@@ -1,0 +1,1100 @@
+<!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/PFC_G6_Buck_SingleStage/PFC_G6_Buck_SingleStage_HandsOn.m -->
+<!-- extra sin_n: Sample time = <code>1e-5</code> -->
+<!-- extra cos_n: Sample time = <code>1e-5</code> -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PFC guide 6: buck, buck-boost and single-stage PFC (flyback, LLC), hands-on Simulink and Simscape guide</title>
+<!-- css -->
+<style>.tight td,.tight th{padding-top:.18em!important;padding-bottom:.18em!important}</style>
+</head>
+<body>
+
+<h1>PFC guide 6: buck, buck-boost and single-stage PFC</h1>
+<p class="sub">Calculate it by hand, then build it in Simulink and Simscape Electrical, with the mouse, one step at a time</p>
+
+<p>Guides 2 to 5 used the boost converter. Its output is always higher than the mains: about 400 V. A second converter must then make the low voltage that the load needs. In this guide <b>one</b> converter does both jobs. It draws a clean current from the mains and feeds a 48 V lamp directly. You build four circuits for the same lamp, and you find out what you pay for leaving out the second converter.</p>
+<table>
+<thead><tr><th>Specification</th><th>Value</th></tr></thead>
+<tr><td>Mains</td><td>90 V to 264 V AC, 50 Hz</td></tr>
+<tr><td>Output</td><td>48 V DC, 60 W, an LED lamp</td></tr>
+<tr><td>Switching</td><td>100 kHz, discontinuous conduction, fixed on-time (guide 3)</td></tr>
+<tr><td>Output capacitor</td><td>2200 µF</td></tr>
+</table>
+<p>What you will measure in your own model:</p>
+<table>
+<thead><tr><th rowspan="2">Circuit</th><th colspan="2">Power factor</th><th colspan="2">Third harmonic, %</th><th rowspan="2">Highest transistor voltage at 230 V</th><th rowspan="2">Isolated from the mains</th></tr><tr><th>90&nbsp;V</th><th>230&nbsp;V</th><th>90&nbsp;V</th><th>230&nbsp;V</th></tr></thead>
+<tr><td>Buck</td><td>0.967</td><td>0.995</td><td>24.8</td><td>7.8</td><td>325 V</td><td>no</td></tr>
+<tr><td>Buck-boost</td><td>1.000</td><td>1.000</td><td>0.5</td><td>0.2</td><td>373 V</td><td>no</td></tr>
+<tr><td>Flyback, with leakage, clamp and voltage loop</td><td>1.000</td><td>0.999</td><td>1.6</td><td>3.9</td><td>511 V</td><td>yes</td></tr>
+<tr><td>LLC</td><td>not built</td><td>0.996</td><td>not built</td><td>not measured</td><td>325 V</td><td>yes</td></tr>
+</table>
+<p>The LLC converter was built for 230 V only. It gets its own small model in Step 11.</p>
+
+<h3>What this guide covers</h3>
+<table>
+<thead><tr><th>Topic</th><th>Idea</th><th>Calculation</th><th>In the model</th></tr></thead>
+<tr><td>Buck PFC and its dead zone</td><td>1</td><td>Parts A to C</td><td>Steps 2 to 4</td></tr>
+<tr><td>Buck-boost PFC</td><td>2</td><td>Part D</td><td>Step 5</td></tr>
+<tr><td>Single-stage flyback PFC, leakage and clamp</td><td>3</td><td>Parts E to G</td><td>Steps 6, 7, 10</td></tr>
+<tr><td>What one stage cannot do</td><td>4</td><td>Part H</td><td>Steps 8, 9, finished model</td></tr>
+<tr><td>LLC converter as PFC</td><td>5</td><td>Part I</td><td>Step 11</td></tr>
+</table>
+
+<h3>What you need</h3>
+<ul>
+<li>MATLAB with Simulink, Simscape and Simscape Electrical. Every step here was run in R2026b.</li>
+<li>The finished model <code>PFC_G6_Buck_SingleStage.slx</code>, in <code>02_Simulations_and_Calculations / MATLAB_Simulink / PFC_G6_Buck_SingleStage</code>, to compare with at the end.</li>
+<li>Patience: one run takes up to a minute. Save after every step.</li>
+</ul>
+
+<h3>How to work through it</h3>
+<ol>
+<li>Read the five ideas. They need no formula.</li>
+<li>Work out the numbers of Step 0 on paper. Every line of the calculation is shown.</li>
+<li>Read the chapter about the ten modules. It explains every part, with a worked example.</li>
+<li>Do the steps in order. You place every block and draw every wire with the mouse. There is no code to type.</li>
+<li>Run the model, read the displays, and compare with the green table.</li>
+</ol>
+<div class="box"><p><b>How to read a block table.</b></p>
+<ul>
+<li><b>Name:</b> click the text under the block and type this name. Several names in one row are several blocks with the same settings.</li>
+<li><b>Library:</b> where the block is in the Library Browser. A quicker way: double-click an empty spot in the model and type the block's name.</li>
+<li><b>Set:</b> double-click the block and enter these values. Everything not listed keeps its default.</li>
+<li><b>Ctrl+R:</b> how many times to press it. Each press turns the selected block a quarter turn clockwise.</li>
+</ul></div>
+
+<h2 class="new">Five ideas in plain words</h2>
+<figure>
+<svg viewBox="0 0 760 392" role="img" aria-label="The four circuits. One: buck with transistor in series, diode and choke. Two: buck-boost, transistor in series, choke to the minus line, diode to an output with reversed polarity. Three: flyback, transformer with two windings, transistor in the primary, diode in the secondary. Four: LLC, half bridge with two transistors, resonant capacitor and inductor, transformer and rectifier." font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#1c2430"><g transform="translate(6,4)"><text x="4" y="14" font-weight="700" font-size="13">1. Buck</text><text x="180" y="180" text-anchor="middle" fill="#c0392b">works only while |v| is above 48 V</text><path d="M38 44H100M128 44H176M224 44H298M38 150H298" stroke="#46525f" stroke-width="2" fill="none"/><path d="M152 44V150" stroke="#143f78" stroke-width="2" fill="none"/><rect x="4" y="38" width="34" height="118" rx="4" fill="#eef2f6" stroke="#46525f" stroke-width="2"/><path d="M10 97.0q5.500 -22 11 0q5.500 -22 11 0" stroke="#46525f" stroke-width="1.8" fill="none"/><text x="21" y="117.0" text-anchor="middle" font-size="11">|v|</text><rect x="100" y="33" width="28" height="22" rx="3" fill="#fff" stroke="#143f78" stroke-width="2"/><text x="114" y="48" text-anchor="middle" font-weight="600">Q1</text><path d="M144 105H160L152 91zM144 91H160" stroke="#143f78" stroke-width="2" fill="#fff"/><text x="165" y="102">D5</text><path d="M176 44q6 -13 12 0q6 -13 12 0q6 -13 12 0q6 -13 12 0" stroke="#143f78" stroke-width="2" fill="none"/><text x="200" y="32" text-anchor="middle">L1</text><path d="M260 44V88M249 88H271M249 95H271M260 95V150" stroke="#46525f" stroke-width="2" fill="none"/><path d="M298 44V78M298 116V150" stroke="#46525f" stroke-width="2" fill="none"/><rect x="289" y="78" width="18" height="38" fill="#fff" stroke="#46525f" stroke-width="2"/><text x="318" y="48">+</text><text x="318" y="154">−</text><text x="312" y="101">48 V</text><circle cx="152" cy="44" r="3" fill="#46525f"/><circle cx="152" cy="150" r="3" fill="#46525f"/></g><g transform="translate(392,4)"><text x="4" y="14" font-weight="700" font-size="13">2. Buck-boost</text><text x="180" y="180" text-anchor="middle" fill="#c0392b">always works, but the output is upside down</text><path d="M38 44H100M128 44H298M38 150H298" stroke="#46525f" stroke-width="2" fill="none"/><path d="M152 44V72M152 120V150" stroke="#143f78" stroke-width="2" fill="none"/><rect x="4" y="38" width="34" height="118" rx="4" fill="#eef2f6" stroke="#46525f" stroke-width="2"/><path d="M10 97.0q5.500 -22 11 0q5.500 -22 11 0" stroke="#46525f" stroke-width="1.8" fill="none"/><text x="21" y="117.0" text-anchor="middle" font-size="11">|v|</text><rect x="100" y="33" width="28" height="22" rx="3" fill="#fff" stroke="#143f78" stroke-width="2"/><text x="114" y="48" text-anchor="middle" font-weight="600">Q1</text><path d="M152 72q13 6 0 12q13 6 0 12q13 6 0 12q13 6 0 12" stroke="#143f78" stroke-width="2" fill="none"/><text x="166" y="100" text-anchor="start">L1</text><path d="M215 36V52L201 44zM201 36V52" stroke="#143f78" stroke-width="2" fill="#fff"/><text x="208" y="31" text-anchor="middle">D5</text><path d="M260 44V88M249 88H271M249 95H271M260 95V150" stroke="#46525f" stroke-width="2" fill="none"/><path d="M298 44V78M298 116V150" stroke="#46525f" stroke-width="2" fill="none"/><rect x="289" y="78" width="18" height="38" fill="#fff" stroke="#46525f" stroke-width="2"/><text x="318" y="48">−</text><text x="318" y="154">+</text><text x="312" y="101">48 V</text><circle cx="152" cy="44" r="3" fill="#46525f"/><circle cx="152" cy="150" r="3" fill="#46525f"/></g><g transform="translate(6,202)"><text x="4" y="14" font-weight="700" font-size="13">3. Flyback</text><text x="180" y="180" text-anchor="middle" fill="#c0392b">buck-boost with two windings: safe and any ratio</text><path d="M38 44H130V62M130 110V118M130 140V150H38" stroke="#46525f" stroke-width="2" fill="none"/><path d="M156 62V44H298M156 110V150H298" stroke="#46525f" stroke-width="2" fill="none"/><path d="M141 58V114M146 58V114" stroke="#46525f" stroke-width="1.6" fill="none"/><circle cx="121" cy="60" r="2.500" fill="#46525f"/><circle cx="165" cy="112" r="2.500" fill="#46525f"/><rect x="4" y="38" width="34" height="118" rx="4" fill="#eef2f6" stroke="#46525f" stroke-width="2"/><path d="M10 97.0q5.500 -22 11 0q5.500 -22 11 0" stroke="#46525f" stroke-width="1.8" fill="none"/><text x="21" y="117.0" text-anchor="middle" font-size="11">|v|</text><path d="M130 62q-13 6 0 12q-13 6 0 12q-13 6 0 12q-13 6 0 12" stroke="#143f78" stroke-width="2" fill="none"/><text x="114" y="90" text-anchor="end">n</text><path d="M156 62q13 6 0 12q13 6 0 12q13 6 0 12q13 6 0 12" stroke="#143f78" stroke-width="2" fill="none"/><text x="170" y="90" text-anchor="start">1</text><rect x="116" y="118" width="28" height="22" rx="3" fill="#fff" stroke="#143f78" stroke-width="2"/><text x="130" y="133" text-anchor="middle" font-weight="600">Q1</text><path d="M201 36V52L215 44zM215 36V52" stroke="#143f78" stroke-width="2" fill="#fff"/><text x="208" y="31" text-anchor="middle">D5</text><path d="M260 44V88M249 88H271M249 95H271M260 95V150" stroke="#46525f" stroke-width="2" fill="none"/><path d="M298 44V78M298 116V150" stroke="#46525f" stroke-width="2" fill="none"/><rect x="289" y="78" width="18" height="38" fill="#fff" stroke="#46525f" stroke-width="2"/><text x="318" y="48">+</text><text x="318" y="154">−</text><text x="312" y="101">48 V</text></g><g transform="translate(392,202)"><text x="4" y="14" font-weight="700" font-size="13">4. LLC</text><text x="180" y="180" text-anchor="middle" fill="#c0392b">two transistors and a resonant tank, one frequency for each |v|</text><path d="M38 44H72V56M72 78V116M72 138V150M38 150H186V123M72 97H84M91 97H98M146 97H160V75H186M91 88V106M84 88V106" stroke="#46525f" stroke-width="2" fill="none"/><path d="M186 75V75M186 75V123" stroke="#46525f" stroke-width="0.1" fill="none"/><path d="M197 71V127M202 71V127" stroke="#46525f" stroke-width="1.6" fill="none"/><path d="M212 75V44H298M212 123V150H298" stroke="#46525f" stroke-width="2" fill="none"/><path d="M172 75V75" stroke="#46525f" stroke-width="2" fill="none"/><rect x="4" y="38" width="34" height="118" rx="4" fill="#eef2f6" stroke="#46525f" stroke-width="2"/><path d="M10 97.0q5.500 -22 11 0q5.500 -22 11 0" stroke="#46525f" stroke-width="1.8" fill="none"/><text x="21" y="117.0" text-anchor="middle" font-size="11">|v|</text><rect x="58" y="56" width="28" height="22" rx="3" fill="#fff" stroke="#143f78" stroke-width="2"/><text x="72" y="71" text-anchor="middle" font-weight="600">Q1</text><rect x="58" y="116" width="28" height="22" rx="3" fill="#fff" stroke="#143f78" stroke-width="2"/><text x="72" y="131" text-anchor="middle" font-weight="600">Q2</text><text x="98" y="122" text-anchor="middle">C<tspan font-size="9" dy="2">r</tspan></text><path d="M98 97q6 -13 12 0q6 -13 12 0q6 -13 12 0q6 -13 12 0" stroke="#143f78" stroke-width="2" fill="none"/><text x="122" y="85" text-anchor="middle">L<tspan font-size="9" dy="2">r</tspan></text><path d="M186 75q-13 6 0 12q-13 6 0 12q-13 6 0 12q-13 6 0 12" stroke="#143f78" stroke-width="2" fill="none"/><text x="174" y="118" text-anchor="end">L<tspan font-size="9" dy="2">m</tspan></text><path d="M212 75q13 6 0 12q13 6 0 12q13 6 0 12q13 6 0 12" stroke="#143f78" stroke-width="2" fill="none"/><text x="226" y="103" text-anchor="start"></text><rect x="222" y="32" width="26" height="24" fill="#fff" stroke="#143f78" stroke-width="2"/><path d="M229 38V50L241 44zM241 38V50" stroke="#143f78" stroke-width="1.600" fill="#fff"/><text x="235" y="27" text-anchor="middle">4 diodes</text><path d="M260 44V88M249 88H271M249 95H271M260 95V150" stroke="#46525f" stroke-width="2" fill="none"/><path d="M298 44V78M298 116V150" stroke="#46525f" stroke-width="2" fill="none"/><rect x="289" y="78" width="18" height="38" fill="#fff" stroke="#46525f" stroke-width="2"/><text x="318" y="48">+</text><text x="318" y="154">−</text><text x="312" y="101">48 V</text><circle cx="72" cy="97" r="3" fill="#46525f"/><circle cx="72" cy="150" r="3" fill="#46525f"/></g></svg>
+<figcaption>The four circuits. The box on the left is the mains with its diode bridge. It delivers |v|, a chain of half waves.</figcaption>
+</figure>
+<figure>
+<svg viewBox="0 0 760 176" role="img" aria-label="Line current during one half wave. Buck at 90 volts: zero until 22 degrees, then a rounded pulse, zero again after 158 degrees. Buck at 230 volts: almost a sine wave with two short gaps. Buck-boost and flyback: a clean sine wave." font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#1c2430"><text x="130" y="18" text-anchor="middle" font-weight="700">Buck, 90 V AC</text><rect x="30.0" y="42" width="24.6" height="88" fill="#f6dcd8"/><rect x="205.4" y="42" width="24.6" height="88" fill="#f6dcd8"/><path d="M30.0 99.8H230.0" stroke="#c0392b" stroke-width="1.2" fill="none" stroke-dasharray="5 4"/><text x="130.0" y="94.8" text-anchor="middle" fill="#c0392b">48 V</text><path d="M30.0 130H230.0" stroke="#c4ccd4" stroke-width="1" fill="none"/><path d="M30.0 130L30.0 130.0L34.4 124.4L38.9 118.9L43.3 113.4L47.8 107.9L52.2 102.6L56.7 97.5L61.1 92.4L65.6 87.6L70.0 83.0L74.4 78.6L78.9 74.4L83.3 70.5L87.8 67.0L92.2 63.7L96.7 60.7L101.1 58.1L105.6 55.8L110.0 53.9L114.4 52.4L118.9 51.2L123.3 50.4L127.8 50.0L132.2 50.0L136.7 50.4L141.1 51.2L145.6 52.4L150.0 53.9L154.4 55.8L158.9 58.1L163.3 60.7L167.8 63.7L172.2 67.0L176.7 70.5L181.1 74.4L185.6 78.6L190.0 83.0L194.4 87.6L198.9 92.4L203.3 97.5L207.8 102.6L212.2 107.9L216.7 113.4L221.1 118.9L225.6 124.4L230.0 130.0" stroke="#9aa5b1" stroke-width="1.6" fill="none"/><path d="M30.0 130L30.0 130.0L32.2 130.0L34.4 130.0L36.7 130.0L38.9 130.0L41.1 130.0L43.3 130.0L45.6 130.0L47.8 130.0L50.0 130.0L52.2 130.0L54.4 130.0L56.7 126.2L58.9 122.1L61.1 118.1L63.3 114.2L65.6 110.4L67.8 106.6L70.0 102.9L72.2 99.4L74.4 95.9L76.7 92.5L78.9 89.2L81.1 86.0L83.3 83.0L85.6 80.0L87.8 77.2L90.0 74.5L92.2 72.0L94.4 69.5L96.7 67.2L98.9 65.0L101.1 63.0L103.3 61.1L105.6 59.4L107.8 57.7L110.0 56.3L112.2 55.0L114.4 53.8L116.7 52.8L118.9 52.0L121.1 51.2L123.3 50.7L125.6 50.3L127.8 50.1L130.0 50.0L132.2 50.1L134.4 50.3L136.7 50.7L138.9 51.2L141.1 52.0L143.3 52.8L145.6 53.8L147.8 55.0L150.0 56.3L152.2 57.7L154.4 59.4L156.7 61.1L158.9 63.0L161.1 65.0L163.3 67.2L165.6 69.5L167.8 72.0L170.0 74.5L172.2 77.2L174.4 80.0L176.7 83.0L178.9 86.0L181.1 89.2L183.3 92.5L185.6 95.9L187.8 99.4L190.0 102.9L192.2 106.6L194.4 110.4L196.7 114.2L198.9 118.1L201.1 122.1L203.3 126.2L205.6 130.0L207.8 130.0L210.0 130.0L212.2 130.0L214.4 130.0L216.7 130.0L218.9 130.0L221.1 130.0L223.3 130.0L225.6 130.0L227.8 130.0L230.0 130.0" stroke="#143f78" stroke-width="2.6" fill="none"/><text x="130" y="152" text-anchor="middle">sleeps 25 % of the time</text><text x="380" y="18" text-anchor="middle" font-weight="700">Buck, 230 V AC</text><rect x="280.0" y="42" width="9.5" height="88" fill="#f6dcd8"/><rect x="470.5" y="42" width="9.5" height="88" fill="#f6dcd8"/><path d="M280.0 118.2H480.0" stroke="#c0392b" stroke-width="1.2" fill="none" stroke-dasharray="5 4"/><text x="380.0" y="113.2" text-anchor="middle" fill="#c0392b">48 V</text><path d="M280.0 130H480.0" stroke="#c4ccd4" stroke-width="1" fill="none"/><path d="M280.0 130L280.0 130.0L284.4 124.4L288.9 118.9L293.3 113.4L297.8 107.9L302.2 102.6L306.7 97.5L311.1 92.4L315.6 87.6L320.0 83.0L324.4 78.6L328.9 74.4L333.3 70.5L337.8 67.0L342.2 63.7L346.7 60.7L351.1 58.1L355.6 55.8L360.0 53.9L364.4 52.4L368.9 51.2L373.3 50.4L377.8 50.0L382.2 50.0L386.7 50.4L391.1 51.2L395.6 52.4L400.0 53.9L404.4 55.8L408.9 58.1L413.3 60.7L417.8 63.7L422.2 67.0L426.7 70.5L431.1 74.4L435.6 78.6L440.0 83.0L444.4 87.6L448.9 92.4L453.3 97.5L457.8 102.6L462.2 107.9L466.7 113.4L471.1 118.9L475.6 124.4L480.0 130.0" stroke="#9aa5b1" stroke-width="1.6" fill="none"/><path d="M280.0 130L280.0 130.0L282.2 130.0L284.4 130.0L286.7 130.0L288.9 130.0L291.1 127.6L293.3 124.4L295.6 121.2L297.8 118.0L300.0 114.9L302.2 111.8L304.4 108.7L306.7 105.7L308.9 102.7L311.1 99.8L313.3 96.9L315.6 94.1L317.8 91.4L320.0 88.7L322.2 86.1L324.4 83.5L326.7 81.1L328.9 78.7L331.1 76.4L333.3 74.1L335.6 72.0L337.8 69.9L340.0 67.9L342.2 66.1L344.4 64.3L346.7 62.6L348.9 61.0L351.1 59.5L353.3 58.1L355.6 56.8L357.8 55.7L360.0 54.6L362.2 53.6L364.4 52.8L366.7 52.1L368.9 51.4L371.1 50.9L373.3 50.5L375.6 50.2L377.8 50.1L380.0 50.0L382.2 50.1L384.4 50.2L386.7 50.5L388.9 50.9L391.1 51.4L393.3 52.1L395.6 52.8L397.8 53.6L400.0 54.6L402.2 55.7L404.4 56.8L406.7 58.1L408.9 59.5L411.1 61.0L413.3 62.6L415.6 64.3L417.8 66.1L420.0 67.9L422.2 69.9L424.4 72.0L426.7 74.1L428.9 76.4L431.1 78.7L433.3 81.1L435.6 83.5L437.8 86.1L440.0 88.7L442.2 91.4L444.4 94.1L446.7 96.9L448.9 99.8L451.1 102.7L453.3 105.7L455.6 108.7L457.8 111.8L460.0 114.9L462.2 118.0L464.4 121.2L466.7 124.4L468.9 127.6L471.1 130.0L473.3 130.0L475.6 130.0L477.8 130.0L480.0 130.0" stroke="#143f78" stroke-width="2.6" fill="none"/><text x="380" y="152" text-anchor="middle">sleeps 9 % of the time</text><text x="630" y="18" text-anchor="middle" font-weight="700">Buck-boost and flyback</text><path d="M530.0 130H730.0" stroke="#c4ccd4" stroke-width="1" fill="none"/><path d="M530.0 130L530.0 130.0L534.4 124.4L538.9 118.9L543.3 113.4L547.8 107.9L552.2 102.6L556.7 97.5L561.1 92.4L565.6 87.6L570.0 83.0L574.4 78.6L578.9 74.4L583.3 70.5L587.8 67.0L592.2 63.7L596.7 60.7L601.1 58.1L605.6 55.8L610.0 53.9L614.4 52.4L618.9 51.2L623.3 50.4L627.8 50.0L632.2 50.0L636.7 50.4L641.1 51.2L645.6 52.4L650.0 53.9L654.4 55.8L658.9 58.1L663.3 60.7L667.8 63.7L672.2 67.0L676.7 70.5L681.1 74.4L685.6 78.6L690.0 83.0L694.4 87.6L698.9 92.4L703.3 97.5L707.8 102.6L712.2 107.9L716.7 113.4L721.1 118.9L725.6 124.4L730.0 130.0" stroke="#9aa5b1" stroke-width="1.6" fill="none"/><path d="M530.0 130L530.0 130.0L532.2 127.2L534.4 124.4L536.7 121.6L538.9 118.9L541.1 116.1L543.3 113.4L545.6 110.6L547.8 107.9L550.0 105.3L552.2 102.6L554.4 100.0L556.7 97.5L558.9 94.9L561.1 92.4L563.3 90.0L565.6 87.6L567.8 85.3L570.0 83.0L572.2 80.7L574.4 78.6L576.7 76.5L578.9 74.4L581.1 72.5L583.3 70.5L585.6 68.7L587.8 67.0L590.0 65.3L592.2 63.7L594.4 62.2L596.7 60.7L598.9 59.4L601.1 58.1L603.3 56.9L605.6 55.8L607.8 54.8L610.0 53.9L612.2 53.1L614.4 52.4L616.7 51.7L618.9 51.2L621.1 50.8L623.3 50.4L625.6 50.2L627.8 50.0L630.0 50.0L632.2 50.0L634.4 50.2L636.7 50.4L638.9 50.8L641.1 51.2L643.3 51.7L645.6 52.4L647.8 53.1L650.0 53.9L652.2 54.8L654.4 55.8L656.7 56.9L658.9 58.1L661.1 59.4L663.3 60.7L665.6 62.2L667.8 63.7L670.0 65.3L672.2 67.0L674.4 68.7L676.7 70.5L678.9 72.5L681.1 74.4L683.3 76.5L685.6 78.6L687.8 80.7L690.0 83.0L692.2 85.3L694.4 87.6L696.7 90.0L698.9 92.4L701.1 94.9L703.3 97.5L705.6 100.0L707.8 102.6L710.0 105.3L712.2 107.9L714.4 110.6L716.7 113.4L718.9 116.1L721.1 118.9L723.3 121.6L725.6 124.4L727.8 127.2L730.0 130.0" stroke="#143f78" stroke-width="2.6" fill="none"/><text x="630" y="152" text-anchor="middle">never sleeps</text><text x="380" y="173" text-anchor="middle" fill="#46525f">grey: line voltage, blue: line current, red area: no current possible</text></svg>
+<figcaption>The line current during one half wave.</figcaption>
+</figure>
+
+<h3>Idea 1. Buck: a slide that needs height</h3>
+<p>A child on a slide goes down by itself, but only if the top is higher than the bottom. Twice in each cycle the mains goes down to zero. While it is lower than the lamp voltage, there is no slide, and nothing moves.</p>
+<table class="tight">
+<thead><tr><th>Slide</th><th>Buck PFC</th></tr></thead>
+<tr><td>Height of the top</td><td>Mains voltage at this moment, |v|</td></tr>
+<tr><td>Height of the bottom</td><td>Output voltage, 48 V</td></tr>
+<tr><td>No child moves</td><td>Dead zone: no mains current</td></tr>
+<tr><td>A lower bottom</td><td>Lower output voltage: a shorter dead zone</td></tr>
+</table>
+<p><b>What happens.</b> A buck converter can only make a voltage smaller. Around each zero crossing the mains is below 48 V, and the current is zero. At 90 V this is 25 % of the time, at 230 V only 9 %. The current has gaps, so the power factor falls below 1.</p>
+<div class="box"><p><b>Remember:</b> the buck PFC sleeps while |v| is below V<sub>o</sub>. The lower the output voltage, the better the current.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “With gaps in the current, it can never pass the harmonics standard.” It can. The limits allow some distortion, and 48 V is low enough. But with an output of 80 V it fails at 90 V AC, as practice project 1 shows.</p></div>
+
+<h3>Idea 2. Buck-boost: a bucket that is never connected to both sides</h3>
+<p>You carry water with a bucket. First you fill it at the tap. Then you walk away and empty it into the tank. Tap and tank are never connected. So it does not matter whether the tank stands higher or lower than the tap.</p>
+<table class="tight">
+<thead><tr><th>Bucket</th><th>Buck-boost</th></tr></thead>
+<tr><td>Bucket</td><td>Choke</td></tr>
+<tr><td>Filling for the same time, each time</td><td>Fixed on-time</td></tr>
+<tr><td>Strong or weak tap</td><td>High or low |v|</td></tr>
+<tr><td>Emptying over the rim</td><td>The output is upside down</td></tr>
+</table>
+<p><b>What happens.</b> In the on time only the mains charges the choke. The current grows in proportion to |v|, from zero, always for the same time. So its average is proportional to |v|, too. That is what a resistor does. The power factor is 1, without any current sensor or current loop.</p>
+<div class="box"><p><b>Remember:</b> buck-boost + fixed on-time + current back to zero = the mains sees a resistor.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “So the buck-boost is simply better than the buck.” Its transistor must hold the mains <b>and</b> the output voltage. All of the energy goes through the choke, so the currents are larger. And plus and minus of the output are swapped.</p></div>
+
+<h3>Idea 3. Flyback: a bucket with two handles</h3>
+<p>Now the bucket has two handles. One person fills it on this side of a wall, another person empties it on the other side. They never touch each other. If the tank needs little pressure and much water, the second handle is made for that.</p>
+<table class="tight">
+<thead><tr><th>Bucket</th><th>Flyback</th></tr></thead>
+<tr><td>Two handles</td><td>Two windings on one core</td></tr>
+<tr><td>The wall</td><td>Safety isolation between mains and lamp</td></tr>
+<tr><td>Different handles</td><td>Turns ratio n</td></tr>
+<tr><td>Some water splashes out at each handover</td><td>Leakage inductance</td></tr>
+<tr><td>A small gutter that catches it</td><td>Clamp: diode, capacitor, resistor</td></tr>
+</table>
+<p><b>What happens.</b> A flyback is a buck-boost whose choke has a second winding. The output is isolated and can be used the right way up. But the two windings are never coupled perfectly. A small part of the energy cannot cross the wall. If you do not catch it, it drives the transistor voltage above 1000 V.</p>
+<div class="box"><p><b>Remember:</b> flyback = buck-boost + isolation + a clamp. It is the standard circuit for lamps up to about 100 W.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “The flyback has a transformer.” A transformer passes the energy on at once. This part <b>stores</b> it first and passes it on later. It is a choke with two windings, and it needs an air gap.</p></div>
+
+<h3>Idea 4. One stage: one person cannot be cook and waiter at the same time</h3>
+<p>Guests want their soup at a steady pace. The market delivers vegetables only in two bursts per cycle. With a cook and a waiter there is a kitchen with a store between them, and nobody notices. If one person does both, the guests feel every burst.</p>
+<table class="tight">
+<thead><tr><th>Restaurant</th><th>Converter</th></tr></thead>
+<tr><td>Bursts of the market</td><td>Mains power: zero to double, 100 times a second</td></tr>
+<tr><td>Kitchen store</td><td>400 V bus capacitor of the two-stage design</td></tr>
+<tr><td>No store</td><td>Only the output capacitor is left</td></tr>
+<tr><td>Guests feel the bursts</td><td>100 Hz ripple on the lamp voltage</td></tr>
+</table>
+<p><b>What happens.</b> A clean mains current means pulsing power. A quiet output needs constant power. One stage has only one knob, the on-time. If the controller reacts quickly to the ripple of the output, it spoils the mains current. If it reacts slowly, the ripple stays. And when the mains fails, the lamp goes dark within some 20 ms.</p>
+<div class="box"><p><b>Remember:</b> one stage gives you a clean mains current <b>or</b> a quiet output, never both. The voltage loop must be slow, below about 10 Hz.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “A faster controller improves the output.” Step 9 makes the loop ten times faster. The ripple hardly changes, but the third harmonic grows from 4 % to 34 % and breaks the limit.</p></div>
+
+<h3>Idea 5. LLC: a swing with the right push</h3>
+<p>You push a child on a swing. If you push in the natural rhythm, a small push keeps it going. If you change the rhythm, the swing goes higher or lower with the same push.</p>
+<table class="tight">
+<thead><tr><th>Swing</th><th>LLC</th></tr></thead>
+<tr><td>Swing</td><td>Resonant tank: C<sub>r</sub>, L<sub>r</sub> and L<sub>m</sub></td></tr>
+<tr><td>Rhythm of the push</td><td>Switching frequency</td></tr>
+<tr><td>Height of the swing</td><td>Voltage gain</td></tr>
+<tr><td>Weak pushes, slower rhythm, same height</td><td>Low |v|, lower frequency, still 48 V</td></tr>
+</table>
+<p><b>What happens.</b> The LLC converter normally runs from a constant 400 V. Here it runs from |v|, which changes from 0 V to 325 V and back in 10 ms. The controller moves the frequency from 48 kHz near the zero crossing to 96 kHz at the crest, so that the tank gives exactly the gain that is needed. Its transistors turn on at almost no voltage, so it wastes little.</p>
+<div class="box"><p><b>Remember:</b> in the LLC PFC the frequency is the knob. Low |v| needs a high gain, and a high gain needs a low frequency.</p></div>
+<div class="box ask"><p><b>Common mistake:</b> “Lower frequency always gives more gain.” Only down to the peak of the gain curve. Below it the gain falls again, and the transistors lose their soft turn-on. So the frequency needs a lower limit.</p></div>
+
+<h2 class="new">Step 0. Predict the answer first</h2>
+<h3>Given values</h3>
+<given>
+P | 60 W | Power of the lamp | P=60
+V_o | 48 V | Output voltage | Vo=48
+V_{ac} | 90 V | Lowest line voltage, RMS. The highest is 264 V | U=90
+f_l | 50 Hz | Line frequency | fl=50
+f_s | 100 kHz | Switching frequency | fs=100e3
+P_{in} | 66 W | Input power, a first guess with 91 % efficiency | Pin=66
+L | 33 µH | Choke of buck and buck-boost | L=33e-6
+L_m | 80 µH | Magnetizing inductance of the flyback transformer | Lm=80e-6
+n | 2 | Turns ratio of the flyback, primary to secondary | n=2
+C | 2200 µF | Output capacitor | C=2200e-6
+L_{lk} | 1.2 µH | Leakage inductance, 1.5 % of 80 µH | Llk=1.2e-6
+R_{cl} | 8.2 kΩ | Resistor of the clamp | Rcl=8200
+</given>
+<h3>How each calculation is written</h3>
+<p>Every calculation has the same order: what you look for, the formula, the numbers put in, one line of arithmetic at a time, and the result with its unit. Put every value in basic units first: 33 µH is 33 × 10<sup>−6</sup> H.</p>
+<h3>Part A. What all circuits have in common</h3>
+<calc>
+# Peak of the mains voltage
+eq: \hat V = \sqrt2\times90 = 127.3\ \text{V}
+chk: Vp = sqrt(2)*U ~ 127.3
+eq: \hat V = \sqrt2\times230 = 325.3\ \text{V}
+chk: Vph = sqrt(2)*230 ~ 325.3
+# Switching period
+eq: T_s = \frac{1}{f_s} = \frac{1}{100\,000} = 10\ \mu\text{s}
+chk: Ts = 1/fs ~ 1e-5
+# Resistance of the lamp
+eq: R = \frac{V_o^2}{P} = \frac{48^2}{60} = 38.4\ \Omega
+chk: Rl = Vo**2/P ~ 38.4
+# Ripple of the output
+The power from the mains swings between 0 and 2P, 100 times a second. Only the output capacitor can smooth it. Peak to peak:
+eq: \Delta V = \frac{P}{2\pi f_l\,C\,V_o} = \frac{60}{314.2\times2200\times10^{-6}\times48} = 1.81\ \text{V}
+chk: dV = P/(2*pi*fl*C*Vo) ~ 1.81
+</calc>
+<p>This ripple is the same in every single-stage circuit. It depends on power, capacitor and output voltage, but not on the circuit.</p>
+<h3>Part B. Buck: the dead zone and the on-time</h3>
+<calc>
+# When does the current start?
+When the mains reaches 48 V:
+eq: m = \frac{V_o}{\hat V} = \frac{48}{127.3} = 0.377
+chk: m = Vo/Vp ~ 0.377
+eq: \theta_1 = \arcsin 0.377 = 22.2^\circ = 0.387\ \text{rad}
+chk: t1 = asin(m) ~ 0.3868
+eq: \frac{2\times22.2}{180} = 25\ \%\ \text{of the time without current}
+chk: dz = 2*t1/pi*100 ~ 24.6
+At 230 V:
+eq: m = \frac{48}{325.3} = 0.148
+chk: mh = Vo/Vph ~ 0.1476
+eq: \theta_1 = 8.5^\circ = 0.148\ \text{rad}
+chk: t1h = asin(mh) ~ 0.1481
+# Line current in one switching period
+While the transistor is on, the voltage across the choke is |v| − V<sub>o</sub>. The current rises from zero for the time D·T<sub>s</sub>:
+eq: I_{pk} = \frac{(|v|-V_o)\,D\,T_s}{L}
+The mains only sees this rising triangle. Its average over the whole period is height times D, divided by 2:
+eq: i = \frac{I_{pk}\,D}{2} = \frac{D^2\,T_s}{2L}\,(|v|-V_o)
+D stays the same during the whole half wave. So write it as
+eq: i = K\,(\sin\theta-m)
+with
+eq: K = \frac{D^2\,T_s\,\hat V}{2L}
+# Power
+Only the part of the current that looks like the voltage carries power. Its size, compared with K, is
+eq: b_1 = \frac{\pi-2\theta_1-\sin2\theta_1}{\pi}
+At 90 V:
+eq: b_1 = \frac{3.142-0.774-0.699}{3.142} = 0.531
+chk: b1 = (pi-2*t1-sin(2*t1))/pi ~ 0.5315
+The power is half of voltage peak times current peak:
+eq: P_{in} = \frac{\hat V\,K\,b_1}{2}
+Solve for K:
+eq: K = \frac{2\times66}{127.3\times0.531} = 1.95\ \text{A}
+chk: K = 2*Pin/(Vp*b1) ~ 1.951
+# On-time
+eq: D = \sqrt{\frac{2\,L\,K}{T_s\,\hat V} } = \sqrt{\frac{2\times33\times10^{-6}\times1.95}{10^{-5}\times127.3} } = \sqrt{0.101} = 0.318
+chk: D = sqrt(2*L*K/(Ts*Vp)) ~ 0.318
+eq: t_{on} = 0.318\times10\ \mu\text{s} = 3.2\ \mu\text{s}
+chk: ton = D*Ts ~ 3.18e-6
+# Highest current
+eq: I_{pk} = \frac{(127.3-48)\times3.18\times10^{-6} }{33\times10^{-6} } = 7.6\ \text{A}
+chk: Ipk = (Vp-Vo)*D*Ts/L ~ 7.64
+# Does the current get back to zero in time?
+In the off time only V<sub>o</sub> pulls the current down. It is back at zero after the share D(|v|/V<sub>o</sub>) of the period. At the crest:
+eq: D\,\frac{\hat V}{V_o} = \frac{0.318}{0.377} = 0.84
+chk: dcm = D/m ~ 0.843
+Below 1, so yes. That is why the choke is only 33 µH.
+# At 230 V
+eq: b_1 = \frac{3.142-0.296-0.292}{3.142} = 0.813
+chk: b1h = (pi-2*t1h-sin(2*t1h))/pi ~ 0.8128
+eq: K = \frac{132}{325.3\times0.813} = 0.499\ \text{A}
+chk: Kh = 2*Pin/(Vph*b1h) ~ 0.499
+eq: D = \sqrt{\frac{66\times10^{-6}\times0.499}{10^{-5}\times325.3} } = 0.101
+chk: Dh = sqrt(2*L*Kh/(Ts*Vph)) ~ 0.1006
+eq: I_{pk} = \frac{(325.3-48)\times1.01\times10^{-6} }{33\times10^{-6} } = 8.5\ \text{A}
+chk: Ipkh = (Vph-Vo)*Dh*Ts/L ~ 8.46
+</calc>
+<h3>Part C. Buck: power factor and harmonics</h3>
+<calc>
+# RMS value of K(sin θ − m) with its gaps
+eq: x^2 = \frac{(\pi-2\theta_1)\left(\frac12+m^2\right)-\frac32\sin2\theta_1}{\pi}
+At 90 V:
+eq: x^2 = \frac{2.368\times0.642-1.048}{3.142} = 0.151
+chk: x2 = ((pi-2*t1)*(0.5+m**2)-1.5*sin(2*t1))/pi ~ 0.1506
+eq: x = \sqrt{0.151} = 0.388
+chk: x = sqrt(x2) ~ 0.388
+# Power factor
+eq: PF = \frac{b_1}{\sqrt2\,x} = \frac{0.531}{1.414\times0.388} = 0.968
+chk: PF = b1/(sqrt(2)*x) ~ 0.968
+# Total harmonic distortion
+eq: THD = \sqrt{\frac{1}{PF^2}-1} = \sqrt{\frac{1}{0.938}-1} = 0.257 = 25.7\ \%
+chk: THD = sqrt(1/PF**2-1) ~ 0.257
+# Third harmonic
+eq: b_3 = \frac{2}{\pi}\left(\frac{\sin4\theta_1}{4}-\frac{\sin2\theta_1}{2}-\frac{2m\cos3\theta_1}{3}\right)
+eq: b_3 = 0.637\times(0.250-0.349-0.100) = -0.127
+chk: b3 = -2/pi*(sin(4*t1)/4-sin(2*t1)/2-2*m*cos(3*t1)/3) ~ 0.1272
+eq: \frac{|b_3|}{b_1} = \frac{0.127}{0.531} = 23.9\ \%
+chk: h3 = b3/b1*100 ~ 23.9
+# Is that allowed?
+Lamps above 25 W belong to class C of IEC 61000-3-2. The limit for the third harmonic is 30 % times the power factor [5]:
+eq: 30\times0.968 = 29\ \%
+chk: lim = 30*PF ~ 29.0
+23.9 % is below 29 %. The fifth harmonic, calculated in the same way, is 8.9 %, and its limit is 10 %. The buck passes, but without much reserve.
+chk: h5 = -200/pi*(sin(6*t1)/6-sin(4*t1)/4-2*m*cos(5*t1)/5)/b1 ~ 8.9
+# At 230 V
+eq: PF = 0.996
+chk: xh = sqrt(((pi-2*t1h)*(0.5+mh**2)-1.5*sin(2*t1h))/pi) ~ 0.577
+chk: PFh = b1h/(sqrt(2)*xh) ~ 0.996
+eq: THD = 9.3\ \%
+chk: THDh = 100*sqrt(1/PFh**2-1) ~ 9.3
+eq: \frac{|b_3|}{b_1} = 7.5\ \%
+chk: h3h = -200/pi*(sin(4*t1h)/4-sin(2*t1h)/2-2*mh*cos(3*t1h)/3)/b1h ~ 7.46
+</calc>
+<h3>Part D. Buck-boost: a resistor</h3>
+<calc>
+# Line current in one switching period
+Now the full |v| is across the choke, and nothing works against it:
+eq: i = \frac{D^2\,T_s}{2L}\,|v| = \frac{|v|}{R_e}
+with
+eq: R_e = \frac{2L}{D^2\,T_s}
+That is Ohm's law. No gap, no distortion: PF = 1.
+# Which resistance is needed?
+eq: R_e = \frac{V_{ac}^2}{P_{in} } = \frac{8100}{66} = 123\ \Omega
+chk: Re = U**2/Pin ~ 122.7
+# On-time at 90 V
+eq: D = \sqrt{\frac{2L}{R_e\,T_s} } = \sqrt{\frac{66\times10^{-6} }{123\times10^{-5} } } = 0.232
+chk: Db = sqrt(2*L/(Re*Ts)) ~ 0.232
+# Highest current
+eq: I_{pk} = \frac{127.3\times2.32\times10^{-6} }{33\times10^{-6} } = 8.9\ \text{A}
+chk: Ib = Vp*Db*Ts/L ~ 8.94
+# Back to zero in time?
+On time and fall time together, at the crest:
+eq: D\left(1+\frac{\hat V}{V_o}\right) = 0.232\times(1+2.65) = 0.85
+chk: dcb = Db*(1+Vp/Vo) ~ 0.847
+# At 230 V
+eq: R_e = \frac{52\,900}{66} = 802\ \Omega
+chk: Reh = 230**2/Pin ~ 801.5
+eq: D = \sqrt{\frac{66\times10^{-6} }{802\times10^{-5} } } = 0.091
+chk: Dbh = sqrt(2*L/(Reh*Ts)) ~ 0.0907
+# What must the transistor hold?
+While the diode conducts, the mains and the output voltage are in series:
+eq: V_{Q} = \hat V+V_o = 325+48 = 373\ \text{V}
+chk: Vqb = Vph+Vo ~ 373.3
+In the buck it was only 325 V.
+</calc>
+<h3>Part E. Flyback: the same with a turns ratio</h3>
+<calc>
+# On-time at 90 V
+The same formula, with 80 µH:
+eq: D = \sqrt{\frac{2L_m}{R_e\,T_s} } = \sqrt{\frac{160\times10^{-6} }{123\times10^{-5} } } = 0.361
+chk: Df = sqrt(2*Lm/(Re*Ts)) ~ 0.361
+# Highest primary current
+eq: I_{pk} = \frac{127.3\times3.61\times10^{-6} }{80\times10^{-6} } = 5.7\ \text{A}
+chk: If = Vp*Df*Ts/Lm ~ 5.74
+# Highest secondary current
+The ampere-turns stay the same at the handover:
+eq: I_{s,pk} = n\,I_{pk} = 2\times5.74 = 11.5\ \text{A}
+chk: Is = n*If ~ 11.5
+# Back to zero in time?
+Seen from the primary, the output looks like n·V<sub>o</sub> = 96 V:
+eq: D\left(1+\frac{\hat V}{n\,V_o}\right) = 0.361\times(1+1.33) = 0.84
+chk: dcf = Df*(1+Vp/(n*Vo)) ~ 0.84
+# At 230 V
+eq: D = \sqrt{\frac{160\times10^{-6} }{802\times10^{-5} } } = 0.141
+chk: Dfh = sqrt(2*Lm/(Reh*Ts)) ~ 0.141
+eq: I_{pk} = \frac{325.3\times1.41\times10^{-6} }{80\times10^{-6} } = 5.7\ \text{A}
+chk: Ifh = Vph*Dfh*Ts/Lm ~ 5.74
+# Voltages, without leakage inductance
+eq: V_{Q} = \hat V+n\,V_o = 325+96 = 421\ \text{V}
+chk: Vqf = Vph+n*Vo ~ 421.3
+The output diode must block, while the transistor is on:
+eq: V_{D5} = V_o+\frac{\hat V}{n} = 48+163 = 211\ \text{V}
+chk: Vd5 = Vo+Vph/n ~ 210.6
+</calc>
+<h3>Part F. Flyback: the losses at 90 V</h3>
+<calc>
+# Bridge
+Two diodes of 0.8 V, and the average of the line current:
+eq: I = \frac{66}{90} = 0.733\ \text{A RMS}
+chk: I = Pin/U ~ 0.733
+eq: I_{av} = \frac{2\sqrt2}{\pi}\times0.733 = 0.660\ \text{A}
+chk: Iav = 2*sqrt(2)/pi*I ~ 0.660
+eq: P_B = 2\times0.8\times0.660 = 1.06\ \text{W}
+chk: PB = 1.6*Iav ~ 1.056
+# RMS current of the primary
+A triangle with the share D has the mean square I²D/3. Over a half wave the peak follows the sine, which gives one more factor of one half:
+eq: I_1^2 = \frac{I_{pk}^2\,D}{6} = \frac{5.74^2\times0.361}{6} = 1.98\ \text{A}^2
+chk: I12 = If**2*Df/6 ~ 1.98
+Two bridge diodes of 0.05 Ω, transistor 0.3 Ω, winding 0.05 Ω:
+eq: P_R = 0.45\times1.98 = 0.89\ \text{W}
+chk: PR = 0.45*I12 ~ 0.892
+# Output diode
+eq: I_o = \frac{60}{48} = 1.25\ \text{A}
+chk: Io = P/Vo ~ 1.25
+eq: P_{D5} = 0.6\times1.25 = 0.75\ \text{W}
+chk: PD = 0.6*Io ~ 0.75
+Its 0.03 Ω add 0.27 W, and the winding carries the magnetizing current in the fall time, too: 0.11 W.
+chk: I22 = Is**2*Df*Vp/96*4/(3*pi)/3 ~ 8.95
+chk: PRs = 0.03*I22 ~ 0.268
+chk: PRm = 0.05*I22/4 ~ 0.112
+# Together
+eq: P_{loss} = 1.06+0.89+0.75+0.27+0.11 = 3.08\ \text{W}
+chk: Pl = PB+PR+PD+PRs+PRm ~ 3.08
+</calc>
+<p>Switching losses and core losses come on top. This guide does not simulate them.</p>
+<h3>Part G. Leakage inductance and clamp</h3>
+<calc>
+# Energy that cannot cross the wall, at the crest of 230 V
+eq: E = \frac{L_{lk}\,I_{pk}^2}{2} = \frac{1.2\times10^{-6}\times5.74^2}{2} = 19.8\ \mu\text{J}
+chk: E = Llk*Ifh**2/2 ~ 19.8e-6
+eq: P = E\,f_s = 1.98\ \text{W}
+chk: Plk = E*fs ~ 1.98
+# Without a clamp
+This energy goes into the capacitance of the transistor, about 100 pF:
+eq: \Delta V = I_{pk}\sqrt{\frac{L_{lk} }{C_{oss} } } = 5.74\times\sqrt{\frac{1.2\times10^{-6} }{100\times10^{-12} } } = 629\ \text{V}
+chk: dVs = Ifh*sqrt(Llk/100e-12) ~ 629
+eq: V_Q = 421+629 = 1050\ \text{V}
+chk: Vn = Vqf+dVs ~ 1050
+No normal transistor survives that.
+# With the clamp
+While the leakage inductance empties itself into the clamp, the transformer pushes some energy after it. The clamp gets more than E, by the factor V<sub>c</sub>/(V<sub>c</sub> − nV<sub>o</sub>). The resistor turns all of it into heat:
+eq: \frac{V_c^2}{R_{cl} } = P\,\frac{V_c}{V_c-n V_o}
+Multiply by R<sub>cl</sub>, divide by V<sub>c</sub>:
+eq: V_c\,(V_c-96) = 1.98\times8200 = 16\,230
+chk: q = Plk*Rcl ~ 16230
+A quadratic equation:
+eq: V_c = 48+\sqrt{48^2+16\,230} = 48+136 = 184\ \text{V}
+chk: Vc = 48+sqrt(48**2+q) ~ 184
+# Highest transistor voltage
+eq: V_Q = 325+184 = 509\ \text{V}
+chk: Vq = Vph+Vc ~ 509
+At 264 V:
+eq: V_Q = 373+184 = 557\ \text{V}
+chk: Vq2 = sqrt(2)*264+Vc ~ 557
+A transistor for 650 V has 93 V of reserve. 700 V or 800 V are the common choice.
+# Heat of the clamp resistor
+At the crest:
+eq: \frac{184^2}{8200} = 4.1\ \text{W}
+chk: Pc = Vc**2/Rcl ~ 4.14
+Near the zero crossing V<sub>c</sub> falls to 96 V, which gives 1.1 W. Halfway, at 45°, it is 150 V and 2.8 W. The average of a smooth curve is close to (first + 4 × middle + last) / 6:
+chk: Pc0 = 96**2/Rcl ~ 1.124
+chk: Vcm = 48+sqrt(48**2+q/2) ~ 150
+chk: Pcm = Vcm**2/Rcl ~ 2.75
+eq: P_{cl} = \frac{1.1+4\times2.8+4.1}{6} = 2.7\ \text{W}
+chk: Pca = (Pc0+4*Pcm+Pc)/6 ~ 2.71
+</calc>
+<p>1.5 % of leakage inductance costs almost as much as all other losses together. That is why good windings matter more than a good transistor.</p>
+<h3>Part H. The voltage loop: how slow must it be?</h3>
+<calc>
+# How the output reacts
+Power grows with D². So one percent more D gives two percent more power. Capacitor and lamp together make a pole at
+eq: \omega_p = \frac{2}{R\,C} = \frac{2}{38.4\times2200\times10^{-6} } = 23.7\ \text{rad/s}
+chk: wp = 2/(Rl*C) ~ 23.7
+# Integral gain
+Choose K<sub>i</sub> = K<sub>p</sub>·ω<sub>p</sub>, then the controller cancels this pole:
+eq: K_i = 0.006\times23.7 = 0.142\ \tfrac{1}{\text{V\,s} }
+chk: Ki = 0.006*wp ~ 0.142
+# Crossover frequency at 230 V, with K<sub>p</sub> = 0.006 per volt
+eq: f_c = \frac{K_p}{2\pi}\cdot\frac{2P}{D\,V_o\,C}
+eq: f_c = \frac{0.006}{6.283}\times\frac{120}{0.141\times48\times2200\times10^{-6} } = 7.7\ \text{Hz}
+chk: fch = 0.006/(2*pi)*2*P/(Dfh*Vo*C) ~ 7.69
+At 90 V, D is larger, and the loop is slower:
+eq: f_c = 7.7\times\frac{0.141}{0.361} = 3.0\ \text{Hz}
+chk: fcl = fch*Dfh/Df ~ 3.0
+# What the ripple does to the on-time
+The controller sees the 100 Hz ripple of ± 0.905 V and passes it on:
+eq: \Delta D = 0.006\times0.905 = 0.0054
+chk: dD = 0.006*dV/2 ~ 0.00543
+eq: \frac{\Delta D}{D} = \frac{0.0054}{0.141} = 3.8\ \%
+chk: rD = dD/Dfh*100 ~ 3.84
+# What this does to the mains current
+The current grows with D², so it swings by twice as much: 7.7 % at 100 Hz. Multiplied by the 50 Hz sine wave this gives two halves, one at 50 Hz and one at 150 Hz:
+eq: \frac{I_3}{I_1} = \frac{7.7}{2} = 3.8\ \%
+# And ten times faster?
+eq: \frac{I_3}{I_1} = 38\ \%
+chk: h10 = 10*rD ~ 38.4
+The limit is 30 % times the power factor. That is too much.
+# No mains, no light
+Nothing is stored in front of the output. After 20 ms without mains:
+eq: V = V_o\,e^{-t/RC} = 48\times e^{-0.02/0.0845} = 37.9\ \text{V}
+chk: Vh = Vo*exp(-0.02/(Rl*C)) ~ 37.9
+</calc>
+<h3>Part I. LLC: which frequency for which voltage?</h3>
+<p>The tank has C<sub>r</sub> = 27 nF, L<sub>r</sub> = 94 µH and L<sub>m</sub> = 376 µH. The turns ratio is 3.4. The half bridge puts half of |v| on the tank.</p>
+<calc>
+# Resonant frequency
+eq: f_r = \frac{1}{2\pi\sqrt{L_r\,C_r} } = \frac{1}{6.283\times\sqrt{94\times10^{-6}\times27\times10^{-9} } } = 99.9\ \text{kHz}
+chk: fr = 1/(2*pi*sqrt(94e-6*27e-9)) ~ 99.9e3
+# Gain that is needed
+eq: M = \frac{n\,V_o}{|v|/2}
+At the crest of 230 V:
+eq: M = \frac{3.4\times48}{162.6} = 1.00
+chk: M90 = 3.4*48/(Vph/2) ~ 1.003
+At 30°, |v| is only half as high:
+eq: M = 2.01
+chk: M30 = 2*M90 ~ 2.007
+At 10°:
+eq: M = \frac{163.2}{325.3\times0.174/2} = 5.8
+chk: M10 = M90/sin(pi/18) ~ 5.78
+# Load of the tank
+A clean mains current means twice the average power at the crest, 124 W with 62 W of input power:
+eq: R_{ac} = \frac{8}{\pi^2}\cdot\frac{n^2\,V_o^2}{P} = 0.811\times\frac{11.56\times2304}{124} = 174\ \Omega
+chk: Rac = 8/pi**2*3.4**2*Vo**2/124 ~ 174
+eq: Z = \sqrt{\frac{L_r}{C_r} } = \sqrt{\frac{94\times10^{-6} }{27\times10^{-9} } } = 59\ \Omega
+chk: Z = sqrt(94e-6/27e-9) ~ 59
+eq: Q = \frac{Z}{R_{ac} } = 0.34
+chk: Q90 = Z/Rac ~ 0.339
+The power follows sin². At 30° it is a quarter, so Q is a quarter, too:
+eq: Q = 0.085
+chk: Q30 = Q90/4 ~ 0.0847
+# Gain of the tank at the frequency ratio x = f / f<sub>r</sub>
+eq: M = \frac{1}{\sqrt{\left(1+\frac{1}{4}\left(1-\frac{1}{x^2}\right)\right)^2+Q^2\left(x-\frac1x\right)^2} }
+4 is the ratio of L<sub>m</sub> to L<sub>r</sub>.
+# Try x = 1
+Both brackets with differences are zero:
+eq: M = 1
+So at the crest the converter works near the resonance, whatever the load is.
+# Try x = 0.572 for 30°
+eq: 1-\frac{1}{0.572^2} = 1-3.056 = -2.056
+chk: g1 = 1-1/0.572**2 ~ -2.056
+eq: 1+\frac{-2.056}{4} = 0.486
+chk: g2 = 1+g1/4 ~ 0.486
+eq: 0.085\times\left(0.572-1.748\right) = -0.100
+chk: g3 = Q30*(0.572-1/0.572) ~ -0.0996
+eq: M = \frac{1}{\sqrt{0.486^2+0.100^2} } = 2.02
+chk: g4 = 1/sqrt(g2**2+g3**2) ~ 2.016
+Right: 2.01 was needed.
+eq: f = 0.572\times99.9 = 57.2\ \text{kHz}
+chk: f30 = 0.572*fr/1000 ~ 57.1
+</calc>
+<p>This formula treats all currents as sine waves. That is not exact below the resonance. In Step 11 you will measure 59.3 kHz instead of 57.2 kHz.</p>
+<div class="box"><p><b>Buck, buck-boost, flyback, LLC in one line each.</b> The buck needs |v| above 48 V. The buck-boost does not, but turns the output over. The flyback adds isolation and leakage. The LLC adds soft switching and a complicated frequency control.</p></div>
+
+<h2 class="new">The ten modules, one by one</h2>
+<p>Every module has one job. This chapter shows what goes in, what comes out, how its numbers are found, and one worked example.</p>
+
+<h3>Module 1: Mains and bridge</h3>
+<table class="mod"><tr><th>Job</th><td>Deliver the mains voltage, and turn its negative half waves over.</td></tr><tr><th>Goes in</th><td>A sine wave as a Simulink signal.</td></tr><tr><th>Comes out</th><td>|v| between the cathodes of D1, D2 and the anodes of D3, D4. The signals v and i.</td></tr><tr><th>Blocks in the model</th><td>Mains, S2PS_v, V_ac, I_line, D1 to D4, Earth, Solver (Step 2)</td></tr><tr><th>Formula</th><td>{{tex:|v| = \hat V\,|\sin(2\pi f_l t)|}}, minus two diode voltages</td></tr><tr><th>On a real board</th><td>Fuse, surge protection and EMI filter come first. In discontinuous conduction the current arrives in pulses of 8 A, so this filter is larger than in guide 2. Behind the bridge sits only a small film capacitor, about 100 nF to 330 nF. A large one would spoil the power factor.</td></tr><tr><th>If it is wrong</th><td>The simulation stops at the start: Earth or Solver is not connected.</td></tr></table>
+<calc>
+# What reaches the converter at the crest of 90 V?
+Two diodes with 0.8 V and 0.05 Ω, at 8 A:
+eq: V = 127.3-2\times(0.8+0.05\times8) = 124.9\ \text{V}
+chk: vb = Vp-2*(0.8+0.05*8) ~ 124.9
+# Pulses against average, buck at 90 V
+eq: \frac{I_{pk} }{i} = \frac{2}{D} = \frac{2}{0.318} = 6.3
+chk: pr = 2/D ~ 6.29
+The filter must smooth pulses that are six times higher than their average.
+</calc>
+
+<h3>Module 2: Buck stage</h3>
+<table class="mod"><tr><th>Job</th><td>Bring the voltage down to 48 V.</td></tr><tr><th>Goes in</th><td>|v| and the gate signal q.</td></tr><tr><th>Comes out</th><td>Current pulses into the output, and |v| across the transistor when it is off.</td></tr><tr><th>Blocks in the model</th><td>Q1, D5, L1, I_L (Step 2)</td></tr><tr><th>Formula</th><td>On: {{tex:\frac{di}{dt} = \frac{|v|-V_o}{L} }}. Off: {{tex:\frac{di}{dt} = -\frac{V_o}{L} }}</td></tr><tr><th>On a real board</th><td>The source of Q1 jumps between 0 V and |v|. So the driver needs a floating supply. Many real circuits put the transistor at the bottom instead: then the lamp hangs at the top, at plus of the bridge, and the driver is simple.</td></tr><tr><th>If it is wrong</th><td>The current never gets back to zero: D is larger than V<sub>o</sub> / V̂.</td></tr></table>
+<calc>
+# One switching period at 60° of the 90 V mains, D = 0.318
+eq: |v| = 127.3\times0.866 = 110.2\ \text{V}
+chk: v60 = Vp*sin(pi/3) ~ 110.2
+eq: I_{pk} = \frac{(110.2-48)\times3.18\times10^{-6} }{33\times10^{-6} } = 6.0\ \text{A}
+chk: i60 = (v60-Vo)*D*Ts/L ~ 6.0
+# Time until the current is back at zero
+eq: t_f = \frac{L\,I_{pk} }{V_o} = \frac{33\times6.0}{48} = 4.1\ \mu\text{s}
+chk: tf = L*i60/Vo ~ 4.12e-6
+# Together
+eq: 3.2+4.1 = 7.3\ \mu\text{s of 10}\ \mu\text{s}
+chk: to = D*Ts+tf ~ 7.3e-6
+For the other 2.7 µs no current flows at all.
+</calc>
+
+<h3>Module 3: Buck-boost stage</h3>
+<table class="mod"><tr><th>Job</th><td>Make 48 V from any |v|, also from a very low one.</td></tr><tr><th>Goes in</th><td>|v| and the gate signal q.</td></tr><tr><th>Comes out</th><td>The output with plus and minus swapped.</td></tr><tr><th>Blocks in the model</th><td>Q1, L1, I_L, D5, I_bus (Step 5)</td></tr><tr><th>Formula</th><td>{{tex:i = \frac{D^2 T_s}{2L}\,|v|}}</td></tr><tr><th>On a real board</th><td>For an isolated lamp housing the swapped output does not matter. But the voltage sensor of the controller sits at the wrong side and needs a level shifter.</td></tr><tr><th>If it is wrong</th><td>The output reads 0 V and the power thousands of watts: an old wire of the buck stage is still there.</td></tr></table>
+<calc>
+# The same moment, 60° at 90 V, D = 0.232
+eq: I_{pk} = \frac{110.2\times2.32\times10^{-6} }{33\times10^{-6} } = 7.7\ \text{A}
+chk: j60 = v60*Db*Ts/L ~ 7.74
+eq: i = \frac{7.74\times0.232}{2} = 0.898\ \text{A}
+chk: k60 = j60*Db/2 ~ 0.898
+# Ohm's law with R<sub>e</sub> = 122.7 Ω
+eq: i = \frac{110.2}{122.7} = 0.898\ \text{A}
+chk: l60 = v60/Re ~ 0.898
+Both ways give the same current. The mains cannot tell this converter from a resistor.
+</calc>
+
+<h3>Module 4: Flyback transformer</h3>
+<table class="mod"><tr><th>Job</th><td>Store the energy, bring it across the isolation, and change the voltage.</td></tr><tr><th>Goes in</th><td>Primary current while Q1 is on.</td></tr><tr><th>Comes out</th><td>Secondary current while Q1 is off.</td></tr><tr><th>Blocks in the model</th><td>L_m, I_L, T1 (Step 6). Later one block of your own: Flyback_Trafo (Step 10)</td></tr><tr><th>Formula</th><td>{{tex:n = \frac{N_p}{N_s} }} and {{tex:E = \tfrac12 L_m I_{pk}^2}}</td></tr><tr><th>On a real board</th><td>A ferrite core with an air gap. Triple-insulated wire or margin tape gives the isolation of about 3 kV. The dots matter: with one winding swapped it becomes a different converter.</td></tr><tr><th>If it is wrong</th><td>The output is negative: the two pins of the secondary are swapped.</td></tr></table>
+<p><b>How the model builds it.</b> An ideal transformer passes everything on and stores nothing. The magnetizing inductance L_m sits in parallel with its primary and does the storing. Together they behave like the real part.</p>
+<calc>
+# Energy of one pulse at the crest of 90 V
+eq: E = \frac{80\times10^{-6}\times5.74^2}{2} = 1.32\ \text{mJ}
+chk: e1 = Lm*If**2/2 ~ 1.32e-3
+eq: P = 1.32\times10^{-3}\times10^{5} = 132\ \text{W}
+chk: e2 = e1*fs ~ 132
+Twice 66 W, as it must be at the crest.
+# Turns, for a core with 97 mm² (size ETD34) and 0.25 T
+eq: N_p = \frac{L_m\,I_{pk} }{B\,A_e} = \frac{80\times10^{-6}\times5.74}{0.25\times97\times10^{-6} } = 19
+chk: np_ = Lm*If/(0.25*97e-6) ~ 18.9
+Take 20 turns, and 10 turns for the secondary.
+eq: B = \frac{80\times10^{-6}\times5.74}{20\times97\times10^{-6} } = 0.24\ \text{T}
+chk: bb = Lm*If/(20*97e-6) ~ 0.237
+# Air gap
+eq: l_g = \frac{\mu_0\,N_p^2\,A_e}{L_m} = \frac{1.257\times10^{-6}\times400\times97\times10^{-6} }{80\times10^{-6} } = 0.61\ \text{mm}
+chk: lg = 4e-7*pi*400*97e-6/Lm ~ 0.609e-3
+</calc>
+
+<h3>Module 5: Leakage inductance and clamp</h3>
+<table class="mod"><tr><th>Job</th><td>Catch the energy that cannot cross to the secondary, before it destroys the transistor.</td></tr><tr><th>Goes in</th><td>Energy of the leakage inductance, 100 000 times a second.</td></tr><tr><th>Comes out</th><td>Heat in R_clamp, and a limited transistor voltage.</td></tr><tr><th>Blocks in the model</th><td>L_leak, D_clamp, C_clamp, R_clamp (Step 7)</td></tr><tr><th>Formula</th><td>{{tex:V_c = \frac{nV_o}{2}+\sqrt{\left(\frac{nV_o}{2}\right)^2+P_{lk}R_{cl} } }}</td></tr><tr><th>On a real board</th><td>D_clamp must be fast. R_clamp is a power resistor and gets hot. An active clamp with a second transistor sends this energy back instead of burning it. It is used at higher power.</td></tr><tr><th>If it is wrong</th><td>The transistor voltage rises higher in every period: R_clamp is missing, so C_clamp only fills up.</td></tr></table>
+<calc>
+# Why 22 nF?
+The clamp voltage should not change much within one switching period:
+eq: \frac{T_s}{R_{cl}\,C_{cl} } = \frac{10\ \mu\text{s} }{8200\times22\times10^{-9} } = \frac{10}{180} = 6\ \%
+chk: rc = Ts/(Rcl*22e-9)*100 ~ 5.54
+But it should follow the half wave of 10 ms, so that the resistor does not burn power near the zero crossing. 180 µs is much less than 10 ms: right.
+# What does a larger resistor do?
+With 16.4 kΩ:
+eq: V_c = 48+\sqrt{2304+32\,460} = 234\ \text{V}
+chk: vc2 = 48+sqrt(2304+2*q) ~ 234.5
+eq: \frac{234^2}{16\,400} = 3.3\ \text{W instead of 4.1 W}
+chk: pc2 = vc2**2/16400 ~ 3.35
+Less heat, but 50 V more at the transistor. That is the trade.
+</calc>
+
+<h3>Module 6: Output capacitor and lamp</h3>
+<table class="mod"><tr><th>Job</th><td>Fill the gaps of the mains power, 100 times a second.</td></tr><tr><th>Goes in</th><td>Current pulses from the diode D5.</td></tr><tr><th>Comes out</th><td>48 V ± 1 V. The signals vo and ib.</td></tr><tr><th>Blocks in the model</th><td>I_bus, C_out, Lamp, V_out (Step 2)</td></tr><tr><th>Formula</th><td>{{tex:\Delta V = \frac{P}{2\pi f_l\,C\,V_o} }}</td></tr><tr><th>On a real board</th><td>Several electrolytic capacitors in parallel. They carry both the 100 Hz ripple and the 100 kHz pulses, and their life limits the life of the lamp. A real LED is not a resistor: a small ripple of its voltage gives a large ripple of its current.</td></tr><tr><th>If it is wrong</th><td>The displays show 0 V at the start: the start voltage of C_out is missing.</td></tr></table>
+<calc>
+# Energy that must be stored for one half wave
+eq: E = \frac{P}{2\pi f_l} = \frac{60}{314.2} = 0.19\ \text{J}
+chk: es = P/(2*pi*fl) ~ 0.191
+# The same job on a 400 V bus with 10 V of ripple
+eq: C = \frac{E}{V\,\Delta V} = \frac{0.19}{400\times10} = 48\ \mu\text{F}
+chk: cb = es/(400*10) ~ 47.7e-6
+# On 48 V with 1.81 V of ripple
+eq: C = \frac{0.19}{48\times1.81} = 2200\ \mu\text{F}
+chk: cs = es/(48*dV) ~ 2200e-6
+</calc>
+<p>That is the reason for the 400 V bus in two-stage power supplies: high voltage stores energy in a small capacitor, and the second stage removes the ripple.</p>
+
+<h3>Module 7: Fixed on-time and PWM</h3>
+<table class="mod"><tr><th>Job</th><td>Turn the transistor on for the same time in every period of a half wave.</td></tr><tr><th>Goes in</th><td>The share d.</td></tr><tr><th>Comes out</th><td>The gate signal q, 0 V or 15 V.</td></tr><tr><th>Blocks in the model</th><td>d_fixed, Carrier, compare, PWM, To_q (Step 4)</td></tr><tr><th>Formula</th><td>q = 15 V while d is above the triangle, else 0 V</td></tr><tr><th>On a real board</th><td>Real controllers for this job often work in critical conduction (guide 3). Then the on-time is fixed, but the frequency changes. Many of them measure the output on the primary side, through a third winding.</td></tr><tr><th>If it is wrong</th><td>Power factor below 0.9 in the flyback: d changes during the half wave.</td></tr></table>
+<calc>
+# From D to time
+The triangle runs from 0 to 1 in 5 µs and back. d = 0.14 is above it for
+eq: t_{on} = 2\times0.14\times5 = 1.4\ \mu\text{s}
+chk: tn = 2*0.14*5e-6 ~ 1.4e-6
+# Why is no current loop needed?
+In discontinuous conduction every pulse starts at zero. The height of the pulse depends on |v| and t<sub>on</sub> only, never on the pulse before. So the current cannot run away, and there is nothing to control.
+</calc>
+
+<h3>Module 8: Voltage loop</h3>
+<table class="mod"><tr><th>Job</th><td>Keep the average of the output at 48 V, and ignore its ripple.</td></tr><tr><th>Goes in</th><td>vo</td></tr><tr><th>Comes out</th><td>d, from 0 to 0.4</td></tr><tr><th>Blocks in the model</th><td>In_vo, Sense, V_set, vo_error, Kp_v, Ki_v, Int_v, d, d_limit (Step 8)</td></tr><tr><th>Formula</th><td>{{tex:d = K_p\,e+K_i\int e\,dt}}</td></tr><tr><th>On a real board</th><td>For an isolated flyback the error signal crosses the isolation through an optocoupler. LED drivers control the lamp <b>current</b> instead of the voltage.</td></tr><tr><th>If it is wrong</th><td>Error about an algebraic loop: Sense is missing.</td></tr></table>
+<calc>
+# The output is 1 V too low
+At once:
+eq: \Delta d = 0.006\times1 = 0.006
+chk: d1 = 0.006*1 ~ 0.006
+and then, in every 10 ms:
+eq: \Delta d = 0.142\times1\times0.01 = 0.0014
+chk: d2 = 0.142*0.01 ~ 0.00142
+# How much power is that at 230 V?
+eq: \Delta P = 2P\,\frac{\Delta d}{D} = 120\times\frac{0.006}{0.141} = 5.1\ \text{W}
+chk: d3 = 2*P*0.006/Dfh ~ 5.1
+</calc>
+<p>The finished model has one more part: the block <b>OVP</b>. It stops the switching when the output reaches 56 V, because this loop is far too slow to do it.</p>
+
+<h3>Module 9: LLC tank and frequency control</h3>
+<table class="mod"><tr><th>Job</th><td>Make 48 V from a voltage that changes between 0 V and 325 V, with soft switching.</td></tr><tr><th>Goes in</th><td>|v| and the mains current.</td></tr><tr><th>Comes out</th><td>The gate signals q_H and q_L, both with 50 %, at 48 kHz to 96 kHz.</td></tr><tr><th>Blocks in the model</th><td>C_r, L_r, L_m, T1, D1 to D4, g, i_error, Kp_f, Ki_f, Int_f, f_table, f_sum, f_limit, turns, two_pi, sine, PWM_H, PWM_L (Step 11)</td></tr><tr><th>Formula</th><td>{{tex:M(x,Q) = \frac{n\,V_o}{|v|/2} }}</td></tr><tr><th>On a real board</th><td>A half bridge with a controller that is made for this job, or a microcontroller. L_r can be the leakage inductance of the transformer: what hurts the flyback is useful here.</td></tr><tr><th>If it is wrong</th><td>The current stays at zero while the frequency is near 90 kHz: f_table is not connected, and the loop starts from the wrong side.</td></tr></table>
+<p><b>Two helpers work together.</b> The table f_table knows from tests which frequency belongs to which |v|. This is called feed-forward. The current loop corrects the rest: it compares the mains current with g·|v|, and it raises the frequency if the current is too large.</p>
+<calc>
+# Wanted conductance
+eq: g = \frac{62}{230^2} = 1.17\ \text{mA/V}
+chk: gg = 62/230**2 ~ 1.172e-3
+eq: \hat I = 1.17\times10^{-3}\times325.3 = 0.381\ \text{A}
+chk: gi = gg*Vph ~ 0.381
+# Average and peak power
+eq: \hat P = 325.3\times0.381 = 124\ \text{W} = 2\times62\ \text{W}
+chk: gp = Vph*gi ~ 124
+# What an error of 0.01 A does
+eq: 2000\times0.01 = 20\ \text{Hz at once}
+chk: ga = 2000*0.01 ~ 20
+eq: 2\times10^{7}\times0.01\times10^{-4} = 20\ \text{Hz more in every 0.1 ms}
+chk: gb = 2e7*0.01*1e-4 ~ 20
+# Resonant current at the crest, first guess
+The load part of the current is a sine wave:
+eq: \hat I_{load} = \frac{\pi}{2}\cdot\frac{I_{out} }{n} = 1.57\times\frac{124/48}{3.4} = 1.19\ \text{A}
+chk: gl = pi/2*(124/48)/3.4 ~ 1.193
+The part of L<sub>m</sub> is a triangle:
+eq: \hat I_m = \frac{n\,V_o}{4\,L_m\,f} = \frac{163.2}{4\times376\times10^{-6}\times95\,500} = 1.14\ \text{A}
+chk: gm = 3.4*48/(4*376e-6*95.5e3) ~ 1.136
+They peak at different moments, a quarter period apart:
+eq: \sqrt{1.19^2+1.14^2} = 1.65\ \text{A}
+chk: gs = sqrt(gl**2+gm**2) ~ 1.647
+</calc>
+<p>Step 11 shows 1.62 A.</p>
+
+<h3>Module 10: Meter</h3>
+<table class="mod"><tr><th>Job</th><td>Measure like a power analyzer.</td></tr><tr><th>Goes in</th><td>v, i, vo, ib</td></tr><tr><th>Comes out</th><td>Show_P, Show_PF, Show_I, Show_THD, Show_H3, Show_loss, Show_Vo</td></tr><tr><th>Blocks in the model</th><td>Everything of Step 3</td></tr><tr><th>Formula</th><td>{{tex:PF = \frac{P}{V_{rms}\,I_{rms} } }}, {{tex:H_3 = \frac{I_3}{I_1} }} and P<sub>loss</sub> = mean of v·i − mean of v<sub>o</sub>·i<sub>b</sub></td></tr><tr><th>On a real bench</th><td>A power analyzer. It measures behind the EMI filter, where the 100 kHz pulses are already smooth. The meter of this guide does the same: it averages the current over each switching period first.</td></tr><tr><th>If it is wrong</th><td>The power factor is about 0.4: the average over the switching period is missing.</td></tr></table>
+<calc>
+# From the readings of Step 4, buck at 90 V
+eq: PF = \frac{60.7}{90\times0.698} = \frac{60.7}{62.8} = 0.967
+chk: mp = 60.7/(90*0.698) ~ 0.966
+# Efficiency, conduction losses only
+eq: \eta = 1-\frac{2.04}{60.7} = 96.6\ \%
+chk: me = 100*(1-2.04/60.7) ~ 96.6
+</calc>
+
+
+<h2 class="new">The finished block: every setting of its mask</h2>
+<p>The finished model packs everything into one block, <b>Lamp_PFC_Cell</b>. Double-click it to see this mask. The first setting, <b>Circuit</b>, chooses buck, buck-boost or flyback. Inside are both models, the equations and the switching circuit. The table shows which value goes into which component, and how the mask converts its unit. The loop gains and the start value of the on-time are not typed in: the mask calculates them with the formulas of Parts B to H.</p>
+<masktable>
+# Sine, V_ac | Simulink > Sources > Sine Wave, Simscape > Electrical > Electrical Sources > Controlled Voltage Source
+Amplitude | V_ac | V_ac | 230 | V | Line voltage, RMS | V_ac*sqrt(2)
+Frequency (rad/sec) | f_line | f_l | 50 | Hz | Line frequency | 2*pi*f_line
+# L1 of buck and buck-boost | Simscape > Electrical > Passive > Inductor
+Inductance | L_b_uH | L | 33 | µH | Choke | L = L_b_uH*1e-6
+Series resistance | R_Lb_mOhm | R_L | 30 | mΩ | Winding of the choke | R_L = R_Lb_mOhm*1e-3
+# L_m, L_leak, T1 of the flyback | Simscape > Electrical > Passive > Inductor, Electrical Elements > Ideal Transformer
+Inductance of L_m | L_m_uH | L_m | 80 | µH | Magnetizing inductance | L = L_m_uH*1e-6
+Series resistance of L_m | R_Lm_mOhm | R_L | 50 | mΩ | Primary winding | R_L = R_Lm_mOhm*1e-3
+Inductance of L_leak | leak_pct | L_lk | 1.5 | % | Leakage inductance, share of L_m | L_leak = L_m_uH*1e-6*leak_pct/100
+Winding ratio | n_f | n | 2 |  | Primary turns divided by secondary turns | n = n_f
+# Q1 | Simscape > Electrical > Semiconductors & Converters > MOSFET (Ideal, Switching)
+Drain-source on resistance, buck and buck-boost | R_onb_mOhm | R_on | 150 | mΩ | Transistor for 600 V, hot | R_on = R_onb_mOhm*1e-3
+Drain-source on resistance, flyback | R_onf_mOhm | R_on | 300 | mΩ | Transistor for 700 V or 800 V, hot | R_on = R_onf_mOhm*1e-3
+# R_clamp, C_clamp of the flyback | Simscape > Electrical > Passive > Resistor, Capacitor
+Resistance | R_cl_kOhm | R_cl | 8.2 | kΩ | Clamp resistor | R_cl = R_cl_kOhm*1e3
+Capacitance | C_cl_nF | C_cl | 22 | nF | Clamp capacitor | C_cl = C_cl_nF*1e-9
+# D1 to D4 | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | V_f | V_f | 0.8 | V | Slow diode of the bridge | =
+On resistance | R_d_mOhm | R_d | 50 | mΩ | Slope of the diode curve | R_d = R_d_mOhm*1e-3
+# D5 | Simscape > Electrical > Semiconductors & Converters > Diode
+Forward voltage | V_D | V_D | 0.6 | V | Fast output diode | =
+On resistance | R_bd_mOhm | R_D | 30 | mΩ | Slope of the diode curve | R_bd = R_bd_mOhm*1e-3
+# C_out | Simscape > Electrical > Passive > Capacitor
+Capacitance | C_uF | C | 2200 | µF | Ripple of the output | C = C_uF*1e-6
+Series resistance | ESR_mOhm | ESR | 20 | mΩ | Heat of the ripple current | ESR = ESR_mOhm*1e-3
+Capacitor voltage at the start | V_o | V_o | 48 | V | Set value of the output | =
+# Lamp_stays, Lamp_drops | Simscape > Electrical > Passive > Resistor
+Resistance, both together | P_o | P | 60 | W | Power of the lamp at 48 V | V_o^2/(P_o*P_low); V_o^2/(P_o*(1 - P_low))
+Share of Lamp_stays | P_low_pct | P_low | 10 | % | What is left in the fault. Lamp_drops has the rest | P_low = P_low_pct/100
+# Carrier | Simulink > Sources > Repeating Sequence
+Time values | f_sw_kHz | f_s | 100 | kHz | Switching frequency | f_sw = f_sw_kHz*1e3; T_s = 1/f_sw
+# Kp_v, Ki_v | Simulink > Math Operations > Gain: voltage loop
+Gain | f_cv | f_c | 8 | Hz | Crossover of the voltage loop | Kp_v = 2*pi*f_cv*d_0*V_o*C/(2*P_o); Ki_v = Kp_v*2*P_o/(V_o^2*C)
+# d_limit, OVP | Simulink > Discontinuities > Saturation, Relay
+Upper limit | d_max | d_max | 0.4 |  | Longest on-time, as a share of the period | =
+Switch on point | V_ovp | V_ovp | 56 | V | Over-voltage protection. It ends 3 V lower | =
+# Whole block | not a component
+outside only | circuit |  | Flyback |  | Buck, Buck-boost or Flyback | chooses the variant of Power_Stage and the values L, n, R_on of the equations
+outside only | fault_mode |  | Mains lost |  | None, Mains lost or Load drops | F_line_en = double(fault_mode == 2); F_load_en = double(fault_mode == 3)
+</masktable>
+<p>The mask also checks the values. If the current would not reach zero in every period, it stops with the message “Choose a smaller inductance”.</p>
+<h3>Ports of the block</h3>
+<table>
+<thead><tr><th>Port</th><th>Type</th><th>Signal</th></tr></thead>
+<tr><td>fault_cmd</td><td>Simulink input</td><td>0 = healthy, 1 = apply the chosen fault</td></tr>
+<tr><td>v_ac_beh, v_ac_ee</td><td>Simulink outputs 1, 2</td><td>Line voltage, V (equations, Simscape)</td></tr>
+<tr><td>i_line_beh, i_line_ee</td><td>Simulink outputs 3, 4</td><td>Line current without the 100 kHz pulses, A</td></tr>
+<tr><td>v_Q_beh, v_Q_ee</td><td>Simulink outputs 5, 6</td><td>Transistor voltage, V. The equations show the highest value of each period</td></tr>
+<tr><td>V_out_beh, V_out_ee</td><td>Simulink outputs 7, 8</td><td>Output voltage, V</td></tr>
+</table>
+<h3>Three circuits in one block</h3>
+<p><b>Power_Stage</b> inside Physical_Simscape is a <b>Variant Subsystem</b>. It holds the three circuits with the same four connections: line_plus, line_minus, out_plus, out_minus. Only the chosen one takes part in the simulation. The bridge, the output capacitor, the lamp and the controller exist once.</p>
+<h2>Step 1. Make an empty model</h2>
+<ol>
+<li>Start MATLAB and click <b>Simulink</b> on the Home tab. Choose <b>Blank Model</b>.</li>
+<li>Save it as <code>lamp_handson</code> in a folder of your own.</li>
+<li>Click <b>Library Browser</b> on the Simulation tab. You need two branches: <b>Simulink</b> and <b>Simscape</b>.</li>
+</ol>
+
+<h2>Step 2. Circuit 1: bridge and buck stage</h2>
+<p>These are the <b>modules 1, 2 and 6</b>. Place the blocks like in the picture. The wires are then short and easy to check. Leave some room between the transistor and the output: you will change this part three times.</p>
+{{build:2}}
+{{fig:m2.png|Circuit 1. S2PS_q has no signal yet, so the transistor stays off.|big}}
+<div class="box"><p><b>Goto and From: a wire without a line.</b> Every <b>From</b> block delivers the signal of the <b>Goto</b> block with the same tag. Type the tags exactly like this: <code>v</code>, <code>i</code>, <code>iL</code>, <code>ib</code>, <code>vo</code>, <code>vq</code>, <code>q</code>. The small antenna signs in the pictures mark signals that were recorded for this guide. You do not need them.</p></div>
+
+<h2>Step 3. The meter</h2>
+<p>This is the largest step, but you do it only once. It is <b>module 10</b>. Place it to the right of the power stage.</p>
+{{blocks:3}}
+{{wires:3}}
+<p><b>The outputs of split, from the top:</b> 1 is the power from the mains. 2 and 3 are the forty sine parts and the forty cosine parts of the current. 4 is the power that arrives at the output. 5 is the output voltage.</p>
+{{fig:m3.png|The left half: average of each switching period, products, and the average over the last line cycle.|0.482,0,0.787,1|big}}
+{{fig:m3.png|The right half: from the averages to the seven displays.|0.787,0,1,0.9|big}}
+
+<h2>Step 4. A fixed on-time, and nothing else</h2>
+<p>This is <b>module 7</b>. Five blocks are the whole controller. It has no current loop, no multiplier, and in this step not even a voltage loop.</p>
+{{build:4}}
+{{fig:m4.png|The controller of Steps 4 to 7.|0.222,0.81,0.34,1|big}}
+<p>The table and the line “Change” show the values of the <b>last</b> run of a step. For the first run here set <b>d_fixed</b> = <code>0.1</code>, and leave <b>Mains</b> at <code>230*sqrt(2)</code> and <b>S</b> at <code>230</code>.</p>
+<ol>
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>. Set <b>Stop time</b> = <code>0.04</code>, <b>Type</b> = Variable-step, <b>Solver</b> = <code>ode23tb</code>, <b>Max step size</b> = <code>2e-7</code> and <b>Relative tolerance</b> = <code>1e-5</code>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>T</kbd> to run at 230 V with d = 0.1. The displays show the last line cycle.</li>
+<li>For 90 V change three blocks: <b>Mains</b>, Amplitude = <code>90*sqrt(2)</code>. <b>S</b>, Gain = <code>90</code>. <b>d_fixed</b> = <code>0.31</code>. Run again. You will do the same in each of the next steps, only with another d.</li>
+</ol>
+<read>
+230 V: power, current | Show_P, Show_I | 64.3 W, 0.281 A
+230 V: power factor | Show_PF | 0.995
+230 V: distortion, third harmonic | Show_THD, Show_H3 | 9.8 %, 7.8 %
+230 V: loss, output voltage | Show_loss, Show_Vo | 1.61 W, 48.5 V
+230 V: highest choke current, transistor voltage | Scope_iL, Scope_vq | 8.30 A, 325 V
+90 V: power, current | Show_P, Show_I | 60.7 W, 0.698 A
+90 V: power factor | Show_PF | 0.967
+90 V: distortion, third harmonic | Show_THD, Show_H3 | 26.5 %, 24.8 %
+90 V: loss, output voltage | Show_loss, Show_Vo | 2.04 W, 47.7 V
+90 V: highest choke current, transistor voltage | Scope_iL, Scope_vq | 7.22 A, 126 V
+</read>
+{{fig:w4.png|The buck stage. Above: the line current has gaps around each zero crossing, wide ones at 90 V. Below: four switching periods at the crest.|big}}
+<ul>
+<li><b>The gaps are there,</b> as in Part B: about 22° on each side at 90 V.</li>
+<li><b>Power factor and harmonics fit:</b> 0.968 and 23.9 % by hand at 90 V. The model has a little more distortion, because the two bridge diodes make the dead zone 1.6 V wider.</li>
+<li><b>The choke current starts from zero in every period.</b> That is why no current loop is needed.</li>
+<li><b>The small steps of the transistor voltage:</b> |v| when it is off and D5 conducts. When the current is back at zero, the choke voltage is zero, and |v| − 48 V is left.</li>
+</ul>
+
+<h2>Step 5. Circuit 2: buck-boost</h2>
+<p>The same parts, wired in another way. This is <b>module 3</b>.</p>
+<ol>
+<li>Delete the wires of <b>D5</b>, <b>L1</b>, <b>I_L</b> and <b>I_bus</b>, but keep the blocks and their settings.</li>
+<li>Delete the wire that runs from the bottom of <b>C_out</b>, <b>Lamp</b> and <b>V_out</b> to the bridge, <b>all of it</b>. If a piece stays, the output is short-circuited.</li>
+<li>Turn the blocks: <b>D5</b> with <kbd>Ctrl</kbd>+<kbd>R</kbd> three times, so that it points to the left. <b>L1</b> and <b>I_L</b> once, so that they point down. Move them to the places of the picture, and <b>I_bus</b>, too.</li>
+<li>Draw the wires. The top of the output now goes to the minus side of the bridge, through I_bus. Its bottom goes to D5.</li>
+</ol>
+{{build:5}}
+{{fig:m5.png|Circuit 2. L1 goes down to the minus side of the bridge. D5 points to the left.|0,0,0.456,0.64|big}}
+<p>Run at 90 V with d = <code>0.23</code>, then at 230 V with d = <code>0.09</code>. Do not forget Mains and S.</p>
+<read>
+90 V: power, current | Show_P, Show_I | 63.5 W, 0.705 A
+90 V: power factor | Show_PF | 1.000
+90 V: distortion, third harmonic | Show_THD, Show_H3 | 0.8 %, 0.5 %
+90 V: loss, output voltage | Show_loss, Show_Vo | 2.94 W, 48.1 V
+90 V: highest choke current, transistor voltage | Scope_iL, Scope_vq | 8.67 A, 175 V
+230 V: power, current | Show_P, Show_I | 64.4 W, 0.280 A
+230 V: power factor | Show_PF | 1.000
+230 V: distortion, third harmonic | Show_THD, Show_H3 | 0.3 %, 0.2 %
+230 V: loss, output voltage | Show_loss, Show_Vo | 1.89 W, 48.5 V
+230 V: highest choke current, transistor voltage | Scope_iL, Scope_vq | 8.79 A, 373 V
+</read>
+{{fig:w5.png|The buck-boost stage. The line current is a sine wave without any control. The transistor holds the mains voltage plus 48 V.|big}}
+<ul>
+<li><b>Power factor 1.000</b> from five controller blocks. No boost converter of guides 2 to 5 was that simple.</li>
+<li><b>The price:</b> 373 V at the transistor instead of 325 V, and more loss at 90 V, because all of the power now goes through the choke.</li>
+<li><b>The highest current</b> was 8.9 A by hand. The model gives a little less, because d is rounded down and the bridge takes its two diode voltages.</li>
+</ul>
+
+<h2>Step 6. Circuit 3: flyback</h2>
+<p>The choke gets a second winding. This is <b>module 4</b>.</p>
+<ol>
+<li>Delete <b>L1</b>. Delete the wires of <b>D5</b>, <b>V_Q</b>, <b>Q1</b>, <b>At_q</b>, <b>S2PS_q</b>, <b>I_L</b> and <b>I_bus</b>, but keep these blocks.</li>
+<li>No wire may connect the output to the mains side any more. Delete the wires of C_out, Lamp and V_out, if they still lead to the bridge.</li>
+<li>Turn <b>D5</b> with <kbd>Ctrl</kbd>+<kbd>R</kbd> twice, so that it points to the right. Move the blocks to the places of the picture.</li>
+<li>Place the new blocks and draw the wires. <b>Earth_2</b> is a second ground, only for the output side.</li>
+</ol>
+{{build:6}}
+{{fig:m6.png|Circuit 3. L_m and the ideal transformer T1 together are the real part with two windings. Look at the secondary: its lower pin feeds the diode. That turns the output the right way up.|0,0,0.456,0.64|big}}
+<p>Run at 90 V with d = <code>0.36</code>, then at 230 V with d = <code>0.14</code>.</p>
+<read>
+90 V: power, current | Show_P, Show_I | 64.1 W, 0.713 A
+90 V: power factor | Show_PF | 1.000
+90 V: distortion, third harmonic | Show_THD, Show_H3 | 0.8 %, 0.5 %
+90 V: loss, output voltage | Show_loss, Show_Vo | 2.97 W, 48.2 V
+90 V: highest choke current, transistor voltage | Scope_iL, Scope_vq | 5.60 A, 225 V
+230 V: power, current | Show_P, Show_I | 64.2 W, 0.279 A
+230 V: power factor | Show_PF | 1.000
+230 V: distortion, third harmonic | Show_THD, Show_H3 | 0.3 %, 0.2 %
+230 V: loss, output voltage | Show_loss, Show_Vo | 1.87 W, 48.5 V
+230 V: highest choke current, transistor voltage | Scope_iL, Scope_vq | 5.64 A, 423 V
+</read>
+{{fig:w6.png|The flyback. I_L shows the magnetizing current: it rises while Q1 is on, and falls while the output diode conducts.|big}}
+<ul>
+<li><b>The loss at 90 V</b> was 3.08 W by hand.</li>
+<li><b>The transistor voltage has three levels:</b> about 420 V while the energy goes to the lamp, 325 V when the transformer is empty, and 0 V when Q1 is on.</li>
+<li><b>Mains and lamp share no wire.</b> Only the magnetic field connects them.</li>
+</ul>
+
+<h2>Step 7. A real transformer leaks</h2>
+<p>This is <b>module 5</b>. Delete the wire from the bridge (cathodes of D1 and D2) to <b>L_m</b> and <b>T1</b>. The leakage inductance takes its place.</p>
+{{build:7}}
+{{fig:m7.png|L_leak in series with the primary. The clamp of D_clamp, C_clamp and R_clamp sits between the drain of Q1 and the plus side of the bridge.|0,0,0.456,0.64|big}}
+<p>Run with the same values of d as in Step 6.</p>
+<read>
+90 V: loss, output voltage | Show_loss, Show_Vo | 5.42 W, 47.5 V
+90 V: highest transistor voltage | Scope_vq | 310 V
+230 V: loss, output voltage | Show_loss, Show_Vo | 4.37 W, 47.8 V
+230 V: highest transistor voltage | Scope_vq | 510 V
+</read>
+{{fig:w7.png|The transistor voltage without and with leakage inductance, 230 V.|big}}
+<ul>
+<li><b>509 V by hand,</b> and the model agrees. The narrow peak on the left of each pulse is the energy that the clamp catches.</li>
+<li><b>The loss grows by about 2.5 W.</b> Part G gave 2.7 W. All of it heats R_clamp.</li>
+<li><b>What if you delete the clamp?</b> The model has no transistor capacitance, so do not try it: the voltage would have no limit at all.</li>
+</ul>
+
+<h2>Step 8. The voltage loop</h2>
+<p>This is <b>module 8</b>. Delete <b>d_fixed</b> and its wire. From now on the controller finds d by itself.</p>
+{{build:8}}
+{{fig:m8.png|The voltage loop. It is the only loop in the whole converter.|0.034,0.78,0.34,1|big}}
+<p>Set the <b>Stop time</b> to <code>0.06</code>. Run at 90 V with the initial condition of <b>Int_v</b> = <code>0.36</code>, then at 230 V with <code>0.14</code>.</p>
+<read>
+90 V: power, current | Show_P, Show_I | 64.7 W, 0.719 A
+90 V: power factor, third harmonic | Show_PF, Show_H3 | 1.000, 1.6 %
+90 V: loss, output voltage | Show_loss, Show_Vo | 5.54 W, 47.6 V
+230 V: power, current | Show_P, Show_I | 64.4 W, 0.281 A
+230 V: power factor, third harmonic | Show_PF, Show_H3 | 0.999, 3.9 %
+230 V: loss, output voltage | Show_loss, Show_Vo | 4.44 W, 47.9 V
+230 V: lowest and highest output voltage | Scope_vo, last 20 ms | 46.95 V, 48.81 V
+</read>
+{{fig:w8.png|Same output, two mains voltages. The current of 90 V is two and a half times larger.|big}}
+<ul>
+<li><b>Third harmonic at 230 V: 3.8 % by hand.</b> It comes from the ripple of the output, which the slow loop still passes on a little.</li>
+<li><b>At 90 V it is only half as large.</b> The same ΔD is a smaller part of the larger D.</li>
+<li><b>The ripple is still there,</b> almost 2 V peak to peak. No slow loop can remove it.</li>
+</ul>
+
+<h2>Step 9. The price of a single stage</h2>
+<p>Try to remove the ripple with a faster loop. Set <b>Kp_v</b> = <code>0.06</code> and <b>Ki_v</b> = <code>1.42</code>, ten times as much. Run at 230 V.</p>
+<read>
+Power factor | Show_PF | 0.900
+Distortion, third harmonic | Show_THD, Show_H3 | 34.9 %, 33.7 %
+Lowest and highest output voltage | Scope_vo, last 20 ms | 46.85 V, 48.63 V
+</read>
+{{fig:w9.png|Slow loop and fast loop. The fast loop bends the mains current, and it hardly helps the output.|big}}
+<calc>
+# Class C limit for the third harmonic
+eq: 30\times0.900 = 27\ \%
+chk: li = 30*0.900 ~ 27
+</calc>
+<ul>
+<li><b>33.7 % is above 27 %.</b> The fast loop breaks the standard. Part H predicted 38 %, for small changes of D. These are no longer small.</li>
+<li><b>The output gains almost nothing.</b> Its ripple comes from the power of the mains, which must pulse as long as the current is anything like a sine wave.</li>
+<li>Set <b>Kp_v</b> = <code>0.006</code> and <b>Ki_v</b> = <code>0.142</code> again.</li>
+</ul>
+<p style="break-after:avoid">What can you do, if the lamp must not flicker, or if the load is a computer?</p>
+<table>
+<thead><tr><th>Way out</th><th>What it costs</th></tr></thead>
+<tr><td>A larger output capacitor</td><td>Volume and life. Half of the ripple needs 4400 µF</td></tr>
+<tr><td>A small second stage behind the output</td><td>A few percent of loss, but no flicker</td></tr>
+<tr><td>Two full stages: boost to 400 V, then a second converter</td><td>More parts. Quiet output, and the 400 V capacitor carries the load through a mains failure</td></tr>
+</table>
+
+<h2>Step 10. Your own block: a transformer with a mask</h2>
+<ol>
+<li>Hold <kbd>Shift</kbd> and click <b>L_leak</b>, <b>L_m</b>, <b>I_L</b> and <b>T1</b>. Press <kbd>Ctrl</kbd>+<kbd>G</kbd>. They become one block. Name it <code>Flyback_Trafo</code>.</li>
+<li>Double-click it. Name its ports <code>pri_1</code>, <code>pri_2</code>, <code>sec_1</code>, <code>sec_2</code> and <code>i_m</code>. Go back up.</li>
+<li>Select the block and press <kbd>Ctrl</kbd>+<kbd>M</kbd>. In the Mask Editor add three <b>Edit</b> parameters:</li>
+</ol>
+<table>
+<thead><tr><th>Name</th><th>Prompt</th><th>Value</th><th>Type inside the block</th></tr></thead>
+<tr><td><code>L_m_uH</code></td><td>Magnetizing inductance [uH]</td><td>80</td><td>L_m, Inductance = <code>L_m_uH*1e-6</code></td></tr>
+<tr><td><code>leak_pct</code></td><td>Leakage [% of it]</td><td>1.5</td><td>L_leak, Inductance = <code>L_m_uH*1e-6*leak_pct/100</code></td></tr>
+<tr><td><code>n</code></td><td>Turns ratio</td><td>2</td><td>T1, Winding ratio = <code>n</code></td></tr>
+</table>
+<ol start="4">
+<li>Save the mask. Press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look inside, and type the expressions in the three blocks.</li>
+<li>Run with 80, 1.5 and 2. Then type 3 for the leakage and run again.</li>
+</ol>
+<read>
+1.5 % leakage: power, loss | Show_P, Show_loss | 64.2 W, 4.43 W
+1.5 % leakage: highest transistor voltage | Scope_vq | 511 V
+3 % leakage: power, loss | Show_P, Show_loss | 65.0 W, 5.69 W
+3 % leakage: highest transistor voltage | Scope_vq | 560 V
+</read>
+<calc>
+# Twice the leakage, by hand
+eq: V_c = 48+\sqrt{2304+2\times16\,230} = 234\ \text{V}
+chk: zc = 48+sqrt(2304+2*q) ~ 234.5
+eq: V_Q = 325+234 = 560\ \text{V}
+chk: zq = Vph+zc ~ 560
+</calc>
+<p>The first run agrees with Step 8 within 0.4 %. That proves your block. The second one shows what a badly wound transformer costs: 1.3 W more heat and 50 V more at the transistor.</p>
+
+<h2>Step 11. LLC converter as PFC</h2>
+<p>This is <b>module 9</b>, and a second, separate model. It works at 230 V, with a constant 48 V source as the lamp. The question is: can an LLC follow |v| over a whole half wave?</p>
+<ol>
+<li>Make a new Blank Model and save it as <code>llc_lamp</code>.</li>
+<li>Place the blocks and draw the wires.</li>
+</ol>
+{{build:11}}
+{{fig:m11.png|The LLC model. Top: from the mains voltage and current to the frequency, and from the frequency to the two gate signals. Middle: half bridge, resonant tank, transformer, rectifier. Bottom: the meter.|big}}
+<div class="box"><p><b>From a frequency to a square wave.</b> The integrator <b>turns</b> adds up the frequency. After 1/f seconds it has grown by 1: one turn. The sine of this angle is positive for half a turn, and that is the gate signal. The thresholds of ± 0.06 leave a short dead time between the two transistors.</p></div>
+<h3>Three moments, held still</h3>
+<ol start="3">
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd>: <b>Stop time</b> = <code>3e-3</code>, <b>Solver</b> = <code>ode23tb</code>, <b>Max step size</b> = <code>2e-7</code>, <b>Relative tolerance</b> = <code>1e-5</code>.</li>
+<li>With Frequency = <code>0</code>, the block <b>Mains</b> delivers a constant voltage. Its Phase chooses the moment. Run with Phase = <code>90/180*pi</code>, <code>30/180*pi</code> and <code>10/180*pi</code>.</li>
+</ol>
+<read>
+90°: frequency, power | Show_f, Show_P | 95.5 kHz, 124.0 W
+90°: highest resonant current | Scope, lower channel | 1.62 A
+30°: frequency, power | Show_f, Show_P | 59.3 kHz, 31.0 W
+30°: highest resonant current | Scope, lower channel | 1.51 A
+10°: frequency, power | Show_f, Show_P | 49.0 kHz, 3.7 W
+10°: highest resonant current | Scope, lower channel | 1.60 A
+</read>
+<table class="tight">
+<thead><tr><th>Moment</th><th>|v|</th><th>Gain needed</th><th>Frequency by hand</th><th>Frequency in the model</th></tr></thead>
+<tr><td>90°</td><td>325 V</td><td>1.00</td><td>99.2 kHz</td><td>95.5 kHz</td></tr>
+<tr><td>30°</td><td>163 V</td><td>2.01</td><td>57.2 kHz</td><td>59.3 kHz</td></tr>
+<tr><td>10°</td><td>56 V</td><td>5.8</td><td>48.1 kHz</td><td>49.0 kHz</td></tr>
+</table>
+<ul>
+<li><b>The formula of Part I is good to 4 %.</b> The rest is why the table in <b>f_table</b> was filled from simulations.</li>
+<li><b>The resonant current is almost the same</b> in all three moments. At 10° there is hardly any power, but 1.6 A still flow back and forth in the tank. That is the weak side of the LLC as a PFC.</li>
+</ul>
+<h3>A whole half wave</h3>
+<ol start="5">
+<li>Set <b>Mains</b>: Frequency = <code>2*pi*50</code>, Phase = <code>0</code>. Set the <b>Stop time</b> to <code>0.01</code>, one half wave. Run.</li>
+</ol>
+<read>
+Power factor | Show_PF | 0.996
+Lowest and highest frequency | To see it: a Scope at the output of kHz | 48.0 kHz, 95.7 kHz
+Highest resonant current | Scope, lower channel | 1.71 A
+</read>
+{{fig:w11.png|From the top: rectified mains voltage, smoothed mains current, frequency, resonant current.|big}}
+<ul>
+<li><b>Yes, it can.</b> The frequency goes from 48 kHz to 96 kHz and back, and the mains current follows |v|. Close to the zero crossings the gain would have to be infinite, so a small gap stays. This simple controller also leaves small waves on the current.</li>
+<li><b>The transistors turn on at almost no voltage,</b> because the tank current pulls the middle point over during the dead time. The model shows this current, but not the switching loss.</li>
+<li><b>Idea 4 still holds.</b> With a capacitor instead of the 48 V source, the output has the same 100 Hz ripple as the flyback.</li>
+</ul>
+
+<h2 class="new">The finished model</h2>
+<p>Open <code>PFC_G6_Buck_SingleStage.slx</code> and press <kbd>Ctrl</kbd>+<kbd>T</kbd>. Choose the circuit in the mask of Lamp_PFC_Cell. The fault comes at 40 ms and lasts 20 ms. Open the Scope: each channel shows both models. You should read, at 230 V, before the fault:</p>
+<table>
+<thead><tr><th rowspan="2">230 V, 60 W</th><th colspan="2">Buck</th><th colspan="2">Buck-boost</th><th colspan="2">Flyback</th></tr><tr><th>Equations</th><th>Simscape</th><th>Equations</th><th>Simscape</th><th>Equations</th><th>Simscape</th></tr></thead>
+<tr><td>Input power, W</td><td>62.3</td><td>62.3</td><td>62.6</td><td>62.7</td><td>64.6</td><td>64.5</td></tr>
+<tr><td>Line current, A RMS</td><td>0.273</td><td>0.273</td><td>0.272</td><td>0.273</td><td>0.281</td><td>0.281</td></tr>
+<tr><td>Power factor</td><td>0.994</td><td>0.994</td><td>0.998</td><td>0.999</td><td>0.998</td><td>0.999</td></tr>
+<tr><td>Third harmonic, %</td><td>8.6</td><td>8.6</td><td>4.2</td><td>4.1</td><td>4.1</td><td>4.0</td></tr>
+<tr><td>Transistor voltage, highest, V</td><td>325</td><td>325</td><td>374</td><td>373</td><td>508</td><td>511</td></tr>
+<tr><td>Output voltage, average, V</td><td>48.35</td><td>48.31</td><td>48.34</td><td>48.33</td><td>48.11</td><td>48.01</td></tr>
+<tr><td>Output ripple, V peak to peak</td><td>1.97</td><td>1.97</td><td>1.83</td><td>1.83</td><td>1.85</td><td>1.85</td></tr>
+</table>
+<p>Both models agree within 1 % in power, voltage and current. The harmonics are higher than in Steps 4 and 5, because the finished block has its voltage loop switched on for every circuit. One run takes about a minute.</p>
+<h3>What the picture shows</h3>
+{{fig:final.png|The flyback at 230 V. The mains fails from 40 to 60 ms.|big}}
+<ul>
+<li><b>40 to 60 ms:</b> no mains, no current, and nothing is stored in front of the output. The lamp voltage falls to 37.5 V. By hand it was 37.9 V, from a start at exactly 48 V.</li>
+<li><b>After 60 ms:</b> the controller has made the on-time longer. The line current is twice as large as before for one half wave. Then the output rises above 48 V, up to 51 V, because the loop is slow and needs time to calm down.</li>
+<li><b>Load drops to 10 %:</b> choose this fault in the mask. The output rises to 54 V. The slow loop cannot stop it at once. At 56 V the over-voltage protection would act.</li>
+<li><b>Equations and Simscape</b> lie on top of each other. The equations calculate each switching period in one step, so they are much faster.</li>
+</ul>
+
+<h2>When something goes wrong</h2>
+<table>
+<thead><tr><th>What you see</th><th>Cause and fix</th></tr></thead>
+<tr><td>Error: a From block has no matching Goto</td><td>A tag is spelled differently, for example <code>il</code> instead of <code>iL</code>.</td></tr>
+<tr><td>Error about an algebraic loop in Step 8</td><td><b>Sense</b> is missing between In_vo and vo_error.</td></tr>
+<tr><td>Error about the size of a signal at <b>split</b></td><td>The Demux needs <code>[1 40 40 1 1]</code>, and both sine blocks need the list <code>(1:40)</code>.</td></tr>
+<tr><td>Step 5: 0 V at the output, thousands of watts</td><td>The old wire from the bottom of C_out to the bridge is still there.</td></tr>
+<tr><td>Step 6: the output voltage is negative</td><td>D5 must be at the <b>lower</b> pin of the secondary, 2−.</td></tr>
+<tr><td>Step 7: the same readings as in Step 6</td><td>A wire still runs past L_leak, directly from the bridge to L_m.</td></tr>
+<tr><td>The output jumps to more than 60 V for a moment</td><td>The solver is <code>ode23t</code>. In this guide it must be <code>ode23tb</code>: the leakage inductance makes the other one unstable.</td></tr>
+<tr><td>The power factor of the flyback is below 0.95</td><td>The voltage loop is too fast, or <b>S</b> still has the other mains voltage.</td></tr>
+<tr><td>Step 11: no current at all</td><td>f_table is not connected to f_sum, or the table and its breakpoints have different lengths.</td></tr>
+<tr><td>The run never seems to finish</td><td>Stop time is still 10 seconds, the default.</td></tr>
+</table>
+
+<div class="box warn"><p><b>Before you try this on a bench.</b> The buck and the buck-boost have no isolation: their 48 V output is connected directly to the mains, and touching it can kill. In the flyback and the LLC the primary side is just as dangerous, and the output is safe only if transformer, optocoupler and board keep the distances of the safety standard. The film capacitor and the clamp capacitor stay charged after you unplug. Discharge and measure before you touch anything. Test with a low voltage from an isolated, current-limited supply first, and work with someone qualified. Never connect the ground clip of a normal oscilloscope probe to the primary side. This guide is a study design. It has not been built or tested as hardware.</p></div>
+
+<h2>Practice: three small projects</h2>
+<p>Try each one before you read the answers at the end.</p>
+<ol>
+<li><b>A buck with 80 V.</b> The same buck PFC at 90 V AC, but with an output of 80 V. How long is the dead zone? What are power factor and third harmonic? Does it pass class C?</li>
+<li><b>Half of the ripple.</b> The lamp may only have 0.9 V of ripple, peak to peak. Which capacitor? And how long does it keep the output above 43 V when the mains fails?</li>
+<li><b>Flyback for 100 W.</b> The same mains, the same ratio D, 110 W of input power. Which magnetizing inductance? Which peak current at 90 V?</li>
+</ol>
+
+<h2>Choosing real parts</h2>
+<ul>
+<li><b>Which circuit?</b> A lamp that nobody can touch, only 230 V: buck, cheapest and most efficient. Isolated lamp up to about 100 W: flyback. Isolated, 100 W to 300 W, high efficiency: LLC, or two stages. Computer, television, anything that must survive a mains failure: two stages.</li>
+<li><b>Controllers:</b> the UCC29910A was made for buck PFC with an output of about 80 V [1], [6]. For single-stage flyback lamps see the design guide [3].</li>
+<li><b>Q1:</b> 600 V for the buck, 650 V for the buck-boost, 700 V or 800 V for the flyback.</li>
+<li><b>D5:</b> ultrafast, 400 V for buck and buck-boost at low mains only, 600 V for 264 V AC. In the flyback 300 V.</li>
+<li><b>T1:</b> ETD34, 20 to 10 turns, 0.6 mm air gap, primary split into two halves around the secondary. That is the best way to a small leakage inductance.</li>
+<li><b>C_out:</b> two 1000 µF and one 220 µF, 63 V, 105 °C, for a high ripple current.</li>
+<li><b>C_r of the LLC:</b> 27 nF, polypropylene, 630 V or more.</li>
+</ul>
+
+<h2>What to remember</h2>
+<ul>
+<li>With discontinuous conduction and a fixed on-time, the mains current follows the voltage by itself. No current loop.</li>
+<li>Buck: no current while |v| is below V<sub>o</sub>. The dead zone sets power factor and harmonics.</li>
+<li>Buck-boost and flyback: {{tex:R_e = \frac{2L}{D^2T_s} }}. The mains sees a resistor.</li>
+<li>Flyback: transistor voltage = mains peak + clamp voltage. Leakage inductance costs heat in every period.</li>
+<li>LLC: low |v| needs high gain, and that needs a low frequency.</li>
+<li>Every single stage has the ripple {{tex:\Delta V = \frac{P}{2\pi f_l C V_o} }}, a slow voltage loop, and no energy for a mains failure.</li>
+<li>A fast loop does not remove the ripple. It moves it into the mains current.</li>
+</ul>
+
+<h3>What is assumed</h3>
+<p>The circuits follow the literature named below, but the values of this design are my own calculation. The resistances, the forward voltages, 1.5 % of leakage inductance and 100 pF of Part G are assumed, typical values. The lamp is a resistor. Switching losses, core losses and the EMI filter are not simulated. The class C limits come from a public web page [5], not from the paid text of the standard. No measured data were used. Every result here is a calculation or a simulation.</p>
+
+<h2 class="new">Answers</h2>
+<p><b>1. A buck with 80 V.</b></p>
+<calc>
+eq: m = \frac{80}{127.3} = 0.629
+chk: ym = 80/Vp ~ 0.6285
+eq: \theta_1 = 38.9^\circ = 0.680\ \text{rad}
+chk: yt = asin(ym) ~ 0.680
+eq: \frac{2\times38.9}{180} = 43\ \%\ \text{without current}
+chk: yz = 200*yt/pi ~ 43.3
+eq: b_1 = \frac{3.142-1.359-0.978}{3.142} = 0.256
+chk: yb = (pi-2*yt-sin(2*yt))/pi ~ 0.256
+eq: x^2 = \frac{1.782\times0.895-1.467}{3.142} = 0.0408
+chk: yx = ((pi-2*yt)*(0.5+ym**2)-1.5*sin(2*yt))/pi ~ 0.0408
+eq: PF = \frac{0.256}{1.414\times0.202} = 0.895
+chk: yp = yb/sqrt(2*yx) ~ 0.895
+eq: \frac{I_3}{I_1} = 49\ \%
+chk: yh = -200/pi*(sin(4*yt)/4-sin(2*yt)/2-2*ym*cos(3*yt)/3)/yb ~ 49.0
+eq: 30\times0.895 = 27\ \%
+chk: yl = 30*yp ~ 26.9
+</calc>
+<p>It fails by a wide margin at 90 V. A fixed on-time is not enough here. Real 80 V designs shape the current in a better way. Sources [1] and [2] discuss such designs.</p>
+<p><b>2. Half of the ripple.</b></p>
+<calc>
+eq: C = 2200\times\frac{1.81}{0.9} = 4420\ \mu\text{F}
+chk: wc = 2200*dV/0.9 ~ 4421
+Take 4700 µF. The time until the voltage has fallen from 48 V to 43 V:
+eq: t = R\,C\,\ln\frac{48}{43} = 38.4\times4700\times10^{-6}\times0.110 = 19.9\ \text{ms}
+chk: wt = 38.4*4700e-6*log(48/43) ~ 19.9e-3
+</calc>
+<p>One full cycle of the mains. That already helps, but such a capacitor is as large as the whole converter.</p>
+<p style="break-before:page"><b>3. Flyback for 100 W.</b></p>
+<calc>
+The power is P = V<sub>ac</sub>² D² T<sub>s</sub> / (2 L<sub>m</sub>). With the same D the inductance goes down in the ratio of the powers:
+eq: L_m = 80\times\frac{66}{110} = 48\ \mu\text{H}
+chk: vl = 80*66/110 ~ 48
+eq: I_{pk} = 5.74\times\frac{110}{66} = 9.6\ \text{A}
+chk: vi = If*110/66 ~ 9.57
+The energy of the leakage inductance, again 1.5 %, grows, too:
+eq: P_{lk} = \frac{0.72\times10^{-6}\times9.57^2}{2}\times10^{5} = 3.3\ \text{W at the crest}
+chk: vp = 0.72e-6*vi**2/2*fs ~ 3.3
+</calc>
+<p>And the clamp turns more than that into heat. So flybacks become unattractive above 100 W, and the LLC takes over.</p>
+
+<h3>Sources</h3>
+<p>[1] Texas Instruments, “Power factor correction using the buck topology—Efficiency benefits and practical design considerations,” <i>Power Supply Design Seminar SEM1900</i>, topic 4, SLUP264, 2010. [Online]. Available: https://www.ti.com/lit/pdf/slup264<br>
+[2] L. Huber, L. Gang, and M. M. Jovanović, “Design-oriented analysis and performance evaluation of buck PFC front-end,” in <i>Proc. IEEE Appl. Power Electron. Conf. (APEC)</i>, 2009, doi: 10.1109/APEC.2009.4802811.<br>
+[3] Richtek Technology, “Designing single-stage high power factor flyback converters for LED lighting,” Appl. Note AN012.<br>
+[4] M. Sucameli and C. Adragna, “LLC resonant converters as isolated power factor corrector pre-regulators—Analysis and performance evaluation,” <i>Energies</i>, vol. 16, no. 20, Art. no. 7114, 2023, doi: 10.3390/en16207114.<br>
+[5] TIZA Group, “Guide to IEC 61000-3-2, limits for harmonic current,” web page. The standard itself: <i>Electromagnetic Compatibility (EMC)—Part 3-2</i>, IEC 61000-3-2.<br>
+[6] Texas Instruments, “UCC29910A buck PFC controller,” data sheet.</p>
+
+</body>
+</html>
