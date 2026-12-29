@@ -1,5 +1,7 @@
 # Section 0: System Overview & Hierarchical Control Architecture
 
+> **Read the tested guide first:** `08_Study_and_Important_Notes/PDF/HBPS_S0_System_Overview_RevA.pdf`. Where this draft differs, the guide and `HBPS_Parameter_Register.csv` hold. Decided on 2026-12-29: one controller (D2 not used) and every Tier 1 trip stops everything (D3 not used).
+
 **Status:** Draft A, 2026-12-29. Calculated by hand and by script; nothing simulated or built yet.
 **Numbers:** [section0_numbers.py](../../02_Simulations_and_Calculations/Python/section0_numbers.py) prints every figure used here.
 **Source of the requirements:** [Master_Prompt.md](../Master_Prompt.md). Original flowcharts: [Prompt_1_Baseline_and_Flowcharts.md](../Prompt_1_Baseline_and_Flowcharts.md).

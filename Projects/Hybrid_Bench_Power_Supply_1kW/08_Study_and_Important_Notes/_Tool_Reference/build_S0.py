@@ -6,6 +6,7 @@ Every number comes from 00_Project_Management/HBPS_Parameter_Register.csv, from 
 import csv, json, math, subprocess, tempfile
 from pathlib import Path
 from draw import Pic, plot, KIND, INK
+import symbols
 
 HERE = Path(__file__).resolve().parent
 PRJ = HERE.parents[1]
@@ -17,6 +18,10 @@ NAME = "HBPS_S0_System_Overview_RevA"
 REG = list(csv.DictReader(open(PRJ / "00_Project_Management/HBPS_Parameter_Register.csv", encoding="utf-8")))
 p = {r["symbol"]: float(r["value"]) for r in REG}
 r = json.loads((SIM / "results.json").read_text(encoding="utf-8"))
+MDL = SIM.parent / "HBPS_S0_Simscape"
+m = json.loads((MDL / "model_results.json").read_text(encoding="utf-8"))
+iv = m["iv"]
+assert m["all_ok"], "the Simscape model does not agree with the script"
 lib = {x["serial_number"]: x for x in csv.DictReader(open(LIB, encoding="utf-8-sig"))}
 
 
@@ -45,8 +50,27 @@ I_pack_low = P48 / p["Vpack_min"]
 I_surge = (p["Vpack_rest"] - p["V48_ups"]) / p["R_pack_path"]
 I_surge_max = (p["Vpack_max"] - p["V48_ups"]) / p["R_pack_path"]
 I_free = p["I_pack_lim"] - I_ups
-t_rise48 = p["C48"] * (p["Vpack_max"] - p["V48_ups"]) / I_free
-E_fet = 0.5 * (p["Vpack_max"] - p["V48_ups"]) * p["I_pack_lim"] * t_rise48
+V_wire = p["I_pack_lim"] * p["R_pack_path"]
+V_fet = p["Vpack_max"] - p["V48_ups"] - V_wire
+t_rise48 = p["C48"] * V_fet / I_free
+E_fet = 0.5 * V_fet * p["I_pack_lim"] * t_rise48
+# interval by interval, by hand
+V48_grid = 48.0
+for _ in range(20): V48_grid = 48 - p["R_llc_path"] * P48 / V48_grid
+I48_grid = P48 / V48_grid
+Csum = p["C_LLC"] + p["C48"]
+V_c = (V48_grid + p["V48_ups"]) / 2
+sl_c = P48 / V_c / Csum / 1e3
+t_c = (V48_grid - p["V48_ups"]) / sl_c
+V_d = p["V48_ups"] - I_ups * p["t_ups_act"] / Csum
+V_e = p["Vpack_rest"] - V_wire
+sl_e = (p["I_pack_lim"] - P48 / ((V_d + V_e) / 2)) / p["C48"] / 1e3
+t_e = (V_e - V_d) / sl_e * 1e3
+tau_f = (p["R_pack_path"] + 1e-3) * p["C48"] * 1e6
+V_g = 52.0
+for _ in range(20): V_g = p["Vpack_rest"] - p["R_pack_path"] * P48 / V_g
+I_g = P48 / V_g
+V_h = V48_grid - I48_grid / 20
 V_diode = p["V400_on"] / math.sqrt(2)
 T = 1 / p["f_sw"]
 d_min = 1 - p["Vac_max"] * math.sqrt(2) / p["V400_nom"]
@@ -173,6 +197,36 @@ def fig_chain():
     return g.svg()
 
 
+def mtrace(n):
+    rows = list(csv.DictReader(open(MDL / "traces" / f"{n}.csv", encoding="utf-8")))
+    return {k: [float(x[k]) for x in rows] for k in rows[0]}
+
+
+def fig_iv1(w=900, ph=118, short=False):
+    a, b = mtrace("model_mains_loss"), mtrace("model_switch_over"); lo, hi = b["t"][0], b["t"][-1]
+    d = {k: [v for v, x in zip(a[k], a["t"]) if x < lo] + b[k] + [v for v, x in zip(a[k], a["t"]) if x > hi] for k in a}  # fine points round the switch-over
+    t = [(x - 1.5) * 1e3 for x in d["t"]]; a, b = m["t_llc_stop"] * 1e3, m["t_loss"] * 1e3
+    panels = [
+        dict(label="Interval", h=30, lo=0, hi=1, bands=[(-6, 0, "bus", "A"), (0, a, "hot", "B"), (b, 26, "bat", "G")]),
+        dict(label="400 V bus", unit="V", lo=335, hi=410, ticks=[350, 375, 400], limits=[(350, "LLC stops")], series=[(t, d["V400"], "#b3261e", "")]),
+        dict(label="48 V bus", unit="V", lo=44, hi=54, ticks=[44, 48, 52], series=[(t, d["V48"], "#1f5fae", "")]),
+        dict(label="Current", unit="A", lo=0, hi=66, ticks=[0, 20, 40, 60], name_x=0.03, series=[(t, d["i_llc"], "#1f5fae", "from the LLC"), (t, d["i_pack"], "#267a3e", "from the battery")])]
+    if short: del panels[2]
+    return plot("Mains failure, Simscape model, milliseconds", panels,
+        -6, 26, "Time after the mains failure (ms)", [-5, 0, 5, 10, 15, 20, 25], marks=[(0, "mains lost"), (b, "battery takes over")], w=w, ph=ph)
+
+
+def fig_iv2(w=900, ph=118):
+    d = mtrace("model_switch_over"); t0 = 1.5 + m["t_loss"]; t = [(x - t0) * 1e6 for x in d["t"]]
+    a = (m["t_llc_stop"] - m["t_loss"]) * 1e6; e = m["t_limit_us"]
+    return plot("Switch-over, Simscape model, microseconds", [
+        dict(label="Interval", h=30, lo=0, hi=1, bands=[(-450, a, "hot", "B"), (a, -5, "ask", "C"), (0, e, "bat", "E"), (e, e + 130, "new", "F"), (e + 130, 450, "bat", "G")]),
+        dict(label="48 V bus", unit="V", lo=43.5, hi=53, ticks=[44, 46, 48, 50, 52], limits=[(46, "comparator 46 V", 15)], series=[(t, d["V48"], "#1f5fae", "")]),
+        dict(label="Battery", unit="A", lo=0, hi=70, ticks=[0, 30, 60], series=[(t, d["i_pack"], "#267a3e", "")]),
+        dict(label="Q7, Q8 drop", unit="V", lo=0, hi=6, ticks=[0, 2, 4], series=[([x for x, y in zip(t, d["dis"]) if y > .5], [v for v, y in zip(d["v_sw"], d["dis"]) if y > .5], "#6b3fa0", "")])],
+        -450, 450, "Time after the battery switch closes (µs)", list(range(-400, 401, 100)), marks=[(a, "LLC stops"), (0, "D: 5 µs delay ends")], w=w, ph=ph)
+
+
 MODES = {0: ("bias", "ctl"), 1: ("select", "ctl"), 2: ("start", "ask"), 3: ("grid mode", "bus"), 4: ("battery mode", "bat"), 5: ("lockout", "bad")}
 def bands(t, m):
     out, a = [], 0
@@ -244,31 +298,55 @@ REFS = [("Texas Instruments, “TLV350x 4.5-ns, rail-to-rail, high-speed compara
         ("STMicroelectronics, “STM32G474xB STM32G474xC STM32G474xE,” datasheet DS12288, Rev. 6, Nov. 2021.", "https://www.st.com/resource/en/datasheet/stm32g474rc.pdf"),
         ("Texas Instruments, “BQ76952 3-series to 16-series high accuracy battery monitor and protector,” datasheet, Rev. B.", "https://www.ti.com/lit/ds/symlink/bq76952.pdf")]
 
+PARTS = [["1 Purpose and numbers", "Task, limits, your specification and my additions", "Pages 1 and 2"], ["2 Control and protection logic", "Tiers, flowchart, thresholds, FAULT_N, enable chain", "0.2, 0.3, 0.4"],
+         ["3 Circuit diagrams", "Power flow, circuit with two grounds, current paths", "0.1"], ["4 Hand calculations", "Power budget, hold-up, switch-over, timing", "0.1 to 0.4"],
+         ["5 Simscape model", "Circuit model, mask script, comparison", "Part 5"], ["6 Waveforms", "Mains failure, interval by interval", "Part 6"], ["7 Two-page book spread", "Finished facing pages", "Part 7, last sheet"], ["8 Checks and sources", "Tests, planted mistakes, documents, open points", "0.3, Part 8"]]
 V = lambda x, n=1: f"{x:.{n}f}"
 sub = lambda a, b: f"{a}<sub>{b}</sub>"
 P = lambda b: sub("P", b)
 npass = sum(1 for x in r["tests"] if x["Pass"])
 assert npass == len(r["tests"])
 
+def spread():
+    big = lambda a, b: f'<div><b>{a}</b><span>{b}</span></div>'
+    return f"""<section class="spread"><div class="pg left"><p class="run">Part 7: two-page spread</p>
+<h2>When the mains goes dark</h2><p class="lead">A bench supply that must not blink has less than twenty milliseconds to find another source of energy. Three capacitors and one fast switch do the job. No software is quick enough.</p>
+{fig(symbols.system(), "The power path. Follow it from left to right: mains, 400 V bus, transformer, 48 V bus, loads. The battery waits behind Q7 and Q8. Sensing points: 1 mains voltage, 2 choke current, 3 400 V bus, 4 tank current, 5 LLC output, 6 48 V bus, 7 battery current.", "A")}
+<div class="cols"><div><h3>Why nothing happens at first</h3><p>The 400 V capacitor holds {V(0.5*p['C400']*400**2,0)} J. The LLC converter can use {V(E_hold)} J of it before the bus is too low. At full load that lasts {V(t_hold*1e3)} ms, almost one full mains cycle. A gap of half a cycle passes without anyone noticing.</p></div>
+<div><h3>Why the switch must not be hard</h3><p>The battery rests at {p['Vpack_rest']} V, the bus has fallen to 46 V. Only 30 mΩ lies between them. A hard switch would let {V(I_surge,0)} A flow. Q7 and Q8 hold the current at 60 A, and the bus climbs in a straight line.</p></div></div>
+<div class="nums">{big(f"{V(P48,0)} W", "load on the 48 V bus")}{big(f"{V(m['t_loss']*1e3)} ms", "until the battery takes over")}{big("5 µs", "delay of the switch")}{big(f"{V(m['v48_min'],2)} V", "lowest bus voltage")}</div><div class="box"><p><b>Remember.</b> Energy buys time, and time is what slow software needs. A capacitor bridges milliseconds, a comparator acts in microseconds, and the supervisor only tidies up afterwards.</p></div></div>
+<div class="pg right"><p class="run r">Hybrid bench supply, Section 0</p>
+{fig(fig_iv1(860, 82, True), "The slow part. The mains stops at 0. For {a} ms the bus capacitor feeds everything.".replace("{a}", V(m['t_llc_stop']*1e3)), "B")}
+{fig(fig_iv2(860, 78), "The fast part, in microseconds. The bus never falls below 45.9 V.", "C")}
+{fig(symbols.paths(), "The path of the load current in the four states.", "D")}
+</div></section>"""
+
+
 body = f"""
 <h1>Section 0: system overview and control architecture</h1>
 <p class="sub">1 kW hybrid bench power supply and UPS, revision A</p>
-<p>This section fixes what the whole system does before any stage is designed: how power flows, who may switch what, in which order the stages start, and what happens in a fault. Sections 1 to 7 build on its numbers. The sequencing was tested in MATLAB with average equations. No hardware exists yet, and no switching circuit was simulated for this section.</p>
-<div class="box"><p><b>Main results.</b> At full load the 48 V bus needs <b>{V(P48,0)} W</b>, so {V(surplus,0)} W of the 1 kW is left for charging. When the mains fails, the bench output keeps running: the 48 V bus falls to {V(r['v48_min'],2)} V before the battery takes over. All {npass} tests in part 0.3 passed.</p></div>
+<p>This section fixes what the whole system does before any stage is designed: how power flows, who may switch what, in which order the stages start, and what happens in a fault. Sections 1 to 7 build on its numbers. The sequencing was tested twice: with average equations in a MATLAB script, and with a Simscape circuit that has two grounds and real switching levels. No hardware exists yet.</p>
+<div class="box"><p><b>Main results.</b> At full load the 48 V bus needs <b>{V(P48,0)} W</b>, so {V(surplus,0)} W of the 1 kW is left for charging. When the mains fails, the bench output keeps running: the 48 V bus falls to {V(r['v48_min'],2)} V before the battery takes over. All {npass} tests of the script passed, and the Simscape model agrees with it in all {len(m['compare'])} compared values.</p></div>
+{tab(['Part', 'Contents', 'Where'], PARTS)}
 
 <h3>What I added to your specification</h3>
-<p>All voltages, powers and frequencies in your prompt are kept. These seven points were open or could not work as drawn, so I filled them in. Tell me if you want one done differently.</p>
+<p>All voltages, powers and frequencies in your prompt are kept. These eight points were open or could not work as drawn, so I filled them in.</p>
 {tab(["Point", "Why", "What this section uses"], [
  ["Battery above the bus", f"A resting pack is about {p['Vpack_rest']} V, higher than the 48 V bus. With a plain ideal diode the test gave {V(r['plain_ipack'])} A from the pack and {V(abs(r['plain_illc']))} A from the LLC, with the mains present.", "The discharge switch stays open in grid mode. A separate charger, which can raise or lower the voltage, moves energy both ways."],
  ["LLC side of the bus", "While the battery holds the bus, nobody can see whether the LLC is ready.", "A second ideal diode after the LLC, and a separate measurement V_LLC."],
  ["Current pulse at take-over", f"The battery meets a 46 V bus through about 30 mΩ. Without a limit that is {V(I_surge,0)} A, and {V(I_surge_max,0)} A with a full pack.", "The discharge switch limits the current to 60 A."],
+ ["Charger at take-over", "The supervisor needs up to 1 ms to switch the charger off. Until then the charger would take 5 A from the bus and push it back into the pack. The Simscape model showed this.", "The charger is blocked in hardware while the battery switch is closed."],
  ["Supervisor at 1 kHz", f"Flowchart 6 asks for the 65th cycle only on every 10th cycle. The two meet {r['sup_modulo']} times per second.", "The supervisor has its own counter, tested on every cycle: 1000 per second."],
  ["Blanking 0 to 2 µs", f"At 265 V the PFC transistor is on for only {V(t_on*1e6,2)} µs at the mains peak. With 2 µs of blanking its current limit sees nothing.", "150 ns, which is inside your range and lets Tier 1 stay below 500 ns."],
- ["Way back", "Flowchart 0 had no path from battery to grid, and none out of the lockout.", "Both paths added (Figure 3)."],
- ["Dual-core MCU", "Both parts you name have one processor core [2], [3]. The F280039C also has a second calculating unit, the CLA.", "F280039C: current loops on the CLA, supervisor on the main core."]])}
+ ["Way back", "Flowchart 0 had no path from battery to grid, and none out of the lockout.", "Both paths added (Figure 5)."],
+ ["Dual-core MCU", "Both parts you name have one processor core [2], [3]. The F280039C also has a second calculating unit, the CLA.", "One F280039C, as agreed on 29 December 2026: current loops on the CLA, supervisor on the main core."]], "flow")}
 
 <h2 class="new">0.1 Power flow</h2>
 {fig(fig_power(), "Power flow. The dashed red line is the isolation barrier: everything to its right can be touched by the user through the outputs. Green-blue blocks are the two additions.", 1)}
+<h3>The circuit and its two grounds</h3>
+{fig(symbols.system(), "The power path with symbols after IEEE Std 315. GND_P is connected to the mains and must never be touched. GND_S is the ground of the 48 V side. Only the transformer, the isolated amplifiers and the isolated drivers cross the red line. Q7 and Q8 stand back to back, because one transistor alone always conducts in one direction through its body diode. Sensing points: 1 mains voltage, 2 choke current, 3 400 V bus, 4 tank current, 5 LLC output, 6 48 V bus, 7 battery current.", 2)}
+<h3>Where the current flows</h3>
+{fig(symbols.paths(), "The four states of a mains failure. The thick line is the path that carries the load current.", 3)}
 <h3>Power budget at full load</h3>
 <p>Each load is divided by the efficiency of its converter to get the power it takes from the 48 V bus. The efficiencies marked “assumed” in the register must be checked when each stage is designed.</p>
 {calc((P("bench"), f"600 W / {p['eta_bench']}", f"{V(bench_in)} W"),
@@ -287,7 +365,7 @@ body = f"""
 
 <h2>0.2 Four tiers of logic</h2>
 <p>A <b>tier</b> is a level of decision making. A lower tier number is not “more important software”: Tier 1 has no software at all. A faster tier can always switch something off, whatever the slower ones want.</p>
-{fig(fig_time(), "When each tier acts. Tier 1 reacts within one switching period. The supervisor needs about a thousand times longer.", 2)}
+{fig(fig_time(), "When each tier acts. Tier 1 reacts within one switching period. The supervisor needs about a thousand times longer.", 4)}
 {tab(["Tier", "Built from", "Decides", "May never do"], [
  ["1 Hardware", "Comparators, 74LVC gates, driver disable inputs, BMS chip", "Switch off now", "Switch a stage on. One exception: the battery switch at take-over"],
  ["3 Fast control", "MCU, 65 kHz and 6.5 kHz interrupts", "Duty cycle and frequency", "Clear a fault"],
@@ -306,7 +384,7 @@ body = f"""
 <p>All eight PWM pairs are used, so there is no spare. If the charger gets its own control chip, two pairs become free.</p>
 
 <h2 class="new">0.3 Sequencing and source choice</h2>
-{fig(fig_flow(), "Flowchart 0. Black lines and all original boxes follow your prompt.", 3)}
+{fig(fig_flow(), "Flowchart 0. Black lines and all original boxes follow your prompt.", 5)}
 <h3>Thresholds and how they are measured</h3>
 <p>Every threshold has two levels, one to switch on and one to switch off, so a small ripple can not make a stage chatter. The MCU measures 0 to 3.3 V with 12 bits (codes 0 to 4095). The 400 V bus uses the guide 8 scale, 500 V → 3.3 V. The 48 V side uses 75 V → 3.3 V. A divider of 102 kΩ and 4.7 kΩ gives 0.04405, only 0.1 % away, and calibration removes the rest:</p>
 {calc((sub("H", "48"), "3.3 V / 75 V", f"{V(H48,4)} V/V"), (sub("H", "400"), "3.3 V / 500 V", f"{V(H400,4)} V/V"))}
@@ -321,18 +399,18 @@ body = f"""
 <p>One more condition is needed. Above {V(V_diode,0)} V of mains (385 V / √2) the PFC diodes alone lift the bus over 385 V with the PFC off. So the LLC may start only when the supervisor also reports that the PFC is running.</p>
 
 <h3 class="new2">Start from the mains</h3>
-{fig(fig_start(), f"Cold start. The NTC resistor charges the bus first, then the PFC and the LLC start in turn. The outputs switch on after {V(r['t_start'],2)} s.", 4)}
+{fig(fig_start(), f"Cold start. The NTC resistor charges the bus first, then the PFC and the LLC start in turn. The outputs switch on after {V(r['t_start'],2)} s.", 6)}
 <h3>Mains failure and return at full load</h3>
-{fig(fig_loss(), f"The mains disappears at 1.5 s and returns at 2.5 s. The battery takes the load {V(r['t_loss_to_ups']*1e3)} ms after the failure. After the return, the PFC and the LLC start again behind the battery, and the load goes back {V(r['t_return'],2)} s after the mains.", 5)}
+{fig(fig_loss(), f"The mains disappears at 1.5 s and returns at 2.5 s. The battery takes the load {V(r['t_loss_to_ups']*1e3)} ms after the failure. After the return, the PFC and the LLC start again behind the battery, and the load goes back {V(r['t_return'],2)} s after the mains.", 7)}
 <h3>The switch-over itself</h3>
 <p>The battery switch may need 10 µs. During that time the bus capacitor alone feeds the load, and V48 must not fall from 46 V to 44 V:</p>
 {calc((sub("I", "load"), f"{V(P48,0)} W / 46 V", f"{V(I_ups)} A"), (sub("C", "min"), f"{V(I_ups)} A × 10 µs / 2 V", f"{V(C_ups*1e6,0)} µF"))}
 <p>The model uses 1000 µF on the bus, so the fall during the delay is far below the limit.</p>
-{fig(fig_fast(), f"The switch-over. The comparator and driver were given 5 µs; the switch closed in {V(r['t_hw']*1e6,0)} µs. V48 never went below {V(r['v48_min'],2)} V.", 6)}
+{fig(fig_fast(), f"The switch-over. The comparator and driver were given 5 µs; the switch closed in {V(r['t_hw']*1e6,0)} µs. V48 never went below {V(r['v48_min'],2)} V.", 8)}
 <h3>Why the battery current needs a limit</h3>
 <p>A plain switch would connect the pack to the bus capacitor through about 30 mΩ (assumed). Such a pulse could also trip your battery short-circuit protection (Prot 3.2) at the worst moment. The discharge switch therefore acts as a 60 A current source until the bus has reached the pack voltage. Worst case, a full pack:</p>
-{calc((sub("I", "free"), f"60 A − {V(I_ups)} A", f"{V(I_free)} A"), (sub("t", "rise"), f"1000 µF × (58.4 V − 46 V) / {V(I_free)} A", f"{V(t_rise48*1e3,2)} ms"), (sub("E", "switch"), f"½ × 12.4 V × 60 A × {V(t_rise48*1e3,2)} ms", f"{V(E_fet,2)} J"))}
-<p>Section 3 must choose transistors whose safe operating area allows 12.4 V and 60 A for {V(t_rise48*1e3,1)} ms, and set the Prot 3.2 trip well above 60 A.</p>
+{calc((sub("V", "switch"), f"58.4 V − 46 V − 60 A × 30 mΩ", f"{V(V_fet)} V"), (sub("I", "free"), f"60 A − {V(I_ups)} A", f"{V(I_free)} A"), (sub("t", "rise"), f"1000 µF × {V(V_fet)} V / {V(I_free)} A", f"{V(t_rise48*1e3,2)} ms"), (sub("E", "switch"), f"½ × {V(V_fet)} V × 60 A × {V(t_rise48*1e3,2)} ms", f"{V(E_fet,3)} J"))}
+<p>Section 3 must choose transistors whose safe operating area allows {V(V_fet)} V and 60 A ({V(V_fet*60,0)} W) for {V(t_rise48*1e3,1)} ms. The Simscape model gives {V(m["E_switch_full"],3)} J and {V(m["t_rise_full_ms"],2)} ms. Section 3 must also set the Prot 3.2 trip well above 60 A.</p>
 
 <h3 class="new2">Test results</h3>
 {tab(["Test", "Result", "Value"], [[x["Test"].replace(" us", " µs"), "Pass" if x["Pass"] else "FAIL", x["Value"].replace(" us", " µs")] for x in r["tests"]], "read")}
@@ -340,7 +418,7 @@ body = f"""
 <p><b>Is the model right?</b> The 400 V bus uses the controller of guide 8. For a load step from 1000 W to 500 W this model gives {V(r['g8_dn_max'])} V; the switching model of guide 8 gave 418.1 V, which includes about 2.6 V of 100 Hz ripple. For 500 W to 1000 W it gives {V(r['g8_up_min'])} V against 381.1 V, which includes about 5 V of ripple.</p>
 
 <h2 class="new">0.4 FAULT_N and the enable chain</h2>
-{fig(fig_chain(), "Each stage needs its own permission, the permission of the supervisor and a fault line that is high. Each source drives an open-drain transistor (symbols after IEEE Std 315): it can pull the line low, but never push it high.", 7)}
+{fig(fig_chain(), "Each stage needs its own permission, the permission of the supervisor and a fault line that is high. Each source drives an open-drain transistor (symbols after IEEE Std 315): it can pull the line low, but never push it high.", 9)}
 <h3>The line itself</h3>
 <p>The pull-up is 2.2 kΩ to 3.3 V. Each of the six receivers has 100 kΩ to ground. If a wire breaks, that receiver reads low, which means “fault”. With all sources off, the line must still read as high (at least 2.0 V for 74LVC logic at 3.3 V):</p>
 {calc((sub("R", "down"), "100 kΩ / 6", f"{V(Rp/1e3)} kΩ"), (sub("V", "high"), f"3.3 V × {V(Rp/1e3)} / ({V(Rp/1e3)} + 2.2)", f"{V(V_hi,2)} V"), (sub("I", "low"), "3.3 V / 2.2 kΩ", "1.5 mA"),
@@ -354,40 +432,88 @@ body = f"""
  ["Battery empty and no mains", "Lockout, reason “no source”", "By itself, when the mains returns"],
  ["Over-current on one auxiliary rail or USB", "Only that rail switches off", "User switches it on again"],
  ["Bench eFuse (I²t)", "Only the bench output switches off", "User switches it on again"]])}
-{fig(fig_fault(), "A fault of only 0.1 s stops the system until the reset. The bus empties slowly because nothing loads it, so a discharge resistor is needed (Section 7).", 8)}
-<div class="box ask"><p><b>A consequence to know about.</b> Your rule says that any Tier 1 trip stops every stage. So a fault inside the LLC also ends battery operation, although the battery could go on. That is the safer choice and I kept it.</p></div>
+{fig(fig_fault(), "A fault of only 0.1 s stops the system until the reset. The bus empties slowly because nothing loads it, so a discharge resistor is needed (Section 7).", 10)}
+<div class="box ask"><p><b>A consequence to know about.</b> Your rule says that any Tier 1 trip stops every stage. So a fault inside the LLC also ends battery operation, although the battery could go on. You confirmed this rule on 29 December 2026, as the safer choice for a first build.</p></div>
 
-<h2>What the next sections must respect</h2>
+<h2 class="new">Part 5: the Simscape model</h2>
+<p>The file <code>HBPS_S0_PowerPath.slx</code> is built from nothing by <code>build_HBPS_S0_PowerPath.m</code>. It is a second, independent look at the same system: a circuit instead of equations, a variable-step solver instead of fixed 2 µs steps, and the control code at its real rate of 65 kHz.</p>
+{tab(["Subsystem", "What is inside", "Kind"], [
+ ["Power_Circuit", "Precharge resistor, bus capacitors, ideal diode, battery, battery switch with its 60 A limit, loads. Two circuits with two separate grounds", "Simscape circuit"],
+ ["Average_Stages", "PFC, LLC and charger as current sources from the power balance", "Average equations"],
+ ["Tier1_Hardware", "Comparators with two levels, fault latch, 5 µs delay, AND gates", "Logic blocks"],
+ ["Tier2_Supervisor", "The same tested file <code>HBPS_S0_supervisor.m</code>, every 1 ms", "MATLAB code"],
+ ["Tier3_Control", "LLC loop at 65 kHz and PFC voltage loop at 6.5 kHz", "MATLAB code"],
+ ["Scenario", "Mains failure, 10 µs hardware fault, missing battery", "Pulses"]])}
+<h3>Run it</h3>
+<ol><li>Open MATLAB in the folder <code>02_Simulations_and_Calculations/MATLAB_Simulink/HBPS_S0_Simscape</code>.</li>
+<li>Run <code>build_HBPS_S0_PowerPath</code>. It creates the model and opens nothing you must edit.</li>
+<li>Open <code>HBPS_S0_PowerPath.slx</code>, double-click the block <b>HBPS_System</b> and choose a scenario.</li>
+<li>Press <b>Run</b> and open the Scope. A run takes about half a minute.</li>
+<li>Run <code>HBPS_S0_check_model</code> for the comparison below. It takes a little over a minute.</li></ol>
+<h3>The mask</h3>
+<p>The block has {m['n_mask']} settings. Apart from the scenario and the precharge resistor, all of them come from <code>HBPS_Parameter_Register.csv</code>, so there is only one place to change a number. The core of the script:</p>
+<pre>m = Simulink.Mask.create(b);
+m.addParameter('Type', 'popup', 'Name', 'scenario', 'Prompt', 'Scenario', ...
+    'TypeOptions', {{'Mains lost at 1.5 s, back at 2.5 s', ...}}, 'Evaluate', 'on');
+for k = 1:size(q, 1)      % q: name, meaning and unit, value, group
+    m.addParameter('Type', 'edit', 'Name', q{{k,1}}, 'Prompt', q{{k,2}}, ...
+        'Value', char(q{{k,3}}), 'Container', q{{k,4}});
+end
+m.Initialization = 'assert(V400_on > V400_off && V48_on > V48_off, ...);'</pre>
+<p>The last line refuses settings that cannot work, for example a start level below its stop level.</p>
+<h3>Does the model agree with the script?</h3>
+{tab(["Quantity", "Simscape", "Script or hand", "Allowed difference", "Result"], [[x["Quantity"], f"{x['Simscape']:.4g} {x['Unit'].replace('us', 'µs')}", f"{x['Script']:.4g} {x['Unit'].replace('us', 'µs')}", f"{x['Allowed']:g} {x['Unit'].replace('us', 'µs')}", "Pass" if x["Pass"] else "FAIL"] for x in m["compare"]], "read")}
+<p>The 10 µs hardware fault was latched and stopped every stage, and the reset started the system again. MODEL_MUTATION</p>
+
+<h2>Part 6: the mains failure, interval by interval</h2>
+{fig(fig_iv1(), "Mains failure at full load in the Simscape model. The letters are explained in the table.", 11)}
+{fig(fig_iv2(), "The same event on a microsecond scale. Interval D is only 5 µs wide: the comparator and the driver need that time.", 12)}
+{tab(["Interval", "What happens and why", "By hand", "Model"], [
+ ["<b>A</b> Grid mode", "The LLC holds its own output at 48 V. The ideal diode and its wiring lose a little, so the bus sits just below.", f"48 V − {V(I48_grid)} A × 10 mΩ = {V(V48_grid,2)} V", f"{V(iv['v48_before'],2)} V"],
+ ["<b>B</b> Hold-up", "No current comes from the mains. The LLC still takes constant power from C400, so the 400 V bus falls. It falls faster and faster, because a lower voltage needs more current for the same power.", f"15.4 J / {V(P400_load,0)} W = {V(t_hold*1e3)} ms", f"{V(m['t_llc_stop']*1e3)} ms"],
+ ["<b>C</b> LLC stopped", "At 350 V Tier 1 stops the LLC. Now C_LLC and C48 together feed the load. The ideal diode still conducts.", f"{V(P48/V_c)} A / 3200 µF = {V(sl_c)} V/ms, so {V(t_c,2)} ms to 46 V", f"{V(iv['slope48'])} V/ms, {V((m['t_46']-m['t_llc_stop'])*1e3,2)} ms"],
+ ["<b>D</b> Delay", "The 46 V comparator has switched, but the transistors need 5 µs. The bus falls a little further. This is the lowest point.", f"46 V − {V(I_ups)} A × 5 µs / 3200 µF = {V(V_d,3)} V", f"{V(m['v48_min'],3)} V"],
+ ["<b>E</b> Current limit", "Q7 and Q8 pass 60 A. The load takes part of it, the rest charges C48. The ideal diode now blocks, so C_LLC is not charged. The voltage across Q7 and Q8 falls to zero in a straight line.", f"{V(sl_e)} V/ms for {V(t_e,0)} µs", f"{V(iv['slope_up'])} V/ms for {V(m['t_limit_us'],0)} µs"],
+ ["<b>F</b> Settling", "Q7 and Q8 are fully on. The rest of the charge flows through 30 mΩ, plus 1 mΩ inside C48.", f"31 mΩ × 1000 µF = {V(tau_f,0)} µs time constant", f"{V(m['tau_us'],0)} µs"],
+ ["<b>G</b> Battery mode", "The pack feeds everything. Its wiring loses about half a volt.", f"{V(V_g,2)} V and {V(I_g)} A", f"{V(iv['v48_batt'],2)} V and {V(iv['i_batt'])} A"],
+ ["<b>H</b> Back to the grid (Figure 7)", "The switch opens. The bus falls until the ideal diode conducts again, and the LLC loop (20 A per volt) must build up the full current. The dip can not be deeper than the current divided by this gain.", f"at least {V(V48_grid,2)} V − {V(I48_grid)} A / 20 A/V = {V(V_h,2)} V", f"{V(next(x['Simscape'] for x in m['compare'] if 'Lowest 48 V bus when' in x['Quantity']),2)} V"]])}
+
+<h2>Part 8: what the next sections must respect</h2>
 {tab(["Section", "Requirement from this section"], [
  ["1 PFC", f"{V(P400,0)} W at the 400 V bus. Over-voltage trip above 430 V (guide 8 reached 430.1 V when the load fell from 1000 W to 50 W) and below the 450 V rating of the capacitor. A mains sag must not latch a fault."],
  ["2 LLC", "48 V from 350 V to 410 V at the input. Ideal diode at the output. It must take the full load in one step."],
- ["3 Battery", f"Discharge switch open in grid mode, closed by hardware below 46 V. Charger works from 40 V to 58.4 V. Take-over current limited to 60 A."],
+ ["3 Battery", f"Discharge switch open in grid mode, closed by hardware below 46 V. Charger works from 40 V to 58.4 V. Take-over current limited to 60 A. Charger blocked in hardware while the battery switch is closed."],
  ["4 Bench", f"Input from 40 V to 58.4 V, with a jump from 46 V to 58.4 V in {V(t_rise48*1e3,1)} ms. Decide whether the output may absorb current: your specification gives 0 to 20 A in one direction only."],
  ["5 Auxiliary", "The USB port needs its own isolation. Otherwise an earthed computer connects the floating bench output to earth."],
  ["6 Timing", "Blanking 150 ns. Supervisor with its own counter. The measurement at 7.69 µs falls on the period limit of the 130 kHz buck-boost, so that PWM must be centred."],
- ["7 Protection", "Bias supply from the mains and from the battery. Discharge resistor for the 48 V bus."]])}
+ ["7 Protection", "Bias supply from the mains and from the battery. Discharge resistor for the 48 V bus."]], "k")}
 <h3>Documents from your app-notes library</h3>
 {tab(["Number", "Title", "Use here"], [
  note("TIDA-010062", "Closest complete example: 1 kW PFC and half-bridge LLC."), note("SLUP263", "LLC design method for Section 2."),
  note("SLUAA09", "Several switches on one BQ76952."), note("TIDA-010208", "Pack of 10 to 16 cells with high-side switches."),
  note("TIDA-01540", "Isolated sensing and gate driver with built-in dead time."), note("SLUA778", "Isolated two-channel driver."),
- note("SLUA618", "Basics of gate drive.")])}
+ note("SLUA618", "Basics of gate drive.")], "k")}
 <p>A keyword search of the library found nothing on battery OR-ing and nothing on four-switch buck-boost converters. Sections 3 and 4 need new entries.</p>
 <h3>Assumptions</h3>
-<ul><li>The power stages are average equations. Switching ripple, wiring inductance and temperature are not in the model.</li>
+<ul><li>PFC, LLC and charger are average sources in both models. Switching ripple, wiring inductance and temperature are not included. The switching circuits follow in Sections 1 and 2.</li>
+<li>The Tier 1 trip time below 500 ns and the 65 kHz current loops are not tested here. They belong to Sections 1, 2, 4 and 6.</li>
 <li>Mains 230 V, 50 Hz in all tests. Pack at {p['Vpack_rest']} V with 30 mΩ including switches and wiring.</li>
 <li>Tier 1 times are a budget, not a measurement.</li>
 <li>The eight values marked “assumed” in <code>HBPS_Parameter_Register.csv</code> have no datasheet behind them yet.</li></ul>
 <h3>References</h3>
 <ol class="refs">{"".join(f'<li>{a} <a href="{u}">{u}</a></li>' for a, u in REFS)}</ol>
 <div class="box warn"><p><b>Safety.</b> The 400 V bus stores {V(0.5*p['C400']*400**2,0)} J and stays charged after the mains is unplugged. This is a paper and simulation design. Building it needs an isolated source, a discharge check before every touch, and a second person present.</p></div>
+{spread()}
 """
 
 mut = json.loads((HERE / "S0/planted_mistakes.json").read_text(encoding="utf-8"))
-body = body.replace("MUTATION_TEXT", " ".join(f"{m['what']}: {m['failed']} test{'s' if m['failed'] != 1 else ''} failed." for m in mut))
-assert all(m["failed"] > 0 for m in mut)
+body = body.replace("MUTATION_TEXT", " ".join(f"{x['what']}: {x['failed']} test{'s' if x['failed'] != 1 else ''} failed." for x in mut))
+assert all(x["failed"] > 0 for x in mut)
 assert sum(x["origin"] == "assumed" for x in REG) == 8, sum(x["origin"] == "assumed" for x in REG)
 
+body = body.replace("MODEL_MUTATION", (HERE / "S0/model_mistakes.txt").read_text(encoding="utf-8").strip())
+import re
+body = re.sub(r"(\d) (V|A|W|J|ms|µs|ns|µF|pF|mΩ|kΩ|Ω|kHz|Hz|kW|mA|V/ms|A/V)(?![\w])", "\\1\u00a0\\2", body)  # a number never leaves its unit
 CSS = (HERE / "guide.css").read_text(encoding="utf-8")
 html = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

@@ -111,7 +111,7 @@ Every module we build must unify:
 
 ### Section 8: App Notes Library Cross-Reference & Verification Matrix
 
-> **Where the pasted prompt ends (2026-12-29).** It stops at the Section 8 heading. The "Mandatory 8-Part Module Format" that part 1 refers to was not in it, nor were Section 8 and the execution rules. Until they arrive, parts 8.1 and 8.2 and rule 1 (one section at a time) of `Prompt_2_Roadmap.md` still apply.
+> **Where the pasted prompt ends (2026-12-29).** It stops at the Section 8 heading. The "Mandatory 8-Part Module Format" that part 1 refers to was not in it, nor were Section 8 and the execution rules. Until they arrive, the agreed format is in `Module_Format.md`, and parts 8.1 and 8.2 and rule 1 (one section at a time) of `Prompt_2_Roadmap.md` still apply.
 
 ---
 

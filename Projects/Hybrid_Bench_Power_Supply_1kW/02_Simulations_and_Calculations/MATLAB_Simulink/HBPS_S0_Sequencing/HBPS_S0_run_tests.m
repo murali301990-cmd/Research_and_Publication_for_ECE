@@ -165,7 +165,7 @@ for k = 1:N
     ib = 0;  if dis, ib = min(max(0, (Vp - v)/p.R_pack_path), p.I_pack_lim); end
     if dis && Pr > 0 && cmd.dis_en, ib = (Vp - v)/p.R_pack_path; end   % battery mode: both switches closed
     iload = 0;  if out, iload = Pl/max(v, 20); end
-    ich = 0;  if cmd.chg_en && ~flt && v > p.V48_regen, ich = min((v - p.V48_regen)*20, p.P_chg_max/v); end
+    ich = 0;  if cmd.chg_en && ~flt && ~dis && v > p.V48_regen, ich = min((v - p.V48_regen)*20, p.P_chg_max/v); end
     ireg = 0;  if Pr > 0 && ~flt, ireg = Pr/max(v, 20); end
     vl = max(0, vl + dt/p.C_LLC*(il - id - vl/2000));
     v  = max(0, v + dt/p.C48*(id + ib + ireg - iload - ich - v/2000));
