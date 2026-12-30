@@ -35,7 +35,7 @@ Solid arrows carry power. Dashed arrows carry PWM and protection signals.
 
 ## All sub-topics
 
-87 sub-topics. "Ready" links to a finished guide, here or in another project of this workspace; 17 sub-topics have one. An empty field means that no guide is linked yet.
+87 sub-topics. "Ready" links to a finished guide, here or in another project of this workspace; 21 sub-topics have one. An empty field means that no guide is linked yet.
 
 | No. | Topic | Sub-topic | What you calculate and model | Ready |
 |---|---|---|---|---|
@@ -45,12 +45,12 @@ Solid arrows carry power. Dashed arrows carry PWM and protection signals.
 | 1.4 |  | EMI filter, differential and common mode | Filter corner frequency and attenuation | [Topic 1](../05_Study_and_Important_Notes/PDF/T01_AC_Mains_Input_RevA.pdf), [PFC Guide 7](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G7_Front_End_HandsOn_RevA.pdf) |
 | 1.5 |  | Mains sensing and zero crossing | Divider, filter delay, RMS and frequency | [Topic 1](../05_Study_and_Important_Notes/PDF/T01_AC_Mains_Input_RevA.pdf) |
 | 1.6 |  | Lockout, brownout and dropout | Trip levels 75 V and 275 V, with hysteresis | [Topic 1](../05_Study_and_Important_Notes/PDF/T01_AC_Mains_Input_RevA.pdf), [PFC Guide 7](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G7_Front_End_HandsOn_RevA.pdf) |
-| 2.1 | **AC-DC Front-End** | Half-wave and full-wave rectifiers | Average, RMS and ripple |  |
-| 2.2 |  | Bridge rectifier | Diode current, voltage stress and loss | [PFC chapter 1](../../Hybrid_Bench_Power_Supply_1kW/08_Study_and_Important_Notes/PDF/HBPS_S1_Ch01_Mains_and_Bridge_HandsOn_RevA.pdf) |
-| 2.3 |  | Rectifier with a capacitor filter | Ripple, conduction angle, peak current |  |
-| 2.4 |  | Power factor and harmonics of a rectifier | Power factor, THD, harmonics 2 to 40 | [PFC Guide 1](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G1_PowerFactor_Harmonics_HandsOn_RevA.pdf) |
-| 2.5 |  | Controlled rectifier with thyristors | Output voltage against firing angle |  |
-| 2.6 |  | Active bridge with MOSFETs | Loss saved against a diode bridge |  |
+| 2.1 | **AC-DC Front-End** | Half-wave and full-wave rectifiers | Average, RMS and ripple | [Topic 2](../05_Study_and_Important_Notes/PDF/T02_AC_DC_Front_End_RevA.pdf) |
+| 2.2 |  | Bridge rectifier | Diode current, voltage stress and loss | [Topic 2](../05_Study_and_Important_Notes/PDF/T02_AC_DC_Front_End_RevA.pdf), [PFC chapter 1](../../Hybrid_Bench_Power_Supply_1kW/08_Study_and_Important_Notes/PDF/HBPS_S1_Ch01_Mains_and_Bridge_HandsOn_RevA.pdf) |
+| 2.3 |  | Rectifier with a capacitor filter | Ripple, conduction angle, peak current | [Topic 2](../05_Study_and_Important_Notes/PDF/T02_AC_DC_Front_End_RevA.pdf) |
+| 2.4 |  | Power factor and harmonics of a rectifier | Power factor, THD, harmonics 2 to 40 | [Topic 2](../05_Study_and_Important_Notes/PDF/T02_AC_DC_Front_End_RevA.pdf), [PFC Guide 1](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G1_PowerFactor_Harmonics_HandsOn_RevA.pdf) |
+| 2.5 |  | Controlled rectifier with thyristors | Output voltage against firing angle | [Topic 2](../05_Study_and_Important_Notes/PDF/T02_AC_DC_Front_End_RevA.pdf) |
+| 2.6 |  | Active bridge with MOSFETs | Loss saved against a diode bridge | [Topic 2](../05_Study_and_Important_Notes/PDF/T02_AC_DC_Front_End_RevA.pdf) |
 | 3.1 | **PFC Stage** | Boost PFC power stage in continuous conduction | Duty cycle, ripple current, conduction loss | [Module 1.1](../../Hybrid_Bench_Power_Supply_1kW/08_Study_and_Important_Notes/PDF/HBPS_S1_1_PFC_Power_Stage_RevA.pdf), [PFC Guide 2](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G2_Boost_CCM_HandsOn_RevA.pdf) |
 | 3.2 |  | Choke, MOSFET and diode sizing | Turns, core bias, RMS and peak current | [Module 1.1](../../Hybrid_Bench_Power_Supply_1kW/08_Study_and_Important_Notes/PDF/HBPS_S1_1_PFC_Power_Stage_RevA.pdf) |
 | 3.3 |  | Critical and discontinuous conduction | Peak current, variable frequency | [PFC Guide 3](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G3_CrM_DCM_HandsOn_RevA.pdf) |

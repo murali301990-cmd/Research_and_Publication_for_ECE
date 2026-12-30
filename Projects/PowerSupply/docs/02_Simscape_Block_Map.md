@@ -15,6 +15,9 @@ Written by `02_Simulations_and_Calculations/Build_Scripts/extract_ee_lib_paths.m
 | Diode | `ee_lib/Semiconductors & Converters/Diode` | `sprintf('ee_lib/Semiconductors &\nConverters/Diode')` |
 | Diode | `fl_lib/Electrical/Electrical Elements/Diode` | `'fl_lib/Electrical/Electrical Elements/Diode'` |
 | N-Channel MOSFET | `ee_lib/Semiconductors & Converters/N-Channel MOSFET` | `sprintf('ee_lib/Semiconductors &\nConverters/N-Channel MOSFET')` |
+| Thyristor (Piecewise Linear) | `ee_lib/Semiconductors & Converters/Thyristor (Piecewise Linear)` | `sprintf('ee_lib/Semiconductors &\nConverters/Thyristor\n(Piecewise Linear)')`, ports: L1 gate, R1 anode, R2 cathode |
+| MOSFET (Ideal, Switching) | `ee_lib/Semiconductors & Converters/MOSFET (Ideal, Switching)` | `sprintf('ee_lib/Semiconductors &\nConverters/MOSFET\n(Ideal, Switching)')`, ports: L1 gate, R1 drain, R2 source |
+| Ideal Transformer | `fl_lib/Electrical/Electrical Elements/Ideal Transformer` | `'fl_lib/Electrical/Electrical Elements/Ideal Transformer'` |
 | Inductor | `ee_lib/Passive/Inductor` | `'ee_lib/Passive/Inductor'` |
 | Inductor | `fl_lib/Electrical/Electrical Elements/Inductor` | `'fl_lib/Electrical/Electrical Elements/Inductor'` |
 | Capacitor | `ee_lib/Passive/Capacitor` | `'ee_lib/Passive/Capacitor'` |

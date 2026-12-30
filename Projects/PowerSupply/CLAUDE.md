@@ -29,7 +29,7 @@ Every circuit is a vector drawing with IEEE Std 315 symbols (logic: IEEE Std 91)
 
 Flowcharts are detailed coloured vector drawings with values in every block (`flow_Txx.py`). Waveforms are MATLAB graphs (`plot_Txx_waveforms.m`) with numbered points, and a table explains every point. Every subsystem has a real mask, and the guide prints its table with values. No text may touch a line or another text: `check_overlap.py` stops the build if one does.
 
-Files of one topic: `Specs_and_Calcs/init_<topic>.m`, `Build_Scripts/build_Txx_<topic>.m`, `Models/Txx_<topic>.slx`, `Verification/test_Txx_<topic>.m`, `Verification/plot_Txx_waveforms.m`, and the guide in `05_Study_and_Important_Notes/PDF` and `HTML`.
+Files of one topic: `Specs_and_Calcs/init_<topic>.m`, `Build_Scripts/build_Txx_<topic>.m`, `Models/Txx_<topic>.slx`, `Verification/test_Txx_<topic>.m`, `Verification/plot_Txx_waveforms.m`, and the guide in `05_Study_and_Important_Notes/PDF` and `HTML`. Shared tools for every topic from 2 on: `Build_Scripts/model_kit.m` (blocks, lines, masks) and `_Tool_Reference/guide_kit.py` (tables, mappings, graphs, HTML and PDF).
 
 ## Strict Engineering & Code Rules
 1. **No Magic Numbers in Models:** Never pass literal numbers to `set_param` for circuit components. Always bind Simscape mask parameters to workspace struct fields (e.g., `'l', 'Boost.L'`, `'c', 'Boost.C'`, `'Ts', 'SimCtrl.Ts_sim'`).

@@ -37,8 +37,9 @@ class Sch(Pic):
     def term(s, name, x, y, side="left", net="L", pin=None):
         """Open circle = terminal to the neighbour circuit. It also counts as a joint."""
         s.top.append(f'<circle cx="{x}" cy="{y}" r="5" fill="#fff" stroke="{NET[net]}" stroke-width="2.4"/>')
-        if side == "top": s.text(x, y - 13, name, 15, "middle", NET[net], True)
-        elif side != "none": s.text(x + (-11 if side == "left" else 11), y + 5, name, 15, "end" if side == "left" else "start", NET[net], True)
+        t = name.split("@")[0]
+        if side == "top": s.text(x, y - 13, t, 15, "middle", NET[net], True)
+        elif side != "none": s.text(x + (-11 if side == "left" else 11), y + 5, t, 15, "end" if side == "left" else "start", NET[net], True)
         s.pin(pin or name, x, y); s.dots.add((x, y))
 
     def arrow(s, x, y, d, t, color="#cf4a00", side=-1, L=34):
@@ -93,6 +94,30 @@ class Sch(Pic):
         a = (L - 18) / 2; s.pin(n + ".1", x, y); s.pin(n + ".2", *((x, y - L) if v else (x + L, y)))
         if v: s.poly((x, y), (x, y - L)); s.path(f"M{x-11} {y-a} H{x+11} L{x} {y-a-18} Z", fill=INK); s.path(f"M{x-11} {y-a-18} H{x+11}", w=2.6)
         else: s.poly((x, y), (x + L, y)); s.path(f"M{x+a} {y-11} V{y+11} L{x+a+18} {y} Z", fill=INK); s.path(f"M{x+a+18} {y-11} V{y+11}", w=2.6)
+
+    def scr(s, n, x, y, L=60, side=-1):
+        """Thyristor, vertical: anode at (x, y), cathode above, gate on the left (side -1) or right. The gate leaves at the cathode."""
+        s.D(n, x, y, L); b = y - (L - 18) / 2 - 18; s.poly((x + side * 5, b), (x + side * 20, b - 11), (x + side * 32, b - 11)); s.pin(n + ".G", x + side * 32, b - 11)
+
+    def fet(s, n, x, y, L=70):
+        """N-channel MOSFET, enhancement type, with its body diode. Source at (x, y), drain above, gate on the left."""
+        m = y - L / 2; s.pin(n + ".S", x, y); s.pin(n + ".D", x, y - L); s.pin(n + ".G", x - 40, m + 13)
+        s.poly((x, y), (x, m + 13), (x - 18, m + 13)); s.poly((x, y - L), (x, m - 13), (x - 18, m - 13)); s.poly((x - 18, m), (x, m), (x, m + 13))
+        for a in (-19, -6, 7): s.path(f"M{x-18} {m+a} v12", w=2.6)
+        s.path(f"M{x-25} {m-15} V{m+13} H{x-40}", w=2.1); s.path(f"M{x-17} {m} l9 -4.5 v9 Z", fill=INK, w=1)
+        s.poly((x, m + 24), (x + 20, m + 24), (x + 20, m - 24), (x, m - 24), w=1.6); s.path(f"M{x+12} {m+7} h16 L{x+20} {m-6} Z", fill=INK, w=1.2); s.path(f"M{x+12} {m-6} h16", w=2.2)
+
+    def link(s, n, x, y, L=60, v=False, closed=True):
+        """Wire link that can be opened, drawn closed or open."""
+        s._two(n, x, y, L, v); a, b = L / 2 - 14, L / 2 + 14; P = lambda j, k: (x + k, y + j) if v else (x + j, y + k)
+        s.poly(P(0, 0), P(a - 3, 0)); s.poly(P(b + 3, 0), P(L, 0)); s.poly(P(a + 2, -3), P(b - 2, -3 if closed else -17), w=2.4)
+        for q in (a, b): c = P(q, 0); s.raw(f'<circle cx="{c[0]}" cy="{c[1]}" r="3.4" fill="#fff" stroke="{INK}" stroke-width="1.8"/>')
+
+    def tapped(s, n, x, y, h=140, gap=46):
+        """Transformer with a centre tap: primary at x, both halves of the secondary at x + gap. Dots = winding starts."""
+        s.L_(n + "p", x, y, h, True, k=8); s.L_(n + "a", x + gap, y, h // 2, True, side=-1); s.L_(n + "b", x + gap, y + h // 2, h // 2, True, side=-1)
+        s.path(f"M{x+gap/2-3} {y+4} V{y+h-4} M{x+gap/2+3} {y+4} V{y+h-4}", w=2.2)
+        for a, b in ((x - 9, y + 8), (x + gap + 9, y + 8), (x + gap + 9, y + h // 2 + 11)): s.raw(f'<circle cx="{a}" cy="{b}" r="3.4" fill="{INK}"/>')
 
     # ------------------------------------------------------------ grounds
     def earth(s, x, y, t="PE"):
