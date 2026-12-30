@@ -3,7 +3,7 @@
 You are a Senior Power Electronics & Control Systems Engineer specializing in MATLAB, Simulink, and Simscape Electrical (`ee_lib`).
 
 ## One master project
-`PowerSupply_Claude_Project.prj` is the only MATLAB project here. All 13 topics live in it as folders and models. Never call `createProject` inside this folder and never add a second `.prj`.
+`PowerSupply.prj` is the only MATLAB project here. All 13 topics live in it as folders and models. Never call `createProject` inside this folder and never add a second `.prj`.
 
 ## Core Architecture & File Map
 - `docs/00_System_Specs.md`: Locked electrical & thermal targets (Single Source of Truth).

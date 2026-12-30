@@ -1,5 +1,5 @@
 function summary = export_metrics_json(out, Specs)
-%EXPORT_METRICS_JSON  Steady-state results of a power supply simulation, written to metrics_summary.json for Claude.
+%EXPORT_METRICS_JSON  Steady-state results of a power supply simulation, written to metrics_summary.json.
 %   out = sim('model');  export_metrics_json(out, Specs)
 %   The model needs Simscape logging named "simlog" and four sensors at the top level:
 %   Vin_Sensor, Iin_Sensor, Vout_Sensor, Iout_Sensor. Run out.simlog.print to see all names.

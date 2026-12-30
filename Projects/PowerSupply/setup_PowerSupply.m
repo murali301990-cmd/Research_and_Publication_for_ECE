@@ -1,13 +1,14 @@
-%% setup_claude_ps_project.m
+%% setup_PowerSupply.m
 % Opens the one master project, or creates it if it does not exist yet. It never makes a project inside a project.
 %   1. The script lies in the master project folder: that project is opened, wherever you start the script.
 %   2. You are somewhere inside the master project: that project is opened.
+%      If its .prj file is missing in case 1 or 2, it is made again in the same folder.
 %   3. You are inside another MATLAB project: the script stops.
 %   4. Otherwise the master project is created in the current folder.
 % Files that already exist are never changed.
 
-projName = 'PowerSupply_Claude_Project';
-isMaster = @(d) isfile(fullfile(d, [projName '.prj']));
+projName = 'PowerSupply';
+isMaster = @(d) isfile(fullfile(d, [projName '.prj'])) || endsWith(d, [filesep projName]);   % has the project file, or the project name
 rootDir  = fileparts(mfilename('fullpath'));
 if ~isMaster(rootDir)
     rootDir = fullfile(pwd, projName);
