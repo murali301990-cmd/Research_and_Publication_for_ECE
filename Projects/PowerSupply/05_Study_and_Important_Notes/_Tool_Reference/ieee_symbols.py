@@ -38,7 +38,7 @@ class Sch(Pic):
         """Open circle = terminal to the neighbour circuit. It also counts as a joint."""
         s.top.append(f'<circle cx="{x}" cy="{y}" r="5" fill="#fff" stroke="{NET[net]}" stroke-width="2.4"/>')
         if side == "top": s.text(x, y - 13, name, 15, "middle", NET[net], True)
-        else: s.text(x + (-11 if side == "left" else 11), y + 5, name, 15, "end" if side == "left" else "start", NET[net], True)
+        elif side != "none": s.text(x + (-11 if side == "left" else 11), y + 5, name, 15, "end" if side == "left" else "start", NET[net], True)
         s.pin(pin or name, x, y); s.dots.add((x, y))
 
     def arrow(s, x, y, d, t, color="#cf4a00", side=-1, L=34):
@@ -81,7 +81,8 @@ class Sch(Pic):
 
     def meter(s, n, x, y, t, v=False, r=17, half=30):
         """Ammeter or voltmeter; (x, y) is the centre."""
-        p = [(x, y - half), (x, y + half)] if v else [(x - half, y), (x + half, y)]; s.pin(n + ".1", *p[0]); s.pin(n + ".2", *p[1]); s.poly(*p)
+        p = [(x, y - half), (x, y + half)] if v else [(x - half, y), (x + half, y)]; s.pin(n + ".1", *p[0]); s.pin(n + ".2", *p[1])
+        for a, k in zip(p, (-1, 1)): s.poly(a, (x, y + k * r) if v else (x + k * r, y))
         s.raw(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#e3eefb" stroke="{INK}" stroke-width="1.9"/>'); s.text(x, y + 6, t, 17, bold=True)
 
     def source(s, n, x, y1, y2):

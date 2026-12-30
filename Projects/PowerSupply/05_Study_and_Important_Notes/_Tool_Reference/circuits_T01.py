@@ -29,7 +29,7 @@ def c31():
     L, N, E = 96, 190, 240
     g.source("V_grid", 60, L, N); g.name(8, 226, "", ["85 to 265 V", "50/60 Hz"], dy=17)
     g.wire("L", (60, L), (300, L)); g.wire("N", (60, N), (300, N)); g.wire("PE", (130, N), (130, E), (806, E)); g.dot(130, N); g.earth(130, E, "")
-    g.term("L_IN", 196, L, "top"); g.term("N_IN", 196, N, "top", "N")
+    g.term("L_IN", 196, L, "none"); g.term("N_IN", 196, N, "none", "N"); g.text(186, L - 13, "L_IN", 15, "end", NET["L"], True); g.text(186, N - 13, "N_IN", 15, "end", NET["N"], True)
     for y, r, l, a, b, c in ((L, "R_L", "L_L", "0.24 Ω", "0.477 mH", "L"), (N, "R_N", "L_N", "0.16 Ω", "0.318 mH", "N")):
         g.R(r, 300, y, 70); g.wire(c, (370, y), (480, y)); g.L_(l, 480, y, 80); g.wire(c, (560, y), (806, y)); g.name(335, y - 17, r, anchor="middle"); g.name(335, y + 28, "", a, "middle", 0); g.name(520, y - 19, l, anchor="middle"); g.name(520, y + 24, "", b, "middle", 0)
     g.term("L_1", 806, L, "right"); g.term("N_1", 806, N, "right", "N"); g.term("PE", 806, E, "right", "PE")
@@ -115,7 +115,7 @@ def c36():
 def c37():
     g = Sch(1400, 560, "3.7 Complete input circuit from the grid to the 400 V bus"); L, N, E, T, B = 170, 300, 440, 110, 372
     for x, w, t in ((78, 138, "[N1]"), (220, 238, "[N2]"), (462, 118, "[N3]"), (584, 324, "[N4]")): g.zone(x, 12, w, 452, t)
-    g.zone(984, 12, 128, 452, "topic 2", "#fdf6ee", "#e0c6a6", "#8a4b14"); g.zone(1116, 12, 274, 452, "topics 3 and 4", "#fdf1ef", "#e6bdb7", "#b3261e"); g.text(36, 32, "GRID", 15, bold=True)
+    g.zone(978, 12, 170, 452, "topic 2", "#fdf6ee", "#e0c6a6", "#8a4b14"); g.zone(1152, 12, 238, 452, "topics 3 and 4", "#fdf1ef", "#e6bdb7", "#b3261e"); g.text(36, 32, "GRID", 15, bold=True)
     g.source("V_grid", 36, L, N); g.wire("L", (36, L), (84, L)); g.wire("N", (36, N), (84, N)); g.name(6, 332, "", ["85 to", "265 V"])
     for y, r, l, c in ((L, "R_L", "L_L", "L"), (N, "R_N", "L_N", "N")): g.R(r, 84, y, 60); g.wire(c, (144, y), (150, y)); g.L_(l, 150, y, 56); g.name(114, y - 17, r, anchor="middle"); g.name(178, y - 17, l, anchor="middle")
     g.wire("L", (206, L), (228, L)); g.fuse("F1", 228, L, 44); g.wire("L", (272, L), (276, L)); g.meter("I_AC", 300, L, "A", r=15, half=24); g.name(250, L - 20, "F1", anchor="middle"); g.wire("L", (324, L), (376, L)); g.dot(346, L); g.wire("L", (346, L), (346, 205)); g.varistor("RV1", 346, 205); g.wire("N", (346, 265), (346, N)); g.dot(346, N); g.name(372, 250, "RV1")
@@ -128,20 +128,20 @@ def c37():
     g.wire("L", (832, L), (832, 205)); g.C("C_X1", 832, 205); g.wire("N", (832, 265), (832, N)); g.R("R_XD", 880, L, 60, True); g.C("C_XD", 880, 230); g.wire("N", (880, 290), (880, N)); g.name(814, 262, "C_X1", anchor="end"); g.name(862, 330, "R_XD, C_XD", anchor="middle")
     # topic 2, 3, 4
     g.D("D1", 1014, L, 60); g.D("D3", 1014, B); g.wire("L", (1014, L), (1014, 322)); g.D("D2", 1060, L, 60); g.wire("N", (1060, L), (1060, 322)); g.D("D4", 1060, B); g.wire("RECT", (1014, T), (1180, T)); g.wire("PGND", (1014, B), (1304, B))
-    for a, x, y in (("D1", 1002, 132), ("D3", 1000, 350)): g.name(x, y, a, anchor="end")
+    for a, x, y in (("D1", 1003, 132), ("D3", 1003, 350)): g.name(x, y, a, anchor="end")
     for a, x, y in (("D2", 1074, 132), ("D4", 1074, 350)): g.name(x, y, a)
     g.wire("RECT", (1096, T), (1096, 210)); g.C("C_IN", 1096, 210); g.wire("PGND", (1096, 270), (1096, B)); g.name(1102, 292, "C_IN")
     g.block(1180, 88, 66, 60, ["*PFC", "boost"], "#ffe3dd"); g.pin("PFC.in", 1180, T); g.pin("PFC.out", 1246, T); g.wire("PGND", (1213, 148), (1213, B)); g.pin("PFC.gnd", 1213, 148)
-    g.wire("RECT", (1152, T), (1152, 74), (1188, 74)); g.D("D6", 1188, 74, 50, False); g.wire("BUS", (1238, 74), (1272, 74), (1272, T)); g.name(1213, 54, "D6", anchor="middle")
-    g.wire("BUS", (1246, T), (1304, T)); g.wire("BUS", (1272, T), (1272, 210)); g.C("C_BUS", 1272, 210, pol=True); g.wire("PGND", (1272, 270), (1272, B)); g.name(1280, 292, "C_BUS", "820 µF"); g.common(1140, B, "PGND"); g.name(1122, T - 12, "RECT+", anchor="middle")
+    g.wire("RECT", (1166, T), (1166, 74), (1188, 74)); g.D("D6", 1188, 74, 50, False); g.wire("BUS", (1238, 74), (1272, 74), (1272, T)); g.name(1213, 54, "D6", anchor="middle")
+    g.wire("BUS", (1246, T), (1304, T)); g.wire("BUS", (1272, T), (1272, 210)); g.C("C_BUS", 1272, 210, pol=True); g.wire("PGND", (1272, 270), (1272, B)); g.name(1280, 292, "C_BUS", "820 µF"); g.common(1180, B, "PGND"); g.name(1122, T - 12, "RECT+", anchor="middle")
     g.term("BUS+", 1304, T, "right", "BUS"); g.text(1315, T + 23, "400 V", 14, "start", NET["BUS"], True); g.term("BUS−", 1304, B, "right", "PGND")
     # earth and control
     g.wire("PE", (60, N), (60, E), (1010, E)); g.earth(60, E, ""); g.dot(60, N); g.text(84, E - 8, "PE", 15, "start", NET["PE"], True); g.term("case", 1010, E, "right", "PE")
-    g.term("L_OUT", 962, L, "top"); g.term("N_OUT", 962, N, "top", "N")
-    for x, y in ((490, L), (490, N), (545, L), (545, N), (694, L), (694, E), (738, N), (738, E), (832, L), (832, N), (880, L), (880, N), (1014, L), (1060, N), (1060, T), (1096, T), (1096, B), (1060, B), (1152, T), (1272, T), (1272, B), (1213, B), (1140, B)): g.dot(x, y)
+    g.term("L_OUT", 948, L, "top"); g.term("N_OUT", 948, N, "top", "N")
+    for x, y in ((490, L), (490, N), (545, L), (545, N), (694, L), (694, E), (738, N), (738, E), (832, L), (832, N), (880, L), (880, N), (1014, L), (1060, N), (1060, T), (1096, T), (1096, B), (1060, B), (1166, T), (1272, T), (1272, B), (1213, B), (1180, B)): g.dot(x, y)
     g.hop(694, N, "N", "L"); g.hop(1014, N, "N", "L"); g.arrow(44, L - 12, "r", "i_ac", L=28)
     g.block(850, 490, 160, 52, ["*[N5] sensing", "measures L_4 to N_4"], "#e3eefb"); g.block(430, 490, 200, 52, ["*[N6] lockout logic", "AC_OK, K1_ON, PFC_EN"], "#e9ecf2"); s = NET["SIG"]
-    for x, y in ((924, L), (940, N)): g.line([(x, y), (x, 484)], s, 1.8, "6 5"); g.dot(x, y)
+    for x, y in ((904, L), (926, N)): g.line([(x, y), (x, 484)], s, 1.8, "6 5"); g.dot(x, y)
     g.line([(850, 516), (636, 516)], s, 2); g.text(742, 507, "v_ac, half_wave, V_RMS", 13.5, color=s)
     g.line([(456, 490), (456, 104), (424, 104)], s, 1.8, "6 5"); g.text(448, 484, "K1_ON", 13.5, "end", s, True)
     g.line([(630, 534), (700, 534), (700, 553), (1232, 553), (1232, 154)], s, 1.8, "6 5"); g.text(1120, 545, "AC_OK, PFC_EN", 13.5, color=s, bold=True)

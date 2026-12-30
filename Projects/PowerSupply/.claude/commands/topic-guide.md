@@ -19,11 +19,15 @@ Whenever I provide a **Topic / Stage Name** (and optional system specifications)
 
 ---
 
+4. **No overlaps:** no reference designator, name or value may touch a wire, a part or another text, in circuits, flowcharts and model pictures. `_Tool_Reference/check_overlap.py` measures this in the finished page; the guide builder stops if it finds a hit.
+
+---
+
 ### REQUIRED 9-SECTION OUTPUT STRUCTURE
 
 #### 1. System-Level Flowchart of the Topic
-- **Complete Power Supply Chain:** Provide an ASCII block flowchart showing where `[CURRENT TOPIC]` sits inside the entire power supply architecture (Upstream Stage -> Current Topic -> Downstream Stage).
-- **Internal Stage Flowchart:** Map all internal sub-topics in exact signal/power flow order with unique Node IDs (`[N1] -> [N2] -> ...`).
+- **Complete Power Supply Chain:** Provide a detailed, coloured vector flowchart (never character art; pattern `_Tool_Reference/flow_T01.py`) with the main values in every block, showing where `[CURRENT TOPIC]` sits inside the entire power supply architecture (Upstream Stage -> Current Topic -> Downstream Stage).
+- **Internal Stage Flowchart:** Map all internal sub-topics in exact signal/power flow order with unique Node IDs (`[N1] -> [N2] -> ...`), parts and values in every block. Add a decision flowchart if the topic has a sequence or logic.
 
 #### 2. Sub-Topic Details & Functional Breakdown
 - **System Role:** Explain why this stage is required and how its behavior affects upstream and downstream stages.
@@ -41,6 +45,7 @@ Whenever I provide a **Topic / Stage Name** (and optional system specifications)
   - **Green:** Control loops, compensators (PI / Type-II / Type-III), and PWM generators.
   - **Yellow / Cyan:** Gate drivers, `PS-Simulink` / `Simulink-PS` converters, and `Solver Configuration`.
   - **Grey:** Protection logic, saturation limiters, and diagnostic scopes.
+- **Mask table with values for every module:** every subsystem, the neighbours included, has a real mask built by `msk()` of the build script (struct field in the mask, mask name in the block). Print it under the picture of the module in the layout of the Mask Editor: Type, Prompt, Name, Value, Number, Unit, block and field (`masktab()` in `build_T01.py`), with the steps to open and change it.
 - Provide a clean MATLAB initialization script snippet (`init_<topic>.m`) defining all block parameters.
 
 #### 5. Step-by-Step Design Calculations (Synced to Simulink Module)
@@ -49,7 +54,8 @@ Whenever I provide a **Topic / Stage Name** (and optional system specifications)
 - After each calculation, explicitly state: **`Simulink Mapping:`** `[Variable_Name] = [Value]` -> `[Exact Block Name & Parameter Field]`.
 
 #### 6. Step-by-Step Waveform Explanation ("Dummy Standard")
-- Draw time-aligned ASCII waveforms stacked vertically along the exact same switching time axis ($t_0 \rightarrow t_1 \rightarrow t_2$) for Gate Drive ($V_{GS}$), Energy Storage ($i_L$ or $v_C$), Switch Stress ($V_{DS}$), and Output Ripple ($v_{out}$).
+- **MATLAB graphs only, no character art:** a script `Verification/plot_Txx_waveforms.m` draws them from the test results. Draw time-aligned waveforms stacked vertically along the exact same switching time axis ($t_0 \rightarrow t_1 \rightarrow t_2$) for Gate Drive ($V_{GS}$), Energy Storage ($i_L$ or $v_C$), Switch Stress ($V_{DS}$), and Output Ripple ($v_{out}$). Add zooms where something happens fast.
+- Put numbered points with values on every graph. Under it: how to read the graph, and a table with point, time, value, and what happens and why, with the hand calculation.
 - Explain each interval in plain, beginner-friendly language ("Dummy Standard"): what switches on/off, why each trace slopes up/down/flat, and how to tell a healthy waveform from a faulty one in the Simulink Scope.
 
 #### 7. Key Points & Design Rules of Thumb

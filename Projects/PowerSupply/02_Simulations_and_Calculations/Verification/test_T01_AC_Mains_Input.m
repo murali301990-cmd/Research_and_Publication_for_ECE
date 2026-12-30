@@ -21,7 +21,7 @@ if any(only == 'A')                                                % plugged in 
     C = rule(C, 'A', 'current when K1 closes', AcIn.I_inr, i2, i2 < AcIn.I_inr, 'A');
     C = rule(C, 'A', 'K1 closes after', AcIn.t_good, k1, k1 >= AcIn.t_good, 's');
     r.A = struct('i_inr', i1, 'E', E, 't_K1', k1, 'i_K1', i2, 'v_bus_K1', near(o.v_bus, k1), 't_run', o.PFC_EN.Time(find(o.PFC_EN.Data > 0.5, 1)));
-    save_(o, 'A', {'v_x', 'i_ac', 'v_bus', 'V_RMS', 'AC_OK', 'K1_ON', 'PFC_EN'}, [0 0.45], 2500);
+    save_(o, 'A', {'v_x', 'i_ac', 'v_bus', 'V_RMS', 'AC_OK', 'K1_ON', 'PFC_EN'}, [0 0.45], 6000);
     o = go(M, V, 'Grid.V_vec', [265 265], 'Grid.phase', pi/2, 'SimCtrl.T_stop', 0.03, 'AcIn.R_inr', 1e-3, 'AcIn.I2t_fuse', 1e9);
     r.A.i_without = max(abs(o.i_ac.Data));  fprintf('  without R_INR: %.0f A\n', r.A.i_without);
 end
@@ -42,7 +42,7 @@ if any(only == 'B')                                                % full load, 
         C = check(C, 'B', sprintf('delay of the zero crossing at %d V', v), 1e6*(hand + SimCtrl.Ts_ctrl/2), 1e6*mean(d), 15, 'us');
         r.B.(n) = struct('Irms', Irms, 'Ipk', max(abs(i)), 'THD', 100*norm(h(2:end))/h(1), 'V_RMS', mean(last(o.V_RMS, 0.04)), 't_zc_us', 1e6*mean(d), 'v_bus', mean(last(o.v_bus, 0.04)), ...
             'v_open', v + P/v*0.4, 'I2t_half', trapz(t, i.^2));
-        save_(o, sprintf('B%d', v), {'v_x', 'v_ac', 'half_wave', 'i_ac', 'v_bus', 'V_RMS'}, [0.94 0.98], 1200);
+        save_(o, sprintf('B%d', v), {'v_x', 'v_ac', 'half_wave', 'i_ac', 'v_bus', 'V_RMS'}, [0.94 0.98], 4000);
     end
 end
 if any(only == 'C')                                                % slow sag 90 -> 70 -> 90 V, then 290 V

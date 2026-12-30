@@ -2,13 +2,15 @@
 
 Numbers:   T01/model_values.json (workspace after init_AC_Mains_Input.m) and T01_results.json (test_T01_AC_Mains_Input.m)
 Mappings:  T01/model_settings.json, read from the finished model. A mapping that the model does not have stops this script.
-Pictures:  T01/*.svg, exported from the model by export_model.m and clean_svg.py.     Run:  python -X utf8 build_T01.py
+Masks:     T01/model_masks.json, read from the finished model.
+Graphs:    Results_and_Reports/T01_figures, drawn by plot_T01_waveforms.m; points.json holds the numbered points.
+Pictures:  T01/*.svg, exported from the model by export_model.m and clean_svg.py. check_overlap.py looks for text on lines.     Run:  python -X utf8 build_T01.py
 """
-import csv, json, math, re, subprocess, sys, tempfile
+import base64, csv, json, math, re, subprocess, sys, tempfile
 from html import escape
 from pathlib import Path
-from draw import plot, INK
-import circuits_T01 as cir
+import circuits_T01 as cir, flow_T01 as flow
+from check_overlap import check_text
 
 HERE = Path(__file__).resolve().parent
 PRJ = HERE.parents[1]
@@ -16,21 +18,17 @@ RES = PRJ / "02_Simulations_and_Calculations/Results_and_Reports"
 EDGE = Path("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe")
 NAME = "T01_AC_Mains_Input_RevA"
 val = json.loads((HERE / "T01/model_values.json").read_text(encoding="utf-8"))
+msk = json.loads((HERE / "T01/model_masks.json").read_text(encoding="utf-8"))
 par = json.loads((HERE / "T01/model_settings.json").read_text(encoding="utf-8"))
 r = json.loads((RES / "T01_results.json").read_text(encoding="utf-8"))
 assert all(c["ok"] for c in r["checks"])
 A, D, S_, C_, B_ = (val[k] for k in ("AcIn", "Down", "Specs", "SimCtrl", "Boost"))
 NCHK = len(r["checks"])
-RED, BLUE, GREEN, OCH, VIO, TEAL, GREY = "#b3261e", "#1f5fae", "#267a3e", "#b07600", "#6b3fa0", "#0b7a75", "#4a5765"
 
 
 # ---------------------------------------------------------------- helpers
 def V(x, n=1): return f"{x:.{n}f}"
 def S(a, b=""): return f"<i>{a}</i>" + (f"<sub>{b}</sub>" if b else "")
-def pre(s, cls=""):
-    """Character drawing; the font size follows from the longest line, so nothing is cut off on paper."""
-    s = "\n".join(x.rstrip() for x in s.strip("\n").split("\n")); n = max(map(len, s.split("\n")))
-    return f'<pre class="art" style="font-size:{min(8.8, 486 / (.55 * n)):.2f}pt">{escape(s)}</pre>'
 def tab(head, rows, cls=""): return f'<table class="{cls}"><thead><tr>' + "".join(f"<th>{x}</th>" for x in head) + "</tr></thead><tbody>" + "".join("<tr>" + "".join(f"<td>{x}</td>" for x in q) + "</tr>" for q in rows) + "</tbody></table>"
 def calc(*rows): return '<table class="calc">' + "".join(f"<tr><td>{a}</td><td>=</td><td>{f}</td><td>=</td><td>{b}</td><td>=</td><td><b>{c}</b></td></tr>" for a, f, b, c in rows) + "</table>"
 
@@ -41,9 +39,7 @@ def fig(svg, cap, wide=False):
     return f"<figure{' class=wide' if wide else ''}>{svg}<figcaption><b>Figure {FIG[0]}.</b> {cap}</figcaption></figure>"
 
 
-def pic(name):
-    s = (HERE / f"T01/{name}.svg").read_text(encoding="utf-8")
-    return re.sub(r'(<text[^>]*?) x="1" y="10.0469">Load<', r'\1 x="24" y="42">Load<', s) if name == "down" else s
+def pic(name): return (HERE / f"T01/{name}.svg").read_text(encoding="utf-8")
 
 
 def num(x): return f"{x:.5g}"
@@ -62,7 +58,7 @@ def where(var):
             path = q["block"].replace("\n", " ").split("/")[1:]
             path = path[1:] if path[0] == "T01_AC_Mains_Input" else path
             label = {"vc": "Initial target, capacitor voltage", "const": "Constant value"}.get(q["param"], q["prompt"].rstrip(":"))
-            hit.setdefault((path[0], label if q["value"] == var else f'{label} = {q["value"]}'), []).append("/".join(path[1:]))
+            hit.setdefault((path[0], q["mask"], label if q["value"] == var else f'{label} = {q["value"]}'), []).append("/".join(path[1:]))
     return hit
 
 
@@ -75,7 +71,7 @@ def mp(*names):
             out.append(f'<div><code>[{v}] = [{num(get(v))}]</code> → {t}</div>'); USED.add(v); continue
         w = where(n); assert w, f"{n} is not used in the model"
         v = get(n); USED.add(n)
-        out.append(f'<div><code>[{n}] = [{num(v)}]</code> → ' + "; ".join(f'<code>[{sub}/{", ".join(bl)}: {escape(lab)}]</code>' for (sub, lab), bl in w.items()) + "</div>")
+        out.append(f'<div><code>[{n}] = [{num(v)}]</code> → ' + "; ".join(f'<code>[{sub}, mask field {m}]</code> → <code>[{", ".join(bl)}: {escape(lab)}]</code>' for (sub, m, lab), bl in w.items()) + "</div>")
     return '<div class="map"><b>Simulink Mapping:</b>' + "".join(out) + "</div>"
 
 
@@ -84,48 +80,45 @@ def wave(n):
     return {k: [float(x[k]) for x in rows] for k in rows[0]}
 
 
-def art(d, panels, x0, x1, marks, cols=84, unit=1e3, axis="ms", env=()):
-    """Time-aligned character waveforms from the simulated data. panels: (label lines, key, lo, hi, rows)"""
-    X = lambda t: min(cols - 1, max(0, int((t - x0) / (x1 - x0) * cols)))
-    L = 13; mk = [" "] * (cols + 6)
-    for t, s in marks:
-        for i, ch in enumerate(s): mk[min(X(t) + i, cols + 5)] = ch
-    out = [" " * L + "".join(mk).rstrip()]
-    vert = {X(t) for t, _ in marks}
-    for lab, key, lo, hi, n in panels:
-        g = [[":" if c in vert else " " for c in range(cols)] for _ in range(n)]
-        col = [[] for _ in range(cols)]
-        for t, y in zip(d["t"], d[key]):
-            if x0 <= t < x1: col[X(t)].append(y)
-        R = lambda y: min(n - 1, max(0, int(round((hi - y) / (hi - lo) * (n - 1)))))
-        last = None
-        if key in env:                                            # 50 Hz is faster than one character: draw the envelope of one mains cycle
-            for c in range(cols):
-                t_ = x0 + (c + .5) / cols * (x1 - x0); edge = [x0] + [m for m, _ in marks if key != "v_x"] + [x1]
-                a_, b_ = max([t_ - .01] + [m for m in edge if m <= t_]), min([t_ + .01] + [m for m in edge if m > t_])
-                ys = [y for t, y in zip(d["t"], d[key]) if a_ <= t < b_] or [0]
-                hi_, lo_ = R(max(ys)), R(min(ys))
-                for k in range(hi_, lo_ + 1): g[k][c] = "=" if k in (hi_, lo_) and hi_ != lo_ else "-" if hi_ == lo_ else ("|" if c % 2 else " ") if g[k][c] != ":" else ":"
-            col = []
-        for c, ys in enumerate(col):
-            if not ys: continue
-            a, b = R(max(ys)), R(min(ys))
-            if last is not None and b - a < 2:
-                m = R(ys[len(ys) // 2])
-                if abs(m - last) > 1: a, b = min(m, last), max(m, last)
-                else: a = b = m
-            for k in range(a, b + 1): g[k][c] = "-" if a == b else "|"
-            last = R(ys[-1])
-        for k in range(n):
-            t = lab[k] if k < len(lab) else ""
-            out.append(f"{t:<{L-1}}|" + "".join(g[k]).rstrip())
-        out.append(" " * (L - 1) + "+" + "-" * cols)
-    lab = [" "] * (cols + 12)
-    for t, s in marks:
-        q = f"{t*unit:.0f}"
-        for i, ch in enumerate(q): lab[X(t) + i] = ch
-    out.append(f"time ({axis})".ljust(L) + "".join(lab).rstrip())
-    return "\n".join(out)
+def eng(x):
+    """Number as it is entered, and readable: 0.000477 -> 0.477e-3"""
+    if isinstance(x, list): return "[" + ", ".join(eng(q) for q in x) + "]"
+    if x == 0 or 1e-2 <= abs(x) < 1e4: return f"{x:.4g}"
+    e = 3 * math.floor(math.log10(abs(x)) / 3); return f"{x / 10**e:.4g}e{e}"
+
+
+def masktab(sub):
+    """The mask of one subsystem, laid out like the Mask Editor, with the values and the block field each parameter goes to."""
+    rows, g = [], None
+    for q in [q for q in msk if q["sub"] == sub]:
+        if q["group"] != g: g = q["group"]; rows.append(f'<tr class="g"><td>Group</td><td colspan="6">{escape(g)}</td></tr>')
+        p, u = re.fullmatch(r"(.*) \(([^()]*(?:\([^()]*\))?[^()]*)\)", q["prompt"]).groups(); to = {}
+        for z in par:
+            if q["name"] in z["mask"].split(",") and z["block"].split("/")[-2] == sub:
+                to.setdefault({"vc": "Initial target", "const": "Constant value"}.get(z["param"], z["prompt"].rstrip(":")), []).append(z["block"].split("/")[-1].replace("\n", " "))
+        assert to, (sub, q["name"])
+        f = "; ".join(f"<b>{', '.join(b)}</b>: {escape(k)}" for k, b in to.items())
+        u = {"ohm": "Ω", "-": "", "A^2*s": "A²s", "W/(V*s)": "W/(V·s)"}.get(u, u)
+        rows.append(f'<tr><td>Edit</td><td>{escape(p)}</td><td><code>{q["name"]}</code></td><td><code>{q["value"]}</code></td><td class="n">{eng(q["number"])}</td><td>{u}</td><td>{f}</td></tr>')
+    return f'<table class="mask"><caption>Mask of <code>{sub}</code></caption><thead><tr>' + "".join(f"<th>{x}</th>" for x in ("Type", "Prompt", "Name", "Value", "Number", "Unit", "Goes to block: field")) + "</tr></thead><tbody>" + "".join(rows) + "</tbody></table>"
+
+
+# ---------------------------------------------------------------- MATLAB graphs
+GRAPH = RES / "T01_figures"
+PT = {}
+for q in json.loads((GRAPH / "points.json").read_text(encoding="utf-8")): PT.setdefault(q["fig"], []).append(q)
+UNIT = {"A": "ms", "B": "ms", "C": "s", "D": "ms", "E": "s", "F": "µs"}
+def graph(name, cap):
+    FIG[0] += 1; d = base64.b64encode((GRAPH / f"{name}.svg").read_bytes()).decode()
+    return f'<figure><img alt="{escape(re.sub("<[^>]*>", "", cap))}" src="data:image/svg+xml;base64,{d}"><figcaption><b>Figure {FIG[0]}.</b> {cap}</figcaption></figure>'
+def points(name, *why):
+    """Table of the numbered points; time and value come from the MATLAB graph, one explanation per point."""
+    P = PT[name]; assert len(P) == len(why), (name, len(P), len(why)); u = "µs" if name == "B2" else UNIT[name[0]]; o = []
+    for q, w in zip(P, why):
+        v = f'{q["y"]:.4g} {q["unit"]}' if q["unit"] else f'→ {q["y"]:.0f}'
+        o.append([f'<b class="no">{q["no"]}</b>', f'{q["t"]:.4g} {u}' if abs(q["t"]) >= 1e-9 else f"0 {u}", f'<code>{q["sig"]}</code> {v}', w])
+    return tab(["Point", "Time", "Value", "What happens, and why"], o, "pts")
+def look(*t): return '<div class="box"><p><b>How to read this graph.</b> ' + " ".join(t) + "</p></div>"
 
 
 # ---------------------------------------------------------------- page 1 and section 1
@@ -147,56 +140,14 @@ body = f"""
 
 <h2 class="new">1. System-level flowchart</h2>
 <h3>1.1 Where topic 1 sits in the complete power supply</h3>
-""" + pre("""
-  UPSTREAM                     CURRENT TOPIC                      DOWNSTREAM
- +----------------+  L_IN   +========================+  L_OUT   +--------------------+
- |  UTILITY GRID  |-------->|  1  AC MAINS INPUT     |--------->| 2 AC-DC FRONT-END  |
- |  85..265 V RMS |  N_IN   |                        |  N_OUT   |   bridge D1..D4    |
- |  50/60 Hz      |<--------|  fuse, surge, inrush,  |<---------|   C_IN             |
- |                |   PE    |  X and Y capacitors,   |    PE    |                    |
- |                |---------|  EMI filter, sensing,  |----------|                    |
- +----------------+         |  lockout               |          +--------------------+
-                            +========================+             | RECT+     ^ PGND
-                               |    |  v_ac, V_RMS                 v           |
-                               |    |  AC_OK, PFC_EN            +--------------------+
-              L_OUT, N_OUT     |    +-------------------------->| 3 PFC STAGE        |
-              +----------------+                                |   boost, 65 kHz    |
-              v                                                 +--------------------+
- +------------------------+                                        | BUS+ 400 V  ^ PGND
- | 11 AC-AC LINE CONTROL  |                                        v             |
- +------------------------+                                     +--------------------+
-              |                                                 | 4 HIGH-VOLTAGE BUS |
-              v                                                 +--------------------+
- +------------------------+                                        |         |       |
- | 12 AC LOAD / DIMMER    |                                        v         v       v
- +------------------------+                                     +-------+ +------+ +-------+
-                                                                | 5 SMPS| | 6 DC | | 9 DC- |
- +------------------------+   PWM + protection                  | isol. |>| -DC  | |   AC  |
- | 13 GATE DRIVE STAGE    |- - - -> 3, 5, 6, 9                  +-------+ +------+ +-------+
- +------------------------+                                                  v         v
-                                                                 7 BATTERY, 8 BMS   10 GRID / MOTOR
-""") + """
-<p>Solid arrows carry power, the dashed arrow carries gate signals. <b>PE</b> is the protective earth (green-yellow wire and metal case). <b>PGND</b> is the minus side of the 400 V bus. PGND is <b>not</b> earth: behind the bridge it moves with the mains.</p>
+""" + fig(flow.f11(A, D, S_).svg(), "The complete supply, 13 topics with their main values. The thick frame is the topic of this guide.") + """
+<p>Solid arrows carry power, the dashed arrow carries measured and logic signals, and a small circle with 13 marks every stage that gets its gate signals from topic 13. <b>PE</b> is the protective earth (green-yellow wire and metal case). <b>PGND</b> is the minus side of the 400 V bus. PGND is <b>not</b> earth: behind the bridge it moves with the mains.</p>
 <h3>1.2 Inside topic 1</h3>
 <p>The six numbers in square brackets are the names used in the circuits of section 3 and in the subsystems of the model in section 4.</p>
-""" + pre("""
- POWER   L_IN, N_IN                                                                   L_OUT, N_OUT
- grid ----->[N1]------------>[N2]--------------->[N3]--------------->[N4]---------------+----> topic 2
-            Mains voltage,   Fuse F1,            X capacitor C_X2,   EMI filter          |      topic 11
-            frequency,       varistor RV1,       safe discharge      L3, L2, C_Y1, C_Y2, |
-            source           inrush R_INR        R_DIS               C_X1, C_XD, R_XD    |
-            impedance        with relay K1                             |                 |
-                               ^                                       PE                | L_4, N_4
-                               |                                                         v
- SIGNALS                       | K1_ON                                                 [N5]
-                               |                                                       Mains sensing,
-                               +---------------[N6]<---- v_ac, half_wave, V_RMS -------zero crossing
-                                               Lockout,                                  |
-                                               brownout,                                 +--> v_ac, V_RMS to topic 3
-                                               dropout
-                                                 |
-                                                 +--> AC_OK, PFC_EN to topic 3
-""")
+""" + fig(flow.f12(A).svg(), "Inside topic 1. The upper row carries the mains current, the lower blocks measure and decide.") + """
+<h3>1.3 The start and lockout sequence</h3>
+<p>This is what [N6] does, from the moment of plugging in. The times t0, t1 and t2 are the same as in the graphs of section 6.1.</p>
+""" + fig(flow.f13(A, r).svg(), "Decisions of [N6]. Every \"no\" leads back to the safe state OFF.")
 
 # ---------------------------------------------------------------- section 2
 body += f"""
@@ -276,8 +227,9 @@ body += f"""
 init_AC_Mains_Input                    % calculates every value
 open_system("T01_AC_Mains_Input")      % look at the model
 sim("T01_AC_Mains_Input");             % 0.7 s of mains; open the Scope
-test_T01_AC_Mains_Input                % all seven tests, about three minutes</pre>
-{tab(["File", "Folder in the project"], [["<code>init_AC_Mains_Input.m</code>", "<code>02_Simulations_and_Calculations/Specs_and_Calcs</code>"], ["<code>build_T01_AC_Mains_Input.m</code>", "<code>02_Simulations_and_Calculations/Build_Scripts</code>"], ["<code>T01_AC_Mains_Input.slx</code>", "<code>02_Simulations_and_Calculations/Models</code>"], ["<code>test_T01_AC_Mains_Input.m</code>", "<code>02_Simulations_and_Calculations/Verification</code>"], ["<code>T01_results.json</code>, <code>T01_waves</code>", "<code>02_Simulations_and_Calculations/Results_and_Reports</code>"]], "k")}
+test_T01_AC_Mains_Input                % all seven tests, about three minutes
+plot_T01_waveforms                     % the graphs of section 6, in MATLAB windows</pre>
+{tab(["File", "Folder in the project"], [["<code>init_AC_Mains_Input.m</code>", "<code>02_Simulations_and_Calculations/Specs_and_Calcs</code>"], ["<code>build_T01_AC_Mains_Input.m</code>", "<code>02_Simulations_and_Calculations/Build_Scripts</code>"], ["<code>T01_AC_Mains_Input.slx</code>", "<code>02_Simulations_and_Calculations/Models</code>"], ["<code>test_T01_AC_Mains_Input.m</code>", "<code>02_Simulations_and_Calculations/Verification</code>"], ["<code>plot_T01_waveforms.m</code>", "<code>02_Simulations_and_Calculations/Verification</code>"], ["<code>T01_results.json</code>, <code>T01_waves</code>, <code>T01_figures</code>", "<code>02_Simulations_and_Calculations/Results_and_Reports</code>"]], "k")}
 <h3>4.2 Colours</h3>
 <table class="col"><thead><tr><th>Colour</th><th>Use</th></tr></thead><tbody>{"".join(f'<tr><td style="background:{c}">{n}</td><td>{u}</td></tr>' for c, n, u in COL)}</tbody></table>
 <h3 class=wide>4.3 Top level: grid, topic 1, next topics</h3>
@@ -295,17 +247,29 @@ test_T01_AC_Mains_Input                % all seven tests, about three minutes</p
         ["[N4]", "1.4 EMI filter, differential and common mode", "<code>N4_EMI_Filter</code>"],
         ["[N5]", "1.5 Mains sensing and zero crossing", "<code>N5_Sensing_Zero_Crossing</code>"],
         ["[N6]", "1.6 Lockout, brownout and dropout", "<code>N6_Lockout_Brownout_Dropout</code>"]], "k") + \
-    "<h3>4.5 The power path, [N1] to [N4]</h3>" + fig(pic("n1"), "[N1] Mains impedance. Blocks: Resistor and Inductor (<code>ee_lib</code>).") + fig(pic("n2"), "[N2] Fuse, Varistor, Resistor, SPST Switch as relay K1, two Current Sensors.") + \
-    fig(pic("n3"), "[N3] Capacitor C_X2, Resistor R_DIS and a Voltage Sensor.") + fig(pic("n4"), "[N4] Mutual Inductor L3, Inductor L2, X and Y capacitors, damping branch.") + \
-    "<h3 class=wide>4.6 The signal path, [N5] and [N6]</h3>" + fig(pic("n5"), "[N5] Voltage Sensor, divider, filter, converter, zero-crossing detector (Relay block) and half-cycle RMS.", True) + fig(pic("n6"), "[N6] Four conditions, one AND gate and the start sequence. The outputs are 0 or 1.", True) + \
-    "<h3>4.7 The neighbours</h3>" + fig(pic("up"), "Upstream block. The mains voltage follows a table, so brownout, dropout and unplugging need no change of the model. The one Solver Configuration of the whole network is here.") + \
-    fig(pic("down"), "Downstream block, a simple stand-in for topics 2 to 4: bridge, averaged PFC and 400 V bus. It is replaced block by block in the next topics.", True) + \
+    f"""<h3>4.5 The masks: one table of values for each module</h3>
+<p>Each of the eight subsystems has a mask. The mask is the front door of the module: all values are in one dialog, and the blocks inside only use the names of the mask. The chain is always the same:</p>
+<pre>AcIn.R_inr = 22   →   mask of N2, field R_inr = AcIn.R_inr   →   block R_INR, Resistance = R_inr</pre>
+<table class="k"><tbody><tr><td>See the values</td><td>Double-click the subsystem. The dialog shows the groups and fields of the tables below.</td></tr>
+<tr><td>Look inside</td><td>Click the small arrow at the lower left corner of the block, or press Ctrl+U.</td></tr>
+<tr><td>See or edit the mask</td><td>Right-click → <b>Mask</b> → <b>Edit Mask</b>, or press Ctrl+M. The tab <b>Parameters &amp; Dialog</b> shows the columns Type, Prompt and Name as in the tables; the value is in the <b>Property Editor</b> on the right.</td></tr>
+<tr><td>Change a value</td><td>Change it in <code>init_AC_Mains_Input.m</code> and run the script. The mask, the block and the calculation then stay equal. A number typed into the mask works too, but only in this one place.</td></tr>
+<tr><td>Add a field</td><td>In the Mask Editor drag <b>Edit</b> from <b>Controls</b> into a group, type Prompt and Name, enter the struct field as Value, press <b>OK</b>. Then type the same Name into the block inside. Capital letters count.</td></tr></tbody></table>
+<h3>4.6 The power path, [N1] to [N4]</h3>""" + \
+    fig(pic("n1"), "[N1] Mains impedance. Blocks: Resistor and Inductor (<code>ee_lib</code>).") + masktab("N1_Mains_Impedance") + \
+    fig(pic("n2"), "[N2] Fuse, Varistor, Resistor, SPST Switch as relay K1, two Current Sensors.") + masktab("N2_Fuse_Surge_Inrush") + \
+    fig(pic("n3"), "[N3] Capacitor C_X2, Resistor R_DIS and a Voltage Sensor.") + masktab("N3_X_Capacitor_Discharge") + \
+    fig(pic("n4"), "[N4] Mutual Inductor L3, Inductor L2, X and Y capacitors, damping branch.") + masktab("N4_EMI_Filter") + \
+    "<h3 class=wide>4.7 The signal path, [N5] and [N6]</h3>" + fig(pic("n5"), "[N5] Voltage Sensor, divider, filter, converter, zero-crossing detector (Relay block) and half-cycle RMS.", True) + fig(pic("n6"), "[N6] Four conditions, one AND gate and the start sequence. The outputs are 0 or 1.", True) + \
+    masktab("N5_Sensing_Zero_Crossing") + masktab("N6_Lockout_Brownout_Dropout") + \
+    "<h3>4.8 The neighbours</h3>" + fig(pic("up"), "Upstream block. The mains voltage follows a table, so brownout, dropout and unplugging need no change of the model. The one Solver Configuration of the whole network is here.") + masktab("UP_Utility_Grid") + \
+    fig(pic("down"), "Downstream block, a simple stand-in for topics 2 to 4: bridge, averaged PFC and 400 V bus. It is replaced block by block in the next topics.", True) + masktab("DOWN_T02_Bridge_T03_PFC_T04_Bus") + \
     tab(["Setting", "Value", "Why"], [
         ["Solver Configuration", "local solver, Backward Euler, <code>SimCtrl.Ts_sim</code> = 3.85 µs", "a quarter of the controller period"],
         ["Model solver", "<code>ode23</code>, largest step 1 ms, relative tolerance 1e-4", "only for the signal blocks"],
         ["Controller sample time", "<code>SimCtrl.Ts_ctrl</code> = 15.38 µs", "65 kHz, the same as topic 3"],
         ["RMS sample time", "<code>AcIn.Ts_rms</code> = 153.8 µs", "10 controller periods"]]) + \
-    "<h3>4.8 Initialisation script</h3><p>The most important lines of <code>Specs_and_Calcs/init_AC_Mains_Input.m</code>. The file holds all values, each with unit and origin.</p>" + f"<pre>{escape(snippet)}</pre>"
+    "<h3>4.9 Initialisation script</h3><p>The most important lines of <code>Specs_and_Calcs/init_AC_Mains_Input.m</code>. The file holds all values, each with unit and origin.</p>" + f"<pre>{escape(snippet)}</pre>"
 
 # ---------------------------------------------------------------- section 5
 w = 2 * math.pi * A["f_n"]; Zx2 = 1 / (w * A["C_x2"]); ZL = w * (A["L_dm"] + A["L_lk"]); Zx1 = 1 / (w * A["C_x1"]); IL = A["I_n"] * Zx1 / ZL; Vn = IL * Zx2 / 2
@@ -417,54 +381,69 @@ body += f"""
 """
 
 # ---------------------------------------------------------------- section 6
-a = wave("A"); tk, tr = r["A"]["t_K1"], r["A"]["t_run"]
-a["v_K1"] = [i * (A["R_K1"] if k > .5 else A["R_inr"]) for i, k in zip(a["i_ac"], a["K1_ON"])]
-t4 = next(t for t, v in zip(a["t"], a["v_bus"]) if v > 399 and t > tr)
-b8 = wave("B85"); t0 = b8["t"][0]; b8["t"] = [t - t0 for t in b8["t"]]
-xc = [t for t, u, v in zip(b8["t"], b8["v_x"], b8["v_x"][1:]) if u * v < 0]
-art1 = art(a, [(["GATE of K1", "K1_ON", "0 / 1"], "K1_ON", 0, 1, 3), (["ENERGY", "v_bus", "0..400 V"], "v_bus", 0, 410, 8), (["STRESS", "voltage on", "K1, V", "+-375"], "v_K1", -375, 375, 7), (["CURRENT", "i_ac, A", "+-20"], "i_ac", -20, 20, 7), (["OUTPUT", "v_ac, V", "+-375"], "v_x", -375, 375, 7), (["EN to PFC", "PFC_EN", "0 / 1"], "PFC_EN", 0, 1, 3)],
-           0, .42, [(0, "t0"), (tk, "t1"), (tr, "t2"), (t4, "t3")], env=("v_K1", "i_ac", "v_x"))
-vb = b8["v_bus"]
-art2 = art(b8, [(["v_ac, V", "+-120"], "v_x", -125, 125, 9), (["half_wave", "0 / 1"], "half_wave", 0, 1, 3), (["i_ac, A", "+-18"], "i_ac", -19.5, 19.5, 9), (["v_bus, V", "ripple", f"{min(vb):.0f}..{max(vb):.0f}"], "v_bus", min(vb), max(vb), 7)],
-           0, .02, [(xc[0], "t0"), (xc[1], "t1"), (min(.0199, xc[1] + .01), "t2")] if xc[0] < .005 else [(0, "t0"), (.01, "t1"), (.0197, "t2")])
-
-
-def P(name, title, panels, x0, x1, xl, ticks, k=1e3, marks=(), ph=92):
-    d = wave(name); t = [x * k for x in d["t"]]
-    pn = [dict(label=l, unit=u, lo=lo, hi=hi, ticks=tk_, h=h, name_x={"D": .3, "B85": .3}.get(name, 0), series=[(t, d[key], c, n) for key, c, n in ser], limits=lim) for l, u, lo, hi, tk_, h, ser, lim in panels]
-    return plot(title, pn, x0, x1, xl, ticks, ph=ph, marks=marks)
-
-
-pA = P("A", "Start at the crest of 265 V", [("v_x", "V", -420, 420, [-375, 0, 375], 86, [("v_x", RED, "")], []), ("i_ac", "A", -20, 20, [-15, 0, 15], 86, [("i_ac", OCH, "")], []), ("v_bus", "V", 0, 440, [0, 200, 400], 86, [("v_bus", BLUE, "")], []),
-       ("logic", "", -.1, 1.25, [0, 1], 60, [("AC_OK", GREEN, "AC_OK"), ("PFC_EN", VIO, "PFC_EN")], [])], 0, 450, "Time (ms)", [0, 100, 200, 300, 400], marks=[(0, "t0"), (tk * 1e3, "t1"), (tr * 1e3, "t2"), (t4 * 1e3, "t3")])
-pB = P("B85", "Two mains cycles, 85 V, full load", [("v_ac", "V", -140, 140, [-120, 0, 120], 96, [("v_x", RED, "real voltage"), ("v_ac", TEAL, "measured by [N5]")], []), ("half_wave", "", -.1, 1.25, [0, 1], 44, [("half_wave", GREEN, "")], []), ("i_ac", "A", -21, 21, [-18, 0, 18], 96, [("i_ac", OCH, "")], []), ("v_bus", "V", 390, 410, [395, 400, 405], 80, [("v_bus", BLUE, "")], [])], 940, 980, "Time (ms)", [940, 950, 960, 970, 980])
-pC = P("C", "Brownout and too high voltage", [("V_RMS", "V", 0, 320, [0, 100, 200, 300], 120, [("V_RMS", TEAL, "")], [(75, "stop below 75 V", 15), (275, "stop above 275 V")]), ("AC_OK", "", -.1, 1.25, [0, 1], 44, [("AC_OK", GREEN, "")], []), ("PFC_EN", "", -.1, 1.25, [0, 1], 44, [("PFC_EN", VIO, "")], []), ("v_bus", "V", 0, 440, [0, 200, 400], 86, [("v_bus", BLUE, "")], [(350, "the load stops at 350 V", 15)])], 0, 3, "Time (s)", [0, .5, 1, 1.5, 2, 2.5, 3], k=1)
-pD = P("D", "Mains missing for 40 ms", [("v_x", "V", -370, 370, [-325, 0, 325], 86, [("v_x", RED, "")], []), ("v_bus", "V", 330, 430, [350, 400], 80, [("v_bus", BLUE, "")], [(350, "the load stops at 350 V", 15)]), ("i_ac", "A", -10, 10, [-6, 0, 6], 80, [("i_ac", OCH, "")], []), ("logic", "", -.1, 1.25, [0, 1], 60, [("AC_OK", GREEN, "AC_OK"), ("PFC_EN", VIO, "PFC_EN")], [])], 680, 1100, "Time (ms)", [700, 800, 900, 1000, 1100])
-pE = P("E", "Plug pulled at the crest", [("v_x", "V", -420, 420, [-375, 0, 375], 150, [("v_x", RED, "")], [(60, "60 V, safe to touch", 17)])], 0, 2.3, "Time (s)", [0, .5, 1, 1.5, 2], k=1, marks=[(.02, "plug pulled"), (2.02, "2 s")])
-dF = wave("F"); d0 = wave("F0"); tt = [t * 1e6 for t in dF["t"]]
-pF = plot("Surge", [dict(label="v_x", unit="V", lo=300, hi=1300, ticks=[400, 700, 1000, 1300], h=130, series=[([t * 1e6 for t in d0["t"]], d0["v_x"], GREY, "without RV1"), (tt, dF["v_x"], RED, "with RV1")]), dict(label="i_RV1", unit="A", lo=-20, hi=330, ticks=[0, 150, 300], h=90, series=[(tt, dF["i_mov"], OCH, "")]), dict(label="v_rect", unit="V", lo=150, hi=500, ticks=[200, 400], h=80, series=[(tt, dF["v_rect"], BLUE, "with D6")])], 80, 300, "Time (µs), the surge starts at 100 µs", [100, 150, 200, 250, 300])
+a = wave("A"); tk, tr = r["A"]["t_K1"], r["A"]["t_run"]; Rch = A["R_inr"] + A["R_L"] + A["R_N"]
+def bus(t): return next(v for x, v in zip(a["t"], a["v_bus"]) if x * 1e3 >= t - 1e-6)
+def by(n, k): q = PT[n][k - 1]; v = bus(q["t"]); return f"The mains crest is {V(A['V_pk_max'],0)} V and the bus is at {V(v,0)} V. By hand: ({V(A['V_pk_max'],0)} − {V(v,0)}) / {V(Rch)} Ω = {V((A['V_pk_max'] - v) / Rch)} A."
+acok, dv = PT["A3"][0]["t"], S_["P_bus"] / (2 * math.pi * 100 * D["C_bus"] * 400); vh = math.sqrt(400**2 - 2 * S_["P_bus"] * r["D"]["t_seen_ms"] / 1e3 / D["C_bus"])
+assert abs((PT["B1"][3]["y"] - PT["B1"][4]["y"]) / 2 - dv) < .2 and abs(vh - PT["D2"][1]["y"]) < 1.5 and all(abs(abs(PT["A2"][k]["y"]) - (A["V_pk_max"] - bus(PT["A2"][k]["t"])) / Rch) < .6 for k in (0, 2, 3))
 body += f"""
-<h2 class="new">6. Waveforms, step by step ("Dummy Standard")</h2>
-<p>The character drawings are made from the simulated data, not by hand. Where 50 Hz is too fast for the characters, the two <code>=</code> lines show the highest and lowest value of each mains cycle. All traces of one drawing share the same time axis. In topic 1 the "switch" is the relay K1, so its command takes the place of the gate signal.</p>
+<h2 class="new">6. Waveforms, step by step</h2>
+<p>All graphs are drawn by MATLAB from the results of the seven tests. To open them as MATLAB windows, where you can zoom and read every value, run <code>plot_T01_waveforms</code>. All panels of one graph share the same time axis. A black circle with a number is a measured point; the table below the graph explains it. A dashed vertical line is an event.</p>
 <h3>6.1 Switch-on at the crest of 265 V</h3>
-{pre(art1)}
-{tab(["Interval", "What switches", "What you see, in plain words"], [
- ["t0 → t1<br>0 to " + V(1e3*tk,0) + " ms", "K1 is open, PFC off", f"The bus capacitor is an empty bucket and R_INR is a thin hose. The first gulp is {V(r['A']['i_inr'])} A. Each crest of the mains adds less water, so the current peaks shrink and <code>v_bus</code> climbs in steps. The voltage on K1 shrinks with the current. Meanwhile [N6] counts 200 ms of good mains."],
- ["t1 → t2<br>20 ms", "K1 closes at a zero crossing", f"The thin hose is replaced by a wide pipe. One last pulse of {V(r['A']['i_K1'])} A lifts the bus from {V(r['A']['v_bus_K1'],0)} V to nearly the crest. It is smaller than the first gulp, as it must be. The voltage on K1 is now almost zero."],
- ["t2 → t3<br>" + V(1e3*(t4-tr),0) + " ms", "PFC_EN goes to 1", "The PFC pumps the bus from 375 V up to 400 V. The current becomes a real sine that follows the voltage."],
- ["after t3", "nothing", "Steady state. The load starts when the bus passes 385 V."]], "iv")}
-""" + fig(pA, "The same start as a normal plot, 0 to 450 ms.") + f"""
+<p>The worst moment to plug in: the mains is at its crest and the bus capacitor is empty. In topic 1 the "switch" is the relay K1, so its command is on top, in the place of the gate signal.</p>
+""" + graph("A1", f"Complete start, 0 to 450 ms. t0 = plug in, t1 = K1 closes, t2 = PFC starts, t3 = bus at 400 V.") + \
+    points("A1", f"First gulp. The capacitor is empty, so only the resistors limit the current: {V(A['V_pk_max'],0)} / {V(Rch)} Ω = {V(A['I_inr'])} A. The wiring inductance makes it a little smaller.",
+           "K1 closes here. The bus is nearly full, so R_INR is no longer needed.",
+           f"Second pulse, when R_INR is bridged. Only the small rest between the crest and the bus, {V(A['V_pk_max'] - r['A']['v_bus_K1'],0)} V, still drives current. It is smaller than point 1, as it must be.",
+           "The PFC has lifted the bus to its target. The start is over.") + \
+    tab(["Interval", "What switches", "What you see, in plain words"], [
+ ["t0 → t1<br>0 to " + V(1e3*tk,0) + " ms", "K1 is open, PFC off", "The bus capacitor is an empty bucket and R_INR is a thin hose. Each crest of the mains adds less water, so the current peaks shrink and <code>v_bus</code> climbs in steps. The voltage on K1, <code>v_K1</code>, is the voltage on R_INR and shrinks with the current. <code>v_x</code> is cut flat at first, because the bus pulls the voltage down behind the resistor."],
+ ["t1 → t2<br>20 ms", "K1 closes at a zero crossing", "The thin hose is replaced by a wide pipe. One last pulse fills the bus nearly to the crest. <code>v_K1</code> is now almost zero, so nothing gets hot any more."],
+ ["t2 → t3<br>" + V(PT["A1"][3]["t"] - 1e3*tr,0) + " ms", "PFC_EN goes to 1", "The PFC pumps the bus from 372 V up to 400 V. The current becomes a real sine that follows the voltage."],
+ ["after t3", "nothing", "Steady state. The load has started when the bus passed 385 V."]], "iv") + \
+    graph("A2", "Zoom on the first 60 ms. Red is the mains voltage without its sign, as the bridge sees it.") + \
+    look("Current flows only while the red curve is above the blue one, because the bridge conducts in one direction. Where red is below blue, the current is zero and the bus stays flat. The current changes its sign every half cycle, but the bus always goes up.") + \
+    points("A2", "The first peak, as above.", f"The mains has fallen to the level of the bus: the first pulse ends. It brought the charge <i>C</i> · <i>V</i> = 820 µF · {V(PT['A2'][1]['y'],1)} V = {V(.82*PT['A2'][1]['y'],0)} mC.",
+           "Second peak, negative half cycle. " + by("A2", 3), "Sixth peak. " + by("A2", 4), "After 60 ms the bus is at three quarters of the crest. The last quarter takes much longer, because the driving voltage gets small.") + \
+    graph("A3", "Zoom on t1 to t2, the hand-over from the resistor to the relay and from the relay to the PFC.") + \
+    points("A3", f"[N6] has seen a good mains for {V(1e3*A['t_good'],0)} ms. It started to count at {V(acok - 1e3*A['t_good'],1)} ms, when <code>V_RMS</code> had passed {V(A['V_on'],0)} V.",
+           f"The relay waits for the next zero crossing at 215 ms. The {V(1e3*(PT['A3'][1]['t'] - 215),0)} µs after it come from R_INR with the X capacitors, which shift <code>v_x</code> by {V(Rch)} Ω · {V(A['tau_x']/A['R_dis']*1e6)} µF = {V(Rch*A['tau_x']/A['R_dis']*1e6,0)} µs, and from the delay of the sensing. At zero volts the contact does not spark.",
+           "The pulse comes 5 ms later, at the next crest, not when the contact closes.",
+           f"The bus rests just below the crest: {V(A['V_pk_max'],0)} V minus the two diodes of the bridge and the wire.",
+           f"{V(1e3*A['t_pfc'],0)} ms after K1 the PFC may run. By now the contact has stopped bouncing.") + f"""
 <h3>6.2 One mains cycle at 85 V and full load</h3>
-{pre(art2)}
-{tab(["Interval", "What happens"], [
- ["t0 → t1<br>positive half", f"The voltage rises and falls like a hill, and the current has the same shape, because the PFC behaves like a resistor. The current crest is {V(gv['v85']['Ipk'])} A. <code>half_wave</code> turns to 1 a little after the real crossing ({V(gv['v85']['t_zc_us'],0)} µs, too short to see here)."],
- ["t1 → t2<br>negative half", "The same with opposite sign. <code>half_wave</code> is 0."],
- ["<code>v_bus</code>", "Two waves in each mains cycle. Around the crest more power comes in than goes out, so the bus rises. Around the zero crossing no power comes in, so it falls."]], "iv")}
-""" + fig(pB, f"Two cycles from the model. Mains current {V(gv['v85']['Irms'],2)} A RMS, distortion {V(gv['v85']['THD'])} %. The PFC here is a simple averaged one; its distortion is a subject of topic 3.") + \
-    "<h3>6.3 Brownout and too high voltage</h3>" + fig(pC, f"The mains sags slowly to 70 V, comes back, rises to 290 V and comes back. The supply stops at {V(r['C']['v'][1],1)} V and at {V(r['C']['v'][3],1)} V, and starts again 200 ms after the mains is good. Three clean starts, no chattering.") + \
-    "<h3>6.4 Mains missing for 40 ms, and unplugging</h3>" + fig(pD, f"230 V, full load. [N6] sees the loss after {V(r['D']['t_seen_ms'])} ms, because the RMS value falls below 75 V before the 10 ms timer ends. The bus reaches 350 V after {V(r['D']['t350_ms'])} ms. The mains comes back while K1 is open, so there is no new current rush.") + \
-    fig(pE, f"The plug is pulled at the worst moment with the PFC off. After {V(r['E']['t60'],2)} s less than 60 V are left, after 2 s {V(r['E']['v2'])} V.") + \
-    "<h3>6.5 Surge of 1 kV</h3>" + fig(pF, f"Surge on the crest of 265 V. The varistor takes {V(r['F']['i_mov'],0)} A and holds the X capacitors at {V(r['F']['v_x'],0)} V instead of {V(r['F']['v_x_0'],0)} V.") + tab(["Protection fitted", "Voltage behind the bridge"], [
+""" + graph("B1", f"One cycle, 20 ms. Mains current {V(gv['v85']['Irms'],2)} A RMS, distortion {V(gv['v85']['THD'])} %. The PFC here is a simple averaged one; its distortion is a subject of topic 3.") + \
+    look("Compare the shapes. <code>i_ac</code> has the same shape as <code>v_x</code>: the PFC behaves like a resistor. The power is voltage times current, so it is never negative and has two hills in one cycle. The bus must swallow these hills, so it also has two waves in one cycle, 100 Hz.") + \
+    points("B1", f"Crest of the mains: √2 · 85 V = {V(A['V_pk_min'])} V.", f"Crest of the current. By hand {V(A['I_pk'])} A; the rest is the current of the X capacitors and the distortion.",
+           f"Twice the average power: 2 · {V(A['P_in']/1e3,2)} kW = {V(2*A['P_in']/1e3,2)} kW.", f"The bus is highest 2.5 ms after the crest, when the input power has fallen to the load power. By hand the wave is <i>P</i> / (2π · 100 · <i>C</i> · <i>V</i>) = {V(dv)} V, up and down from 400 V.",
+           f"Lowest point, 2.5 ms after the zero crossing. The load lived from the capacitor. Up and down together: {V(PT['B1'][3]['y'] - PT['B1'][4]['y'])} V.") + \
+    tab(["Interval", "What happens"], [["t0 → t1<br>positive half", "The voltage rises and falls like a hill and the current with it. L is positive, so current flows into <code>L_OUT</code>. <code>half_wave</code> is 1."], ["t1 → t2<br>negative half", "The same with opposite sign. Current flows into <code>N_OUT</code>. <code>half_wave</code> is 0."]], "iv") + \
+    graph("B2", "Zoom on the zero crossing, 0.8 ms. The time is counted from the real crossing.") + \
+    points("B2", "The real voltage crosses zero.", f"The measured voltage reaches the threshold of +{V(A['V_zc'],0)} V. Two delays add up: the filter ({V(1e6*A['tau_f'],0)} µs) and the time until the sine has climbed to 5 V, 5 V / (2π · 50 · {V(A['V_pk_min'],0)} V) = {V(5e6/(314.16*A['V_pk_min']),0)} µs.",
+           f"<code>half_wave</code> changes in the same controller step. This is {V(PT['B2'][2]['t']/2e4*100,1)} % of one cycle, small enough for the relay and the PFC.") + \
+    graph("B3", "The same output power at the lowest and at the highest mains voltage.") + \
+    points("B3", "Highest voltage: it decides the voltage rating of capacitors, varistor and diodes.", "Lowest voltage.", "Lowest voltage gives the highest current: it decides fuse, relay, chokes and wire.",
+           f"At 265 V about a third of the current is enough. The power is nearly the same: 85 · {V(gv['v85']['Irms'],2)} = {V(85*gv['v85']['Irms'],0)} W and 265 · {V(gv['v265']['Irms'],2)} = {V(265*gv['v265']['Irms'],0)} W. The difference is the smaller loss at 265 V.") + f"""
+<h3>6.3 Brownout and too high voltage</h3>
+""" + graph("C1", "The mains sags slowly to 70 V, comes back, rises to 290 V and comes back.") + \
+    look(f"The grey dashed lines are the four limits: 75 V (stop) and 82 V (start) below, 275 V (stop) and 270 V (start) above. The gap between each pair is the hysteresis. Follow <code>AC_OK</code>: it changes only once at each event.") + \
+    points("C1", f"First start. The voltage has been good for {V(1e3*A['t_good'],0)} ms.", "Brownout. At this voltage the current for full power would be 15 A and still rising, so the supply stops. All three outputs go to 0.",
+           "Second start, 200 ms after the voltage has passed 82 V. A short return of the mains would not be enough.", "Too high. The PFC stops before the capacitors reach their limit.", "Third start, 200 ms after the voltage has fallen below 270 V. Three clean starts, no chattering.") + \
+    f"<p>After the first stop the bus stays at 350 V, because the load of the model stops there and the capacitor keeps its charge. After the second stop it swings between 350 V and 385 V: the crest of 290 V RMS is {V(290*math.sqrt(2),0)} V, so the mains charges the bus through R_INR and D6, and the load starts at {V(D['V_ld_on'],0)} V and stops at {V(D['V_ld_off'],0)} V again.</p>" + f"""
+<h3>6.4 Mains missing for 40 ms, and unplugging</h3>
+""" + graph("D1", "230 V, full load, the mains is missing for two complete cycles.") + \
+    points("D1", "The mains has been good again for 200 ms.", "K1 closes at a zero crossing. The mains came back while K1 was open, so there was no new current rush.", "20 ms later the PFC runs again.", "The bus is back at 400 V.") + \
+    graph("D2", "Zoom on the race between the alarm and the bus capacitor.") + \
+    look("The bus falls almost in a straight line, because the load takes constant power. The alarm must come before the bus reaches 350 V, where the 48 V converter must stop.") + \
+    points("D2", f"<code>AC_OK</code> falls to 0. The RMS value has dropped below 75 V before the {V(1e3*A['t_lost'],0)} ms timer ends.", f"The bus at the moment of the alarm. By hand: √(400² − 2 · <i>P</i> · <i>t</i> / <i>C</i>) = {V(vh,0)} V.",
+           f"The bus reaches 350 V. By hand: <i>C</i> · (400² − 350²) / (2 · <i>P</i>) = {V(1e3*D['C_bus']*37500/2/S_['P_bus'])} ms. The battery has {V(r['D']['t350_ms'] - r['D']['t_seen_ms'])} ms to take over.") + \
+    graph("E1", "The plug is pulled at the crest of 265 V with the PFC off, the worst case for a finger on the pins.") + \
+    points("E1", "Full crest on the X capacitors.", f"One time constant, <i>R</i> · <i>C</i> = 150 kΩ · {V(A['tau_x']/A['R_dis']*1e6)} µF = {V(A['tau_x'],2)} s. 37 % of the voltage is left.",
+           f"Safe to touch. By hand: {V(A['tau_x'],2)} · ln({V(A['V_pk_max'],0)} / 60) = {V(A['tau_x']*math.log(A['V_pk_max']/60),2)} s.", "After 2 s, the limit of the rule. The dashed hand calculation lies on the curve of the model.") + f"""
+<h3>6.5 Surge of 1 kV</h3>
+""" + graph("F1", "Surge of the form 1.2/50 µs on the crest of 265 V, with and without the varistor.") + \
+    points("F1", "Without RV1 the X capacitors would see this voltage. They are made for 275 V AC.", f"With RV1 the voltage stops here: {V(A['V_mov'],0)} V + {V(A['R_mov'])} Ω · {V(r['F']['i_mov'],0)} A = {V(A['V_mov'] + A['R_mov']*r['F']['i_mov'],0)} V.",
+           "The varistor takes this current for about 40 µs. Then the voltage is below 700 V and it blocks again.", "Behind the bridge the voltage rises only slowly, because D6 leads the rest of the surge into the large bus capacitor.") + tab(["Protection fitted", "Voltage behind the bridge"], [
         ["none", f"{V(r['F']['v_rect_1'],0)} V"], ["only RV1", f"{V(r['F']['v_rect_2'],0)} V, still too much for 600 V parts"], ["only D6 (diode from the bridge to the bus)", f"{V(r['F']['v_rect_0'],0)} V, but the X capacitors see {V(r['F']['v_x_0'],0)} V"], ["<b>RV1 and D6</b>", f"<b>{V(r['F']['v_rect'],0)} V</b>"]], "k") + f"""
 <p>You need both. The fuse survives the pulse: {V(i2ts,1)} A²s against at least 100 A²s.</p>
 <h3>6.6 Healthy or faulty? Look at the Scope</h3>
@@ -504,18 +483,7 @@ body += f"""
 body += f"""
 <h2 class="new">8. Connection guide to topic 2, AC-DC Front-End</h2>
 <h3>8.1 Pin to pin</h3>
-""" + pre("""
- T01_AC_Mains_Input                          T02_AC_DC_Front_End
- -------------------                          --------------------
- L_OUT   (electrical) o=====================o L        to D1 anode, D3 cathode
- N_OUT   (electrical) o=====================o N        to D2 anode, D4 cathode
- PE      (from grid)  o=====================o PE       to the heatsink, NOT to PGND
-                                              RECT+    new, to topic 3
-                                              PGND     new, to topic 3 and 4
- V_RMS   (Outport 2)  ---------------------->          passes to topic 3
- AC_OK   (Outport 3)  ---------------------->          passes to topic 3 and the battery path
- PFC_EN  (Outport 5)  ---------------------->          passes to topic 3, EN
-""") + f"""
+""" + fig(flow.f81().svg(), "Three wires and three signals. Solid lines are electrical connections, dashed lines are Simulink signals.") + f"""
 <h3>8.2 Power rail handoff</h3>
 {tab(["Item", "Minimum", "Normal", "Maximum", "Check in topic 2"], [
  ["Voltage <code>L_OUT</code> to <code>N_OUT</code>, RMS", "75 V", "230 V", "275 V", "bridge works over the full range"],
@@ -567,8 +535,10 @@ body += f"""
 
 # ---------------------------------------------------------------- output
 CSS = (HERE / "guide.css").read_text(encoding="utf-8") + """
-pre.art { white-space: pre; line-height: 1.2; background: #fbfcfe; } @media screen { pre.art { overflow-x: auto; } }
-@page wide { size: A4 landscape; } @media print { .wide { page: wide; } figure.wide { margin: 0 0 3mm; } figure.wide svg { max-height: 152mm; } }
+figure img { width: 100%; display: block; }
+table.mask { font-size: 8.4pt; line-height: 1.32; break-inside: auto; } table.mask caption { text-align: left; font-weight: 600; font-size: 9.6pt; color: #143f78; padding: 1mm 0; break-after: avoid; } table.mask th, table.mask td { padding: .6mm 1.6mm; } table.mask code { font-size: 8.2pt; } table.mask td:nth-child(2) { width: 45mm; } table.mask .n { text-align: right; white-space: nowrap; } table.mask tr.g td { background: #f3f6fa; font-weight: 600; } table.mask td:nth-child(3), table.mask td:nth-child(4) { white-space: nowrap; }
+table.pts td:nth-child(1) { width: 12mm; text-align: center; } table.pts td:nth-child(2) { width: 20mm; white-space: nowrap; } table.pts td:nth-child(3) { width: 34mm; } b.no { display: inline-block; min-width: 5mm; border-radius: 3mm; background: #1c2430; color: #fff; }
+@page wide { size: A4 landscape; } @media print { .wide { page: wide; } figure.wide { margin: 0 0 3mm; } figure.wide svg { max-height: 156mm; } }
 .map { break-inside: avoid; border-left: 4px solid #267a3e; background: #f0f8f1; padding: 2mm 3mm; margin: 0 0 4mm; font-size: 9pt; } .map > div { margin-top: .8mm; break-inside: avoid; padding-left: 5mm; text-indent: -5mm; } .map code { font-size: 8.4pt; background: #e2f0e4; }
 table.io th { display: none; } table.io td:first-child { width: 27mm; font-weight: 600; color: #143f78; } table.iv td:first-child { width: 32mm; font-weight: 600; } table.col { width: auto; } table.col td:first-child { font-weight: 600; width: 26mm; } table.chk { font-size: 8.7pt; line-height: 1.3; } table.chk td, table.chk th { padding: .55mm 2mm; } table.chk td:nth-child(n+3):nth-child(-n+4) { text-align: right; }
 figure.key { margin: 1mm 0 2mm; } figure.key svg { width: 86%; margin: 0 auto; } table.calc td:first-child { white-space: nowrap; } figure svg { max-height: 205mm; }
@@ -576,7 +546,8 @@ figure.key { margin: 1mm 0 2mm; } figure.key svg { width: 86%; margin: 0 auto; }
 html = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Topic 1: AC Mains Input</title><style>{CSS}</style></head><body>{body}</body></html>"""
-long = [len(x) for m in re.findall(r'<pre class="art"[^>]*>(.*?)</pre>', html, re.S) for x in m.replace("&gt;", ">").replace("&lt;", "<").splitlines()]
+bad = [x for x in check_text(html) if not (x[1] in "+-" and len(x[1]) == 1)]        # + and - are printed inside the MATLAB block icons
+assert not bad, "text on a line or on text:\n" + "\n".join(map(str, bad))
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent      # a folder as argument = test print
 (OUT / "HTML").mkdir(exist_ok=True); (OUT / "PDF").mkdir(exist_ok=True)
 out = OUT / f"HTML/{NAME}.html"; out.write_text(html, encoding="utf-8", newline="\n")
@@ -585,4 +556,4 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
     new = Path(tmp) / "x.pdf"
     subprocess.run([str(EDGE), "--headless=new", "--disable-gpu", f"--user-data-dir={tmp}/u", "--no-pdf-header-footer", f"--print-to-pdf={new}", out.as_uri()], check=True, timeout=90, capture_output=True)
     pdf.write_bytes(new.read_bytes())
-print("built", out.name, len(html) // 1024, "KB;", pdf.name, pdf.stat().st_size // 1024, "KB; longest drawing line", max(long), "; mapped", len(USED), "variables; surge I2t", round(i2ts, 2))
+print("built", out.name, len(html) // 1024, "KB;", pdf.name, pdf.stat().st_size // 1024, "KB; no overlap; mapped", len(USED), "variables; surge I2t", round(i2ts, 2))
