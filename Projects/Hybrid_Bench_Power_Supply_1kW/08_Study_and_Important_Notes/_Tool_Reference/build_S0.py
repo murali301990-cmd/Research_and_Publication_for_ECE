@@ -202,7 +202,7 @@ def mtrace(n):
     return {k: [float(x[k]) for x in rows] for k in rows[0]}
 
 
-def fig_iv1(w=900, ph=118, short=False):
+def fig_iv1(w=900, ph=118):
     a, b = mtrace("model_mains_loss"), mtrace("model_switch_over"); lo, hi = b["t"][0], b["t"][-1]
     d = {k: [v for v, x in zip(a[k], a["t"]) if x < lo] + b[k] + [v for v, x in zip(a[k], a["t"]) if x > hi] for k in a}  # fine points round the switch-over
     t = [(x - 1.5) * 1e3 for x in d["t"]]; a, b = m["t_llc_stop"] * 1e3, m["t_loss"] * 1e3
@@ -211,7 +211,6 @@ def fig_iv1(w=900, ph=118, short=False):
         dict(label="400 V bus", unit="V", lo=335, hi=410, ticks=[350, 375, 400], limits=[(350, "LLC stops")], series=[(t, d["V400"], "#b3261e", "")]),
         dict(label="48 V bus", unit="V", lo=44, hi=54, ticks=[44, 48, 52], series=[(t, d["V48"], "#1f5fae", "")]),
         dict(label="Current", unit="A", lo=0, hi=66, ticks=[0, 20, 40, 60], name_x=0.03, series=[(t, d["i_llc"], "#1f5fae", "from the LLC"), (t, d["i_pack"], "#267a3e", "from the battery")])]
-    if short: del panels[2]
     return plot("Mains failure, Simscape model, milliseconds", panels,
         -6, 26, "Time after the mains failure (ms)", [-5, 0, 5, 10, 15, 20, 25], marks=[(0, "mains lost"), (b, "battery takes over")], w=w, ph=ph)
 
@@ -300,27 +299,12 @@ REFS = [("Texas Instruments, “TLV350x 4.5-ns, rail-to-rail, high-speed compara
 
 PARTS = [["1 Purpose and numbers", "Task, limits, your specification and my additions", "Pages 1 and 2"], ["2 Control and protection logic", "Tiers, flowchart, thresholds, FAULT_N, enable chain", "0.2, 0.3, 0.4"],
          ["3 Circuit diagrams", "Power flow, circuit with two grounds, current paths", "0.1"], ["4 Hand calculations", "Power budget, hold-up, switch-over, timing", "0.1 to 0.4"],
-         ["5 Simscape model", "Circuit model, mask script, comparison", "Part 5"], ["6 Waveforms", "Mains failure, interval by interval", "Part 6"], ["7 Two-page book spread", "Finished facing pages", "Part 7, last sheet"], ["8 Checks and sources", "Tests, planted mistakes, documents, open points", "0.3, Part 8"]]
+         ["5 Simscape model", "Circuit model, mask script, comparison", "Part 5"], ["6 Waveforms", "Mains failure, interval by interval", "Part 6"], ["7 Checks and sources", "Tests, planted mistakes, documents, open points", "0.3, Part 7"]]
 V = lambda x, n=1: f"{x:.{n}f}"
 sub = lambda a, b: f"{a}<sub>{b}</sub>"
 P = lambda b: sub("P", b)
 npass = sum(1 for x in r["tests"] if x["Pass"])
 assert npass == len(r["tests"])
-
-def spread():
-    big = lambda a, b: f'<div><b>{a}</b><span>{b}</span></div>'
-    return f"""<section class="spread"><div class="pg left"><p class="run">Part 7: two-page spread</p>
-<h2>When the mains goes dark</h2><p class="lead">A bench supply that must not blink has less than twenty milliseconds to find another source of energy. Three capacitors and one fast switch do the job. No software is quick enough.</p>
-{fig(symbols.system(), "The power path. Follow it from left to right: mains, 400 V bus, transformer, 48 V bus, loads. The battery waits behind Q7 and Q8. Sensing points: 1 mains voltage, 2 choke current, 3 400 V bus, 4 tank current, 5 LLC output, 6 48 V bus, 7 battery current.", "A")}
-<div class="cols"><div><h3>Why nothing happens at first</h3><p>The 400 V capacitor holds {V(0.5*p['C400']*400**2,0)} J. The LLC converter can use {V(E_hold)} J of it before the bus is too low. At full load that lasts {V(t_hold*1e3)} ms, almost one full mains cycle. A gap of half a cycle passes without anyone noticing.</p></div>
-<div><h3>Why the switch must not be hard</h3><p>The battery rests at {p['Vpack_rest']} V, the bus has fallen to 46 V. Only 30 mΩ lies between them. A hard switch would let {V(I_surge,0)} A flow. Q7 and Q8 hold the current at 60 A, and the bus climbs in a straight line.</p></div></div>
-<div class="nums">{big(f"{V(P48,0)} W", "load on the 48 V bus")}{big(f"{V(m['t_loss']*1e3)} ms", "until the battery takes over")}{big("5 µs", "delay of the switch")}{big(f"{V(m['v48_min'],2)} V", "lowest bus voltage")}</div><div class="box"><p><b>Remember.</b> Energy buys time, and time is what slow software needs. A capacitor bridges milliseconds, a comparator acts in microseconds, and the supervisor only tidies up afterwards.</p></div></div>
-<div class="pg right"><p class="run r">Hybrid bench supply, Section 0</p>
-{fig(fig_iv1(860, 82, True), "The slow part. The mains stops at 0. For {a} ms the bus capacitor feeds everything.".replace("{a}", V(m['t_llc_stop']*1e3)), "B")}
-{fig(fig_iv2(860, 78), "The fast part, in microseconds. The bus never falls below 45.9 V.", "C")}
-{fig(symbols.paths(), "The path of the load current in the four states.", "D")}
-</div></section>"""
-
 
 body = f"""
 <h1>Section 0: system overview and control architecture</h1>
@@ -478,7 +462,7 @@ m.Initialization = 'assert(V400_on > V400_off && V48_on > V48_off, ...);'</pre>
  ["<b>G</b> Battery mode", "The pack feeds everything. Its wiring loses about half a volt.", f"{V(V_g,2)} V and {V(I_g)} A", f"{V(iv['v48_batt'],2)} V and {V(iv['i_batt'])} A"],
  ["<b>H</b> Back to the grid (Figure 7)", "The switch opens. The bus falls until the ideal diode conducts again, and the LLC loop (20 A per volt) must build up the full current. The dip can not be deeper than the current divided by this gain.", f"at least {V(V48_grid,2)} V − {V(I48_grid)} A / 20 A/V = {V(V_h,2)} V", f"{V(next(x['Simscape'] for x in m['compare'] if 'Lowest 48 V bus when' in x['Quantity']),2)} V"]])}
 
-<h2>Part 8: what the next sections must respect</h2>
+<h2>Part 7: what the next sections must respect</h2>
 {tab(["Section", "Requirement from this section"], [
  ["1 PFC", f"{V(P400,0)} W at the 400 V bus. Over-voltage trip above 430 V (guide 8 reached 430.1 V when the load fell from 1000 W to 50 W) and below the 450 V rating of the capacitor. A mains sag must not latch a fault."],
  ["2 LLC", "48 V from 350 V to 410 V at the input. Ideal diode at the output. It must take the full load in one step."],
@@ -503,7 +487,6 @@ m.Initialization = 'assert(V400_on > V400_off && V48_on > V48_off, ...);'</pre>
 <h3>References</h3>
 <ol class="refs">{"".join(f'<li>{a} <a href="{u}">{u}</a></li>' for a, u in REFS)}</ol>
 <div class="box warn"><p><b>Safety.</b> The 400 V bus stores {V(0.5*p['C400']*400**2,0)} J and stays charged after the mains is unplugged. This is a paper and simulation design. Building it needs an isolated source, a discharge check before every touch, and a second person present.</p></div>
-{spread()}
 """
 
 mut = json.loads((HERE / "S0/planted_mistakes.json").read_text(encoding="utf-8"))

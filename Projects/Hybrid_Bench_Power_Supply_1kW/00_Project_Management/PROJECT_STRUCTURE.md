@@ -4,7 +4,7 @@
 |---|---|
 | `00_Project_Management/Master_Prompt.md` | Your master prompt, word for word, plus section 5: how to use the app-notes library columns |
 | `00_Project_Management/Prompt_1_Baseline_and_Flowcharts.md` | Your first prompt, word for word: the seven original flowcharts |
-| `00_Project_Management/Module_Format.md` | The agreed eight-part format of every module, and the design decisions |
+| `00_Project_Management/Module_Format.md` | The agreed seven-part format of every module, and the design decisions |
 | `00_Project_Management/Prompt_2_Roadmap.md` | Your second prompt, word for word: the roadmap without the module format |
 | `00_Project_Management/HBPS_Parameter_Register.csv` | Every number of the design with its origin. MATLAB and the guides read this file, so change values here |
 | `00_Project_Management/section_to_app_notes.csv` | Which library document belongs to which section |
@@ -21,7 +21,7 @@
 
 | No. | File | Status |
 |---|---|---|
-| 0 | [System overview](Design_Sections/00_System_Overview.md) | Approved on 2026-12-29: tested guide in the eight-part format. This file is the earlier draft A. Where it differs from the tested guide `HBPS_S0_System_Overview_RevA.pdf`, the values in `HBPS_Parameter_Register.csv` are the tested ones |
+| 0 | [System overview](Design_Sections/00_System_Overview.md) | Approved on 2026-12-29: tested guide in the seven-part format. This file is the earlier draft A. Where it differs from the tested guide `HBPS_S0_System_Overview_RevA.pdf`, the values in `HBPS_Parameter_Register.csv` are the tested ones |
 | 1 | [PFC front end](Design_Sections/01_PFC_Front_End.md) | Module 1.1 (power stage): tested guide `HBPS_S1_1_PFC_Power_Stage_RevA.pdf`, waiting for approval. Modules 1.2 to 1.5 not started |
 | 2 | [LLC converter](Design_Sections/02_LLC_Converter.md) | Headings only |
 | 3 | [BMS and 48 V bus](Design_Sections/03_BMS_and_48V_Bus.md) | Headings only |

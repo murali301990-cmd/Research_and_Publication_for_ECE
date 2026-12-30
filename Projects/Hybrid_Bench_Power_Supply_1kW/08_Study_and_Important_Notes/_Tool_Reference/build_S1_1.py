@@ -74,7 +74,7 @@ def sw(n):
     d = trace(n); t = [(x - 1625 / 65000) * 1e6 for x in d["t"]]; return d, t, edges(d, t)
 
 
-def fig_sw(n, wd=900, ph=74, ihi=22, ilo=0, short=False):
+def fig_sw(n, wd=900, ph=74, ihi=22, ilo=0):
     d, t, e = sw(n); T = 1e6 / 65000; a, b = -T, T
     on = [x for x in e if x[1]]; off = [x for x in e if not x[1]]; B = []
     for x, o, _ in e:
@@ -84,7 +84,6 @@ def fig_sw(n, wd=900, ph=74, ihi=22, ilo=0, short=False):
           dict(label="Q1", unit="V", lo=-20, hi=450, ticks=[0, 200, 400], series=[(t, d["v_DS"], BLUE, "")]),
           dict(label="Choke", unit="A", lo=ilo, hi=ihi, ticks=[ilo, (ilo + ihi) // 2, ihi], series=[(t, d["i_L"], RED, "")]),
           dict(label="C400", unit="A", lo=-6, hi=ihi, ticks=[0, ihi], series=[(t, d["i_C"], GREEN, "")])]
-    if short: del pn[3]
     return plot("Two switching periods, Simscape model", pn, a, b, "Time from the mains peak (µs)", [-15, -10, -5, 0, 5, 10, 15], w=wd, ph=ph)
 
 
