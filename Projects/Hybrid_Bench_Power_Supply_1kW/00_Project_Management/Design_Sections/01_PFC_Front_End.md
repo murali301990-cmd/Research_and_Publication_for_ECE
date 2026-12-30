@@ -1,12 +1,28 @@
 # Section 1: Stage 1 — Universal AC-DC Front-End & 1 kW CCM Boost PFC
 
-**Status:** not started
+**Status:** module 1.1 (power stage) finished in calculation and simulation on 2026-12-30, waiting for approval. Modules 1.2 to 1.5 not started. No hardware built.
 
 Values, names and thresholds come from [Section 0](00_System_Overview.md). Change them there first.
 
 ## 1.1 Power Stage Calculations (Inductor, MOSFETs, Boost Diode, 400 V Bulk Capacitor, EMI Filter)
 
-_To be written._
+Guide: [PDF](../../08_Study_and_Important_Notes/PDF/HBPS_S1_1_PFC_Power_Stage_RevA.pdf), [HTML](../../08_Study_and_Important_Notes/HTML/HBPS_S1_1_PFC_Power_Stage_RevA.html). Calculation: [section1_power_stage.py](../../02_Simulations_and_Calculations/Python/section1_power_stage.py). Model: [HBPS_S1_PFC_Simscape](../../02_Simulations_and_Calculations/MATLAB_Simulink/HBPS_S1_PFC_Simscape/) (30 of 30 checks passed).
+
+| Item | Result at 85 V, full load |
+|---|---|
+| Power into the LLC | 1042 W |
+| Mains current | 13.0 A RMS, 18.3 A peak |
+| Efficiency | 94.6 % calculated (98.3 % at 230 V) |
+| Choke L1 | 48 turns on Magnetics 58617A2, 435 µH, 336 µH at the 26 A trip |
+| Q1, D5, bridge | IPW60R040C7, C6D10065A, GSIB2560 |
+| Bus capacitor | TDK B43547A5827M0, 820 µF, 450 V, ripple 10 V |
+
+Open points:
+
+- To confirm: a mains sag stops the PFC without a latch. Flowchart 1 latches it.
+- The bus capacitor runs at 90 % of its voltage rating. A 500 V type gives more reserve.
+- Losing the full load trips the 430 V latch after 14.5 ms. The control module needs a faster reaction.
+- Fuse, inrush, surge and over-temperature belong to module 1.4.
 
 ## 1.2 Flowchart 1: Stage 1 Internal Control, Protection & Add-On Execution Logic
 

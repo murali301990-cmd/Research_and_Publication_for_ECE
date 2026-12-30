@@ -54,3 +54,48 @@ t_ups_max,10e-6,s,spec,3,Longest allowed battery switch-over time
 t_ups_act,5e-6,s,assumed,3,Comparator plus gate driver delay used in the model
 t_trip_max,500e-9,s,spec,0,Longest allowed Tier 1 trip time
 t_leb,150e-9,s,choice,6,Leading-edge blanking (inside the 0 to 2 us range of the spec)
+V400_ovp,430,V,Guide 8,1,PFC bus over-voltage trip in hardware
+I_pfc_trip,26,A,choice,1,PFC choke peak current trip in hardware
+f_ci_pfc,4000,Hz,Guide 8,1,PFC current loop crossover (to be confirmed in the control module)
+N_pfc,48,-,choice,1,Choke L1: turns on one Magnetics 58617A2 toroid
+AL_pfc,189e-9,H,datasheet,1,Choke L1: inductance per turn squared without bias
+Ae_pfc,360e-6,m2,datasheet,1,Choke L1: core cross-section
+le_pfc,0.144,m,datasheet,1,Choke L1: magnetic path length
+Ve_pfc,51.8e-6,m3,datasheet,1,Choke L1: core volume
+MLT_pfc,0.0894,m,datasheet,1,Choke L1: length per turn at 16 % window filling
+hf60_b,6.413e-8,-,datasheet,1,High Flux 60: permeability fit constant b (H in oersted)
+hf60_c,2.291,-,datasheet,1,High Flux 60: permeability fit constant c
+d_wire,1.8e-3,m,choice,1,Copper diameter of the choke wires
+C_in,0.47e-6,F,Guide 8,1,Film capacitor behind the bridge
+C_x1,1.0e-6,F,choice,1,X2 capacitor on the bridge side of the EMI filter
+C_x2,1.0e-6,F,choice,1,X2 capacitor on the mains side of the EMI filter
+C_xd,2.2e-6,F,choice,1,X2 capacitor of the damping branch
+R_xd,10,ohm,choice,1,Resistor of the damping branch
+N_dm,28,-,choice,1,Filter choke L2: turns on one Magnetics 58192A2 toroid
+AL_dm,138e-9,H,datasheet,1,Filter choke L2: inductance per turn squared without bias
+le_dm,0.125,m,datasheet,1,Filter choke L2: magnetic path length
+MLT_dm,0.0692,m,datasheet,1,Filter choke L2: length per turn
+L_cm,2.2e-3,H,datasheet,1,Common-mode choke TDK B82726S2163N030: inductance per winding
+L_cm_stray,24e-6,H,datasheet,1,Common-mode choke: stray inductance
+R_cm,7.1e-3,ohm,datasheet,1,Common-mode choke: resistance per winding at 20 C
+C_y,10e-9,F,choice,1,Y2 capacitor from each line to protective earth
+R_xdis,150e3,ohm,choice,1,Discharge resistor across the X2 capacitors
+Rds_25,0.040,ohm,datasheet,1,MOSFET IPW60R040C7: highest on-resistance at 25 C
+Rds_ratio,2.265,-,datasheet,1,MOSFET: typical on-resistance at 150 C divided by 25 C (77/34)
+Q_sw,44e-9,C,datasheet,1,MOSFET: gate charge moved while voltage and current change (Qgd + a third of Qgs)
+E_oss,12.6e-6,J,datasheet,1,MOSFET: output capacitance energy at 400 V
+V_plateau,5.0,V,datasheet,1,MOSFET: gate plateau voltage
+V_drv,12,V,choice,1,PFC gate driver supply
+R_g_on,5.5,ohm,choice,1,Total gate resistance for switching on (4.7 ohm outside)
+R_g_off,3.0,ohm,choice,1,Total gate resistance for switching off (2.2 ohm outside)
+V_f_sic,0.98,V,assumed S1,1,Diode C6D10065A: threshold of the straight-line model at 125 C
+R_f_sic,0.045,ohm,assumed S1,1,Diode C6D10065A: slope of the straight-line model at 125 C
+E_c_sic,5.2e-6,J,datasheet,1,Diode C6D10065A: capacitive energy at 400 V
+Q_c_sic,34e-9,C,datasheet,1,Diode C6D10065A: capacitive charge at 400 V
+V_f_br,0.66,V,datasheet,1,Bridge GSIB2560: threshold of the straight-line model at 125 C
+R_f_br,0.0167,ohm,datasheet,1,Bridge GSIB2560: slope of the straight-line model at 125 C
+ESR_100,0.095,ohm,datasheet,1,Bus capacitor B43547A5827M0: ESR at 100 Hz and 20 C
+ESR_hot,0.026,ohm,datasheet,1,Bus capacitor B43547A5827M0: ESR at 300 Hz and 60 C
+T_air,50,C,assumed S1,1,Air temperature inside the case
+T_hs,80,C,choice,1,Highest heatsink temperature
+R_pad,0.5,K/W,assumed S1,1,Insulating pad between a package and the heatsink
