@@ -1,6 +1,6 @@
 # Verified Simscape paths (MATLAB R2026b)
 
-Written by `03_Build_Scripts/extract_ee_lib_paths.m`. Copy the last column into `add_block`.
+Written by `02_Simulations_and_Calculations/Build_Scripts/extract_ee_lib_paths.m`. Copy the last column into `add_block`.
 
 | Component | Path to read | Use in add_block |
 | :--- | :--- | :--- |

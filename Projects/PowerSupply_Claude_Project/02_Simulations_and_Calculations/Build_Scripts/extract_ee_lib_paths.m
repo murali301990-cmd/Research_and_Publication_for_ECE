@@ -28,9 +28,9 @@ for b = 1:numel(targetBlocks)
     end
 end
 
-outFile = fullfile(fileparts(fileparts(mfilename('fullpath'))), 'docs', '02_Simscape_Block_Map.md');
+outFile = fullfile(fileparts(fileparts(fileparts(mfilename('fullpath')))), 'docs', '02_Simscape_Block_Map.md');
 fid = fopen(outFile, 'w', 'n', 'UTF-8');
-fprintf(fid, '# Verified Simscape paths (MATLAB R%s)\n\nWritten by `03_Build_Scripts/extract_ee_lib_paths.m`. Copy the last column into `add_block`.\n\n', version('-release'));
+fprintf(fid, '# Verified Simscape paths (MATLAB R%s)\n\nWritten by `02_Simulations_and_Calculations/Build_Scripts/extract_ee_lib_paths.m`. Copy the last column into `add_block`.\n\n', version('-release'));
 fprintf(fid, '| Component | Path to read | Use in add_block |\n| :--- | :--- | :--- |\n');
 fprintf(fid, '%s\n', rows);
 if ~isempty(missing), fprintf(fid, '\n## Not in these libraries\n\n');  fprintf(fid, '%s\n', missing); end
