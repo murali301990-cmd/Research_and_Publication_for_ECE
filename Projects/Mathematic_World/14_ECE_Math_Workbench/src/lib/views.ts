@@ -14,6 +14,8 @@ export interface ViewDef {
 
 export const PM_FOLDER = "00_Project_Management";
 export const NOTES_FOLDER = "08_Study_and_Important_Notes";
+/** Study folders the dashboard reads. PowerSupply uses its own numbering, 05_ instead of 08_. */
+export const NOTES_FOLDERS = [NOTES_FOLDER, "05_Study_and_Important_Notes"];
 export const SANDBOX_FOLDER = "09_Interactive_Sandboxes";
 export const SIM_FOLDER = "02_Simulations_and_Calculations";
 export const ECAD_FOLDER = "03_Hardware_Design_ECAD";
@@ -36,7 +38,7 @@ export const VIEWS: ViewDef[] = [
     folders: [ECAD_FOLDER],
     blurb: "ECAD schematics/layouts and simulation scripts",
   },
-  { id: "ideas", label: "Study Guides", href: "/ideas", folders: [NOTES_FOLDER], blurb: "Finished guides, books and flash cards" },
+  { id: "ideas", label: "Study Guides", href: "/ideas", folders: NOTES_FOLDERS, blurb: "Finished guides, books and flash cards" },
   { id: "sandbox", label: "Live Sandbox Runner", href: "/sandbox", folders: [SANDBOX_FOLDER], blurb: "Live, auto-reloading sandboxes" },
   {
     id: "settings",

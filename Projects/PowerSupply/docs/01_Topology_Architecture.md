@@ -35,16 +35,16 @@ Solid arrows carry power. Dashed arrows carry PWM and protection signals.
 
 ## All sub-topics
 
-87 sub-topics. "Ready" links to a finished guide in another project of this workspace; 16 sub-topics have one. An empty field means that no guide is linked yet.
+87 sub-topics. "Ready" links to a finished guide, here or in another project of this workspace; 17 sub-topics have one. An empty field means that no guide is linked yet.
 
 | No. | Topic | Sub-topic | What you calculate and model | Ready |
 |---|---|---|---|---|
-| 1.1 | **AC Mains Input** | Mains voltage, frequency and source impedance | RMS, peak and period at 85, 230 and 265 V | [PFC chapter 1](../../Hybrid_Bench_Power_Supply_1kW/08_Study_and_Important_Notes/PDF/HBPS_S1_Ch01_Mains_and_Bridge_HandsOn_RevA.pdf) |
-| 1.2 |  | Fuse, surge protection and inrush current | Fuse rating, varistor energy, first charging peak | [PFC Guide 7](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G7_Front_End_HandsOn_RevA.pdf) |
-| 1.3 |  | X and Y capacitors and safe discharge | Leakage current, time to a safe voltage | [PFC Guide 7](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G7_Front_End_HandsOn_RevA.pdf) |
-| 1.4 |  | EMI filter, differential and common mode | Filter corner frequency and attenuation | [PFC Guide 7](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G7_Front_End_HandsOn_RevA.pdf) |
-| 1.5 |  | Mains sensing and zero crossing | Divider, filter delay, RMS and frequency |  |
-| 1.6 |  | Lockout, brownout and dropout | Trip levels 75 V and 275 V, with hysteresis | [PFC Guide 7](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G7_Front_End_HandsOn_RevA.pdf) |
+| 1.1 | **AC Mains Input** | Mains voltage, frequency and source impedance | RMS, peak and period at 85, 230 and 265 V | [Topic 1](../05_Study_and_Important_Notes/PDF/T01_AC_Mains_Input_RevA.pdf), [PFC chapter 1](../../Hybrid_Bench_Power_Supply_1kW/08_Study_and_Important_Notes/PDF/HBPS_S1_Ch01_Mains_and_Bridge_HandsOn_RevA.pdf) |
+| 1.2 |  | Fuse, surge protection and inrush current | Fuse rating, varistor energy, first charging peak | [Topic 1](../05_Study_and_Important_Notes/PDF/T01_AC_Mains_Input_RevA.pdf), [PFC Guide 7](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G7_Front_End_HandsOn_RevA.pdf) |
+| 1.3 |  | X and Y capacitors and safe discharge | Leakage current, time to a safe voltage | [Topic 1](../05_Study_and_Important_Notes/PDF/T01_AC_Mains_Input_RevA.pdf), [PFC Guide 7](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G7_Front_End_HandsOn_RevA.pdf) |
+| 1.4 |  | EMI filter, differential and common mode | Filter corner frequency and attenuation | [Topic 1](../05_Study_and_Important_Notes/PDF/T01_AC_Mains_Input_RevA.pdf), [PFC Guide 7](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G7_Front_End_HandsOn_RevA.pdf) |
+| 1.5 |  | Mains sensing and zero crossing | Divider, filter delay, RMS and frequency | [Topic 1](../05_Study_and_Important_Notes/PDF/T01_AC_Mains_Input_RevA.pdf) |
+| 1.6 |  | Lockout, brownout and dropout | Trip levels 75 V and 275 V, with hysteresis | [Topic 1](../05_Study_and_Important_Notes/PDF/T01_AC_Mains_Input_RevA.pdf), [PFC Guide 7](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G7_Front_End_HandsOn_RevA.pdf) |
 | 2.1 | **AC-DC Front-End** | Half-wave and full-wave rectifiers | Average, RMS and ripple |  |
 | 2.2 |  | Bridge rectifier | Diode current, voltage stress and loss | [PFC chapter 1](../../Hybrid_Bench_Power_Supply_1kW/08_Study_and_Important_Notes/PDF/HBPS_S1_Ch01_Mains_and_Bridge_HandsOn_RevA.pdf) |
 | 2.3 |  | Rectifier with a capacitor filter | Ripple, conduction angle, peak current |  |

@@ -22,6 +22,11 @@ You are a Senior Power Electronics & Control Systems Engineer specializing in MA
 - `06_Interactive_Sandboxes/`: Interactive HTML pages.
 - `99_Archive/`: Old versions.
 
+## Topic guides: the nine-section blueprint
+Every topic guide follows `.claude/commands/topic-guide.md` (command `/topic-guide`): 1 flowchart, 2 sub-topic details, 3 linked circuits, 4 Simscape module and colours, 5 calculations with a `Simulink Mapping` line each, 6 waveforms, 7 design rules, 8 handoff to the next topic, 9 upgrades. No section is skipped, and node names like `[N1]` are the same in the flowchart, the circuits and the model.
+
+Files of one topic: `Specs_and_Calcs/init_<topic>.m`, `Build_Scripts/build_Txx_<topic>.m`, `Models/Txx_<topic>.slx`, `Verification/test_Txx_<topic>.m`, and the guide in `05_Study_and_Important_Notes/PDF` and `HTML`.
+
 ## Strict Engineering & Code Rules
 1. **No Magic Numbers in Models:** Never pass literal numbers to `set_param` for circuit components. Always bind Simscape mask parameters to workspace struct fields (e.g., `'l', 'Boost.L'`, `'c', 'Boost.C'`, `'Ts', 'SimCtrl.Ts_sim'`).
 2. **Native Simscape Electrical Only:** Use `ee_lib`, `fl_lib`, and `nesl_utility` blocks (`ee_sl_lib` for PWM generators). Never use legacy `powerlib` (SimPowerSystems) blocks.
