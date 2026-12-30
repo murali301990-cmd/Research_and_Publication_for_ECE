@@ -1,0 +1,377 @@
+<!-- script: 02_Simulations_and_Calculations/MATLAB_Simulink/HBPS_S1_PFC_Chapters/Ch01_Mains_and_Bridge/HBPS_S1_Ch01_HandsOn.m -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PFC power stage, chapter 1: mains and bridge rectifier</title>
+<!-- css -->
+</head>
+<body>
+
+<h1>Chapter 1: mains and bridge rectifier</h1>
+<p class="sub">1 kW hybrid bench supply, module 1.1, PFC power stage. Calculate it, build it with the mouse, compare it with the main model.</p>
+
+<p>The main model <code>HBPS_S1_PFC.slx</code> has seven coloured areas. You build it area by area. Each chapter builds one area on its own, tests it, and checks it against the main model. Block names and values are the same as in the main model, so in chapter 6 you can join your areas.</p>
+<figure>{{svg:p_map.svg}}<figcaption>The areas of the main model. The thick frames are the areas of this chapter. The EMI filter follows in chapter 2.</figcaption></figure>
+
+<table>
+<thead><tr><th style="width:9%">Chapter</th><th style="width:37%">You build</th><th style="width:20%">Main model</th><th>You learn</th></tr></thead>
+<tr><td><b>1</b></td><td><b>Mains and bridge rectifier</b></td><td>Areas 1 and 2</td><td>Which diodes conduct, diode loss, blocking voltage</td></tr>
+<tr><td>2</td><td>EMI filter</td><td>Area 1</td><td>Resonance, damping, what the filter lets through</td></tr>
+<tr><td>3</td><td>Choke L1</td><td>Area 3</td><td>Current ramp, falling inductance</td></tr>
+<tr><td>4</td><td>MOSFET Q1 and diode D5</td><td>Area 3</td><td>Duty cycle, switching node, ripple</td></tr>
+<tr><td>5</td><td>400 V bus and load</td><td>Area 4</td><td>Capacitor current, ripple, constant power</td></tr>
+<tr><td>6</td><td>Areas 1 to 4 joined</td><td>Areas 1 to 4</td><td>The whole power path without a controller</td></tr>
+<tr><td>7</td><td>Digital control</td><td>Area 5</td><td>Current loop, voltage loop, 65 kHz sampling</td></tr>
+<tr><td>8</td><td>Hardware trips</td><td>Area 6</td><td>26 A and 430 V trips, latch</td></tr>
+<tr><td>9</td><td>Mask and final tests</td><td>All areas</td><td>All results against the main model</td></tr>
+</table>
+
+<h3>Five rules that keep the model free of errors</h3>
+<ol>
+<li><b>Start with an empty model in every chapter.</b> Old wires from earlier trials cannot disturb you.</li>
+<li><b>Type numbers into the blocks first.</b> You need no workspace, no script and no mask to get the right result.</li>
+<li><b>Run after every step</b> and compare with the green table before you go on.</li>
+<li><b>Let MATLAB check your model</b> with the command <code>check_chapter</code> at the end of a step. It names every wrong value and every missing wire.</li>
+<li><b>Add the mask last</b>, when the circuit already works. Then a wrong result can only come from the mask.</li>
+</ol>
+
+<h2 class="new">The circuit in plain words</h2>
+<p>The mains voltage changes its sign 100 times per second. The boost converter behind it can only work with a positive voltage. The bridge rectifier turns the negative half waves round.</p>
+<figure style="max-width:128mm;margin-left:auto;margin-right:auto">{{svg:p_circuit.svg}}<figcaption>The circuit of this chapter. The yellow numbers are the points where you measure a waveform.</figcaption></figure>
+<table>
+<thead><tr><th style="width:15%">Part</th><th style="width:27%">Real part</th><th>What it does</th></tr></thead>
+<tr><td>Mains</td><td>85 V, 50 Hz</td><td>85 V is the lowest mains voltage. There the current is highest, so it is the hardest case.</td></tr>
+<tr><td>D1 to D4</td><td>Bridge GSIB2560, 600 V, 25 A</td><td>Two of them conduct at any time. They turn the negative half wave round.</td></tr>
+<tr><td>C_in</td><td>0.47 µF film capacitor</td><td>Later takes the 65 kHz ripple of the choke. It does almost nothing at 50 Hz.</td></tr>
+<tr><td>R_PFC</td><td>Stand-in, not a real part</td><td>Takes the place of the boost converter until chapter 6.</td></tr>
+</table>
+<div class="box"><p><b>Why a resistor can take the place of the PFC.</b> A power factor correction stage has one job: its mains current must have the same shape as the mains voltage. A resistor does exactly this. So for the mains, a good PFC stage looks like a resistor.</p></div>
+
+<h2 class="new">Step 0. Predict the answer first</h2>
+<h3>Given values</h3>
+<given>
+V_{ac} | 85 V | Lowest mains voltage, RMS | Vac=85
+f_{ac} | 50 Hz | Mains frequency | f=50
+P_{in} | 1088.9 W | Power from the mains at full load, conduction losses only, from the study guide | Pin=1088.9
+V_f | 0.66 V | Bridge diode: threshold voltage | Vf=0.66
+R_f | 16.7 mΩ | Bridge diode: on-resistance | Rf=0.0167
+C_{in} | 0.47 µF | Capacitor behind the bridge | Cin=0.47e-6
+</given>
+<h3>Part A. The mains and the resistor</h3>
+<calc>
+# Peak of the mains voltage
+<b>Look for:</b> the highest value of the sine wave. The value 85 V is the RMS value.
+eq: \hat V = \sqrt2\times V_{ac} = 1.414\times 85 = 120.2\ \text{V}
+chk: Vpk = sqrt(2)*Vac ~ 120.2
+# Length of a half wave
+eq: T = \frac{1}{f_{ac}} = \frac{1}{50} = 0.020\ \text{s} = 20\ \text{ms}
+chk: T = 1/f ~ 0.02
+One half wave lasts 10 ms. The peak comes after 5 ms.
+# Resistance that the mains sees
+<b>Look for:</b> the resistor that takes 1088.9 W from 85 V.
+eq: R_e = \frac{V_{ac}^2}{P_{in}} = \frac{85^2}{1088.9} = \frac{7225}{1088.9} = 6.64\ \Omega
+chk: Re = Vac**2/Pin ~ 6.64
+The two conducting diodes are a small part of it, about 0.13 Ω. The rest is R_PFC.
+eq: R_{PFC} = 6.64 - 0.13 = 6.51 \approx 6.5\ \Omega
+chk: Rpfc = 6.5 ~ 6.51
+</calc>
+<h3>Part B. Current and voltage at the peak</h3>
+<calc>
+# Peak current
+<b>Look for:</b> the current at 5 ms. It flows through two diodes and the resistor, one after the other. The mains voltage is the sum of all voltage drops:
+eq: \hat V = 2V_f + 2R_f\hat I + R_{PFC}\hat I
+Solve for the current:
+eq: \hat I = \frac{\hat V - 2V_f}{R_{PFC} + 2R_f} = \frac{120.2 - 1.32}{6.5 + 0.0334} = \frac{118.9}{6.533} = 18.20\ \text{A}
+chk: Ipk = (Vpk - 2*Vf)/(Rpfc + 2*Rf) ~ 18.20
+# Peak voltage behind the bridge
+eq: \hat V_{rect} = R_{PFC}\times\hat I = 6.5\times 18.20 = 118.3\ \text{V}
+chk: Vr = Rpfc*Ipk ~ 118.3
+# Voltage across a conducting diode
+eq: V_{D1} = V_f + R_f\hat I = 0.66 + 0.0167\times 18.20 = 0.96\ \text{V}
+chk: VD = Vf + Rf*Ipk ~ 0.96
+<b>Check the loop:</b> 118.3 + 0.96 + 0.96 = 120.2 V. This is the mains peak again.
+# Voltage across a blocking diode
+<b>Look for:</b> the voltage at D1 in the negative half wave. D3 conducts and holds AC_L 0.96 V below GND_P. The other end of D1 is at RECT.
+eq: V_{D1} = -0.96 - 118.3 = -119.3\ \text{V}
+chk: Vb = 0.96 + Vr ~ 119.2
+</calc>
+<h3>Part C. Average and RMS values</h3>
+<calc>
+# Average current behind the bridge
+The average of a half sine wave is 2/π of its peak. The two thresholds of 1.32 V are missing at every moment:
+eq: I_{av} = \frac{\frac{2}{\pi}\hat V - 2V_f}{R_{PFC} + 2R_f} = \frac{76.5 - 1.32}{6.533} = 11.51\ \text{A}
+chk: Iav = (2/pi*Vpk - 2*Vf)/(Rpfc + 2*Rf) ~ 11.51
+# Average voltage behind the bridge
+eq: V_{av} = R_{PFC}\times I_{av} = 6.5\times 11.51 = 74.8\ \text{V}
+chk: Vav = Rpfc*Iav ~ 74.8
+# RMS value of the mains current
+The same idea with squares. A is the mains peak, 120.2 V, and B are the two thresholds, 1.32 V:
+eq: I_{ac} = \frac{\sqrt{\frac{A^2}{2} - \frac{4AB}{\pi} + B^2}}{R_{PFC} + 2R_f} = \frac{\sqrt{7225 - 202 + 1.7}}{6.533} = \frac{83.8}{6.533} = 12.83\ \text{A}
+chk: Iac = sqrt(Vpk**2/2 - 4*Vpk*1.32/pi + 1.32**2)/(Rpfc + 2*Rf) ~ 12.83
+</calc>
+<h3>Part D. Power and heat</h3>
+<calc>
+# Loss of the bridge
+<b>Look for:</b> the heat of all four diodes. Two of them always carry the current. The threshold works with the average current, the resistance with the RMS current:
+eq: P_{bridge} = 2\,(V_f I_{av} + R_f I_{ac}^2) = 2\,(0.66\times 11.51 + 0.0167\times 12.83^2) = 2\,(7.60 + 2.75) = 20.7\ \text{W}
+chk: Pb = 2*(Vf*Iav + Rf*Iac**2) ~ 20.7
+# Power in the resistor
+eq: P_R = R_{PFC}\times I_{ac}^2 = 6.5\times 12.83^2 = 1070\ \text{W}
+chk: PR = Rpfc*Iac**2 ~ 1070
+# Power from the mains
+eq: P = P_R + P_{bridge} = 1070 + 20.7 = 1091\ \text{W}
+chk: Pm = PR + Pb ~ 1091
+# Temperature inside the bridge
+The study guide keeps the heatsink at 80 °C. The way from the diodes to the heatsink has 1.2 °C/W:
+eq: T_j = 80 + 20.7\times 1.2 = 105\ {}^\circ\text{C}
+chk: Tj = 80 + Pb*1.2 ~ 105
+This is below the limit of 150 °C.
+</calc>
+<h3>Part E. The capacitor and the dead time</h3>
+<calc>
+# Current of C_in at 50 Hz
+eq: I_C = 2\pi f_{ac}\,C_{in}\,V_{ac} = 314\times 0.47\times 10^{-6}\times 85 = 0.0126\ \text{A}
+chk: Ic = 2*pi*f*Cin*Vac ~ 0.0126
+This is 0.1 % of the mains current. You will not see it.
+# Time without current
+<b>Look for:</b> how long the mains voltage is too small to open two diodes.
+eq: t_0 = \frac{T}{2\pi}\arcsin\frac{2V_f}{\hat V} = 3.18\ \text{ms}\times\arcsin\frac{1.32}{120.2} = 0.035\ \text{ms}
+chk: t0 = T/(2*pi)*asin(2*Vf/Vpk)*1000 ~ 0.035
+Before and after each zero crossing the current is zero for 0.035 ms.
+</calc>
+
+<h2 class="new">Step 1. Make an empty model</h2>
+<ol>
+<li>Start MATLAB and click <b>Simulink</b> on the Home tab. Choose <b>Blank Model</b>.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> and save it as <code>pfc_ch01</code> in your MATLAB folder. Do not use your old model PFC_power.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>E</kbd> and choose <b>Solver</b>. Set these five values, then click <b>OK</b>:</li>
+</ol>
+<table>
+<thead><tr><th style="width:30%">Setting</th><th style="width:22%">Value</th><th>Why</th></tr></thead>
+<tr><td>Stop time</td><td><code>0.04</code></td><td>Two mains cycles of 20 ms. The default of 10 s would take 250 times as long.</td></tr>
+<tr><td>Type</td><td>Variable-step</td><td>The solver takes small steps where a diode switches.</td></tr>
+<tr><td>Solver</td><td><code>ode23t</code></td><td>Suits circuits with diodes and switches.</td></tr>
+<tr><td>Max step size (under Solver details)</td><td><code>2e-5</code></td><td>1000 points per mains cycle, so the curves are smooth.</td></tr>
+<tr><td>Relative tolerance</td><td><code>1e-4</code></td><td>Error below 0.01 % per step.</td></tr>
+</table>
+<h3>Switch on the model checker, once</h3>
+<p>Paste this line into the MATLAB Command Window. After it, type <code>savepath</code>, so MATLAB remembers the folder.</p>
+<p><code>addpath(fullfile(getenv('USERPROFILE'), 'OneDrive/Documents/Research_and_Publication_for_ECE/Projects/Hybrid_Bench_Power_Supply_1kW/02_Simulations_and_Calculations/MATLAB_Simulink/HBPS_S1_PFC_Chapters'))</code></p>
+<div class="box"><p><b>How to read a block table.</b></p>
+<ul>
+<li><b>Name:</b> click the text under the block and type this name. Several names in one row are several blocks with the same settings.</li>
+<li><b>Library:</b> where the block is in the Library Browser. A quicker way: double-click an empty spot in the model and type the last part of the path.</li>
+<li><b>Set:</b> double-click the block and enter these values. Everything not listed keeps its default.</li>
+<li><b>Ctrl+R:</b> how many times to press it. Each press turns the selected block a quarter turn clockwise.</li>
+</ul></div>
+
+<div class="box"><p><b>Stuck at a step?</b> The folder <code>Ch01_Mains_and_Bridge / models</code> has the finished state of the steps 2, 3, 4, 5 and 8: <code>ch01_step2.slx</code> and so on. Open one, compare it with yours, or go on from there. Save it under your own name first.</p></div>
+
+<h2 class="new">Step 2. The mains</h2>
+<p>This is area 1 of the main model without the filter. <b>mains</b> calculates the sine wave, <b>to_V</b> turns the signal into volts, and <b>V_mains</b> puts this voltage on the wires. <b>I_ac</b> measures the current.</p>
+<div class="box"><p><b>Connection Label: a wire without a line.</b> All labels with the same text are connected. AC_L is the live wire, AC_N the neutral wire. Type the text into the field <b>Label</b>, exactly as written, with capital letters and the underscore. The name under a label block does not matter. For signals, <b>Goto</b> and <b>From</b> do the same with their field <b>Tag</b>.</p></div>
+{{build:2}}
+{{fig:m2.svg|The mains. The blue lines are power wires, the brown lines carry a measured or calculated value.}}
+<p>Nothing is connected to the labels yet, so do not run it. Check it with:</p>
+<p><code>check_chapter(1, 2)</code></p>
+<p>You want the line <b>Everything is right: all blocks, values and wires.</b></p>
+
+<h2 class="new">Step 3. The bridge and the resistor</h2>
+<p>This is area 2 of the main model. All four diodes point <b>up</b>. The upper ends of D1 and D2 are RECT, the lower ends of D3 and D4 are GND_P.</p>
+{{build:3}}
+{{fig:m3.svg|The new part, to the right of the mains. Compare every diode: the tip of each triangle points up.|0.32,0,1,1}}
+<div class="box warn"><p><b>Every Simscape circuit needs two helpers.</b> The <b>Solver</b> block and the ground <b>GND_P</b> must both touch the circuit. Without them the run stops with an error.</p></div>
+<p>Check it with <code>check_chapter(1, 3)</code>. Then press <kbd>Ctrl</kbd>+<kbd>T</kbd> to run, and double-click the Scope.</p>
+<div class="box"><p><b>How to read a number on the Scope.</b> Open the <b>Measurements</b> tab and switch on <b>Signal Statistics</b>. It shows Max, Min, Mean and RMS of the part you can see. Click a curve to choose it. Zoom the time axis to <b>0.02 to 0.04 s</b>, so that you read one full mains cycle.</p></div>
+<read>
+1 Mains voltage | first curve, Max | 120.21 V
+2 Mains current, highest | second curve, Max | 18.20 A
+2 Mains current, RMS | second curve, RMS | 12.83 A
+3 Voltage behind the bridge, highest | third curve, Max | 118.28 V
+3 Voltage behind the bridge, average | third curve, Mean | 74.83 V
+</read>
+<p><b>Compare with Step 0.</b> By hand you found 120.2 V, 18.20 A, 12.83 A, 118.3 V and 74.8 V. All five fit.</p>
+
+<h2 class="new">Step 4. The capacitor C_in</h2>
+<p>Put the capacitor next to the resistor, between RECT and GND_P.</p>
+{{build:4}}
+{{fig:m4.svg|C_in stands between the bridge and the resistor.|0.42,0,1,1}}
+<p>Check it with <code>check_chapter(1, 4)</code> and run it.</p>
+<read>
+Mains current, highest | second curve, Max | 18.20 A
+Voltage behind the bridge, average | third curve, Mean | 74.83 V
+</read>
+<p><b>Nothing has changed, and that is the right result.</b> By hand, C_in takes only 0.0126 A at 50 Hz. It has a job in chapter 4, when the choke current gets a ripple of 65 kHz.</p>
+
+<h2 class="new">Step 5. The voltage across one diode</h2>
+<p>A meter across D1 shows two things: the small voltage while it conducts, and the large voltage it must block.</p>
+{{build:5}}
+{{fig:m5.svg|The new meter. V_D1 stands upside down, so that its plus side is at the anode of D1.|0.32,0,0.68,1}}
+<p>Check it with <code>check_chapter(1, 5)</code> and run it. Open <b>Scope_D1</b>.</p>
+<read>
+4 D1 conducts | Max | 0.96 V
+4 D1 blocks | Min | −119.24 V
+</read>
+{{fig:m5.svg|The finished circuit of this chapter.}}
+
+<h2 class="new">The waveform at each point</h2>
+<figure>{{svg:p_w5.svg}}<figcaption>One mains cycle at 85 V from your model. Orange background: D1 and D4 conduct. Green background: D2 and D3 conduct.</figcaption></figure>
+<h3>What happens, one part after the other</h3>
+<table class="steps"><tr><td style="width:50%">{{svg:p_path_pos.svg}}</td><td><p><b style="color:#cf4a00">Positive half wave, 0.035 to 9.965 ms</b></p><p>Way of the current: mains → <b>D1</b> → R_PFC → <b>D4</b> → mains.</p>
+<ul><li>The mains is positive, up to 120.2 V.</li><li>D1 has 0.96 V across it at the peak. It conducts.</li><li>RECT follows the mains, two diode voltages lower: 118.3 V.</li><li>D2 and D3 block.</li></ul></td></tr></table>
+<table class="steps"><tr><td style="width:50%">{{svg:p_path_neg.svg}}</td><td><p><b style="color:#00805d">Negative half wave, 10.035 to 19.965 ms</b></p><p>Way of the current: mains → <b>D2</b> → R_PFC → <b>D3</b> → mains.</p>
+<ul><li>The mains is negative, down to −120.2 V.</li><li>The mains current is negative too: −18.20 A.</li><li>In the resistor the current still flows downwards. RECT stays positive.</li><li>D1 blocks −119.2 V.</li></ul></td></tr></table>
+<table class="steps"><tr><td style="width:50%">{{svg:p_path_off.svg}}</td><td><p><b style="color:#5b6673">Zero crossing, 0.07 ms long</b></p><p>No current flows.</p>
+<ul><li>The mains voltage is below 1.32 V. It cannot open two diodes.</li><li>In the waveforms this is too short to see. Zoom the Scope to 9.9 to 10.1 ms.</li></ul></td></tr></table>
+
+<h2 class="new">Step 6. The same circuit at 230 V and 265 V</h2>
+<p>The supply must take the same power from every mains voltage. At a higher voltage the current is smaller, so the PFC looks like a larger resistor.</p>
+<calc>
+# Resistor for 230 V
+At 230 V the study guide has 1053.6 W from the mains.
+eq: R_e = \frac{230^2}{1053.6} = \frac{52900}{1053.6} = 50.2\ \Omega
+chk: R230 = 230**2/1053.6 ~ 50.2
+# Peak values at 230 V
+eq: \hat V = 1.414\times 230 = 325.3\ \text{V}
+chk: V230 = sqrt(2)*230 ~ 325.3
+eq: \hat I = \frac{325.3 - 1.32}{50.2 + 0.0334} = 6.45\ \text{A}
+chk: I230 = (V230 - 1.32)/(50.2 + 0.0334) ~ 6.45
+# Peak at the highest mains voltage, 265 V
+eq: \hat V = 1.414\times 265 = 374.8\ \text{V}
+chk: V265 = sqrt(2)*265 ~ 374.8
+# Is a 600 V bridge enough?
+eq: \frac{374.8}{600} = 0.625 = 62.5\ \%
+chk: k265 = V265/600 ~ 0.625
+</calc>
+<p>In <b>mains</b> set Amplitude to <code>sqrt(2)*230</code>, in <b>R_PFC</b> set <code>50.2</code>, and run. Then do the same with <code>sqrt(2)*265</code> and <code>66.8</code>.</p>
+<table class="read"><thead><tr><th style="width:40%">Quantity</th><th>85 V</th><th>230 V</th><th>265 V</th></tr></thead>
+<tr><td>Mains current, highest</td><td>18.20 A</td><td>6.45 A</td><td>5.59 A</td></tr>
+<tr><td>Mains current, RMS</td><td>12.83 A</td><td>4.56 A</td><td>3.95 A</td></tr>
+<tr><td>Voltage behind the bridge, highest</td><td>118.28 V</td><td>323.73 V</td><td>373.26 V</td></tr>
+<tr><td>Voltage that D1 blocks</td><td>119.24 V</td><td>324.50 V</td><td>374.01 V</td></tr></table>
+<figure>{{svg:p_w6.svg}}<figcaption>The same shapes at 230 V: three times the voltage, a third of the current.</figcaption></figure>
+<p><b>What you learn:</b> 85 V is the worst case for current and heat. 265 V is the worst case for blocking voltage. <b>Set both values back</b> to <code>sqrt(2)*85</code> and <code>6.5</code>.</p>
+
+<h2 class="new">Step 7. Break it on purpose</h2>
+<p>One bridge diode fails and is open. What do you expect?</p>
+<ol>
+<li>Right-click <b>D4</b> and choose <b>Comment Out</b>. The block turns grey.</li>
+<li>Run it and compare with the table.</li>
+<li>Right-click D4 again and choose <b>Uncomment</b>. Run once more: the values of Step 5 must be back.</li>
+</ol>
+<read>
+Mains current, positive side | second curve, Max | 0.00 A
+Mains current, negative side | second curve, Min | −18.20 A
+Mains current, RMS | second curve, RMS | 9.07 A
+Voltage behind the bridge, average | third curve, Mean | 37.41 V
+</read>
+<figure>{{svg:p_w7.svg}}<figcaption>Without D4 there is no way back for the positive half wave.</figcaption></figure>
+<p><b>Why:</b> only every second half wave arrives. The average falls to a half, from 74.83 to 37.41 V. The RMS current falls by √2, from 12.83 to 9.07 A. The power is a half as well.</p>
+
+<h2 class="new">Step 8. One block with a mask</h2>
+<p>The main model puts the whole power stage into one block called <b>PFC_Power_Stage</b>. You type the values into its mask, not into single blocks. Do it in three parts and run after each part.</p>
+<h3>Part 1. Put the circuit into one block</h3>
+<ol>
+<li>Press <kbd>Ctrl</kbd>+<kbd>A</kbd> to select everything. Hold <kbd>Shift</kbd> and click <b>Scope</b> and <b>Scope_D1</b>, so that these two are not selected.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>G</kbd>. Name the new block <code>PFC_Power_Stage</code>.</li>
+<li>Run it. The curves must be the same as before.</li>
+</ol>
+{{fig:m8.svg|One block, two scopes. The circuit is inside: double-click the block to see it.}}
+<h3>Part 2. Fill the mask table</h3>
+<ol>
+<li>Click <b>PFC_Power_Stage</b> once and press <kbd>Ctrl</kbd>+<kbd>M</kbd>. The Mask Editor opens.</li>
+<li>Choose the tab with the parameters and click <b>Edit</b> six times. Six empty rows appear.</li>
+<li>Fill the rows from this table. Work row by row and compare the <b>Name</b> each time.</li>
+<li>Click <b>Save Mask</b> and close the editor.</li>
+</ol>
+<table class="mask short"><thead><tr><th style="width:6%">Row</th><th style="width:8%">Type</th><th style="width:34%">Prompt</th><th style="width:13%">Name</th><th style="width:13%">Value</th><th>Belongs to</th></tr></thead>
+<tr><td>1</td><td>Edit</td><td>Mains voltage [V RMS]</td><td><code>Vac</code></td><td><code>85</code></td><td>mains</td></tr>
+<tr><td>2</td><td>Edit</td><td>Mains frequency [Hz]</td><td><code>f_ac</code></td><td><code>50</code></td><td>mains</td></tr>
+<tr><td>3</td><td>Edit</td><td>Bridge diode: threshold voltage [V]</td><td><code>V_f_br</code></td><td><code>0.66</code></td><td>D1 to D4</td></tr>
+<tr><td>4</td><td>Edit</td><td>Bridge diode: on-resistance [ohm]</td><td><code>R_f_br</code></td><td><code>0.0167</code></td><td>D1 to D4</td></tr>
+<tr><td>5</td><td>Edit</td><td>Capacitor behind the bridge [F]</td><td><code>C_in</code></td><td><code>0.47e-6</code></td><td>C_in</td></tr>
+<tr><td>6</td><td>Edit</td><td>Resistor in place of the PFC [ohm]</td><td><code>R_PFC</code></td><td><code>6.5</code></td><td>R_PFC</td></tr>
+</table>
+<p>The values are plain numbers. So there are no red triangles, and nothing has to be loaded into the workspace.</p>
+<h3 class="new">Part 3. Link the mask to the circuit</h3>
+<p>So far the mask has no effect: the blocks still hold their own numbers. The link is made by typing the <b>Name</b> of a mask row into the block. Click PFC_Power_Stage and press <kbd>Ctrl</kbd>+<kbd>U</kbd> to look inside. Then change these fields:</p>
+<table class="mask short"><thead><tr><th style="width:16%">Block</th><th style="width:30%">Field</th><th style="width:22%">Now</th><th>Type this</th></tr></thead>
+<tr><td><b>mains</b></td><td>Amplitude</td><td><code>sqrt(2)*85</code></td><td><code>sqrt(2)*Vac</code></td></tr>
+<tr><td><b>mains</b></td><td>Frequency</td><td><code>2*pi*50</code></td><td><code>2*pi*f_ac</code></td></tr>
+<tr><td><b>D1, D2, D3, D4</b></td><td>Forward voltage</td><td><code>0.66</code></td><td><code>V_f_br</code></td></tr>
+<tr><td><b>D1, D2, D3, D4</b></td><td>On resistance</td><td><code>0.0167</code></td><td><code>R_f_br</code></td></tr>
+<tr><td><b>C_in</b></td><td>Capacitance</td><td><code>0.47e-6</code></td><td><code>C_in</code></td></tr>
+<tr><td><b>R_PFC</b></td><td>Resistance</td><td><code>6.5</code></td><td><code>R_PFC</code></td></tr>
+</table>
+<p>Go back up, check it with <code>check_chapter(1, 8)</code>, and run it.</p>
+<read>
+Mains current, highest | Scope, second curve, Max | 18.20 A
+Voltage behind the bridge, average | Scope, third curve, Mean | 74.83 V
+</read>
+<h3>Prove that the link works</h3>
+<p>Double-click PFC_Power_Stage. Type <code>230</code> for the mains voltage and <code>50.2</code> for the resistor, click <b>OK</b>, and run.</p>
+<read>
+Mains current, highest | Scope, second curve, Max | 6.45 A
+Voltage behind the bridge, highest | Scope, third curve, Max | 323.73 V
+</read>
+<p>The current follows the mask, so the mask and the circuit are linked. Type <code>85</code> and <code>6.5</code> again and press <kbd>Ctrl</kbd>+<kbd>S</kbd>.</p>
+
+<h2 class="new">Step 9. Compare with the main model</h2>
+<ol>
+<li>Open <code>HBPS_S1_PFC.slx</code> in the folder <code>HBPS_S1_PFC_Simscape</code>. Do not save any change in it.</li>
+<li>Click the block <b>PFC_Power_Stage</b> and press <kbd>Ctrl</kbd>+<kbd>U</kbd>.</li>
+<li>Find area 1, <b>Mains and EMI filter</b>, and area 2, <b>Bridge rectifier</b>. Compare them with your circuit.</li>
+</ol>
+<table><thead><tr><th style="width:22%">Your chapter 1</th><th style="width:36%">Main model</th><th>Same or different</th></tr></thead>
+<tr><td>mains, to_V, V_mains, I_ac</td><td>area 1, same names, same settings</td><td>the same</td></tr>
+<tr><td>D1 to D4</td><td>area 2, same names, <code>V_f_br</code> and <code>R_f_br</code></td><td>the same</td></tr>
+<tr><td>C_in</td><td>area 2</td><td>the same</td></tr>
+<tr><td>labels AC_L, AC_N</td><td>areas 1 and 2</td><td>the same. The main model also has labels for RECT and GND_P</td></tr>
+<tr><td>no filter</td><td>area 1: L2_filter, C_x1, C_x2, C_xd, R_xd</td><td>chapter 2</td></tr>
+<tr><td>R_PFC</td><td>area 3: choke, Q1, D5</td><td>chapters 3 and 4</td></tr>
+</table>
+<table class="read"><thead><tr><th style="width:36%">Result at 85 V</th><th>By hand</th><th>Your model</th><th>Main model</th></tr></thead>
+<tr><td>Mains current, RMS</td><td>12.83 A</td><td>12.83 A</td><td>12.79 A</td></tr>
+<tr><td>Power from the mains</td><td>1091 W</td><td>1090.4 W</td><td>1086.7 W</td></tr></table>
+<p>Your resistor takes the same current as the real PFC stage, within 0.4 %. The bridge therefore works under the right conditions, and its loss of 20.7 W is the value of the study guide.</p>
+
+<h3>The same subject in the main study guide</h3>
+<p>Open <code>HBPS_S1_1_PFC_Power_Stage_RevA.pdf</code> in the same PDF folder.</p>
+<ul><li><b>Part 3:</b> the whole circuit with its six nets and current paths.</li><li><b>Part 4, Step 1:</b> power and mains current. <b>Step 7:</b> the losses, with the bridge. <b>Step 10:</b> every part against its rating.</li><li><b>Part 5:</b> the finished Simscape model. <b>Part 6.2:</b> one mains cycle at 85 V.</li></ul>
+
+<h2 class="new">When something goes wrong</h2>
+<table><thead><tr><th style="width:36%">What you see</th><th>Cause and cure</th></tr></thead>
+<tr><td>Current zero all the time</td><td>A label is misspelled, for example ACN. <code>check_chapter</code> shows the text.</td></tr>
+<tr><td>Thousands of amperes</td><td>A diode stands upside down and shorts the mains. With D3 turned round the model shows 3564 A. All four triangles must point up.</td></tr>
+<tr><td>Only one half wave</td><td>A diode has a missing wire, or it is still commented out from Step 7.</td></tr>
+<tr><td>The run never ends</td><td>The stop time is still 10. Press <kbd>Ctrl</kbd>+<kbd>E</kbd> and set <code>0.04</code>.</td></tr>
+<tr><td>Error about a missing Solver Configuration or reference</td><td>The Solver block or GND_P has no wire to the circuit.</td></tr>
+<tr><td>Red triangle in the mask</td><td>The value is a name that MATLAB does not know. Type the number from the table of Step 8.</td></tr>
+<tr><td>Mask values change nothing</td><td>Part 3 of Step 8 is missing: the blocks still hold numbers.</td></tr>
+<tr><td>Unrecognized function check_chapter</td><td>Run the <code>addpath</code> line of Step 1 again.</td></tr>
+</table>
+
+<h2>Practice and answers</h2>
+<ol>
+<li>Which two diodes conduct at 12 ms?</li>
+<li>Calculate the peak current for a mains voltage of 115 V with R_PFC = 12.1 Ω. Then type both values into your mask and check it.</li>
+<li>Why does the 0.66 V threshold cost more power than the 16.7 mΩ resistance?</li>
+</ol>
+<div class="box ask"><p><b>Answers.</b></p>
+<ol>
+<li>D2 and D3. 12 ms is in the negative half wave.</li>
+<li>(162.6 − 1.32) / (12.1 + 0.0334) = 13.29 A. The model shows 13.30 A.</li>
+<li>For the two conducting diodes, the threshold costs 2 × 7.60 = 15.2 W and the resistance 2 × 2.75 = 5.5 W. The threshold is there at every current, also at small ones.</li>
+</ol></div>
+<h3>What to remember</h3>
+<ul>
+<li>Two diodes always carry the current one after the other. So you lose two diode voltages.</li>
+<li>85 V gives the highest current and the most heat, 265 V the highest blocking voltage.</li>
+<li>For the mains, a good PFC stage looks like a resistor: 6.6 Ω at 85 V and 1 kW.</li>
+<li>A mask value works only when its name stands in the block inside.</li>
+</ul>
+<p><b>Next, chapter 2:</b> the EMI filter between the mains and the bridge.</p>
+</body>
+</html>
