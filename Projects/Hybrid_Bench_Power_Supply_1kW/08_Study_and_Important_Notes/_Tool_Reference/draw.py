@@ -63,8 +63,8 @@ class Pic:
                 f'font-family="Segoe UI, Arial, sans-serif">' + "".join(self.o) + "".join(self.top) + "</svg>")
 
 
-def plot(title, panels, x0, x1, xlabel, xticks, w=900, ph=118, marks=(), xfmt=str):
-    """panels: dict(label, unit, lo, hi, ticks, series=[(xs, ys, color, name)], limits=[(y, text)], h, bands)"""
+def plot(title, panels, x0, x1, xlabel, xticks, w=900, ph=118, marks=(), xfmt=str, shades=()):
+    """panels: dict(label, unit, lo, hi, ticks, series=[(xs, ys, color, name)], limits=[(y, text)], h, bands, notes=[(x, y, text, dx, dy, anchor, color)]); shades: (x0, x1, fill)"""
     left, right, gap, top = 86, 18, 24, 34 if marks else 14
     hs = [q.get("h", ph) for q in panels]
     H = top + sum(hs) + gap * (len(hs) - 1) + 48
@@ -77,11 +77,14 @@ def plot(title, panels, x0, x1, xlabel, xticks, w=900, ph=118, marks=(), xfmt=st
             a, b = max(a, x0), min(b, x1)
             if b <= a:
                 continue
-            f, l = KIND[color]
+            f, l = KIND[color] if isinstance(color, str) else color
             g.raw(f'<rect x="{X(a):.1f}" y="{y}" width="{X(b)-X(a):.1f}" height="{h}" fill="{f}" stroke="{l}" stroke-width="1"/>')
             if X(b) - X(a) > 7.2 * len(name):
-                g.text((X(a) + X(b)) / 2, y + h / 2 + 5, name, 13.5)
+                g.text((X(a) + X(b)) / 2, y + h / 2 + 5, name, 13.5, color=INK if isinstance(color, str) else l, bold=not isinstance(color, str))
         if "bands" not in q:
+            for a, b, f in shades:
+                a, b = max(a, x0), min(b, x1)
+                if b > a: g.raw(f'<rect x="{X(a):.1f}" y="{y}" width="{X(b)-X(a):.1f}" height="{h}" fill="{f}"/>')
             for v in q["ticks"]:
                 g.raw(f'<path d="M{left} {Y(v):.1f} H{w-right}" stroke="#dde3ea" stroke-width="1"/>')
                 g.text(left - 7, Y(v) + 4.5, f"{v:g}", 13, "end", "#46525f")
@@ -94,6 +97,8 @@ def plot(title, panels, x0, x1, xlabel, xticks, w=900, ph=118, marks=(), xfmt=st
                 pts = " ".join(f"{X(a):.1f},{Y(min(max(b, q['lo']), q['hi'])):.1f}" for a, b in zip(xs, ys) if x0 <= a <= x1)
                 g.raw(f'<polyline points="{pts}" fill="none" stroke="{color}" stroke-width="2" stroke-linejoin="round"/>')
             g.raw(f'<rect x="{left}" y="{y}" width="{w-left-right}" height="{h}" fill="none" stroke="#8a96a3" stroke-width="1"/>')
+            for a, v, s, dx, dy, an, c in q.get("notes", []):
+                g.top.append(f'<circle cx="{X(a):.1f}" cy="{Y(v):.1f}" r="4" fill="{c}" stroke="#fff" stroke-width="1.4"/>'); g.text(X(a) + dx, Y(v) + dy, s, 13, an, c, True, halo=True)
             names = [(n, c) for *_, c, n in q["series"] if n]
             for i, (n, c) in enumerate(names):
                 g.text(left + 8 + q.get("name_x", 0) * (w - left - right), y + 17 + 17 * i, n, 13.5, "start", c, True, halo=True)

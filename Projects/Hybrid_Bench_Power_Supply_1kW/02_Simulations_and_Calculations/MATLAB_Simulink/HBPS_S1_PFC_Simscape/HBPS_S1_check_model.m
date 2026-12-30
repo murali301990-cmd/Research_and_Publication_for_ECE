@@ -73,6 +73,7 @@ function q = go(mdl, b, scenario, Vac, te, stop)
 o = Simulink.Mask.get(b).getParameter('scenario').TypeOptions;
 set_param(b, 'scenario', o{scenario}, 'Vac', num2str(Vac), 't_event', num2str(te, 9));  tic;  s = sim(mdl, 'StopTime', num2str(stop));
 fprintf('%-20s %3d V %6.1f s\n', o{scenario}, Vac, toc);
+if ~isa(s.hb, 'timeseries'), e = s.SimulationMetadata.ExecutionInfo;  error('HBPS:noResult', 'No result from the model (%s). %s', e.StopEvent, s.ErrorMessage); end
 t = s.hb.Time;  d = squeeze(s.hb.Data);  if size(d, 1) ~= numel(t), d = d.'; end
 [t, i] = unique(t, 'last');  d = d(i, :);  q.t = t;
 n = {'v_ac', 'i_ac', 'v_rect', 'i_L', 'V400', 'i_D', 'v_DS', 'i_C', 'trip', 'd', 'P_cmd', 'gate'};

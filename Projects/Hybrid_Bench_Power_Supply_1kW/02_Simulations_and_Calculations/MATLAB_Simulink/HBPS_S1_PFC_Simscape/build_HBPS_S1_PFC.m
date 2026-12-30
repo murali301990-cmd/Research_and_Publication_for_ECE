@@ -10,7 +10,7 @@ if bdIsLoaded(mdl), close_system(mdl, 0); end
 w = warning('off', 'Simulink:Engine:MdlFileShadowing');  new_system(mdl);  warning(w);
 b = [mdl '/PFC_Power_Stage'];
 add_block('built-in/Subsystem', b, 'Position', at(120, 80, 220, 330));
-circuit(b);  control(b);  trips(b);  mask(b);
+circuit(b);  control(b);  trips(b);  colours(b);  mask(b);
 n = {'v_ac', 'i_ac', 'v_rect', 'i_L', 'V400', 'i_D', 'v_DS', 'i_C', 'trip', 'd', 'P_cmd', 'gate'};
 blk(mdl, 'simulink/Signal Routing/Mux', 'all', at(440, 90, 6, 310), 'Inputs', '12');
 for k = 1:12, sig(mdl, sprintf('PFC_Power_Stage/%d', k), sprintf('all/%d', k)); end
@@ -25,61 +25,98 @@ end
 
 % ------------------------------------------------------------------------
 function circuit(s)
-add = @(l, n, p, varargin) blk(s, l, n, p, varargin{:});
+% Four areas, each complete in itself. They are joined only by net connectors (Connection Label), so no wire runs from area to area.
 F = 'fl_lib/Electrical/';  AM = [F 'Electrical Sensors/Current Sensor'];  VM = [F 'Electrical Sensors/Voltage Sensor'];
 NLC = newline;  DIO = ['ee_lib/Semiconductors &' NLC 'Converters/Diode'];  RES = 'ee_lib/Passive/Resistor';  CAP = 'ee_lib/Passive/Capacitor';
 MOS = find_system(['ee_lib/Semiconductors &' NLC 'Converters'], 'SearchDepth', 1, 'RegExp', 'on', 'Name', '^MOSFET\s*\(Ideal');
-S2P = 'nesl_utility/Simulink-PS Converter';  P2S = 'nesl_utility/PS-Simulink Converter';  dn = {'Orientation', 'down'};
-% mains and filter
-add('simulink/Sources/Sine Wave', 'mains', at(30, 205, 40, 40), 'Amplitude', 'sqrt(2)*Vac', 'Frequency', '2*pi*f_ac', 'SampleTime', '0');
-add(S2P, 'to_V', at(95, 215, 20, 20), 'Unit', 'V', 'ShowName', 'off');  sig(s, 'mains/1', 'to_V/1');
-add([F 'Electrical Sources/Controlled Voltage Source'], 'V_mains', at(140, 205, 40, 40));
-add(AM, 'I_ac', at(200, 90, 40, 40));
-add(CAP, 'C_x2', at(265, 205, 20, 40), dn{:}, 'c', 'C_x2', 'r', '0.02');
-add('ee_lib/Passive/Inductor', 'L2_filter', at(310, 100, 50, 20), 'l', 'L_dm', 'r', 'R_dm');
-add(CAP, 'C_x1', at(395, 205, 20, 40), dn{:}, 'c', 'C_x1', 'r', '0.02');
-add(CAP, 'C_xd', at(455, 165, 20, 40), dn{:}, 'c', 'C_xd', 'r', '0.02');  add(RES, 'R_xd', at(455, 245, 20, 40), dn{:}, 'R', 'R_xd');
-xy = [540 140; 630 140; 540 300; 630 300];
-for k = 1:4, add(DIO, sprintf('B%d', k), at(xy(k,1), xy(k,2), 30, 30), 'Orientation', 'up', 'Vf', 'V_f_br', 'Ron', 'R_f_br'); end
-% boost stage
-add(CAP, 'C_in', at(725, 205, 20, 40), dn{:}, 'c', 'C_in', 'r', '0.01');  add(VM, 'V_rect', at(785, 200, 40, 50));
-add('ee_lib/Passive/Nonlinear Inductor', 'L1_choke', at(860, 100, 50, 20), 'parameterization_option', '3', 'Nw', 'N_pfc', 'current_data', 'i_tab', 'magnetic_flux_data', 'phi_tab');
-add(RES, 'R_L1', at(935, 100, 40, 20), 'R', 'R_L1');  add(AM, 'I_L', at(1000, 90, 40, 40));
-add(MOS{1}, 'Q1', at(1090, 205, 40, 50), 'Rds', 'R_on', 'Vth', '6', 'diode_Vf', '0.8', 'diode_Ron', '0.02', 'Goff', '1e-7', 'diode_Goff', '1e-7');
-add(VM, 'V_DS', at(1170, 200, 40, 50));  add(DIO, 'D5', at(1235, 95, 30, 30), 'Vf', 'V_f_sic', 'Ron', 'R_f_sic');  add(AM, 'I_D', at(1290, 90, 40, 40));
-add(AM, 'I_C', at(1375, 150, 40, 40), dn{:}, 'NamePlacement', 'alternate');  add(CAP, 'C400', at(1385, 230, 20, 40), dn{:}, 'c', 'C400', 'r', 'ESR', 'vc_specify', 'on', 'vc_priority', 'High', 'vc', 'V400_nom');
-add(VM, 'V400_meter', at(1460, 200, 40, 50));  add(RES, 'R_bleed', at(1570, 205, 20, 40), dn{:}, 'R', '330e3');
-add('ee_lib/Switches & Breakers/SPST Switch', 'Load_switch', at(1620, 95, 40, 40), 'R_closed', '1e-3', 'G_open', '1e-9', 'Threshold', '0.5');
-add('ee_lib/Passive/Constant Power Load', 'LLC_input', at(1700, 205, 20, 40), dn{:}, 'consumed_power', 'P_load', 'min_supply_voltage', '300');
-add(['ee_lib/Connectors &' NLC 'References/Electrical Reference'], 'GND_P', at(1380, 400, 30, 30), 'ShowName', 'off');  add('nesl_utility/Solver Configuration', 'Solver', at(1240, 395, 60, 30));
-add('simulink/Signal Routing/From', 'at_gate', at(985, 218, 50, 24), 'GotoTag', 'gate');  add(S2P, 'to_gate', at(1050, 220, 20, 20), 'ShowName', 'off');  sig(s, 'at_gate/1', 'to_gate/1');
-add('simulink/Signal Routing/From', 'at_load', at(1495, 38, 60, 24), 'GotoTag', 'load_on');  add(S2P, 'to_load', at(1575, 40, 20, 20), 'ShowName', 'off');  sig(s, 'at_load/1', 'to_load/1');
-w = {'to_V','R1','V_mains','R1'; 'V_mains','L1','I_ac','L1'; 'I_ac','R2','C_x2','L1'; 'C_x2','L1','L2_filter','L1'; 'L2_filter','R1','C_x1','L1'; 'C_x1','L1','C_xd','L1'; 'C_xd','R1','R_xd','L1'; ...
-     'C_xd','L1','B1','L1'; 'B1','L1','B3','R1'; 'V_mains','R2','C_x2','R1'; 'C_x2','R1','C_x1','R1'; 'C_x1','R1','R_xd','R1'; 'R_xd','R1','B2','L1'; 'B2','L1','B4','R1'; ...
-     'B1','R1','B2','R1'; 'B3','L1','B4','L1'; 'B2','R1','C_in','L1'; 'C_in','L1','V_rect','L1'; 'V_rect','L1','L1_choke','L1'; 'L1_choke','R1','R_L1','L1'; 'R_L1','R1','I_L','L1'; ...
-     'I_L','R2','Q1','R1'; 'Q1','R1','V_DS','L1'; 'V_DS','L1','D5','L1'; 'D5','R1','I_D','L1'; 'I_D','R2','I_C','L1'; 'I_C','R2','C400','L1'; 'I_D','R2','V400_meter','L1'; ...
-     'V400_meter','L1','R_bleed','L1'; 'R_bleed','L1','Load_switch','L2'; 'Load_switch','R1','LLC_input','L1'; 'to_load','R1','Load_switch','L1'; 'to_gate','R1','Q1','L1'; ...
-     'B4','L1','C_in','R1'; 'C_in','R1','V_rect','R2'; 'V_rect','R2','Q1','R2'; 'Q1','R2','V_DS','R2'; 'V_DS','R2','C400','R1'; 'C400','R1','V400_meter','R2'; 'V400_meter','R2','R_bleed','R1'; ...
-     'R_bleed','R1','LLC_input','R1'; 'C400','R1','GND_P','L1'; 'C400','R1','Solver','R1'};
-for k = 1:size(w, 1), wire(s, w{k,:}); end
-m = {'i_ac', 'I_ac', 'A'; 'v_rect', 'V_rect', 'V'; 'i_L', 'I_L', 'A'; 'V400', 'V400_meter', 'V'; 'i_D', 'I_D', 'A'; 'v_DS', 'V_DS', 'V'; 'i_C', 'I_C', 'A'};
-x = [200 785 1000 1460 1290 1170 1440];  y = [40 300 40 300 40 300 160];
-for k = 1:7
-    add(P2S, ['m_' m{k,1}], at(x(k) + 5, y(k), 24, 20), 'Unit', m{k,3}, 'ShowName', 'off');  wire(s, m{k,2}, 'R1', ['m_' m{k,1}], 'L1');
-    add('simulink/Signal Routing/Goto', ['tag_' m{k,1}], at(x(k) + 45, y(k) - 2, 50, 24), 'GotoTag', m{k,1}, 'ShowName', 'off');  sig(s, ['m_' m{k,1} '/1'], ['tag_' m{k,1} '/1']);
-end
-add('simulink/Signal Routing/Goto', 'tag_v_ac', at(95, 268, 50, 24), 'GotoTag', 'v_ac', 'ShowName', 'off');  sig(s, 'mains/1', 'tag_v_ac/1');
-o = {'v_ac', 'i_ac', 'v_rect', 'i_L', 'V400', 'i_D', 'v_DS', 'i_C', 'trip', 'd', 'P_cmd', 'gate'};
+S2P = 'nesl_utility/Simulink-PS Converter';  dn = {'Orientation', 'down'};  FROM = 'simulink/Signal Routing/From';
+area(s, '1  Mains and EMI filter', [0 0 760 300], [0.92 0.96 1.00]);   area(s, '2  Bridge rectifier', [790 0 760 300], [1.00 0.96 0.86]);
+area(s, '3  Boost converter', [0 330 760 300], [1.00 0.93 0.91]);      area(s, '4  400 V bus and load', [790 330 760 300], [0.92 0.98 0.93]);
+area(s, '5  Digital control', [0 660 760 190], [0.95 0.93 1.00]);      area(s, '6  Hardware trips', [790 660 760 190], [0.99 0.90 0.90]);
+area(s, '7  Signals to the scope', [1580 0 250 850], [0.95 0.96 0.97]);
+
+% ---- area 1: mains and EMI filter
+o = [0 0];  add = @(l, n, p, varargin) blk(s, l, n, p + [o o], varargin{:});
+add('simulink/Sources/Sine Wave', 'mains', at(25, 180, 40, 40), 'Amplitude', 'sqrt(2)*Vac', 'Frequency', '2*pi*f_ac', 'SampleTime', '0');
+add(S2P, 'to_V', at(90, 190, 20, 20), 'Unit', 'V', 'ShowName', 'off');  sig(s, 'mains/1', 'to_V/1');
+add([F 'Electrical Sources/Controlled Voltage Source'], 'V_mains', at(150, 180, 40, 40));  add(AM, 'I_ac', at(230, 100, 40, 40));
+add(CAP, 'C_x2', at(325, 180, 20, 40), dn{:}, 'c', 'C_x2', 'r', '0.02');  add('ee_lib/Passive/Inductor', 'L2_filter', at(385, 120, 50, 20), 'l', 'L_dm', 'r', 'R_dm');
+add(CAP, 'C_x1', at(475, 180, 20, 40), dn{:}, 'c', 'C_x1', 'r', '0.02');  add(CAP, 'C_xd', at(560, 150, 20, 40), dn{:}, 'c', 'C_xd', 'r', '0.02');  add(RES, 'R_xd', at(560, 205, 20, 40), dn{:}, 'R', 'R_xd');
+wires(s, {'to_V','R1','V_mains','R1'; 'V_mains','L1','I_ac','L1'; 'I_ac','R2','L2_filter','L1'; 'C_x2','L1','L2_filter','L1'; 'L2_filter','R1','C_x1','L1'; 'C_xd','R1','R_xd','L1'});
+net(s, 'AC_L', o + [670 NaN], 'right', 'L2_filter', 'R1');  wire(s, 'C_xd', 'L1', 'L2_filter', 'R1');
+net(s, 'AC_N', o + [0 14], 'down', 'V_mains', 'R2');  net(s, 'AC_N', [0 14], 'down', 'C_x2', 'R1');  net(s, 'AC_N', [0 14], 'down', 'C_x1', 'R1');  net(s, 'AC_N', [0 10], 'down', 'R_xd', 'R1');
+meas(s, 'i_ac', 'I_ac', 'A', o + [250 50]);  add('simulink/Signal Routing/Goto', 'tag_v_ac', at(80, 264, 56, 24), 'GotoTag', 'v_ac', 'ShowName', 'off', 'BackgroundColor', TAG);  sig(s, 'mains/1', 'tag_v_ac/1');
+
+% ---- area 2: bridge
+o = [790 0];  add = @(l, n, p, varargin) blk(s, l, n, p + [o o], varargin{:});
+xy = [170 95; 290 95; 170 205; 290 205];
+for k = 1:4, add(DIO, sprintf('D%d', k), at(xy(k,1), xy(k,2), 30, 30), 'Orientation', 'up', 'Vf', 'V_f_br', 'Ron', 'R_f_br'); end
+add(CAP, 'C_in', at(430, 150, 20, 40), dn{:}, 'c', 'C_in', 'r', '0.01');  add(VM, 'V_rect', at(640, 130, 40, 50));
+wires(s, {'D1','L1','D3','R1'; 'D2','L1','D4','R1'; 'D1','R1','D2','R1'; 'D3','L1','D4','L1'; 'D2','R1','C_in','L1'});
+net(s, 'AC_L', o + [100 165], 'left', 'D1', 'L1');  net(s, 'AC_N', o + [355 165], 'right', 'D2', 'L1');  net(s, 'RECT', o + [510 NaN], 'right', 'D2', 'R1');  net(s, 'GND_P', o + [355 NaN], 'right', 'D4', 'L1');
+net(s, 'GND_P', [0 14], 'down', 'C_in', 'R1');  meter(s, 'V_rect', 'RECT', 'GND_P', 'v_rect');
+
+% ---- area 3: boost converter
+o = [0 330];  add = @(l, n, p, varargin) blk(s, l, n, p + [o o], varargin{:});
+add('ee_lib/Passive/Nonlinear Inductor', 'L1_choke', at(100, 110, 50, 20), 'parameterization_option', '3', 'Nw', 'N_pfc', 'current_data', 'i_tab', 'magnetic_flux_data', 'phi_tab');
+add(RES, 'R_L1', at(185, 110, 40, 20), 'R', 'R_L1');  add(AM, 'I_L', at(255, 100, 40, 40));
+add(MOS{1}, 'Q1', at(345, 175, 40, 50), 'Rds', 'R_on', 'Vth', '6', 'diode_Vf', '0.8', 'diode_Ron', '0.02', 'Goff', '1e-7', 'diode_Goff', '1e-7');
+add(DIO, 'D5', at(440, 115, 30, 30), 'Vf', 'V_f_sic', 'Ron', 'R_f_sic');  add(AM, 'I_D', at(510, 110, 40, 40));  add(VM, 'V_DS', at(680, 160, 40, 50));
+add(FROM, 'at_gate', at(205, 188, 60, 24), 'GotoTag', 'gate', 'ShowName', 'off', 'BackgroundColor', TAG);  add(S2P, 'to_gate', at(290, 190, 20, 20), 'ShowName', 'off');  sig(s, 'at_gate/1', 'to_gate/1');
+wires(s, {'L1_choke','R1','R_L1','L1'; 'R_L1','R1','I_L','L1'; 'I_L','R2','D5','L1'; 'Q1','R1','D5','L1'; 'D5','R1','I_D','L1'; 'to_gate','R1','Q1','L1'});
+net(s, 'RECT', o + [65 NaN], 'left', 'L1_choke', 'L1');  net(s, 'SW', o + [410 95], 'up', 'D5', 'L1');  net(s, 'BUS400', o + [590 NaN], 'right', 'I_D', 'R2');  net(s, 'GND_P', [0 14], 'down', 'Q1', 'R2');
+meas(s, 'i_L', 'I_L', 'A', o + [275 50]);  meas(s, 'i_D', 'I_D', 'A', o + [530 50]);  meter(s, 'V_DS', 'SW', 'GND_P', 'v_DS');
+
+% ---- area 4: bus and load
+o = [790 330];  add = @(l, n, p, varargin) blk(s, l, n, p + [o o], varargin{:});
+add(AM, 'I_C', at(120, 130, 40, 40), dn{:}, 'NamePlacement', 'alternate');  add(CAP, 'C400', at(125, 195, 20, 40), dn{:}, 'c', 'C400', 'r', 'ESR', 'vc_specify', 'on', 'vc_priority', 'High', 'vc', 'V400_nom');
+add(RES, 'R_bleed', at(330, 150, 20, 40), dn{:}, 'R', '330e3');
+add('ee_lib/Switches & Breakers/SPST Switch', 'Load_switch', at(410, 80, 40, 40), 'R_closed', '1e-3', 'G_open', '1e-9', 'Threshold', '0.5');
+add('ee_lib/Passive/Constant Power Load', 'LLC_input', at(480, 150, 20, 40), dn{:}, 'consumed_power', 'P_load', 'min_supply_voltage', '300');  add(VM, 'V400_meter', at(650, 150, 40, 50));
+add(FROM, 'at_load', at(300, 32, 66, 24), 'GotoTag', 'load_on', 'ShowName', 'off', 'BackgroundColor', TAG);  add(S2P, 'to_load', at(385, 34, 20, 20), 'ShowName', 'off');  sig(s, 'at_load/1', 'to_load/1');
+add('nesl_utility/Solver Configuration', 'Solver', at(240, 240, 60, 30));  add(['ee_lib/Connectors &' NLC 'References/Electrical Reference'], 'GND_ref', at(335, 265, 26, 22), 'ShowName', 'off');
+wires(s, {'I_C','R2','C400','L1'; 'to_load','R1','Load_switch','L1'; 'Load_switch','R1','LLC_input','L1'; 'R_bleed','L1','Load_switch','L2'; 'Solver','R1','GND_ref','L1'});
+net(s, 'BUS400', o + [70 NaN], 'left', 'Load_switch', 'L2');  wire(s, 'I_C', 'L1', 'Load_switch', 'L2');
+net(s, 'GND_P', [0 12], 'down', 'C400', 'R1');  net(s, 'GND_P', [0 14], 'down', 'R_bleed', 'R1');  net(s, 'GND_P', [0 14], 'down', 'LLC_input', 'R1');  net(s, 'GND_P', o + [400 255], 'right', 'GND_ref', 'L1');
+meas(s, 'i_C', 'I_C', 'A', o + [185 185]);  meter(s, 'V400_meter', 'BUS400', 'GND_P', 'V400');
+
+% ---- area 7: outputs
+q = {'v_ac', 'i_ac', 'v_rect', 'i_L', 'V400', 'i_D', 'v_DS', 'i_C', 'trip', 'd', 'P_cmd', 'gate'};
 for k = 1:12
-    add('simulink/Signal Routing/From', ['out_' o{k}], at(1810, 40 + 40*k, 60, 20), 'GotoTag', o{k}, 'ShowName', 'off');
-    add('simulink/Sinks/Out1', o{k}, at(1910, 43 + 40*k, 30, 14));  sig(s, ['out_' o{k} '/1'], [o{k} '/1']);
+    blk(s, FROM, ['out_' q{k}], at(1610, 10 + 62*k, 66, 24), 'GotoTag', q{k}, 'ShowName', 'off', 'BackgroundColor', TAG);
+    blk(s, 'simulink/Sinks/Out1', q{k}, at(1740, 15 + 62*k, 30, 14));  sig(s, ['out_' q{k} '/1'], [q{k} '/1']);
 end
+end
+
+function c = TAG, c = '[1 0.97 0.80]'; end
+function c = netcolor(n)
+% The same colours as in the guide: brown live, blue neutral, orange rectified, violet switching node, red 400 V bus, grey GND_P
+k = {'AC_L', 'AC_N', 'RECT', 'SW', 'BUS400', 'GND_P'};  v = {'[0.78 0.55 0.35]', '[0.45 0.65 0.90]', '[1 0.70 0.35]', '[0.72 0.55 0.90]', '[0.95 0.45 0.42]', '[0.72 0.76 0.80]'};  c = v{strcmp(k, n)};
+end
+function area(s, name, r, c), add_block('built-in/Area', [s '/' name], 'Position', [r(1) r(2) r(1)+r(3) r(2)+r(4)], 'ForegroundColor', mat2str(c), 'FontSize', 15, 'FontWeight', 'bold'); end
+function wires(s, w), for k = 1:size(w, 1), wire(s, w{k,:}); end, end
+function net(s, name, xy, dir, block, port)
+% Net connector. xy = place of its pin (NaN: level with the port); [0 d] with 'down' or 'up' = distance d from the port.
+h = pport([s '/' block], port);  q = get_param(h, 'Position');  if xy(1) == 0, xy = q + [0 xy(2)]*(1 - 2*strcmp(dir, 'up')); end;  if isnan(xy(2)), xy(2) = q(2); end
+switch dir, case 'right', p = [xy(1) xy(2)-8 xy(1)+16 xy(2)+8]; case 'left', p = [xy(1)-16 xy(2)-8 xy(1) xy(2)+8]; case 'down', p = [xy(1)-8 xy(2) xy(1)+8 xy(2)+16]; case 'up', p = [xy(1)-8 xy(2)-16 xy(1)+8 xy(2)]; end
+b = add_block('nesl_utility/Connection Label', [s '/' name], 'MakeNameUnique', 'on', 'Position', p, 'Orientation', dir, 'Label', name, 'ShowName', 'off', 'BackgroundColor', netcolor(name));
+l = get_param(b, 'PortHandles');  add_line(s, l.LConn(1), h, 'autorouting', 'smart');
+end
+function meas(s, tag, sensor, unit, xy)
+blk(s, 'nesl_utility/PS-Simulink Converter', ['m_' tag], [xy xy + [24 20]], 'Unit', unit, 'ShowName', 'off');  wire(s, sensor, 'R1', ['m_' tag], 'L1');
+blk(s, 'simulink/Signal Routing/Goto', ['tag_' tag], [xy + [42 -2] xy + [98 22]], 'GotoTag', tag, 'ShowName', 'off', 'BackgroundColor', TAG);  sig(s, ['m_' tag '/1'], ['tag_' tag '/1']);
+end
+function meter(s, block, a, b, tag)
+% A voltmeter stands alone: both pins go to net connectors, the reading leaves to the left.
+net(s, a, [0 12], 'up', block, 'L1');  net(s, b, [0 26], 'down', block, 'R2');  p = get_param([s '/' block], 'Position');  xy = [p(1) - 44, p(4) + 8];
+blk(s, 'nesl_utility/PS-Simulink Converter', ['m_' tag], [xy xy + [24 20]], 'Unit', 'V', 'Orientation', 'left', 'ShowName', 'off');  wire(s, block, 'R1', ['m_' tag], 'L1');
+blk(s, 'simulink/Signal Routing/Goto', ['tag_' tag], [xy + [-74 -2] xy + [-18 22]], 'GotoTag', tag, 'Orientation', 'left', 'ShowName', 'off', 'BackgroundColor', TAG);  sig(s, ['m_' tag '/1'], ['tag_' tag '/1']);
 end
 
 % ------------------------------------------------------------------------
 function control(S)
 % Digital control: sampled once per PWM period in the middle of the on-time; the result is used one period later.
-s = [S '/Digital_control'];  sub(S, 'Digital_control', [120 520], 900, {'v_rect', 'i_L', 'V400'}, {'d', 'P_cmd', 'pwm'});
+s = [S '/Digital_control'];  sub(S, 'Digital_control', [160 720], 900, {'v_rect', 'i_L', 'V400'}, {'d', 'P_cmd', 'pwm'});
 blk(s, 'simulink/Sources/Clock', 'time', at(33, -20, 24, 24));
 blk(s, 'simulink/Sources/Constant', 'settings', at(20, 180, 280, 30), 'Value', '[V400_nom Kp_v400 Ki_v400 P_pfc_max Vac L_ctrl f_ci_pfc P_start f_ac]');
 blk(s, 'simulink/Signal Routing/Mux', 'inputs', at(340, 20, 6, 200), 'Inputs', '[1 1 1 1 9]');
@@ -98,7 +135,7 @@ end
 % ------------------------------------------------------------------------
 function trips(S)
 % Tier 1: two comparators, delay of the whole trip path, latch. Nothing here waits for software.
-s = [S '/Hardware_trip'];  sub(S, 'Hardware_trip', [700 520], 760, {'i_L', 'V400', 'pwm'}, {'gate', 'trip', 'load_on'});
+s = [S '/Hardware_trip'];  sub(S, 'Hardware_trip', [950 720], 760, {'i_L', 'V400', 'pwm'}, {'gate', 'trip', 'load_on'});
 R = 'simulink/Discontinuities/Relay';
 blk(s, R, 'over_current', at(120, 32, 40, 30), 'OnSwitchValue', 'I_pfc_trip', 'OffSwitchValue', '0.9*I_pfc_trip');
 blk(s, R, 'over_voltage', at(120, 77, 40, 30), 'OnSwitchValue', 'V400_ovp', 'OffSwitchValue', 'V400_nom');
@@ -118,6 +155,16 @@ blk(s, 'simulink/Math Operations/Gain', 'driver_15V', at(640, 40, 50, 30), 'Gain
 gate(s, 'not_drop', 'NOT', 1, 250, 230, {'drop'});
 gate(s, 'load', 'AND', 2, 560, 180, {'not_drop', 'no_trip'});                % a trip also stops the LLC (decision of 2026-12-29)
 blk(s, 'simulink/Signal Attributes/Data Type Conversion', 'num2', at(640, 180, 40, 30), 'OutDataTypeStr', 'double');  sig(s, 'load/1', 'num2/1');  sig(s, 'num2/1', 'load_on/1');
+end
+
+% ------------------------------------------------------------------------
+function colours(b)
+% Blocks coloured by what they do: blue measured, violet calculated, orange PWM, red trip, yellow logic, green gate driver, grey test event
+c = {'Digital_control', '[0.86 0.93 1.00]', {'v_rect', 'i_L', 'V400', 'ADC'}; 'Digital_control', '[0.90 0.86 1.00]', {'settings', 'Interrupt_65kHz', 'one_period'}; 'Digital_control', '[1.00 0.88 0.72]', {'triangle', 'compare', 'PWM', 'pwm', 'd', 'P_cmd'}; ...
+     'Hardware_trip', '[0.86 0.93 1.00]', {'i_L', 'V400'}; 'Hardware_trip', '[1.00 0.80 0.78]', {'over_current', 'over_voltage', 'path_delay', 'latch', 'trip'}; 'Hardware_trip', '[1.00 0.95 0.70]', {'any', 'num', 'no_trip', 'pwm_or_stuck', 'gate_on', 'not_drop', 'load', 'num2', 'load_on'}; ...
+     'Hardware_trip', '[0.80 0.94 0.82]', {'driver_15V', 'gate'}; 'Hardware_trip', '[1.00 0.88 0.72]', {'pwm'}; 'Hardware_trip', '[0.88 0.90 0.93]', {'event', 'stuck', 'drop'}};
+for k = 1:size(c, 1), for n = c{k,3}, set_param([b '/' c{k,1} '/' n{1}], 'BackgroundColor', c{k,2}); end, end
+for n = {'Digital_control', 'Hardware_trip'}, set_param([b '/' n{1}], 'ContentPreviewEnabled', 'off'); end
 end
 
 % ------------------------------------------------------------------------
@@ -166,11 +213,11 @@ for k = 1:numel(in),  blk(s, 'simulink/Sources/In1', in{k}, at(30, 40*k + 5, 30,
 for k = 1:numel(out), blk(s, 'simulink/Sinks/Out1', out{k}, at(xo, 40*k + 5, 30, 14)); end
 for k = 1:numel(in)
     y = portY(s, 'Inport', k);
-    blk(S, 'simulink/Signal Routing/From', [name '_i' num2str(k)], at(xy(1), y - 8, 60, 16), 'GotoTag', in{k}, 'ShowName', 'off');  sig(S, [name '_i' num2str(k) '/1'], sprintf('%s/%d', name, k));
+    blk(S, 'simulink/Signal Routing/From', [name '_i' num2str(k)], at(xy(1), y - 10, 66, 20), 'GotoTag', in{k}, 'ShowName', 'off', 'BackgroundColor', TAG);  sig(S, [name '_i' num2str(k) '/1'], sprintf('%s/%d', name, k));
 end
 for k = 1:numel(out)
     y = portY(s, 'Outport', k);
-    blk(S, 'simulink/Signal Routing/Goto', [name '_o' num2str(k)], at(xy(1) + 285, y - 8, 60, 16), 'GotoTag', out{k}, 'ShowName', 'off');  sig(S, sprintf('%s/%d', name, k), [name '_o' num2str(k) '/1']);
+    blk(S, 'simulink/Signal Routing/Goto', [name '_o' num2str(k)], at(xy(1) + 285, y - 10, 66, 20), 'GotoTag', out{k}, 'ShowName', 'off', 'BackgroundColor', TAG);  sig(S, sprintf('%s/%d', name, k), [name '_o' num2str(k) '/1']);
 end
 end
 
