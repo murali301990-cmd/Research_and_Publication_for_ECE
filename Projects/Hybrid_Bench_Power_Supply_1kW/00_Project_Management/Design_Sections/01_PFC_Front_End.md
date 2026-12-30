@@ -1,6 +1,6 @@
 # Section 1: Stage 1 — Universal AC-DC Front-End & 1 kW CCM Boost PFC
 
-**Status:** module 1.1 (power stage) finished in calculation and simulation on 2026-12-30, waiting for approval. Modules 1.2 to 1.5 not started. No hardware built.
+**Status:** module 1.1 (power stage) finished in calculation and simulation, approved on 2026-12-30. Modules 1.2 to 1.5 not started. No hardware built.
 
 Values, names and thresholds come from [Section 0](00_System_Overview.md). Change them there first.
 
@@ -19,7 +19,7 @@ Guide: [PDF](../../08_Study_and_Important_Notes/PDF/HBPS_S1_1_PFC_Power_Stage_Re
 
 Open points:
 
-- To confirm: a mains sag stops the PFC without a latch. Flowchart 1 latches it.
+- Settled: a mains sag stops the PFC without a latch (approved with Section 0). Flowchart 1 latched it.
 - The bus capacitor runs at 90 % of its voltage rating. A 500 V type gives more reserve.
 - Losing the full load trips the 430 V latch after 14.5 ms. The control module needs a faster reaction.
 - Fuse, inrush, surge and over-temperature belong to module 1.4.

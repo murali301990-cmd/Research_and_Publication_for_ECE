@@ -22,7 +22,7 @@
 | No. | File | Status |
 |---|---|---|
 | 0 | [System overview](Design_Sections/00_System_Overview.md) | Approved on 2026-12-29: tested guide in the seven-part format. This file is the earlier draft A. Where it differs from the tested guide `HBPS_S0_System_Overview_RevA.pdf`, the values in `HBPS_Parameter_Register.csv` are the tested ones |
-| 1 | [PFC front end](Design_Sections/01_PFC_Front_End.md) | Module 1.1 (power stage): tested guide `HBPS_S1_1_PFC_Power_Stage_RevA.pdf`, waiting for approval. Modules 1.2 to 1.5 not started |
+| 1 | [PFC front end](Design_Sections/01_PFC_Front_End.md) | Module 1.1 (power stage): tested guide `HBPS_S1_1_PFC_Power_Stage_RevA.pdf`, approved on 2026-12-30. Modules 1.2 to 1.5 not started |
 | 2 | [LLC converter](Design_Sections/02_LLC_Converter.md) | Headings only |
 | 3 | [BMS and 48 V bus](Design_Sections/03_BMS_and_48V_Bus.md) | Headings only |
 | 4 | [Bench channel](Design_Sections/04_Bench_Channel.md) | Headings only |

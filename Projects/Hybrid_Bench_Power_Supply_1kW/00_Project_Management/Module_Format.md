@@ -27,3 +27,5 @@ The agreed format had eight parts. On 2026-12-30 you took out part 7, the two-pa
 | 2026-12-29 | One controller (F280039C) on the 48 V side. This settles D2 in the Section 0 draft |
 | 2026-12-29 | Any Tier 1 trip stops every stage until a reset, as in the prompt. This settles D3 in the Section 0 draft |
 | 2026-12-30 | No two-page book spread in any guide |
+| 2026-12-30 | Every guide in colour: one colour with arrows for each current path, a current-path picture for each waveform step, Simulink pictures with net connectors and no cut edges |
+| 2026-12-30 | Module 1.1 (PFC power stage) approved |
