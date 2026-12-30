@@ -8,6 +8,7 @@ import csv, json, math, re, subprocess, sys, tempfile
 from html import escape
 from pathlib import Path
 from draw import plot, INK
+import circuits_T01 as cir
 
 HERE = Path(__file__).resolve().parent
 PRJ = HERE.parents[1]
@@ -221,114 +222,27 @@ body += f"""
 """
 
 # ---------------------------------------------------------------- section 3
-body += f"""
+cir.check()                                             # connections of the drawings = connections of the model
+c31, c32, c33, c34, c35, c36, c37 = [f().svg() for f in (cir.c31, cir.c32, cir.c33, cir.c34, cir.c35, cir.c36, cir.c37)]
+for svg, rows in ((c31, [("R_L", 1, "0.24 Ω"), ("L_L", 1e3, "0.477 mH"), ("R_N", 1, "0.16 Ω"), ("L_N", 1e3, "0.318 mH")]), (c32, [("I_fuse", 1, "20 A"), ("R_inr", 1, "22 Ω"), ("V_mov", 1, "700 V")]),
+                  (c33, [("C_x2", 1e6, "1 µF"), ("R_dis", 1e-3, "150 kΩ")]), (c34, [("L_cm", 1e3, "2.2 mH"), ("L_dm", 1e6, "102.7 µH"), ("C_y", 1e9, "10 nF"), ("C_x1", 1e6, "1 µF"), ("R_xd", 1, "10 Ω"), ("C_xd", 1e6, "2.2 µF")]),
+                  (c35, [("V_adc", 1, "1.65 V"), ("V_zc", 1, "5 V")]), (c36, [("V_live", 1, "50 V"), ("t_lost", 1e3, "10 ms"), ("t_nozc", 1e3, "20 ms"), ("V_on", 1, "82 V"), ("V_off", 1, "75 V"), ("V_hi", 1, "275 V"), ("V_hi_ok", 1, "270 V"), ("t_good", 1e3, "200 ms"), ("t_pfc", 1e3, "20 ms")])):
+    for n, k, t in rows: assert t in svg and abs(val["AcIn"][n] * k / float(t.split()[0]) - 1) < 2e-3, (n, val["AcIn"][n], t)
+
+body += """
 <h2 class="new">3. Sub-topic circuits, linked to the complete supply</h2>
-<p>Read each circuit from left to right. The left terminals are the right terminals of the circuit before it. A <code>+</code> in a wire is a joint; <code>i --&gt;</code> shows the current while L is positive.</p>
+<p>Symbols after IEEE Std 315 (parts) and IEEE Std 91 (logic). The left terminals of each circuit are the right terminals of the one before. Orange arrows show the current while L is positive.</p>
+""" + fig(cir.c30().svg(), "Key to the symbols.").replace("<figure>", "<figure class=key>") + """
+<p><b>Wire colours:</b> <span style="color:#8a4b14"><b>brown</b></span> line L, <span style="color:#1f5fae"><b>blue</b></span> neutral N, <span style="color:#267a3e"><b>green</b></span> protective earth PE, <span style="color:#0b7a75"><b>blue-green</b></span> signals of the controller, <span style="color:#c05a00"><b>orange</b></span> rectified voltage, <span style="color:#b3261e"><b>red</b></span> 400 V bus, <span style="color:#3f4a57"><b>grey</b></span> PGND.</p>
 <h3>3.1 [N1] Mains impedance</h3>
-""" + pre("""
- FROM: utility grid                 [N1]                               TO: [N2]
- 85..265 V RMS
-             i_ac -->
- L_IN o---------/\\/\\/\\----------UUUUU-------------------------------o L_1   (+)
-                 R_L             L_L
-                 0.24 ohm        0.477 mH
-
-                 R_N             L_N
-                 0.16 ohm        0.318 mH          <-- i_ac
- N_IN o---------/\\/\\/\\----------UUUUU-------------------------------o N_1   (-)
-
- PE   o---+--------------------------------------------------o PE    to [N4]
-          |
-          +-- N and PE are joined once, at the supply of the building
-""") + "<h3>3.2 [N2] Fuse, varistor and inrush limiter</h3>" + pre("""
- FROM: [N1]                         [N2]                                          TO: [N3]
-                                                       K1  relay, 5 mohm closed
-             F1             I_AC                    +------o/ o------+
- L_1 o------[====]----------(A)----------+----------+                +------------o L_2   (+)
-      i_ac -->  20 A                     |          |   R_INR 22 ohm |
-                time-lag            i_mov|          +----/\\/\\/\\------+
-                300 V AC                 v
-                                       [RV1]  varistor, 300 V AC type        K1_ON from [N6]
-                                       [ / ]  clamps at about 700 V            |
-                                         |                                     v
-                                        (A) I_RV1                          K1_Driver --> K1
-                                         |
- N_1 o-----------------------------------+----------------------------------------o N_2   (-)
-""") + "<h3>3.3 [N3] X capacitor with discharge resistor</h3>" + pre("""
- FROM: [N2]                         [N3]                               TO: [N4]
-
- L_2 o-----------+-----------------+----------------+-----------------o L_3   (+)
-                 | +               | | i_dis        | +
-                === C_X2          [ ] R_DIS        (V) V_X
-                 | 1 uF           [ ] 150 kohm      |  voltmeter of the model
-                 | -               | v              | -
- N_2 o-----------+-----------------+----------------+-----------------o N_3   (-)
-
- The Y capacitors belong to 1.3 but are soldered behind L3, see 3.4.
-""") + "<h3>3.4 [N4] EMI filter with X and Y capacitors</h3>" + pre("""
- FROM: [N3]        L3 common-mode choke        L2 differential choke        TO: [N5], topic 2, topic 11
-                   2 x 2.2 mH, k = 0.9945      102.7 uH
-                   * (1+)    (1-)
- L_3 o--------------UUUUUUUUU------+-------------UUUUUU------+-----------+-----------o L_4 = L_OUT  (+)
-       i_ac -->     =========      |                         | +         |
-                    one core       |                        === C_X1    [ ] R_XD
-                    =========      |                         | 1 uF     [ ] 10 ohm
-                   * (2+)    (2-)  |                         | -         |
-                    <-- i_ac       |                         |          === C_XD
-                                   |                         |           |  2.2 uF
- N_3 o--------------UUUUUUUUU------|--------+----------------+-----------+-----------o N_4 = N_OUT  (-)
-                                   |        |
-                             C_Y1 ===      === C_Y2
-                            10 nF  |        |  10 nF
- PE  o-----------------------------+--------+----------------------------------------o PE  metal case
-                                    i_earth: 1.0 mA at 265 V, 60 Hz
-""") + "<h3>3.5 [N5] Sensing and zero crossing</h3>" + pre("""
- FROM: [N4]             isolation barrier                                      TO: [N6] and topic 3
-                             ||
- L_4 o---[ R_DIV1 ]---+      ||
-                      | +    ||   isolated     R_F 3.3 k         ADC
-                     [ ]----[||]> amplifier ---/\\/\\/\\---+---> 65 kHz ---> x 1/K_div ---+---o v_ac      (V)
-              R_DIV2 [ ]     ||                         |     12 bit                    |
-                      | -    ||                    C_F ===                              +--> ZC_detector ---o half_wave
- N_4 o----------------+      ||                  10 nF  |                               |    +5 V / -5 V    (0 or 1)
-                             ||                         |                               |
-     mains side              ||  controller side       AGND  (0 V of the controller)    +--> RMS of the
-     +-450 V                 ||  +-1.65 V                                                    half cycle ----o V_RMS (V)
-""") + "<h3>3.6 [N6] Lockout logic</h3>" + pre("""
- FROM: [N5]                                 [N6]                                      TO
-
- v_ac o------> |v_ac| above 50 V   --> silent for less than 10 ms ? ---+
- half_wave o-> any crossing        --> silent for less than 20 ms ? ---+
- V_RMS o--+--> on above 82 V, off below 75 V  -------------------------+--AND--> AC_GOOD
-          +--> off above 275 V, on below 270 V ------------------------+            |
-                                                                                    v
-                                                                        good for 200 ms ? ------------o AC_OK    topic 3
-                                                                                    |
-                                                                                    v
-                                                      half_wave changes --> next zero crossing -------o K1_ON    [N2]
-                                                                                    |
-                                                                                    v
-                                                                        closed for 20 ms ? -----------o PFC_EN   topic 3
-
- Any "no" at the AND gate switches AC_OK, K1_ON and PFC_EN off at once.       Logic ground: AGND
-""") + f"""
-<h3>3.7 All six together, with both neighbours</h3>
-""" + pre("""
- GRID     [N1]        [N2]                 [N3]          [N4]                         TOPIC 2          TOPIC 3 / 4
-                          +-K1--+                                              L_OUT  +--------+ RECT+         BUS+ 400 V
- L o--R_L--L_L--F1--A--+--+     +--+--------+-----L3a--+---L2--+-----+--------+----o--| ~    + |---+--[PFC]-----+--o
-                       |  +R_INR+  |        |     ||   |       |     |        |       | D1..D4 |   |            |
-                      RV1        C_X2     R_DIS   ||  C_Y1    C_X1  R_XD     [N5]     |        |  C_IN        C_BUS
-                       |           |        |     ||   |       |    C_XD      |       |        |   |          820 uF
- N o--R_N--L_N---------+-----------+--------+-----L3b--|--+----+-----+--------+----o--| ~    - |---+------------+--o
-                                                       | C_Y2                 | N_OUT +--------+  PGND             PGND
- PE o--------------------------------------------------+--+--------------------------------------o PE (case)
-                          ^                                                   |
-                          | K1_ON                                             v
-                          +-------------------[N6]<------ v_ac, half_wave, V_RMS
-                                                |
-                                                +--> AC_OK, PFC_EN ------------------------------> controller of topic 3
-""")
+""" + fig(c31, "[N1] The resistance and inductance of the mains wiring, in line and neutral.") + "<h3>3.2 [N2] Fuse, varistor and inrush limiter</h3>" + \
+    fig(c32, "[N2] K1 is drawn at rest, so it is open and the start current flows through R_INR. The closed contact has 5 mΩ.") + "<h3>3.3 [N3] X capacitor with discharge resistor</h3>" + \
+    fig(c33, "[N3] R_DIS empties the X capacitors after unplugging. The Y capacitors belong to 1.3 but are soldered behind L3, see 3.4.") + "<h3>3.4 [N4] EMI filter with X and Y capacitors</h3>" + \
+    fig(c34, "[N4] Both windings of L3 share one core (k = 0.9945). The dots mark the winding starts, both on the mains side. L_4 and N_4 also feed topic 11.") + "<h3>3.5 [N5] Sensing and zero crossing</h3>" + \
+    fig(c35, "[N5] The dashed red line is the isolation barrier. K stands for K_div = 1.65 V / 450 V.") + "<h3>3.6 [N6] Lockout logic</h3>" + \
+    fig(c36, "[N6] Any \"no\" at the AND gate switches AC_OK, K1_ON and PFC_EN off at once. The flip-flop lets K1 close only at a zero crossing. The small circle means \"inverted\".") + """
+<h3 class=wide>3.7 All six together, with both neighbours</h3>
+""" + fig(c37, "The complete input from the grid to the 400 V bus. Dashed lines are signals. PGND and PE are never joined.", True)
 
 # ---------------------------------------------------------------- section 4
 COL = [("#ff9f87", "Red", "Subsystems and sources of high power"), ("#ffcc8c", "Orange", "Parts of the power path: R, L, C, fuse, varistor, relay contact, diodes"), ("#b0d5ff", "Blue", "Voltage and current sensors, sampling, RMS"),
@@ -657,7 +571,7 @@ pre.art { white-space: pre; line-height: 1.2; background: #fbfcfe; } @media scre
 @page wide { size: A4 landscape; } @media print { .wide { page: wide; } figure.wide { margin: 0 0 3mm; } figure.wide svg { max-height: 152mm; } }
 .map { break-inside: avoid; border-left: 4px solid #267a3e; background: #f0f8f1; padding: 2mm 3mm; margin: 0 0 4mm; font-size: 9pt; } .map > div { margin-top: .8mm; break-inside: avoid; padding-left: 5mm; text-indent: -5mm; } .map code { font-size: 8.4pt; background: #e2f0e4; }
 table.io th { display: none; } table.io td:first-child { width: 27mm; font-weight: 600; color: #143f78; } table.iv td:first-child { width: 32mm; font-weight: 600; } table.col { width: auto; } table.col td:first-child { font-weight: 600; width: 26mm; } table.chk { font-size: 8.7pt; line-height: 1.3; } table.chk td, table.chk th { padding: .55mm 2mm; } table.chk td:nth-child(n+3):nth-child(-n+4) { text-align: right; }
-table.calc td:first-child { white-space: nowrap; } figure svg { max-height: 205mm; }
+figure.key { margin: 1mm 0 2mm; } figure.key svg { width: 86%; margin: 0 auto; } table.calc td:first-child { white-space: nowrap; } figure svg { max-height: 205mm; }
 """
 html = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

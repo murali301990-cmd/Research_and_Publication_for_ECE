@@ -25,6 +25,8 @@ You are a Senior Power Electronics & Control Systems Engineer specializing in MA
 ## Topic guides: the nine-section blueprint
 Every topic guide follows `.claude/commands/topic-guide.md` (command `/topic-guide`): 1 flowchart, 2 sub-topic details, 3 linked circuits, 4 Simscape module and colours, 5 calculations with a `Simulink Mapping` line each, 6 waveforms, 7 design rules, 8 handoff to the next topic, 9 upgrades. No section is skipped, and node names like `[N1]` are the same in the flowchart, the circuits and the model.
 
+Every circuit is a vector drawing with IEEE Std 315 symbols (logic: IEEE Std 91), never character art. Draw it with `05_Study_and_Important_Notes/_Tool_Reference/ieee_symbols.py` in a file `circuits_Txx.py`, and let its `check()` compare the connections with the build script before the guide is printed.
+
 Files of one topic: `Specs_and_Calcs/init_<topic>.m`, `Build_Scripts/build_Txx_<topic>.m`, `Models/Txx_<topic>.slx`, `Verification/test_Txx_<topic>.m`, and the guide in `05_Study_and_Important_Notes/PDF` and `HTML`.
 
 ## Strict Engineering & Code Rules

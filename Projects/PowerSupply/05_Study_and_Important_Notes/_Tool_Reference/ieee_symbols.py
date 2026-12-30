@@ -35,9 +35,11 @@ class Sch(Pic):
     def pin(s, name, x, y): assert name not in s.pins, name; s.pins[name] = (x, y)
 
     def term(s, name, x, y, side="left", net="L", pin=None):
-        """Open circle = terminal to the neighbour circuit."""
+        """Open circle = terminal to the neighbour circuit. It also counts as a joint."""
         s.top.append(f'<circle cx="{x}" cy="{y}" r="5" fill="#fff" stroke="{NET[net]}" stroke-width="2.4"/>')
-        s.text(x + (-11 if side == "left" else 11), y + 5, name, 15, "end" if side == "left" else "start", NET[net], True); s.pin(pin or name, x, y)
+        if side == "top": s.text(x, y - 13, name, 15, "middle", NET[net], True)
+        else: s.text(x + (-11 if side == "left" else 11), y + 5, name, 15, "end" if side == "left" else "start", NET[net], True)
+        s.pin(pin or name, x, y); s.dots.add((x, y))
 
     def arrow(s, x, y, d, t, color="#cf4a00", side=-1, L=34):
         """Current arrow beside a wire. d: r, l, u, d"""
@@ -93,12 +95,12 @@ class Sch(Pic):
 
     # ------------------------------------------------------------ grounds
     def earth(s, x, y, t="PE"):
-        s.pin("earth", x, y); s.poly((x, y), (x, y + 10), color=NET["PE"], w=2.5); s.path(f"M{x-15} {y+10} H{x+15} M{x-10} {y+16} H{x+10} M{x-5} {y+22} H{x+5}", NET["PE"], 2.5)
+        s.pin("earth", x, y); s.dots.add((x, y)); s.poly((x, y), (x, y + 10), color=NET["PE"], w=2.5); s.path(f"M{x-15} {y+10} H{x+15} M{x-10} {y+16} H{x+10} M{x-5} {y+22} H{x+5}", NET["PE"], 2.5)
         if t: s.text(x + 20, y + 20, t, 14, "start", NET["PE"], True)
 
     def common(s, x, y, t, color=NET["PGND"], label="below"):
         """Signal or power common: a triangle with its name. It is not earth."""
-        s.poly((x, y), (x, y + 9), color=color, w=2.2); s.path(f"M{x-12} {y+9} H{x+12} L{x} {y+23} Z", color, 2.2, fill="#fff")
+        s.dots.add((x, y)); s.poly((x, y), (x, y + 9), color=color, w=2.2); s.path(f"M{x-12} {y+9} H{x+12} L{x} {y+23} Z", color, 2.2, fill="#fff")
         s.text(*((x, y + 39, t, 13.5, "middle") if label == "below" else (x + 17, y + 20, t, 13.5, "start")), color=color, bold=True)
 
     # ------------------------------------------------------------ amplifiers and logic

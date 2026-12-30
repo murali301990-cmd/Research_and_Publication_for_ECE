@@ -30,7 +30,7 @@ Whenever I provide a **Topic / Stage Name** (and optional system specifications)
 - **Sub-Topic Breakdown:** Number each sub-topic (`2.1`, `2.2`, etc.) matching the Flowchart Node IDs. Define the **Input**, **Core Function**, and **Output** for each sub-topic.
 
 #### 3. Sub-Topic Circuits & Complete Power Supply Linking
-- Draw clean ASCII schematics for **each sub-topic** (`3.1`, `3.2`, etc.) with component designators ($L_1, C_1, Q_1, D_1$), polarities (`+`/`-`), and current arrows.
+- **IEEE symbols, no character art:** Draw a clean vector (SVG) schematic for **each sub-topic** (`3.1`, `3.2`, etc.) with IEEE Std 315 component symbols and IEEE Std 91 logic symbols, using `05_Study_and_Important_Notes/_Tool_Reference/ieee_symbols.py` (example: `circuits_T01.py`; its `check()` compares the connections with the model). Show component designators ($L_1, C_1, Q_1, D_1$), polarities (`+`/`-`), and current arrows.
 - **Strict Linking Rule:** Explicitly show the physical terminals connecting each sub-circuit to the previous sub-topic, next sub-topic, and the overall power supply input/output rails.
 
 #### 4. MATLAB / Simulink / Simscape Module & Color Standard
