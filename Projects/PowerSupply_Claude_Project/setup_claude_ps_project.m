@@ -1,12 +1,31 @@
 %% setup_claude_ps_project.m
-% Creates a modular power supply MATLAB project structured for Claude.
-% Run it in the parent folder. Files that already exist are never changed, so it is safe to run it again.
+% Opens the one master project, or creates it if it does not exist yet. It never makes a project inside a project.
+%   1. The script lies in the master project folder: that project is opened, wherever you start the script.
+%   2. You are somewhere inside the master project: that project is opened.
+%   3. You are inside another MATLAB project: the script stops.
+%   4. Otherwise the master project is created in the current folder.
+% Files that already exist are never changed.
 
 projName = 'PowerSupply_Claude_Project';
-rootDir  = fullfile(pwd, projName);
+isMaster = @(d) isfile(fullfile(d, [projName '.prj']));
+rootDir  = fileparts(mfilename('fullpath'));
+if ~isMaster(rootDir)
+    rootDir = fullfile(pwd, projName);
+    up = pwd;
+    while true                                              % look in this folder and in every folder above it
+        if isMaster(up), rootDir = up; break, end
+        if ~isempty(dir(fullfile(up, '*.prj')))
+            error('This folder belongs to another MATLAB project:\n   %s\nGo to a folder outside it and start the script again.', up);
+        end
+        if strcmp(fileparts(up), up), break, end
+        up = fileparts(up);
+    end
+end
 if ~isfolder(rootDir), mkdir(rootDir); end
 
-folders = {'.claude/commands'; 'docs'; '01_Specs_and_Calcs'; '02_Models/Subsystems'; '03_Build_Scripts'; '04_Verification'; '05_Results_and_Reports/sim_logs'};
+folders = {'.claude/commands'; 'docs'; '01_Specs_and_Calcs'; '02_Models/Subsystems'; '03_Build_Scripts'; '04_Verification'; '05_Results_and_Reports/sim_logs'; ...
+           '01_Datasheets_and_References'; '02_Simulations_and_Calculations'; '03_Hardware_Design_ECAD'; ...
+           '04_Digital_Oscilloscope_CRO'; '05_Study_and_Important_Notes'; '06_Interactive_Sandboxes'; '99_Archive'};
 for i = 1:numel(folders)
     if ~isfolder(fullfile(rootDir, folders{i})), mkdir(fullfile(rootDir, folders{i})); end
 end
@@ -22,6 +41,9 @@ end
 % MATLAB project. A second run opens the project that is already there.
 if ~isempty(dir(fullfile(rootDir, '*.prj')))
     proj = openProject(rootDir);
+    for i = 1:numel(folders)                                            % folders that were added to the list later
+        if ~startsWith(folders{i}, '.') && isempty(findFile(proj, fullfile(rootDir, folders{i}))), addFolderIncludingChildFiles(proj, fullfile(rootDir, folders{i})); end
+    end
     fprintf('The project was already there and is open now:\n   %s\n', rootDir);
 else
     try
