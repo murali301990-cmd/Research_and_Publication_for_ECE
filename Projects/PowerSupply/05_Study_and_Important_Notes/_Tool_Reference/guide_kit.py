@@ -8,6 +8,7 @@ from html import escape
 from pathlib import Path
 from types import SimpleNamespace
 from check_overlap import check_text
+import block_kit
 
 HERE = Path(__file__).resolve().parent
 PRJ = HERE.parents[1]
@@ -145,7 +146,7 @@ def publish(body, title, footer, name):
     css = (HERE / "guide.css").read_text(encoding="utf-8"); old = "PowerSupply, topic 1: AC Mains Input, revision A"; assert old in css
     html = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title><style>{css.replace(old, footer) + CSS}</style></head><body>{body}</body></html>"""
+<title>{title}</title><style>{css.replace(old, footer) + CSS + block_kit.CSS}</style></head><body>{body}</body></html>"""
     model = {m[1] for f in re.findall(r"<figure.*?</figure>", html, re.S) if "Tahoma" in f and (m := re.search(r"<b>(Figure \d+\.)</b>", f))}      # pictures of the model
     bad = [x for x in check_text(html) if not (x[0] in model and x[1] in ("+", "-", "V", "I"))]        # port letters that MATLAB prints inside its own block icons
     assert not bad, "text on a line or on text:\n" + "\n".join(map(str, bad))

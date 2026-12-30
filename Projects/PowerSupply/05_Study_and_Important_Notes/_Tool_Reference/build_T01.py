@@ -9,7 +9,7 @@ Pictures:  T01/*.svg, exported from the model by export_model.m and clean_svg.py
 import base64, csv, json, math, re, subprocess, sys, tempfile
 from html import escape
 from pathlib import Path
-import circuits_T01 as cir, flow_T01 as flow
+import circuits_T01 as cir, flow_T01 as flow, block_kit as bk, blocks_T01 as blk
 from check_overlap import check_text
 
 HERE = Path(__file__).resolve().parent
@@ -219,6 +219,11 @@ AcIn.t_lost = 10e-3;  AcIn.t_good  = 0.200;            %      s"""
 flat = re.sub(r"\s+", "", (PRJ / "02_Simulations_and_Calculations/Specs_and_Calcs/init_AC_Mains_Input.m").read_text(encoding="utf-8"))
 for q in re.findall(r"AcIn\.\w+\s*=\s*[^;]+;", snippet):
     assert re.sub(r"\s+", "", q).replace("/450;", "/AcIn.V_fs;") in flat, q
+def step(n):
+    """How to fill the blocks of a module, and what each block does with a real number."""
+    return blk.build(n) + blk.check(n)
+
+
 body += f"""
 <h2 class="new">4. Simulink and Simscape module, with the colour standard</h2>
 <p>The model is <code>Models/T01_AC_Mains_Input.slx</code>. The script <code>build_T01_AC_Mains_Input.m</code> builds it from nothing, so you can delete it and make it again.</p>
@@ -255,21 +260,27 @@ plot_T01_waveforms                     % the graphs of section 6, in MATLAB wind
 <tr><td>See or edit the mask</td><td>Right-click → <b>Mask</b> → <b>Edit Mask</b>, or press Ctrl+M. The tab <b>Parameters &amp; Dialog</b> shows the columns Type, Prompt and Name as in the tables; the value is in the <b>Property Editor</b> on the right.</td></tr>
 <tr><td>Change a value</td><td>Change it in <code>init_AC_Mains_Input.m</code> and run the script. The mask, the block and the calculation then stay equal. A number typed into the mask works too, but only in this one place.</td></tr>
 <tr><td>Add a field</td><td>In the Mask Editor drag <b>Edit</b> from <b>Controls</b> into a group, type Prompt and Name, enter the struct field as Value, press <b>OK</b>. Then type the same Name into the block inside. Capital letters count.</td></tr></tbody></table>
+<p><b>Three tables for every module.</b> The first is the mask. The second, <b>Build</b>, has one line for each field you fill: where the block is in the Library Browser, what to write, the number, and how this number is made. The third, <b>Check</b>, has one line for each block: its rule, the rule with real numbers, the result by hand and the result of the model.</p>
+<p>The check uses one moment: full load at 85 V, 45° after the zero crossing. This moment is easy to calculate, because √2 · sin 45° = 1. So the momentary voltage or current is nearly the same number as its RMS value. A slope is taken from the model: the value 0.1 ms later minus the value 0.1 ms earlier, divided by 0.2 ms.</p>
+<div class="box"><p><b>Mask name or struct name?</b> Inside a module with a mask, write the short name, for example <code>[tau_f 1]</code>. In a new model without a mask, write the struct field, <code>[AcIn.tau_f 1]</code>. Run <code>init_AC_Mains_Input</code> first in both cases.</p></div>
 <h3>4.6 The power path, [N1] to [N4]</h3>""" + \
-    fig(pic("n1"), "[N1] Mains impedance. Blocks: Resistor and Inductor (<code>ee_lib</code>).") + masktab("N1_Mains_Impedance") + \
-    fig(pic("n2"), "[N2] Fuse, Varistor, Resistor, SPST Switch as relay K1, two Current Sensors.") + masktab("N2_Fuse_Surge_Inrush") + \
-    fig(pic("n3"), "[N3] Capacitor C_X2, Resistor R_DIS and a Voltage Sensor.") + masktab("N3_X_Capacitor_Discharge") + \
-    fig(pic("n4"), "[N4] Mutual Inductor L3, Inductor L2, X and Y capacitors, damping branch.") + masktab("N4_EMI_Filter") + \
+    fig(pic("n1"), "[N1] Mains impedance. Blocks: Resistor and Inductor (<code>ee_lib</code>).") + masktab("N1_Mains_Impedance") + step("N1_Mains_Impedance") + \
+    fig(pic("n2"), "[N2] Fuse, Varistor, Resistor, SPST Switch as relay K1, two Current Sensors.") + masktab("N2_Fuse_Surge_Inrush") + step("N2_Fuse_Surge_Inrush") + \
+    fig(pic("n3"), "[N3] Capacitor C_X2, Resistor R_DIS and a Voltage Sensor.") + masktab("N3_X_Capacitor_Discharge") + step("N3_X_Capacitor_Discharge") + \
+    fig(pic("n4"), "[N4] Mutual Inductor L3, Inductor L2, X and Y capacitors, damping branch.") + masktab("N4_EMI_Filter") + step("N4_EMI_Filter") + \
     "<h3 class=wide>4.7 The signal path, [N5] and [N6]</h3>" + fig(pic("n5"), "[N5] Voltage Sensor, divider, filter, converter, zero-crossing detector (Relay block) and half-cycle RMS.", True) + fig(pic("n6"), "[N6] Four conditions, one AND gate and the start sequence. The outputs are 0 or 1.", True) + \
-    masktab("N5_Sensing_Zero_Crossing") + masktab("N6_Lockout_Brownout_Dropout") + \
-    "<h3>4.8 The neighbours</h3>" + fig(pic("up"), "Upstream block. The mains voltage follows a table, so brownout, dropout and unplugging need no change of the model. The one Solver Configuration of the whole network is here.") + masktab("UP_Utility_Grid") + \
-    fig(pic("down"), "Downstream block, a simple stand-in for topics 2 to 4: bridge, averaged PFC and 400 V bus. It is replaced block by block in the next topics.", True) + masktab("DOWN_T02_Bridge_T03_PFC_T04_Bus") + \
+    "<h3>[N5] step by step</h3><p>Follow the signal from left to right. The voltage between L_4 and N_4 becomes a small voltage, then a number, and at the end volts again.</p>" + masktab("N5_Sensing_Zero_Crossing") + step("N5_Sensing_Zero_Crossing") + \
+    "<h3>[N6] step by step</h3><p>All values are 0 or 1, only the four timers count seconds. A timer is an integrator with a 1 at its input, so its output is the time since the last reset.</p>" + masktab("N6_Lockout_Brownout_Dropout") + blk.build(blk.N6) + blk.logic() + \
+    "<h3>4.8 The neighbours</h3>" + fig(pic("up"), "Upstream block. The mains voltage follows a table, so brownout, dropout and unplugging need no change of the model. The one Solver Configuration of the whole network is here.") + masktab("UP_Utility_Grid") + step("UP_Utility_Grid") + \
+    fig(pic("down"), "Downstream block, a simple stand-in for topics 2 to 4: bridge, averaged PFC and 400 V bus. It is replaced block by block in the next topics.", True) + masktab("DOWN_T02_Bridge_T03_PFC_T04_Bus") + step("DOWN_T02_Bridge_T03_PFC_T04_Bus") + \
     tab(["Setting", "Value", "Why"], [
         ["Solver Configuration", "local solver, Backward Euler, <code>SimCtrl.Ts_sim</code> = 3.85 µs", "a quarter of the controller period"],
         ["Model solver", "<code>ode23</code>, largest step 1 ms, relative tolerance 1e-4", "only for the signal blocks"],
         ["Controller sample time", "<code>SimCtrl.Ts_ctrl</code> = 15.38 µs", "65 kHz, the same as topic 3"],
         ["RMS sample time", "<code>AcIn.Ts_rms</code> = 153.8 µs", "10 controller periods"]]) + \
     "<h3>4.9 Initialisation script</h3><p>The most important lines of <code>Specs_and_Calcs/init_AC_Mains_Input.m</code>. The file holds all values, each with unit and origin.</p>" + f"<pre>{escape(snippet)}</pre>"
+
+NBLK = bk.complete()                                                      # every block of the eight modules is in a check table
 
 # ---------------------------------------------------------------- section 5
 w = 2 * math.pi * A["f_n"]; Zx2 = 1 / (w * A["C_x2"]); ZL = w * (A["L_dm"] + A["L_lk"]); Zx1 = 1 / (w * A["C_x1"]); IL = A["I_n"] * Zx1 / ZL; Vn = IL * Zx2 / 2
@@ -534,7 +545,7 @@ body += f"""
 """
 
 # ---------------------------------------------------------------- output
-CSS = (HERE / "guide.css").read_text(encoding="utf-8") + """
+CSS = (HERE / "guide.css").read_text(encoding="utf-8") + bk.CSS + """
 figure img { width: 100%; display: block; }
 table.mask { font-size: 8.4pt; line-height: 1.32; break-inside: auto; } table.mask caption { text-align: left; font-weight: 600; font-size: 9.6pt; color: #143f78; padding: 1mm 0; break-after: avoid; } table.mask th, table.mask td { padding: .6mm 1.6mm; } table.mask code { font-size: 8.2pt; } table.mask td:nth-child(2) { width: 45mm; } table.mask .n { text-align: right; white-space: nowrap; } table.mask tr.g td { background: #f3f6fa; font-weight: 600; } table.mask td:nth-child(3), table.mask td:nth-child(4) { white-space: nowrap; }
 table.pts td:nth-child(1) { width: 12mm; text-align: center; } table.pts td:nth-child(2) { width: 20mm; white-space: nowrap; } table.pts td:nth-child(3) { width: 34mm; } b.no { display: inline-block; min-width: 5mm; border-radius: 3mm; background: #1c2430; color: #fff; }

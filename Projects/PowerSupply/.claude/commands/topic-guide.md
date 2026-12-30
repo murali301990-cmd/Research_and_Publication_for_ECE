@@ -46,6 +46,10 @@ Whenever I provide a **Topic / Stage Name** (and optional system specifications)
   - **Yellow / Cyan:** Gate drivers, `PS-Simulink` / `Simulink-PS` converters, and `Solver Configuration`.
   - **Grey:** Protection logic, saturation limiters, and diagnostic scopes.
 - **Mask table with values for every module:** every subsystem, the neighbours included, has a real mask built by `msk()` of the build script (struct field in the mask, mask name in the block). Print it under the picture of the module in the layout of the Mask Editor: Type, Prompt, Name, Value, Number, Unit, block and field (`masktab()` in `build_T01.py`), with the steps to open and change it.
+- **Block-by-block tables for every module**, printed directly under its mask table, power path, signal path and neighbours alike (`block_kit.py`, pattern `blocks_T01.py`, `blocks_T02.py`):
+  - **Build:** for every block the library location, each field, what to write, the number as typed, and how that number is calculated (`block_origin.py`: a formula, or choice / register / standard / assumed).
+  - **Check:** for every block one line with its rule, the rule with real numbers, the result by hand and the result of the model at one moment. Logic blocks get a table with several moments, and each timer is calculated by hand.
+  - The values come from the model: `trace_model.m` with the moments in `trace_runs_Txx.m`. The build stops if a hand value and the model differ, if a field has no origin, or if a block is missing (`complete()`).
 - Provide a clean MATLAB initialization script snippet (`init_<topic>.m`) defining all block parameters.
 
 #### 5. Step-by-Step Design Calculations (Synced to Simulink Module)

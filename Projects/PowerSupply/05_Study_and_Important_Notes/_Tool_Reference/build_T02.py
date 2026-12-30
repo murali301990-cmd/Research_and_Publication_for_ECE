@@ -7,7 +7,7 @@ import math, re
 from html import escape
 import guide_kit as gk
 from guide_kit import V, S, tab, calc, fig, pic, mp, masktab, graph, points, look, PRJ
-import circuits_T02 as cir, flow_T01, flow_T02 as flow
+import circuits_T02 as cir, flow_T01, flow_T02 as flow, block_kit as bk, blocks_T02 as blk
 
 K = gk.setup("T02", "T02_AC_DC_Front_End", {"A": "ms", "B": "ms", "C": "ms", "D1": "n", "E": "ms", "E2": "°", "F": "ms", "G": "ms"})
 r, PT = K.r, K.PT
@@ -139,14 +139,16 @@ plot_T02_waveforms                     % the graphs of section 6, in MATLAB wind
 <table class="k"><tbody><tr><td>See the values</td><td>Double-click the subsystem.</td></tr><tr><td>Look inside</td><td>Click the small arrow at the lower left corner of the block, or press Ctrl+U.</td></tr>
 <tr><td>See or edit the mask</td><td>Right-click → <b>Mask</b> → <b>Edit Mask</b>, or press Ctrl+M. The columns Type, Prompt and Name are the same as in the tables below.</td></tr>
 <tr><td>Change a value</td><td>Change it in <code>init_AC_DC_Front_End.m</code> and run the script. Mask, block and calculation then stay equal.</td></tr></tbody></table>
+<p><b>Three tables for every module.</b> The first is the mask. The second, <b>Build</b>, has one line for each field you fill: where the block is in the Library Browser, what to write, the number, and how this number is made. The third, <b>Check</b>, has one line for each block: its rule, the rule with real numbers, the result by hand and the result of the model.</p>
+<p>Most checks use the moment 45° after the zero crossing, because √2 · sin 45° = 1: the momentary value is then nearly the same number as the RMS value. The thyristor bridge is checked at 135°, because it conducts only after 90°. A slope is taken from the model: the value 0.1 ms later minus the value 0.1 ms earlier, divided by 0.2 ms. Inside a masked module write the short name, for example <code>Rf</code>; in a new model without a mask write <code>Fe.Rf</code>.</p>
 <h3>4.6 The rectifiers without control, [N1] and [N2]</h3>""" + \
-    fig(pic("n1"), "[N1] Two Ideal Transformer blocks with a common primary make T11. The dark blocks at the left close the links.") + masktab("N1_Half_and_Full_Wave") + \
-    fig(pic("n2"), "[N2] Four Diode blocks (<code>ee_lib</code>), with a current and a voltage sensor on D1.") + masktab("N2_Diode_Bridge") + \
-    "<h3>4.7 The filter and the meter, [N3] and [N4]</h3>" + fig(pic("n3"), "[N3] C_IN is always connected, C_F only through J10.") + masktab("N3_Capacitor_Filter") + \
-    "<h3 class=wide>4.8 [N4] as a calculation</h3>" + fig(pic("n4"), "[N4] Upper half: power, RMS values and power factor. Lower half: the 50 Hz part of the current, found with a sine and a cosine, and the THD.", True) + masktab("N4_Power_Factor_Harmonics") + \
-    "<h3>4.9 The controlled bridges, [N5] and [N6]</h3>" + fig(pic("n5"), "[N5] Top: Thyristor (Piecewise Linear) blocks and diodes. Bottom: the firing control.") + masktab("N5_Thyristor_Bridge") + \
-    fig(pic("n6"), "[N6] MOSFET (Ideal, Switching) blocks with their body diodes. Bottom: the gate control.").replace("<figure>", "<figure class=low>") + masktab("N6_Active_Bridge") + \
-    "<h3 class=wide>4.10 The neighbours</h3>" + fig(pic("down"), "Downstream block, a stand-in for topics 3 and 4. It has three loads: the averaged PFC with the 400 V bus, a test resistor, and a converter with constant power for test C.", True) + masktab("DOWN_T03_PFC_T04_Bus") + \
+    fig(pic("n1"), "[N1] Two Ideal Transformer blocks with a common primary make T11. The dark blocks at the left close the links.") + masktab("N1_Half_and_Full_Wave") + blk.step("N1_Half_and_Full_Wave") + \
+    fig(pic("n2"), "[N2] Four Diode blocks (<code>ee_lib</code>), with a current and a voltage sensor on D1.") + masktab("N2_Diode_Bridge") + blk.step("N2_Diode_Bridge") + \
+    "<h3>4.7 The filter and the meter, [N3] and [N4]</h3>" + fig(pic("n3"), "[N3] C_IN is always connected, C_F only through J10.") + masktab("N3_Capacitor_Filter") + blk.step("N3_Capacitor_Filter") + \
+    "<h3 class=wide>4.8 [N4] as a calculation</h3>" + fig(pic("n4"), "[N4] Upper half: power, RMS values and power factor. Lower half: the 50 Hz part of the current, found with a sine and a cosine, and the THD.", True) + masktab("N4_Power_Factor_Harmonics") + blk.step("N4_Power_Factor_Harmonics") + \
+    "<h3>4.9 The controlled bridges, [N5] and [N6]</h3>" + fig(pic("n5"), "[N5] Top: Thyristor (Piecewise Linear) blocks and diodes. Bottom: the firing control.") + masktab("N5_Thyristor_Bridge") + blk.step("N5_Thyristor_Bridge") + \
+    fig(pic("n6"), "[N6] MOSFET (Ideal, Switching) blocks with their body diodes. Bottom: the gate control.").replace("<figure>", "<figure class=low>") + masktab("N6_Active_Bridge") + blk.step("N6_Active_Bridge") + \
+    "<h3 class=wide>4.10 The neighbours</h3>" + fig(pic("down"), "Downstream block, a stand-in for topics 3 and 4. It has three loads: the averaged PFC with the 400 V bus, a test resistor, and a converter with constant power for test C.", True) + masktab("DOWN_T03_PFC_T04_Bus") + blk.step("DOWN_T03_PFC_T04_Bus") + \
     "<p>The upstream blocks <code>UP_Utility_Grid</code> and <code>T01_AC_Mains_Input</code> are those of topic 1. Their masks are in the guide of topic 1.</p>" + \
     tab(["Setting", "Value", "Why"], [
         ["Solver Configuration", f"local solver, Backward Euler, <code>SimCtrl.Ts_sim</code> = {V(1e6*C_['Ts_sim'],2)} µs", "half of the controller period; 2600 steps in one mains cycle"],
@@ -154,6 +156,8 @@ plot_T02_waveforms                     % the graphs of section 6, in MATLAB wind
         ["Controller sample time", "<code>SimCtrl.Ts_ctrl</code> = 15.38 µs", "65 kHz, the same as topics 1 and 3"],
         ["Meter sample time", f"<code>Fe.Ts_m</code> = {V(1e6*F['Ts_m'],0)} µs", "200 samples in one cycle, good for harmonics up to about 40"]]) + \
     "<h3>4.11 Initialisation script</h3><p>The most important lines of <code>Specs_and_Calcs/init_AC_DC_Front_End.m</code>. The file holds all values, each with unit and origin.</p>" + f"<pre>{escape(snippet)}</pre>"
+
+NBLK = bk.complete()                                                      # every block of the seven modules is in a check table
 
 # ---------------------------------------------------------------- section 5
 s = A["V_pk_max"] * w0
