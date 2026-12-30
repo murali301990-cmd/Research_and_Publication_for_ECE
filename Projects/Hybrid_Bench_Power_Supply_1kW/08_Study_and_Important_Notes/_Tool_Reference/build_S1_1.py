@@ -150,21 +150,6 @@ def cmp_rows():
     return out
 
 
-def spread():
-    big = lambda a, b: f'<div><b>{a}</b><span>{b}</span></div>'
-    return f"""<section class="spread"><div class="pg left"><p class="run">Part 7: two-page spread</p>
-<h2>How a boost stage draws a clean sine</h2><p class="lead">A rectifier with a capacitor takes its current from the mains in short, ugly pulses. The boost stage does better: 65 000 times a second it decides how much current may flow, so that the current follows the mains voltage.</p>
-{fig(dr.circuit(), "From the mains socket to the 400 V bus. Follow it from left to right: filter, bridge, choke L1, switch Q1, diode D5, capacitor C400. Grey parts belong to a later module. Sensing points: 1 mains voltage, 2 choke current, 3 bus voltage.", "A")}
-<div class="cols"><div><h3>Fill and empty</h3><p>While Q1 is on, the mains drives current into the choke and the capacitor alone feeds the load. When Q1 opens, the choke will not let its current stop. It pushes it through D5 into a bus that is higher than the mains. That is why a boost stage can turn 85 V into 400 V.</p></div>
-<div><h3>Why the ripple is not a fault</h3><p>Single-phase power comes in waves: nothing at the zero crossing, twice the average at the peak. The load wants a steady {V(h['P400'],0)} W. C400 must absorb the difference, and its voltage moves by {V(h['ripple100'],0)} V, 100 times a second.</p></div></div>
-<div class="nums">{big(f"{V(w['Ipk'],1)} A", "mains peak at 85 V")}{big(f"{V(m85['PF'],4)}", "power factor at 85 V")}{big(f"{V(w['eta']*100,1)} %", "calculated efficiency at 85 V")}{big("0.5 µs", "from over-current to off")}</div><div class="box"><p><b>Remember.</b> The choke current rises while Q1 is on and falls while it is off. Everything else in this stage follows from that.</p></div><p class="no">Module 1.1</p></div>
-<div class="pg right"><p class="run r">Hybrid bench supply, Section 1</p>
-{fig(fig_line(860, 76), "One mains cycle at 85 V and full load. The current follows the voltage. The pale lines show how far the choke current swings in each switching period.", "B")}
-{fig(fig_sw("switching_85V", 860, 76, short=True), "Two switching periods at the mains peak. A: Q1 on, the current rises. B: Q1 off, it falls.", "C")}
-{fig(dr.paths(), "The path of the current in the four states.", "D")}
-</div></section>"""
-
-
 pts = h["points"]
 circ_img = base64.b64encode((HERE / "S1_1/simscape_circuit.svg").read_bytes()).decode()
 body = f"""
@@ -172,7 +157,7 @@ body = f"""
 <p class="sub">Section 1 of the 1 kW hybrid bench power supply, revision A</p>
 <p>This module turns any mains voltage from 85 V to 265 V into a steady 400 V bus. It takes a sine-shaped current from the mains. You find here the calculation of every power part, a switching Simscape model that checks it, and the waveforms with an explanation of each interval. The control loops and the protection circuits are the next modules.</p>
 <div class="box"><p><b>Main results.</b> The LLC stage needs <b>{V(h['P400'],0)} W</b> from the bus. At 85 V that means {V(w['Irms'])} A from the mains and up to {V(w['iLmax'])} A in the choke. The calculated efficiency is {V(w['eta']*100)} % at 85 V and {V(w2['eta']*100)} % at 230 V. In the model the power factor is above {math.floor(min(m85['PF'], m230['PF'])*1000)/1000} and the current distortion (THD) at most {V(max(m85['THD'], m230['THD']))} %. All {len(m['compare'])} comparisons passed. No hardware has been built or measured.</p></div>
-{tab(["Part", "Contents"], [["1 Purpose and numbers", "Task, limits, points to decide"], ["2 Control and protection logic", "Flowchart 1, faults and the way back"], ["3 Circuit diagrams", "Full circuit, current paths"], ["4 Hand calculations", "Choke, switches, capacitor, filter, losses, stress"], ["5 Simscape model", "Circuit, mask script, how to run it"], ["6 Waveforms", "Mains cycle, switching period, two faults"], ["7 Two-page book spread", "Last sheet"], ["8 Checks and sources", "Model against hand values, planted mistakes, what is untested"]], "k")}
+{tab(["Part", "Contents"], [["1 Purpose and numbers", "Task, limits, points to decide"], ["2 Control and protection logic", "Flowchart 1, faults and the way back"], ["3 Circuit diagrams", "Full circuit, current paths"], ["4 Hand calculations", "Choke, switches, capacitor, filter, losses, stress"], ["5 Simscape model", "Circuit, mask script, how to run it"], ["6 Waveforms", "Mains cycle, switching period, two faults"], ["7 Checks and sources", "Model against hand values, planted mistakes, what is untested"]], "k")}
 
 <h2>Part 1: purpose and numbers</h2>
 {tab(["Quantity", "Value", "Origin"], [
@@ -298,7 +283,7 @@ body = f"""
 <svg viewBox="729 0 1020 412" role="img" aria-label="Simscape circuit, boost side" style="margin-top:3mm"><use href="#simg"/></svg><figcaption><b>Figure 6.</b> The circuit inside the block PFC_Power_Stage, exported from Simulink. Above: mains side. Below: boost side; the capacitor C_in and the meter V_rect appear in both.</figcaption></figure>
 {tab(["Area", "What is inside"], [["Circuit", "Mains, filter, bridge, choke, Q1, D5, C400, LLC as constant power load"], ["Digital_control", "Sampling in the middle of the on-time, <code>HBPS_S1_PFC_control.m</code> once per period, one period of delay, PWM"], ["Hardware_trip", "Two comparators, 500 ns delay, latch. A trip opens Q1 and stops the LLC"], ["Not included", "Switching loss, core loss, wiring inductance, common-mode noise, NTC, relay, fuse"]], "k")}
 <h3>Run it</h3>
-<ol><li>Open MATLAB in the folder <code>02_Simulations_and_Calculations/MATLAB_Simulink/HBPS_S1_PFC_Simscape</code>.</li><li>Run <code>build_HBPS_S1_PFC</code>.</li><li>Open <code>HBPS_S1_PFC.slx</code>, double-click <b>PFC_Power_Stage</b> and choose the case and the mains voltage.</li><li>Press <b>Run</b> and open the Scope. A run takes about ten seconds.</li><li>Run <code>HBPS_S1_check_model</code> for all four cases and the comparison in Part 8.</li></ol>
+<ol><li>Open MATLAB in the folder <code>02_Simulations_and_Calculations/MATLAB_Simulink/HBPS_S1_PFC_Simscape</code>.</li><li>Run <code>build_HBPS_S1_PFC</code>.</li><li>Open <code>HBPS_S1_PFC.slx</code>, double-click <b>PFC_Power_Stage</b> and choose the case and the mains voltage.</li><li>Press <b>Run</b> and open the Scope. A run takes about ten seconds.</li><li>Run <code>HBPS_S1_check_model</code> for all four cases and the comparison in Part 7.</li></ol>
 <h3>The mask</h3>
 <p>The block has 34 settings. The part values come from <code>HBPS_Parameter_Register.csv</code>, so there is one place to change a number. The core of the script:</p>
 <pre>m = Simulink.Mask.create(b);
@@ -337,7 +322,7 @@ m.Initialization = ...   % the choke curve is calculated from turns and core dat
 <p>The voltage loop is slow on purpose, so that it does not distort the mains current. The bus rises and the power command falls, but not fast enough. After {V(m['drop']['t_430'],1)} ms the bus reaches 430 V and the hardware trips. The highest value was {V(m['drop']['Vmax'],2)} V.</p>
 <div class="box ask"><p><b>For the control module.</b> A sudden loss of the full load should not end in a latched fault. The loop needs a fast reaction above about 410 V, for example stopping the pulses until the bus is back at 405 V. This belongs to module 1.2/1.3.</p></div>
 
-<h2 class="new">Part 8: checks and sources</h2>
+<h2 class="new">Part 7: checks and sources</h2>
 <p>Currents of the mains, Q1, D5 and C400 are RMS. Switching and core loss are left out, as in the model.</p>
 {tab(["Quantity", "Simscape", "Hand or limit", "Allowed", "Result"], cmp_rows(), "read flow")}
 <h3>Where the small differences come from</h3>
@@ -355,7 +340,6 @@ m.Initialization = ...   % the choke curve is calculated from turns and core dat
 <h3>References</h3>
 <ol class="refs">{"".join(f'<li>{a} <a href="{u}">{u}</a></li>' for a, u in REFS)}</ol>
 <div class="box warn"><p><b>Safety.</b> The 400 V bus stores {V(0.5*p['C400']*400**2,0)} J and stays charged after the mains is unplugged. GND_P is connected to the mains. This is a paper and simulation design. Building it needs an isolated source, a discharge resistor, a voltage check before touching and a qualified person.</p></div>
-{spread()}
 """
 body = re.sub(r"(\d) (V|A|W|J|ms|µs|ns|µF|nF|pF|mΩ|kΩ|Ω|kHz|Hz|kW|mA|µH|mH|mm|°C|dB|%)(?![\w])", "\\1\u00a0\\2", body)
 CSS = (HERE / "guide.css").read_text(encoding="utf-8") + "\nh4 { font-size: 10.8pt; margin: 3mm 0 1mm; color: #143f78; break-after: avoid; } table.calc td { font-size: 9.8pt; padding: .6mm 1.1mm; } figure.wide { margin: 4mm 0; }\n"
