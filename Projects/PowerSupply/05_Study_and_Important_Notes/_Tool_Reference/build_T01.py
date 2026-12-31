@@ -9,7 +9,7 @@ Pictures:  T01/*.svg, exported from the model by export_model.m and clean_svg.py
 import base64, csv, json, math, re, subprocess, sys, tempfile
 from html import escape
 from pathlib import Path
-import circuits_T01 as cir, flow_T01 as flow, block_kit as bk, blocks_T01 as blk
+import equation_tex as et, circuits_T01 as cir, flow_T01 as flow, block_kit as bk, blocks_T01 as blk
 from check_overlap import check_text
 
 HERE = Path(__file__).resolve().parent
@@ -134,7 +134,8 @@ body = f"""
  ["First current rush", f"{V(r['A']['i_inr'])} A with the resistor R_INR, {V(r['A']['i_without'],0)} A without it"],
  ["Noise at 195 kHz", f"{V(r['G']['dBuV'])} dBµV, the limit is {V(A['dBuV_lim'])} dBµV"],
  ["After the plug is pulled", f"below 60 V in {V(r['E']['t60'],2)} s, the limit is 2 s"],
- ["Proof", f"Simscape model <code>T01_AC_Mains_Input.slx</code>, 7 tests, {NCHK} of {NCHK} checks passed"]], "k")}
+ ["Proof", f"Simscape model <code>T01_AC_Mains_Input.slx</code>, 7 tests, {NCHK} of {NCHK} checks passed"],
+ ["Every block as an equation", "Annex A, with one MATLAB function for each module, compared with the model at every step"]], "k")}
 <div class="box warn"><p><b>Danger.</b> Everything in this topic is connected directly to the mains, and touching it can kill. The bus capacitor behind it stays charged to 400 V after unplugging. Study and simulate freely; before any hardware test you need an isolation transformer, a differential probe and an experienced person beside you.</p></div>
 <div class="box ask"><p><b>Assumed values.</b> The varistor curve, the contact resistance of the relay and fuse, the stray capacitance to earth and the resistances of the capacitors are typical values, not data of a chosen part. They are marked "assumed" in <code>init_AC_Mains_Input.m</code>. Replace them when the part is chosen.</p></div>
 
@@ -556,7 +557,7 @@ figure.key { margin: 1mm 0 2mm; } figure.key svg { width: 86%; margin: 0 auto; }
 """
 html = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Topic 1: AC Mains Input</title><style>{CSS}</style></head><body>{body}</body></html>"""
+<title>Topic 1: AC Mains Input</title><style>{CSS}</style></head><body>{body}{et.annex("T01")}</body></html>"""
 bad = [x for x in check_text(html) if not (x[1] in "+-" and len(x[1]) == 1)]        # + and - are printed inside the MATLAB block icons
 assert not bad, "text on a line or on text:\n" + "\n".join(map(str, bad))
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent      # a folder as argument = test print

@@ -52,6 +52,10 @@ Whenever I provide a **Topic / Stage Name** (and optional system specifications)
   - The values come from the model: `trace_model.m` with the moments in `trace_runs_Txx.m`. The build stops if a hand value and the model differ, if a field has no origin, or if a block is missing (`complete()`).
 - Provide a clean MATLAB initialization script snippet (`init_<topic>.m`) defining all block parameters.
 
+- **Every block as an equation (Annex A, after section 9)**, for every module, the neighbours included: `export_equations.m` reads the wiring from the model, `equation_kit.py Txx` writes one function `Verification/Equations/verify_<module>.m` for each module, and `equation_tex.py` prints the annex (`et.annex("Txx")`). Group the blocks into stages A, B, C in `equation_stages.py`; the build stops if a block is missing.
+  - The annex has the translation rules, one numbered equation per block with the exact block name, resets and start values, the node equations, a table symbol / mask name / value / block field, and the MATLAB function.
+  - `compare_equations('Txx')` compares every signal, voltage and current with the model at every solver step. Add the runs of the topic to its `settings`. Explain every difference above 1e-5 of the peak value in `NOTE`.
+
 #### 5. Step-by-Step Design Calculations (Synced to Simulink Module)
 - Present a **Design Specs Table** ($V_{in}$, $V_{out}$, $P_{out}$, $f_{sw}$, $\eta$, ripple targets).
 - Walk through numbered design equations step-by-step (Duty Cycle -> Magnetics -> Capacitors -> Semiconductor Stress -> Controller Gains).

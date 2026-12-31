@@ -29,6 +29,8 @@ Every circuit is a vector drawing with IEEE Std 315 symbols (logic: IEEE Std 91)
 
 Flowcharts are detailed coloured vector drawings with values in every block (`flow_Txx.py`). Waveforms are MATLAB graphs (`plot_Txx_waveforms.m`) with numbered points, and a table explains every point. Every subsystem has a real mask, and the guide prints its table with values. Under the mask table every module also gets two block-by-block tables, for all blocks: **Build** (library location, field, what to write, how the number is calculated) and **Check** (rule, numbers, by hand, model). `trace_model.m` reads the values from the model and `block_kit.py` stops the build if a hand value differs or a block is missing. No text may touch a line or another text: `check_overlap.py` stops the build if one does.
 
+Every module is also given as equations: Annex A of the guide has one numbered equation for every block, and `Verification/Equations/verify_<module>.m` calculates the module step by step without Simulink. `compare_equations('Txx')` compares it with the model at every solver step. Required from topic 3 on; done for topics 1 and 2.
+
 Files of one topic: `Specs_and_Calcs/init_<topic>.m`, `Build_Scripts/build_Txx_<topic>.m`, `Models/Txx_<topic>.slx`, `Verification/test_Txx_<topic>.m`, `Verification/plot_Txx_waveforms.m`, and the guide in `05_Study_and_Important_Notes/PDF` and `HTML`. Shared tools for every topic from 2 on: `Build_Scripts/model_kit.m` (blocks, lines, masks) and `_Tool_Reference/guide_kit.py` (tables, mappings, graphs, HTML and PDF).
 
 ## Strict Engineering & Code Rules

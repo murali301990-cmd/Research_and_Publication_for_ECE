@@ -5,7 +5,7 @@ Mappings and masks: T02/model_settings.json and model_masks.json, read from the 
 """
 import math, re
 from html import escape
-import guide_kit as gk
+import guide_kit as gk, equation_tex as et
 from guide_kit import V, S, tab, calc, fig, pic, mp, masktab, graph, points, look, PRJ
 import circuits_T02 as cir, flow_T01, flow_T02 as flow, block_kit as bk, blocks_T02 as blk
 
@@ -32,7 +32,8 @@ body = f"""
  ["820 µF instead of a PFC", f"power factor {V(cr['PF'],2)}, peak current {V(cr['I_pk'],0)} A, harmonics {', '.join(map(str, bad[:-1]))} and {bad[-1]} above the limit"],
  ["With the PFC", f"power factor {V(r['D']['PF'],3)}, all harmonics below {math.ceil(100*r['D']['share'])} % of their limit"],
  ["Upgrade: active bridge", f"{V(r['F']['v85']['loss'])} W instead of {V(bv['v85']['loss'])} W at 85 V"],
- ["Proof", f"Simscape model <code>T02_AC_DC_Front_End.slx</code>, 7 tests, {NCHK} of {NCHK} checks passed"]], "k")}
+ ["Proof", f"Simscape model <code>T02_AC_DC_Front_End.slx</code>, 7 tests, {NCHK} of {NCHK} checks passed"],
+ ["Every block as an equation", "Annex A, with one MATLAB function for each module, compared with the model at every step"]], "k")}
 <div class="box warn"><p><b>Danger.</b> Behind the bridge nothing is isolated. <code>PGND</code> looks like a ground, but in every half cycle it is connected through a diode to the live wire. Never clip an oscilloscope ground to it, and never touch it. Use the simulation freely; before any hardware test you need an isolation transformer, a differential probe and an experienced person beside you.</p></div>
 <div class="box ask"><p><b>Assumed values.</b> The diode curve is that of the bridge chosen in module 1.1. The thyristors, the MOSFETs, the thermal resistance and the stray capacitance to the heatsink are typical values, not data of a chosen part. They are marked "assumed" in <code>init_AC_DC_Front_End.m</code>.</p></div>
 
@@ -386,4 +387,4 @@ body += f"""
 <h3>What this guide does not prove</h3>
 <ul><li>The PFC behind the bridge is an averaged one. Its harmonics are those of an ideal current loop, so the real supply will be worse. Topic 3 measures this again.</li><li>Thyristors and MOSFETs have no type number yet. Their values are assumed.</li><li>The thermal resistance of 1.0 K/W is assumed. The junction temperature is calculated, not simulated.</li><li>All runs use 50 Hz. The firing control needs <code>Specs.f_line = 60</code> for a 60 Hz mains.</li><li>The faults in 6.7 are explained, not simulated.</li><li>Nothing was measured on hardware.</li></ul>
 """
-gk.publish(body, "Topic 2: AC-DC Front-End", "PowerSupply, topic 2: AC-DC Front-End, revision A", "T02_AC_DC_Front_End_RevA")
+gk.publish(body + et.annex("T02"), "Topic 2: AC-DC Front-End", "PowerSupply, topic 2: AC-DC Front-End, revision A", "T02_AC_DC_Front_End_RevA")
