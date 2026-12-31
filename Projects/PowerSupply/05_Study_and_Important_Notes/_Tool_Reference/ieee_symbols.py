@@ -137,6 +137,20 @@ class Sch(Pic):
     def and_(s, x, y, w=54, h=64):
         r = h / 2; s.path(f"M{x} {y-r} H{x+w-r} a{r} {r} 0 0 1 0 {h} H{x} Z", fill="#fff", w=2.1)
 
+    def or_(s, x, y, w=54, h=64):
+        r = h / 2; s.path(f"M{x} {y-r} Q{x+w*.28:.1f} {y} {x} {y+r} Q{x+w*.7:.1f} {y+r} {x+w} {y} Q{x+w*.7:.1f} {y-r} {x} {y-r} Z", fill="#fff", w=2.1)
+
+    def summing(s, x, y, r=16):
+        """Summing point of a control loop; write the signs beside the arrows."""
+        s.raw(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff" stroke="{INK}" stroke-width="1.9"/>'); k = r * .55; s.path(f"M{x-k:.1f} {y} H{x+k:.1f} M{x} {y-k:.1f} V{y+k:.1f}", w=1.6)
+
+    def dep(s, n, x, y1, y2, kind="V"):
+        """Controlled source, a diamond. V: plus at the top. I: the current flows up. down: the current flows down."""
+        m = (y1 + y2) / 2; s.pin(n + ".1", x, y1); s.pin(n + ".2", x, y2); s.poly((x, y1), (x, m - 26)); s.poly((x, m + 26), (x, y2)); s.path(f"M{x} {m-26} L{x+24} {m} L{x} {m+26} L{x-24} {m} Z", fill="#fff")
+        if kind == "V": s.path(f"M{x-5} {m-11} h10 M{x} {m-16} v10 M{x-5} {m+11} h10", w=1.7)
+        elif kind == "down": s.path(f"M{x} {m-14} V{m+6}", w=1.9); s.path(f"M{x} {m+15} l5 -10 h-10 Z", fill=INK, w=1)
+        else: s.path(f"M{x} {m+14} V{m-6}", w=1.9); s.path(f"M{x} {m-15} l5 10 h-10 Z", fill=INK, w=1)
+
     def block(s, x, y, w, h, lines, fill="#fff"):
         s.raw(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{fill}" stroke="{INK}" stroke-width="1.9"/>')
         for i, t in enumerate(lines): s.text(x + w / 2, y + h / 2 + 5 + (i - (len(lines) - 1) / 2) * 18, t.lstrip("*"), 14, bold=t.startswith("*"))

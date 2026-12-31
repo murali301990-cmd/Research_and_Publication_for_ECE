@@ -122,7 +122,7 @@ sim("T02_AC_DC_Front_End");            % 0.7 s of mains; open the Scope
 Fe.mode = 5;                           % now the active bridge: change the mode and run again
 test_T02_AC_DC_Front_End               % all seven tests, takes some minutes
 plot_T02_waveforms                     % the graphs of section 6, in MATLAB windows</pre>
-{tab(["File", "Folder in the project"], [["<code>init_AC_DC_Front_End.m</code>", f"<code>{d2}Specs_and_Calcs</code>"], ["<code>build_T02_AC_DC_Front_End.m</code>, <code>model_kit.m</code>", f"<code>{d2}Build_Scripts</code>"], ["<code>T02_AC_DC_Front_End.slx</code>", f"<code>{d2}Models</code>"], ["<code>test_T02_AC_DC_Front_End.m</code>, <code>plot_T02_waveforms.m</code>", f"<code>{d2}Verification</code>"], ["<code>T02_results.json</code>, <code>T02_waves</code>, <code>T02_figures</code>", f"<code>{d2}Results_and_Reports</code>"]], "k")}
+{tab(["File", "Folder in the project"], [["<code>init_AC_DC_Front_End.m</code>", f"<code>{d2}Specs_and_Calcs</code>"], ["<code>build_T02_AC_DC_Front_End.m</code>,<br><code>model_kit.m</code>", f"<code>{d2}Build_Scripts</code>"], ["<code>T02_AC_DC_Front_End.slx</code>", f"<code>{d2}Models</code>"], ["<code>test_T02_AC_DC_Front_End.m</code>,<br><code>plot_T02_waveforms.m</code>", f"<code>{d2}Verification</code>"], ["<code>T02_results.json</code>,<br><code>T02_waves</code>, <code>T02_figures</code>", f"<code>{d2}Results_and_Reports</code>"]], "k")}
 <h3>4.2 Colours</h3>
 <table class="col"><thead><tr><th>Colour</th><th>Use</th></tr></thead><tbody>{"".join(f'<tr><td style="background:{c}">{n}</td><td>{u}</td></tr>' for c, n, u in COL)}</tbody></table>
 <h3 class=wide>4.3 Top level: grid, topic 1, topic 2, next topics</h3>

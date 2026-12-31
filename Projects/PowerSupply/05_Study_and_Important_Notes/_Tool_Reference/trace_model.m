@@ -8,7 +8,7 @@ function trace_model(M, initFile, topicBlock, tag, only)
 here = fileparts(mfilename('fullpath'));  addpath(here);  if nargin < 5, only = ''; end
 evalin('base', initFile);  load_system(M);  warning('off', 'all');
 U = setdiff(find_system(M, 'SearchDepth', 1, 'BlockType', 'SubSystem'), {[M '/' topicBlock]});  T = [M '/' topicBlock];
-if ~strcmp(topicBlock, 'T01_AC_Mains_Input'), U = setdiff(U, {[M '/T01_AC_Mains_Input']; [M '/UP_Utility_Grid']}); end           % they belong to topic 1
+if ~strcmp(topicBlock, 'T01_AC_Mains_Input'), U = setdiff(U, {[M '/T01_AC_Mains_Input']; [M '/UP_Utility_Grid']; [M '/T02_AC_DC_Front_End']}); end           % finished topics have their own tables
 U = [setdiff(find_system(T, 'LookUnderMasks', 'all', 'SearchDepth', 1, 'BlockType', 'SubSystem'), {T}); U];
 if isempty(only) || strcmp(only, 'blocks'), blocks(U, fullfile(here, tag)); end
 if strcmp(only, 'blocks'), close_system(M, 0); return, end
@@ -16,20 +16,21 @@ if strcmp(only, 'blocks'), close_system(M, 0); return, end
 for u = 1:numel(U)                                                      % log every signal
     for q = inside(U{u})'
         h = get_param(q{1}, 'PortHandles');
-        for k = 1:numel(h.Outport), set_param(h.Outport(k), 'DataLogging', 'on', 'DataLoggingNameMode', 'Custom', 'DataLoggingName', sprintf('%s__%s__%d', get_param(U{u}, 'Name'), get_param(q{1}, 'Name'), k)); end
+        for k = 1:numel(h.Outport), set_param(h.Outport(k), 'DataLogging', 'on', 'DataLoggingNameMode', 'Custom', 'DataLoggingName', sprintf('%s__%s__%d', get_param(U{u}, 'Name'), get_param(q{1}, 'Name'), k), 'DataLoggingLimitDataPoints', 'on', 'DataLoggingMaxPoints', '12000'); end      % the end of the run is enough
     end
 end
-R = feval(['trace_runs_' tag]);
+R = feval(['trace_runs_' tag]);  if ~isfield(R, 'dt'), [R.dt] = deal(1e-4); end                 % dt: distance of the two neighbours of a moment, for slopes
 for r = R
     if ~isempty(only) && ~strcmp(only, r.name), continue, end
     in = Simulink.SimulationInput(M);  S = struct();
-    for n = {'AcIn', 'Grid', 'Fe', 'Down', 'SimCtrl', 'Specs', 'Boost', 'Ctrl'}, if evalin('base', sprintf('exist(''%s'', ''var'')', n{1})), S.(n{1}) = evalin('base', n{1}); end, end
+    for n = {'AcIn', 'Grid', 'Fe', 'Down', 'SimCtrl', 'Specs', 'Boost', 'Ctrl', 'Pfc'}, if evalin('base', sprintf('exist(''%s'', ''var'')', n{1})), S.(n{1}) = evalin('base', n{1}); end, end
     for i = 1:2:numel(r.set), n = strsplit(r.set{i}, '.');  S.(n{1}).(n{2}) = r.set{i+1}; end
+    if isfield(S, 'Pfc'), [S.SimCtrl, S.Pfc] = pfc_steps(S.SimCtrl, S.Pfc); end
     for n = fieldnames(S)', in = in.setVariable(n{1}, S.(n{1})); end
     kind = 'none';  if r.parts, kind = 'all'; end
     in = in.setModelParameter('SimscapeLogType', kind, 'SimscapeLogLimitData', 'on', 'SimscapeLogDataHistory', 12000, 'SignalLogging', 'on', 'SignalLoggingName', 'logsout', 'SimscapeLogName', 'parts');
     tic;  o = sim(in);  assert(isempty(o.ErrorMessage), '%s', o.ErrorMessage);
-    x = struct('run', r.name, 'about', r.about, 't', r.t, 'sig', struct('name', {}, 'y', {}), 'part', struct('name', {}, 'unit', {}, 'y', {}));
+    x = struct('run', r.name, 'about', r.about, 't', r.t, 'dt', r.dt, 'sig', struct('name', {}, 'y', {}), 'part', struct('name', {}, 'unit', {}, 'y', {}));
     L = o.logsout;
     for k = 1:L.numElements, e = L.getElement(k);  x.sig(end+1) = struct('name', e.Name, 'y', at(e.Values.Time, e.Values.Data, r.t)); end
     if r.parts
@@ -71,7 +72,7 @@ function blocks(U, out)
 % Built-in blocks do not remember their library, so the paths are listed here and checked against the block type.
 lib = {'Clock' 'simulink/Sources/Clock'; 'Sin' 'simulink/Sources/Sine Wave'; 'Step' 'simulink/Sources/Step'; 'Constant' 'simulink/Sources/Constant'; 'Lookup_n-D' 'simulink/Lookup Tables/1-D Lookup Table'; 'Product' 'simulink/Math Operations/Product'
        'Sum' 'simulink/Math Operations/Add'; 'Gain' 'simulink/Math Operations/Gain'; 'Abs' 'simulink/Math Operations/Abs'; 'Sqrt' 'simulink/Math Operations/Sqrt'; 'TransferFcn' 'simulink/Continuous/Transfer Fcn'; 'DiscreteIntegrator' 'simulink/Discrete/Discrete-Time Integrator'
-       'UnitDelay' 'simulink/Discrete/Unit Delay'; 'ZeroOrderHold' ['simulink/Discrete/Zero-Order' newline 'Hold']; 'DiscreteFir' 'simulink/Discrete/Discrete FIR Filter'; 'Quantizer' 'simulink/Discontinuities/Quantizer'; 'Saturate' 'simulink/Discontinuities/Saturation'
+       'UnitDelay' 'simulink/Discrete/Unit Delay'; 'Delay' 'simulink/Discrete/Delay'; 'DiscreteFilter' 'simulink/Discrete/Discrete Filter'; 'ZeroOrderHold' ['simulink/Discrete/Zero-Order' newline 'Hold']; 'DiscreteFir' 'simulink/Discrete/Discrete FIR Filter'; 'Quantizer' 'simulink/Discontinuities/Quantizer'; 'Saturate' 'simulink/Discontinuities/Saturation'
        'Relay' 'simulink/Discontinuities/Relay'; 'Logic' ['simulink/Logic and Bit' newline 'Operations/Logical' newline 'Operator']; 'RelationalOperator' ['simulink/Logic and Bit' newline 'Operations/Relational' newline 'Operator']; 'Switch' 'simulink/Signal Routing/Switch'
        'DataTypeConversion' 'simulink/Signal Attributes/Data Type Conversion'; 'Inport' 'simulink/Sources/In1'; 'Outport' 'simulink/Sinks/Out1'; 'ToWorkspace' 'simulink/Sinks/To Workspace'; 'PMIOPort' 'nesl_utility/Connection Port'};
 for l = {'simulink', 'ee_lib', 'fl_lib', 'nesl_utility'}, load_system(l{1}); end

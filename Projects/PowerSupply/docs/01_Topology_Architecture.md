@@ -35,7 +35,7 @@ Solid arrows carry power. Dashed arrows carry PWM and protection signals.
 
 ## All sub-topics
 
-87 sub-topics. "Ready" links to a finished guide, here or in another project of this workspace; 21 sub-topics have one. An empty field means that no guide is linked yet.
+87 sub-topics. "Ready" links to a finished guide, here or in another project of this workspace; 22 sub-topics have one. An empty field means that no guide is linked yet.
 
 | No. | Topic | Sub-topic | What you calculate and model | Ready |
 |---|---|---|---|---|
@@ -51,14 +51,14 @@ Solid arrows carry power. Dashed arrows carry PWM and protection signals.
 | 2.4 |  | Power factor and harmonics of a rectifier | Power factor, THD, harmonics 2 to 40 | [Topic 2](../05_Study_and_Important_Notes/PDF/T02_AC_DC_Front_End_RevA.pdf), [PFC Guide 1](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G1_PowerFactor_Harmonics_HandsOn_RevA.pdf) |
 | 2.5 |  | Controlled rectifier with thyristors | Output voltage against firing angle | [Topic 2](../05_Study_and_Important_Notes/PDF/T02_AC_DC_Front_End_RevA.pdf) |
 | 2.6 |  | Active bridge with MOSFETs | Loss saved against a diode bridge | [Topic 2](../05_Study_and_Important_Notes/PDF/T02_AC_DC_Front_End_RevA.pdf) |
-| 3.1 | **PFC Stage** | Boost PFC power stage in continuous conduction | Duty cycle, ripple current, conduction loss | [Module 1.1](../../Hybrid_Bench_Power_Supply_1kW/08_Study_and_Important_Notes/PDF/HBPS_S1_1_PFC_Power_Stage_RevA.pdf), [PFC Guide 2](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G2_Boost_CCM_HandsOn_RevA.pdf) |
-| 3.2 |  | Choke, MOSFET and diode sizing | Turns, core bias, RMS and peak current | [Module 1.1](../../Hybrid_Bench_Power_Supply_1kW/08_Study_and_Important_Notes/PDF/HBPS_S1_1_PFC_Power_Stage_RevA.pdf) |
-| 3.3 |  | Critical and discontinuous conduction | Peak current, variable frequency | [PFC Guide 3](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G3_CrM_DCM_HandsOn_RevA.pdf) |
-| 3.4 |  | Interleaved PFC | Ripple cancellation, current sharing | [PFC Guide 4](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G4_Interleaved_HandsOn_RevA.pdf) |
-| 3.5 |  | Bridgeless and totem-pole PFC | Conduction loss against the bridge type | [PFC Guide 5](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G5_Bridgeless_HandsOn_RevA.pdf) |
-| 3.6 |  | Current loop | Crossover, phase margin, digital delay | [PFC Guide 8](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G8_DigitalControl_HandsOn_RevA.pdf) |
-| 3.7 |  | Voltage loop and mains feedforward | Bus ripple in the loop, load step | [PFC Guide 8](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G8_DigitalControl_HandsOn_RevA.pdf) |
-| 3.8 |  | Start-up and protection | Soft start, trips at 26 A and 430 V |  |
+| 3.1 | **PFC Stage** | Boost PFC power stage in continuous conduction | Duty cycle, ripple current, conduction loss | [Topic 3](../05_Study_and_Important_Notes/PDF/T03_PFC_Stage_RevA.pdf), [Module 1.1](../../Hybrid_Bench_Power_Supply_1kW/08_Study_and_Important_Notes/PDF/HBPS_S1_1_PFC_Power_Stage_RevA.pdf), [PFC Guide 2](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G2_Boost_CCM_HandsOn_RevA.pdf) |
+| 3.2 |  | Choke, MOSFET and diode sizing | Turns, core bias, RMS and peak current | [Topic 3](../05_Study_and_Important_Notes/PDF/T03_PFC_Stage_RevA.pdf), [Module 1.1](../../Hybrid_Bench_Power_Supply_1kW/08_Study_and_Important_Notes/PDF/HBPS_S1_1_PFC_Power_Stage_RevA.pdf) |
+| 3.3 |  | Critical and discontinuous conduction | Peak current, variable frequency | [Topic 3](../05_Study_and_Important_Notes/PDF/T03_PFC_Stage_RevA.pdf), [PFC Guide 3](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G3_CrM_DCM_HandsOn_RevA.pdf) |
+| 3.4 |  | Interleaved PFC | Ripple cancellation, current sharing | [Topic 3](../05_Study_and_Important_Notes/PDF/T03_PFC_Stage_RevA.pdf), [PFC Guide 4](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G4_Interleaved_HandsOn_RevA.pdf) |
+| 3.5 |  | Bridgeless and totem-pole PFC | Conduction loss against the bridge type | [Topic 3](../05_Study_and_Important_Notes/PDF/T03_PFC_Stage_RevA.pdf), [PFC Guide 5](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G5_Bridgeless_HandsOn_RevA.pdf) |
+| 3.6 |  | Current loop | Crossover, phase margin, digital delay | [Topic 3](../05_Study_and_Important_Notes/PDF/T03_PFC_Stage_RevA.pdf), [PFC Guide 8](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G8_DigitalControl_HandsOn_RevA.pdf) |
+| 3.7 |  | Voltage loop and mains feedforward | Bus ripple in the loop, load step | [Topic 3](../05_Study_and_Important_Notes/PDF/T03_PFC_Stage_RevA.pdf), [PFC Guide 8](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G8_DigitalControl_HandsOn_RevA.pdf) |
+| 3.8 |  | Start-up and protection | Soft start, trips at 26 A and 430 V | [Topic 3](../05_Study_and_Important_Notes/PDF/T03_PFC_Stage_RevA.pdf) |
 | 4.1 | **High-Voltage DC Bus** | Bus capacitor: ripple and hold-up | Capacitance for 1041.7 W at 400 V | [Module 1.1](../../Hybrid_Bench_Power_Supply_1kW/08_Study_and_Important_Notes/PDF/HBPS_S1_1_PFC_Power_Stage_RevA.pdf) |
 | 4.2 |  | Capacitor heating and lifetime | RMS current, ESR loss, hours of life |  |
 | 4.3 |  | Pre-charge and soft start | Resistor energy, relay timing |  |

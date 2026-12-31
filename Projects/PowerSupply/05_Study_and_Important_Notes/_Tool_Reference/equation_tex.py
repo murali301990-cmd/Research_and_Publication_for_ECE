@@ -58,7 +58,7 @@ class Tex:
         if n in s.parts: return "[m]"
         T = s.m.B[n]["T"]; ty = s.m.B[n]["type"]
         if T is None: return ""
-        if T == 0: return "(t)"
+        if T == 0: return "[m]" if s.m.step else "(t)"                                   # a fixed-step model has only steps
         return f"[{s.let[round(T * 1e9)]}]"
     def o(s, n, i=None):
         if n in s.parts: return ("v" if s.parts[n]["kind"] == "U" else "i") + f"_{{{tt(n)}}}[m]"
@@ -75,6 +75,7 @@ class Tex:
         if ty == "Gain": g = E("Gain"); return f"{y}=" + ("-" if g == "-1" else g + ("\\cdot " if re.search(r"\d$", g) else "\\,")) + u[0]
         if ty == "Abs": return f"{y}=\\left|{u[0]}\\right|"
         if ty == "Sqrt": return f"{y}=\\sqrt{{{u[0]}}}"
+        if ty == "Sum" and len(src) == 1 and ek.wide(m, src[0]): N = len(ek.lst(m.B[src[0]]["par"]["Frequency"]["number"])); return f"{y}=\\sum_{{i=1}}^{{{N}}}{tt(src[0])}_i{s.idx(src[0])}"
         if ty == "Sum": q = P("Inputs").replace("|", ""); return f"{y}=" + "".join((c if i or c == "-" else "") + v for i, (c, v) in enumerate(zip(q, u)))
         if ty == "Product":
             q = P("Inputs"); q = "*" * int(q) if q.isdigit() else q; a = "\\cdot ".join(v for c, v in zip(q, u) if c == "*") or "1"; d = "\\cdot ".join(v for c, v in zip(q, u) if c == "/")
@@ -95,20 +96,27 @@ class Tex:
         if ty == "ZeroOrderHold": a = src[0]; return f"{y}=" + (f"{tt(a)}(t)\\big|_{{t={j}\\,{T}}}" if s.idx(a) == "(t)" else f"{s.o(a)}\\big|_{{t={j}\\,{T}}}")
         if ty == "DataTypeConversion": return f"{y}={u[0]}"
         if ty == "Sin":
-            a, f, ph = P("Amplitude"), E("Frequency"), P("Phase"); t = "t" if b["T"] == 0 else j + "\\," + sym(dict(m="Ts_sim", n="Ts_ctrl", k="Ts_rms", q="Ts_m")[j])
+            a, f, ph = P("Amplitude"), E("Frequency"), P("Phase"); wide = ek.wide(m, n); f = f + "{}_{,i}" if wide else f; y = f"{tt(n)}_i{I}" if wide else y; t = "t" if b["T"] == 0 else j + "\\," + sym(dict(m="Ts_sim", n="Ts_ctrl", k="Ts_rms", q="Ts_m")[j])
             return f"{y}=" + ("" if a == "1" else ex(a) + "\\,") + f"\\sin\\left({f}\\,{t}" + ("" if ph == "0" else "+" + ex(ph)) + "\\right)"
+        if ty == "Delay":
+            N = E("DelayLength"); s.state.append((f"{tt(src[0])}[{j}<0]", n, E("InitialCondition"), "nothing remembered yet")); return f"{y}={tt(src[0])}[{j}-{N}]"
+        if ty == "DiscreteFilter":
+            B, A = E("Numerator"), E("Denominator"); x, yy = tt(src[0]), tt(n); s.state.append((f"{x}[{j}<0],\\ {yy}[{j}<0]", n, "0", "filter empty")); c = lambda v, i: f"{v}{{}}_{{,{i}}}"
+            return stack("&" + f"\\frac{{{yy}(z)}}{{{x}(z)}}=\\frac{{b_0+b_1z^{{-1}}+b_2z^{{-2}}}}{{1+a_1z^{{-1}}+a_2z^{{-2}}}},\\qquad [b_0\\ b_1\\ b_2]={B},\\quad [1\\ a_1\\ a_2]={A}", f"&{yy}[{j}]=b_0\\,{x}[{j}]+b_1\\,{x}[{j}-1]+b_2\\,{x}[{j}-2]", f"&\\qquad\\qquad -a_1\\,{yy}[{j}-1]-a_2\\,{yy}[{j}-2]")
+        if k == "Repeating Sequence Stair": V_ = E("OutValues"); return f"{y}={V_}\\left[(m\\bmod N)+1\\right],\\qquad N=\\text{{number of values in }}{V_}"
         if ty == "Step": return f"{y}={E('After')}\\cdot\\mathbb{{I}}\\left(t\\ge {E('Time')}\\right)"
         if ty == "Lookup_n-D": return f"{y}=\\operatorname{{table}}\\left({u[0]};\\ {E('BreakpointsForDimension1')},\\ {E('Table')}\\right)"
         if ty == "UnitDelay": s.state.append((f"{y[:-len(I)]}[0]", n, E("InitialCondition"), "nothing remembered yet")); return f"{y}={tt(src[0])}[{j}-1]" if src[0] not in s.parts else ""
         if ty == "DiscreteFir":
             N = ex(re.search(r"/(p\.\w+)$", P("Coefficients"))[1]); s.state.append((f"{tt(src[0])}[{j}<0]", n, "0", f"the mean is too low until {{N}} samples have arrived".replace("{N}", "all"))); return f"{y}=\\frac{{1}}{{{N}}}\\sum_{{i=0}}^{{{N}-1}}{tt(src[0])}[{j}-i]"
         if ty == "DiscreteIntegrator":
-            r, i0 = P("ExternalReset"), E("InitialCondition"); x = f"x_{{{tt(n)}}}"; s.state.append((f"{x}[0]", n, i0, "integrator empty")); R = src[1] if r != "none" else None; old = f"{tt(R)}[{j}-1]" if R else ""
+            r, i0 = P("ExternalReset"), E("InitialCondition"); ext = len(src) == 3; i0 = u[2] if ext else i0; x = f"x_{{{tt(n)}}}"; s.state.append((f"{x}[0]", n, i0.replace(f"[{j}]", "[0]") if ext else i0, "follows the third input until the first release" if ext else "integrator empty" if i0 == "0" else "start value")); R = src[1] if r != "none" else None; old = f"{tt(R)}[{j}-1]" if R else ""; c = ()
             if r == "level": s.state.append((old, n, "0", "no reset before the start")); c = (i0, f"$\\text{{if }}{u[1]}\\ne 0"), (i0, f"$\\text{{if }}{old}\\ne 0")
             if r == "either": s.state.append((old.replace(f"[{j}-1]", "[-1]"), n, f"{tt(R)}[0]", "no edge in the first step")); c = ((i0, f"$\\text{{if }}{u[1]}\\ne {old}"),)
+            if ext and P("LimitOutput") == "on": i0 = f"\\min\\left(\\max\\left({i0},\\,{E('LowerSaturationLimit')}\\right),\\,{E('UpperSaturationLimit')}\\right)"; c = (i0, c[0][1]), (i0, c[1][1])
             nx = f"{y}+{T}" + ("" if m.B[src[0]]["type"] == "Constant" and m.P(src[0], "Value") == "1" else f"\\,{u[0]}")
             if P("LimitOutput") == "on": nx = f"\\min\\left(\\max\\left({nx},\\,{E('LowerSaturationLimit')}\\right),\\,{E('UpperSaturationLimit')}\\right)"
-            return stack("&" + f"{y}=" + cases(*c, (f"{x}[{j}]", "else")), "&" + f"{x}[{j}+1]={nx}")
+            return stack("&" + f"{y}=" + (cases(*c, (f"{x}[{j}]", "else")) if c else f"{x}[{j}]"), "&" + f"{x}[{j}+1]={nx}")
         if ty == "TransferFcn":
             N, D = vec(P("Numerator")), vec(P("Denominator")); H = f"\\frac{{{tt(n)}(s)}}{{{tt(src[0])}(s)}}=\\frac{{{poly(N)}}}{{{poly(D)}}}"; ui = tt(src[0]) + "[m]"; x = f"x_{{{tt(n)}}}"
             s.state.append((f"{x}[0]" if len(D) > 2 else f"{tt(n)}[0]", n, "0", "filter empty"))
@@ -128,6 +136,7 @@ class Tex:
         if k == "R": r = [f"{i}=\\frac{{{v}}}{{{q[0]}}}"]
         if k == "L":
             il = f"i_{{L,{J}}}"; rr = q[1]; st(f"i_{{L,{J}}}", q[3], "no current"); r = [f"v_{{{J}}}(t)=" + ("" if rr == "0" else f"{rr}\\,{il}(t)+") + f"{q[0]}\\frac{{d{il}}}{{dt}}", f"{il}[m]=" + (f"{il}[m-1]+\\frac{{h}}{{{q[0]}}}\\,{v}" if rr == "0" else f"\\frac{{\\frac{{{q[0]}}}{{h}}\\,{il}[m-1]+{v}}}{{{rr}+\\frac{{{q[0]}}}{{h}}}}"), f"{i}={il}[m]+{q[2]}\\,{v}"]
+        if k == "K": F = f"\\varphi_{{{J}}}"; il = f"i_{{L,{J}}}"; s.state.append((f"{F}[0]", names[0], q[2] if q[2] == "0" else f"\\varphi({q[2]})", "no flux")); r = [f"v_{{{J}}}(t)={q[0]}\\frac{{d{F}}}{{dt}},\\qquad L(i)={q[0]}\\frac{{d{F}}}{{di}}", f"{F}[m]={F}[m-1]+\\frac{{h}}{{{q[0]}}}\\,{v}", f"{il}[m]=\\operatorname{{sign}}({F}[m])\\cdot\\operatorname{{table}}\\left(\\left|{F}[m]\\right|;\\ {q[4]},\\ {q[3]}\\right)", f"{i}={il}[m]+{q[1]}\\,{v}"]
         if k == "C": vc = f"v_{{C,{J}}}"; [s.state.append((f"v_{{C,{tt(n)}}}[0]", n, ex(s.parts[n]["val"][2]), "initial target of the block")) for n in names]; r = [f"i_{{{J}}}(t)={q[0]}\\frac{{d{vc}}}{{dt}}", f"v_{{{J}}}(t)={vc}(t)+{q[1]}\\,i_{{{J}}}(t)", f"{i}=\\frac{{{v}-{vc}[m-1]}}{{{q[1]}+\\frac{{h}}{{{q[0]}}}}}", f"{vc}[m]={vc}[m-1]+\\frac{{h}}{{{q[0]}}}\\,{i}"]
         if k == "D": r = [f"{i}=" + cases((f"\\dfrac{{{v}-{q[0]}\\,(1-{q[1]}\\cdot {q[2]})}}{{{q[1]}}}", f"$\\text{{if }}{v}>{q[0]}"), (f"{q[2]}\\,{v}", "else (blocks)"))]
         if k == "S": r = [f"{i}=" + cases((f"\\dfrac{{{v}}}{{{q[0]}}}", f"$\\text{{if }}{c}>{q[2]}"), (f"{q[1]}\\,{v}", "else (open)"))]
@@ -176,18 +185,19 @@ def sci(x):
     if x < 1e-15: return "&lt; 10<sup>−15</sup>"
     m, e = f"{x:.0e}".split("e"); return ("" if m == "1" else m + "·") + f"10<sup>{int(e)}</sup>".replace("-", "−")
 def tab(head, rows, cls=""): return f'<table class="{cls}"><thead><tr>' + "".join(f"<th>{x}</th>" for x in head) + "</tr></thead><tbody>" + "".join("<tr>" + "".join(f"<td>{x}</td>" for x in q) + "</tr>" for q in rows) + "</tbody></table>"
-SHOW = {"Relay": "Relay with hysteresis", "ZeroOrderHold": "Zero-Order Hold", "DiscreteIntegrator": "Discrete-Time Integrator", "DiscreteFir": "Discrete FIR Filter", "TransferFcn": "Transfer Fcn", "Lookup_n-D": "1-D Lookup Table", "Sin": "Sine Wave", "Saturate": "Saturation", "Logic": "Logical Operator", "RelationalOperator": "Relational Operator", "ToWorkspace": "To Workspace", "DataTypeConversion": "Data Type Conversion", "UnitDelay": "Unit Delay", "Inport": "In1", "Outport": "Out1", "Sum": "Add"}
+SHOW = {"Relay": "Relay with hysteresis", "ZeroOrderHold": "Zero-Order Hold", "DiscreteIntegrator": "Discrete-Time Integrator", "DiscreteFir": "Discrete FIR Filter", "TransferFcn": "Transfer Fcn", "Lookup_n-D": "1-D Lookup Table", "Sin": "Sine Wave", "Saturate": "Saturation", "Logic": "Logical Operator", "RelationalOperator": "Relational Operator", "ToWorkspace": "To Workspace", "DataTypeConversion": "Data Type Conversion", "UnitDelay": "Unit Delay", "DiscreteFilter": "Discrete Filter", "Step": "Step", "Inport": "In1", "Outport": "Out1", "Sum": "Add"}
 RULES = [("Gain", r"y=K\,u", {"Gain"}), ("Add", r"y=\pm u_1\pm u_2", {"Sum"}), ("Product", r"y=u_1\cdot u_2\quad\text{or}\quad y=u_1/u_2", {"Product"}), ("Abs, Sqrt", r"y=|u|,\qquad y=\sqrt u", {"Abs", "Sqrt"}), ("Saturation", r"y=\min(\max(u,\,L),\,U)", {"Saturate"}), ("Switch", r"y=u_1\text{ if }u_2\ne 0\text{, else }u_3", {"Switch"}),
  ("Relational Operator, Compare To Constant", r"y=\mathbb I(\text{condition})\in\{0,1\}", {"RelationalOperator", "Compare To Constant"}), ("Logical Operator", r"\text{AND }y=u_1\land u_2,\quad \text{OR }y=u_1\lor u_2,\quad \text{NOT }y=\lnot u", {"Logic"}), ("Relay", r"q[n]=1\text{ if }u\ge U_{\rm on},\ 0\text{ if }u\le U_{\rm off},\text{ else }q[n-1]", {"Relay"}),
- ("Unit Delay", r"y[n]=u[n-1]", {"UnitDelay"}), ("Zero-Order Hold", r"y[n]=u(t)\big|_{t=nT_s}", {"ZeroOrderHold"}), ("Quantizer", r"y=\Delta\cdot\operatorname{round}(u/\Delta)", {"Quantizer"}), ("Discrete-Time Integrator, Forward Euler, with reset", r"y[n]=0\text{ in a reset, else }x[n];\qquad x[n+1]=y[n]+T_s\,u[n]", {"DiscreteIntegrator"}),
+ ("Unit Delay", r"y[n]=u[n-1]", {"UnitDelay"}), ("Delay", r"y[m]=u[m-N]", {"Delay"}), ("Repeating Sequence Stair", r"\text{one value of the list in every step, then again from the start}", {"Repeating Sequence Stair"}), ("Zero-Order Hold", r"y[n]=u(t)\big|_{t=nT_s}", {"ZeroOrderHold"}), ("Quantizer", r"y=\Delta\cdot\operatorname{round}(u/\Delta)", {"Quantizer"}), ("Discrete-Time Integrator, Forward Euler, with reset", r"y[n]=0\text{ in a reset, else }x[n];\qquad x[n+1]=y[n]+T_s\,u[n]", {"DiscreteIntegrator"}),
  ("Discrete FIR Filter (moving mean)", r"y[n]=\frac1N\sum_{i=0}^{N-1}u[n-i]", {"DiscreteFir"}), ("Transfer Fcn, first order", r"H(s)=\frac{1}{\tau s+1}\ \Rightarrow\ y[m+1]=e^{-h/\tau}y[m]+(1-e^{-h/\tau})\,u[m]", {"TransferFcn"}), ("1-D Lookup Table", r"\text{straight line between the points, constant outside}", {"Lookup_n-D"}),
+ ("Discrete Filter, second order", r"y[k]=b_0u[k]+b_1u[k-1]+b_2u[k-2]-a_1y[k-1]-a_2y[k-2]", {"DiscreteFilter"}), ("Nonlinear Inductor", r"v=N\frac{d\varphi}{dt}\ \Rightarrow\ \varphi[m]=\varphi[m-1]+\frac hN v[m],\qquad i=\operatorname{table}(\varphi)", {"Nonlinear Inductor"}),
  ("Resistor", r"i=v/R", {"Resistor"}), ("Inductor", r"v=L\frac{di}{dt}\ \Rightarrow\ i[m]=i[m-1]+\frac hL v[m]", {"Inductor"}), ("Capacitor", r"i=C\frac{dv}{dt}\ \Rightarrow\ v[m]=v[m-1]+\frac hC i[m]", {"Capacitor"}), ("Node", r"\sum i=0\text{ at every inner node}", {"Resistor"})]
 
 
 def annex(tag):
     M = ek.load(tag); D, runs = results(tag); rolemod = __import__("blocks_" + tag); order = {"UP_Utility_Grid": 0}; M.sort(key=lambda m: (order.get(m.name, 9 if m.name.startswith("DOWN") else 1), m.name))
     role = {}
-    for mod, rows in (getattr(rolemod, "R", {}).items() if hasattr(rolemod, "R") else ((k, [r for _, _, R in v for r in R]) for k, v in rolemod.C.items())):
+    for mod, rows in (getattr(rolemod, "R", {}).items() if hasattr(rolemod, "R") else ((k, [r for *_, R in v for r in R]) for k, v in rolemod.C.items())):
         for r in rows:
             for n in r[0].split(","): role.setdefault((mod, n.strip()), r[1])
     for r in getattr(rolemod, "LOGIC", []): [role.setdefault(("N6_Lockout_Brownout_Dropout", n.strip()), r[1]) for n in r[0].split(",")]
@@ -196,8 +206,10 @@ def annex(tag):
     for m in M:
         for b in m.B.values():
             if b.get("T"): rate[round(b["T"] * 1e9)] = b["T"]
-    let = dict(zip(sorted(rate), "m n q k".split() if len(rate) == 4 else "m n k".split())); assert len(rate) <= 4, rate
+    if M[0].step: rate[round(M[0].step * 1e9)] = M[0].step
+    let = dict(zip(sorted(rate), ("m q n k" if tag == "T03" else "m n q k").split() if len(rate) == 4 else "m n k".split())); assert len(rate) <= 4, rate
     names = {"m": ("Ts_sim", "solver step of the circuit, also called h"), "n": ("Ts_ctrl", "controller step"), "k": ("Ts_rms", "samples for the RMS value"), "q": ("Ts_m", "samples of the power meter")}
+    if tag == "T03": names.update(k=("Ts_v", "step of the voltage loop"), q=("Ts_log", "step of the recorders"), n=("Ts_ctrl", "controller step, one switching cycle"))
     T, H = [], []                                                                   # formulas, page
     def f(x, d=True): T.append((x, d)); return f"\x00{len(T) - 1}\x00"
     w = H.append; steps = sum(r["steps"] for r in runs); nres = sum(len(m["rows"]) for m in runs[0]["modules"]); bad = [(k, q) for k, q in D.items() if q["rel"] > 1e-5]
@@ -247,12 +259,15 @@ def annex(tag):
                 lines = ["".join(q[a:a + 5]) for a in range(0, len(q), 5)]; lines[0] = lines[0].lstrip("+"); r.append(f"&{x.node[n]}:\\quad " + "\\\\&\\qquad\\ ".join(lines) + "=0")
             w(f'<div class="eq"><div class="who"><b>{len(m.inner)} node{"s" if len(m.inner) > 1 else ""}</b><span>Kirchhoff, all at step m</span></div><div class="fx">{f(stack(*r))}<p>solved together with the equations of the parts; the potentials of the ports are given</p></div><div class="nr">({c - 3}.{no[0]})</div></div>')
         if x.state: w("<h4>States at the start</h4>" + tab(["State", "Block", "Value", "Meaning"], [[f(a, False), f"<code>{n}</code>", f(v, False), z] for a, n, v, z in x.state], "eqs"))
-        pr = []
+        pr = []; fields = {(z["block"].split("/")[-1], z["param"]): z["mask"] for z in json.loads((HERE / tag / "model_settings.json").read_text(encoding="utf-8")) if z["block"].split("/")[-2] == tn}
         for q in m.mask:
             use = {}
             for n, b in m.B.items():
                 for z in b["par"].values():
-                    if re.search(rf"(?<![\w.]){re.escape(q['name'])}(?!\w)", z["value"]) and (z["param"] not in ("R", "Ron") if b["kind"] != "Resistor" else z["param"] == "R"): use.setdefault(prompt.get((tn, n, z["param"]), z["param"]), []).append(n)
+                    if re.search(rf"(?<![\w.]){re.escape(q['name'])}(?!\w)", z["value"]) and (z["param"] not in ("R", "Ron") if b["kind"] != "Resistor" else z["param"] == "R"): use.setdefault(prompt.get((tn, n, z["param"]), {"ron": "On resistance"}.get(z["param"], z["param"])), []).append(n)
+            if not use:                                                             # a value that only the recorders use
+                for (_, n, z), t in prompt.items():
+                    if _ == tn and n in m.B and m.B[n]["type"] == "ToWorkspace" and q["name"] in fields.get((n, z), "").split(","): use.setdefault(t, []).append(n)
             assert use, (tn, q["name"]); v = eval_(q["value"], val); u = re.search(r"\(([^()]*(?:\([^()]*\))?[^()]*)\)$", q["prompt"]); un = u[1] if u else ""
             pr.append([f(sym(q["name"]), False), f"<code>{q['name']}</code>", f"<code>{escape(q['value'])}</code>", f"{show(v)} {UNITS.get(un, un)}", "; ".join(f"<b>{', '.join(dict.fromkeys(b))}</b>: {p}" for p, b in use.items())])
         if pr: w("<h4>Symbols, mask names and block fields</h4>" + tab(["Symbol", "Mask name", "Value", "Number", "Block: field"], pr, "par"))
@@ -264,19 +279,22 @@ def annex(tag):
     return "<style>" + css + CSS + "</style><div class=\"annex\">" + page + "</div>"
 
 
-UNITS = {"ohm": "Ω", "-": "", "A^2*s": "A²s", "W/(V*s)": "W/(V·s)", "deg": "°", "A^2": "A²"}
+UNITS = {"ohm": "Ω", "-": "", "A^2*s": "A²s", "W/(V*s)": "W/(V·s)", "deg": "°", "A^2": "A²", "1/(A*s)": "1/(A·s)", "C": "°C"}
 def eval_(e, val):
-    e2 = re.sub(r"\b(Fe|AcIn|Down|Specs|SimCtrl|Boost|Ctrl|Grid)\.(\w+)", lambda z: f"val['{z[1]}']['{z[2]}']", e).replace("^", "**")
+    e2 = re.sub(r"\b(Fe|Pfc|AcIn|Down|Specs|SimCtrl|Boost|Ctrl|Grid)\.(\w+)", lambda z: f"val['{z[1]}']['{z[2]}']", e).replace("^", "**")
     try: return eval(e2, {"val": val, "pi": 3.141592653589793, "double": float})
     except Exception: return e
 def show(v):
-    if isinstance(v, list): return "[" + ", ".join(show(q) for q in v) + "]"
+    if isinstance(v, list): return f"{len(v)} values, {show(min(v))} to {show(max(v))}" if len(v) > 12 else "[" + ", ".join(show(q) for q in v) + "]"      # written out, a long list is wider than the page
     if isinstance(v, str): return escape(v)
     if v == 0 or 1e-2 <= abs(v) < 1e5: return f"{v:.5g}"
     m, e = f"{v:.3e}".split("e"); m = m.rstrip("0").rstrip("."); return (f"{m}·" if m != "1" else "") + f"10<sup>{int(e)}</sup>".replace("-", "−")
 NOTE = {"T01": """<div class="box"><p><b>Why two modules show a larger number.</b> In [N5] the value before the A/D converter differs by about one millionth. At one moment of run A, 9.846 ms, this value lies almost exactly between two steps of the converter, so the model and the equation round to different sides. The result is one converter step, 0.22 V, for two samples.
 In the grid module the plug contact has only 1 mΩ. During the 2 kV surge a difference of 0.37 mV between model and equation is therefore already 0.37 A.</p></div>""",
  "T02": """<div class="box"><p><b>Found while comparing.</b> The Thyristor block has a field for the holding current, 0.05 A. In these runs it had no effect: the thyristor conducted until its current reached 0 A, not 0.05 A. Equation (5.31) follows the model. A real thyristor turns off a little earlier, when its current falls below the holding current.</p></div>"""}
+NOTE["T03"] = """<div class="box"><p><b>Two kinds of larger numbers.</b> In run 5 some voltages of [N1] differ by 0.010 V in the very first solver step. In all other 11 699 steps they are equal. It is the step from the start values into the running circuit; why the model starts 0.010 V away was not examined further. The other case is a wire without current: in runs 3, 4 and 6 the link J11 of [N1] is open, so the resistor R_L1 carries less than a millionth of an ampere. The difference there is smaller than 10<sup>−11</sup> A. This is the rounding of the computer, divided by a very small peak value.</p></div>
+<p><b>Is every block really tested?</b> A comparison is worth nothing if a signal never moves. So the runs were chosen until every signal changes at least once: both trips, the latch, the pause at 415 V, the soft start, both halves of the mains, and the test signal. Only the constants stay constant.</p>
+<p><b>The start is shortened.</b> In runs 1 to 4 and 6 topic 1 releases the PFC as soon as it has measured 1 V, and each run begins 0.4 ms before a zero crossing. This saves 240 ms of simulation. The equations of topic 3 do not change by it.</p>"""
 CSS = """
 .katex { font-size: 1.04em; } .katex-display { margin: 0; text-align: left; } .katex-display > .katex { text-align: left; white-space: normal; } .annex h4 { font-size: 11pt; margin: 4.5mm 0 1.5mm; color: #1c2430; break-after: avoid; }
 .eq { display: grid; grid-template-columns: 34mm 1fr 19mm; gap: 3mm; border-top: 1px solid #dbe2ea; padding: 1.7mm 0; break-inside: avoid; align-items: center; }

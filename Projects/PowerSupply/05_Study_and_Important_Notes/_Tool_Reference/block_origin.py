@@ -41,3 +41,34 @@ ORIGIN = {
  "Fe.R_sr": "[22e-3|Ω] · 1.45; value at 25 °C by the factor when hot (assumed)", "Fe.G_sr": "# assumed, 1 / 10 MΩ", "Fe.V_th": "# assumed, gate threshold", "Fe.V_bd": "# assumed, body diode", "Fe.R_bd": "# assumed, body diode", "Fe.V_g_on": "# choice, outside the zero crossing", "Fe.V_g_off": "# choice, 5 V below V_g_on",
  "Down.R_test": "# choice, load of the comparison", "Down.P_cp*(Down.load_kind==3)": "# 0, only for load 3: then P_cp = 1041.7 W", "Down.V_cp_lo": "# choice, no division by zero", "Down.V_cp_hi": "# never reached", "double(Down.load_kind==1)": "# 1 when the PFC is the load", "double(Down.load_kind==2)": "# 1 when R_TEST is the load",
 }
+
+TOPIC = {"T03": {
+ "SimCtrl.Ts_sim": "[SimCtrl.Ts_ctrl|s] / 200; 200 solver steps in one switching cycle", "SimCtrl.Ts_log": "5 · [SimCtrl.Ts_sim|s]; 40 stored points in one cycle", "Down.V_bus0": "# 0 = empty; most tests start with 400 V",
+ "Down.P_t": "# two times that cover every run; test G writes load steps here", "Down.P_w": "[1000|W] / 0.96; LLC power by its efficiency",
+ **{f"double(Pfc.mode=={k})": f"# 1 when Pfc.mode is {k}, else 0" for k in range(1, 6)},
+ # power path
+ "Pfc.R_link": "# assumed, closed link", "Pfc.G_link": "# assumed, 1 / 1 GΩ", "Pfc.V_gate": "# register, V_drv", "Pfc.V_th": "# choice, half of the gate voltage", "Pfc.G_off": "# assumed, 1 / 10 MΩ", "Pfc.V_bd": "# assumed, body diode", "Pfc.R_bd": "# assumed, body diode",
+ "Pfc.N_1": "# register, N_pfc", "Pfc.i_tab": "# 0 to 60 A in steps of 0.5 A", "Pfc.phi_tab": "# sum of L(i) · 0.5 A, divided by 48 turns, see 5.1", "Pfc.R_L1": "1.724e-8 · (1 + 0.00393 · 80) · 48 · 0.0894 / (π / 4 · 0.0018²); copper at 100 °C, 48 turns of 89.4 mm, wire 1.8 mm",
+ "Pfc.V_f": "# SiC diode at 125 °C, register V_f_sic", "Pfc.R_f": "# SiC diode at 125 °C, register R_f_sic", "Pfc.Vf_D6": "# assumed, bypass diode", "Pfc.R_D6": "# assumed, bypass diode",
+ "Pfc.R_on": "[0.040|Ω] · (1 + 1.265 · 75 / 125); 40 mΩ at 25 °C, 2.265 times more at 150 °C, used here at 100 °C",
+ "Pfc.V_avg": "[Pfc.V_f|V] · [Pfc.I_Dav|A] / [Pfc.I_Lav|A]; D5 conducts only a part of the time", "Pfc.R_avg": "([Pfc.R_on|Ω] · ([Pfc.I_Q|A])² + [Pfc.R_f|Ω] · ([Pfc.I_D|A])²) / ([Pfc.I_L|A])²; same heat as Q1 and D5 together",
+ "Pfc.t_stuck": "# 1000 s = never; test H writes the time of the fault here",
+ # sizing meter
+ "Pfc.t_m": "# choice: a whole number of half cycles before the end of the run", "Pfc.T_min": "# choice, no division by zero", "Pfc.B_tab": "# the flux table divided by the core area of 360 mm²", "Pfc.T_hs": "# register, T_hs",
+ "Pfc.k_sw": "0.5 · [400|V] · ([34.57e-9|s] + [26.4e-9|s]) · [65e3|Hz]; the two crossing times are in 5.2", "Pfc.P_cap": "([12.6e-6|J] + [34e-9|C] · [400|V] − [5.2e-6|J]) · [65e3|Hz]; E_oss of Q1, charge and energy of D5",
+ "Pfc.R_thQ": "0.55 + 0.5; junction to case + pad (assumed)", "Pfc.R_thD": "1.38 + 0.5; junction to case + pad (assumed)",
+ # critical conduction, two phases, totem pole
+ "Pfc.L_3": "# choice, see 5.3", "Pfc.R_L3": "# assumed", "Pfc.K_3": "2 · [Pfc.L_3|H]; on-time = 2 · L3 · g", "Pfc.I_z": "# choice, zero current detected",
+ "Pfc.L_4": "2 · [Pfc.L_pk|H]; half the current, twice the inductance of L1 at the crest", "Pfc.R_4A": "# the same as L1", "Pfc.R_4B": "1.2 · [Pfc.R_4A|Ω]; 20 % more on purpose", "Pfc.K_bal": "2π · [300|Hz] · [Pfc.L_4|H] / [400|V] / 2; balance with 300 Hz (choice)",
+ "Pfc.L_5": "# the inductance of L1 at the crest", "Pfc.R_hf": "[0.040|Ω] · 1.4; 25 °C value by hot factor (assumed)", "Pfc.R_lf": "[0.020|Ω] · 1.45; 25 °C value by hot factor (assumed)", "Pfc.V_z5": "# choice, no gate near the zero crossing", "Pfc.n_dead": "round([150e-9|s] / [SimCtrl.Ts_sim|s]); 150 ns in solver steps",
+ # current loop
+ "Pfc.tri": "# 200 values: 0 in the middle of the on-time, up to 1, back to 0", "Pfc.tri_B": "# the same triangle, 100 steps later", "Pfc.Kp_i": "2π · [Pfc.f_ci|Hz] · [Pfc.L_pk|H] / [400|V] / √(1 + 0.1²); see 5.6", "Pfc.Ki_i": "[Pfc.Kp_i|1/A] · 2π · [Pfc.f_ci|Hz] / 10; corner of the controller at 300 Hz",
+ "Pfc.d_int": "# choice, the feedforward does the rest", "-Pfc.d_int": "# the same, negative", "Pfc.d_max": "# choice, the choke always gets time to discharge", "Pfc.V_lo": "# choice, no division by zero", "Pfc.V_hi": "# choice, never reached",
+ "Pfc.A_p": "# 0 = off; test F writes 0.002 or 0.006", "2*pi*Pfc.f_p": "# 2π · 500, 1000, 2000, 3000, 4500, 7000, 10,500 and 15,000 Hz; in rad/s",
+ # voltage loop
+ "Pfc.Ts_v": "10 · [SimCtrl.Ts_ctrl|s]; every tenth step, register N_outer", "Pfc.Kp_v": "# register, Kp_v400; see 5.7", "Pfc.Ki_v": "# register, Ki_v400; see 5.7", "Pfc.P_0": "# 0; most tests start with the final power",
+ "Pfc.nb": "1 / (1 + 0.04826); is the first number. Notch at 100 Hz, see 5.7", "Pfc.na": "# 1, then −1.899 and 0.9079, see 5.7", "Pfc.use_ff": "# 1 = divide by the measured mains voltage", "Pfc.V_fix": "# only used when use_ff is 0", "Pfc.V_rlo": "# choice, no division by zero", "Pfc.V_rhi": "# choice, never reached",
+ # start and protection
+ "Pfc.I_trip": "# register, I_pfc_trip", "Pfc.V_ovp": "# register, V400_ovp", "Pfc.V_soft": "# choice, between 400 V and 430 V", "Pfc.V_soft_ok": "# choice, 10 V below", "Pfc.S_ref": "([400|V] − [AcIn.V_pk_min|V]) / [Pfc.t_ramp|s]; from 120 V to 400 V in 100 ms",
+ "Pfc.n_trip": "[floor(500e-9/SimCtrl.Ts_sim)|steps] − 1; 500 ns in solver steps, one more sits in <code>last_step</code>",
+}}

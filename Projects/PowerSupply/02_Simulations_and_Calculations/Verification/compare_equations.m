@@ -16,8 +16,10 @@ for k = 1:numel(Q)
 end
 for r = runs
     S = base;  for i = 1:2:numel(L(r).set), n = strsplit(L(r).set{i}, '.');  S.(n{1}).(n{2}) = L(r).set{i+1}; end
+    if isfield(S, 'Pfc'), [S.SimCtrl, S.Pfc] = pfc_steps(S.SimCtrl, S.Pfc); end                                     % solver step and triangles for this run
     in = Simulink.SimulationInput(M);  for n = fieldnames(S)', in = in.setVariable(n{1}, S.(n{1})); end
-    tic;  o = sim(in.setModelParameter('SignalLogging', 'on', 'SignalLoggingName', 'logsout', 'SimscapeLogType', 'all', 'SimscapeLogName', 'parts', 'SimscapeLogLimitData', 'off', 'RelTol', '1e-7'));  assert(isempty(o.ErrorMessage), '%s', o.ErrorMessage);  ts = toc;
+    if ~strcmp(get_param(M, 'SolverType'), 'Fixed-step'), in = in.setModelParameter('RelTol', '1e-7'); end
+    tic;  o = sim(in.setModelParameter('SignalLogging', 'on', 'SignalLoggingName', 'logsout', 'SimscapeLogType', 'all', 'SimscapeLogName', 'parts', 'SimscapeLogLimitData', 'off'));  assert(isempty(o.ErrorMessage), '%s', o.ErrorMessage);  ts = toc;
     h = S.SimCtrl.Ts_sim;  t = (0:floor(S.SimCtrl.T_stop/h + 1e-6) - 1)'*h;  tic
     R = struct('run', L(r).name, 'about', L(r).about, 'step_us', h*1e6, 'steps', numel(t), 'T_stop', S.SimCtrl.T_stop, 'modules', {{}});
     for k = 1:numel(Q)
@@ -33,26 +35,27 @@ for r = runs
     end
     f = fopen(fullfile(out, sprintf('%s_equations_%s.json', tag, L(r).name)), 'w');  fwrite(f, jsonencode(R, 'PrettyPrint', true));  fclose(f);
     fprintf('RUN %s: %s, %d steps, model %.0f s, equations %.0f s\n', L(r).name, L(r).about, numel(t), ts, toc);
-    for m = R.modules, z = m{1}.rows;  e = [z.diff]./max([z.size], 1e-12);  [w, j] = max(e);  fprintf('  %-34s %3d results, largest difference %.2g of the peak value (%s, %.3g at %.4f ms)\n', m{1}.module, numel(z), w, z(j).name, z(j).diff, z(j).at_ms); end
+    for m = R.modules, z = m{1}.rows;  e = [z.diff]./max([z.size], 1e-12);  [w, j] = max(e);  fprintf('  %-34s %3d results, %3d of them never change in this run, largest difference %.2g of the peak value (%s, %.3g at %.4f ms)\n', m{1}.module, numel(z), sum([z.changes] == 0), w, z(j).name, z(j).diff, z(j).at_ms); end
 end
 end
 
-function T = judge(name, kind, a, b, t)                                 % a = model, b = equations
-d = abs(a - b);  d(isnan(d)) = inf;  [w, j] = max(d);  s = max(abs(a));
+function T = judge(name, kind, a, b, t)                                 % a = model, b = equations; a signal with several columns counts as one
+d = max(abs(a - b), [], 2);  a = max(abs(a), [], 2).*sign(a(:, 1));  d(isnan(d)) = inf;  [w, j] = max(d);  s = max(abs(a));
 T = struct('name', name, 'kind', kind, 'size', s, 'changes', sum(diff(a) ~= 0), 'steps_off', sum(d > 1e-6*max(s, 1e-9)), 'diff', w, 'at_ms', t(j)*1e3, 'rms_off', sqrt(mean(d.^2)));
 end
 function c = pairs(x),  if isempty(x), c = {}; elseif iscell(x) && ~iscell(x{1}) && size(x, 2) == 2, c = arrayfun(@(i) x(i, :), 1:size(x, 1), 'UniformOutput', false); else, c = cellfun(@(z) z(:)', x(:)', 'UniformOutput', false); end, end
 function v = value(e, S),  for n = fieldnames(S)', eval([n{1} ' = S.' n{1} ';']); end,  v = eval(e); end %#ok<EVLEQ>
 function y = wire(L, name, t)                                           % the last value written at or before each step
-s = L.getElement(name).Values;  d = double(squeeze(s.Data));  d = d(:);  k = [diff(s.Time) > 1e-12; true];  q = s.Time(k);  d = d(k);
-if isscalar(d), y = repmat(d, numel(t), 1); else, y = interp1(q, d, t + 1e-10, 'previous', 'extrap'); end
+s = L.getElement(name).Values;  d = double(squeeze(s.Data));  c = numel(d)/numel(s.Time);  if c == 1, d = d(:); elseif size(d, 1) ~= numel(s.Time), d = d'; end
+k = [diff(s.Time) > 1e-12; true];  q = s.Time(k);  d = d(k, :);
+if isscalar(q), y = repmat(d, numel(t), 1); else, y = interp1(q, d, t + 1e-10, 'previous', 'extrap'); end
 end
 function y = part(P, name, t)
 for w = strsplit(name, '.'), P = P.(w{1}); end,  s = P.series;  v = s.values;  y = interp1(s.time, v(:, 1), t + 1e-10, 'previous', 'extrap');
 end
 
 function [M, S, L] = settings(tag)
-e = @(n) evalin('base', n);
+e = @(n) evalin('base', n);  S0 = 1000/0.96;                       % W, full load
 switch tag
     case 'T01'
         evalin('base', 'init_AC_Mains_Input');  M = 'T01_AC_Mains_Input';  v = {'AcIn', 'Grid', 'Down', 'SimCtrl', 'Specs', 'Boost', 'Ctrl'};
@@ -68,6 +71,15 @@ switch tag
         L(4) = struct('name', '4', 'about', 'thyristor bridge, 90 degrees, 100 ohm', 'set', {[bench {'Fe.mode', 4}]});
         L(5) = struct('name', '5', 'about', 'active bridge, averaged PFC and bus', 'set', {[f {'Down.V_bus0', 370, 'Fe.mode', 5}]});
         L(6) = struct('name', '6', 'about', 'diode bridge, capacitor filter C_F, constant power', 'set', {[f {'Down.load_kind', 3, 'Fe.use_CF', 1, 'Fe.V_F0', 300, 'Down.V_bus0', 400}]});
+    case 'T03'
+        evalin('base', 'init_PFC_Stage');  M = 'T03_PFC_Stage';  v = {'AcIn', 'Grid', 'Fe', 'Pfc', 'Down', 'SimCtrl', 'Specs', 'Boost', 'Ctrl'};
+        f = {'AcIn.V_on', 1, 'AcIn.V_off', 0.5, 'AcIn.t_good', 1e-4, 'AcIn.t_pfc', 1e-4, 'Down.V_bus0', 400, 'Grid.phase', pi - 2*pi*50*4e-4, 'Grid.V_vec', [91 91], 'Pfc.P_0', 1089, 'Pfc.use_ff', 0, 'Pfc.V_fix', 85, 'Pfc.t_m', 1e-3, 'SimCtrl.T_stop', 1.6e-3};      % zero crossing after 0.4 ms, then the relay closes and the PFC starts at once
+        L = struct('name', '1', 'about', 'boost stage switched, started at the zero crossing; then the PWM is stuck at 1 and the current trip works', 'set', {[f {'Pfc.t_stuck', 1.4e-3, 'SimCtrl.T_stop', 2.2e-3}]});
+        L(2) = struct('name', '2', 'about', 'critical conduction, 250 W; the limit of the voltage trip is lowered to 400.05 V, so it trips', 'set', {[f {'Pfc.mode', 2, 'Pfc.P_0', 250, 'Down.P_w', [0 0], 'Pfc.V_ovp', 400.05}]});
+        L(3) = struct('name', '3', 'about', 'two phases with balance loop', 'set', {[f {'Pfc.mode', 3}]});
+        L(4) = struct('name', '4', 'about', 'totem pole without bridge, N positive', 'set', {[f {'Pfc.mode', 4, 'Fe.mode', 0}]});
+        L(6) = struct('name', '6', 'about', 'totem pole without bridge, L positive', 'set', {[f {'Pfc.mode', 4, 'Fe.mode', 0, 'Grid.phase', -2*pi*50*4e-4}]});
+        L(5) = struct('name', '5', 'about', 'averaged stage: soft start at 230 V, full load, load lost, pause at 415 V, test signal on', 'set', {{'AcIn.t_good', 1e-4, 'AcIn.t_pfc', 1e-4, 'Down.V_bus0', 325, 'Grid.V_vec', [232 232], 'Pfc.mode', 5, 'SimCtrl.N_sim', 2, 'Pfc.A_p', 0.002, 'Down.P_t', [0 .04 .04001 .06 .06001 9], 'Down.P_w', S0*[0 0 1 1 0 0], 'SimCtrl.T_stop', 0.09}});
 end
 for n = v, S.(n{1}) = e(n{1}); end
 end

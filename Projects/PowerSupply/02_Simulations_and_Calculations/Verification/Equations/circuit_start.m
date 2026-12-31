@@ -3,6 +3,7 @@ function N = circuit_start(parts, ports, h)
 %   parts  one row for each part: name, kind, node +, node -, values. Kinds and their equations:
 %     'R'   R              i = v/R
 %     'L'   L r g i0       v = r*iL + L*diL/dt,   i = iL + g*v
+%     'K'   N G i0, tables i and phi   v = N*dphi/dt,   iL = table(phi),   i = iL + G*v           (choke whose inductance falls with the current)
 %     'C'   C r v0         v = vc + r*i,          i = C*dvc/dt
 %     'D'   Vf Ron Goff    v > Vf: i = (v - Vf*(1 - Ron*Goff))/Ron,  else i = Goff*v
 %     'S'   Rc Go limit    command > limit: i = v/Rc,  else i = Go*v                                  (command)
@@ -22,5 +23,5 @@ for k = 1:numel(E)
     if iscell(E(k).q), E(k).q = [E(k).q{:}]; end
 end
 n = numel(E);  N = struct('E', E, 'node', {node}, 'np', numel(ports), 'p', p, 'two', two, 'h', h, 'first', true, 'on', zeros(1, n), 'x', zeros(n, 2), 'v', zeros(1, n), 'i', zeros(1, n), 'v2', zeros(1, n), 'i2', zeros(1, n), 'e', zeros(1, numel(node)), 'inv', containers.Map());
-for k = 1:n, if E(k).kind == 'L', N.x(k, 1) = E(k).q(4); elseif E(k).kind == 'C', N.x(k, 1) = E(k).q(3); end, end
+for k = 1:n, if E(k).kind == 'L', N.x(k, 1) = E(k).q(4); elseif E(k).kind == 'K', N.x(k, 1) = E(k).q(3);  N.on(k) = 1; elseif E(k).kind == 'C', N.x(k, 1) = E(k).q(3); end, end
 end

@@ -1,13 +1,15 @@
 function K = model_kit()
-%MODEL_KIT  Tools of the build scripts, from topic 2 on: K.sub, K.msk, K.b, K.port, K.sig, K.net, K.one, K.dti, K.place_names, K.out, K.colour.
+%MODEL_KIT  Tools of the build scripts, from topic 2 on: K.sub, K.msk, K.b, K.port, K.sig, K.net, K.way, K.tags, K.one, K.dti, K.place_names, K.out, K.colour.
 %   The same tools as inside build_T01_AC_Mains_Input.m. Block paths come from docs/02_Simscape_Block_Map.md.
 %     sub(system, name, position, colour)                         new subsystem
 %     b(system, kind, name, x, y, 'Parameter', 'value', ...)      one block with its centre at x, y
 %     port(system, name, side, x, y)                              electrical connection port
 %     sig(system, {'from/1', 'to/1'; ...})                        signal lines
 %     net(system, 'R1.L1', 'C1.R1', 'PORT')                       electrical lines
+%     way(system, 'from/1', 'to/1', [x y; ...])                   one line with its corner points; 'block.R1' = electrical terminal
+%     tags(system)                                                makes the tags wide enough for their text
 %     msk(system, about, {name, prompt, unit, struct field; ...}) mask; every struct field moves into the mask
-K = struct('sub', @sub, 'msk', @msk, 'b', @b, 'port', @port, 'sig', @sig, 'net', @net, 'one', @one, 'dti', @dti, 'place_names', @place_names, 'out', @out_, 'colour', @colour);
+K = struct('sub', @sub, 'msk', @msk, 'b', @b, 'port', @port, 'sig', @sig, 'net', @net, 'way', @way, 'tags', @tags, 'one', @one, 'dti', @dti, 'place_names', @place_names, 'out', @out_, 'colour', @colour);
 end
 
 function p = out_(h, k),  p = get_param(h.Outport(k), 'Position');  end
@@ -41,7 +43,7 @@ for k = 1:numel(B)
             n = regexprep(w, ['(?<![\w.])' regexptranslate('escape', q{i,4}) '(?!\w)'], q{i,1});  used(i) = used(i) | ~strcmp(n, w);  w = n;
         end
         if ~strcmp(v, w), set_param(B{k}, f{1}, w); end
-        assert(isempty(regexp(w, '(?<![\w.])(AcIn|Grid|Fe|Down|SimCtrl|Specs|Boost|Ctrl)\.\w', 'once')), '%s, %s = %s is not in the mask', B{k}, f{1}, w);
+        assert(isempty(regexp(w, '(?<![\w.])(AcIn|Grid|Fe|Pfc|Down|SimCtrl|Specs|Boost|Ctrl)\.\w', 'once')), '%s, %s = %s is not in the mask', B{k}, f{1}, w);
     end
 end
 assert(all(used), '%s: mask parameter %s is not used inside', name, strjoin(q(~used, 1)', ', '));
@@ -69,6 +71,9 @@ q = {'res', 'ee_lib/Passive/Resistor', 40 20 'orange';  'cap', 'ee_lib/Passive/C
      'cmp', ['simulink/Logic and Bit' NL 'Operations/Compare' NL 'To Constant'], 62 30 'grey';  'and4', ['simulink/Logic and Bit' NL 'Operations/Logical' NL 'Operator'], 34 110 'grey';  'and2', ['simulink/Logic and Bit' NL 'Operations/Logical' NL 'Operator'], 30 36 'grey'
      'and3', ['simulink/Logic and Bit' NL 'Operations/Logical' NL 'Operator'], 30 60 'grey';  'not', ['simulink/Logic and Bit' NL 'Operations/Logical' NL 'Operator'], 30 24 'grey';  'ne', ['simulink/Logic and Bit' NL 'Operations/Relational' NL 'Operator'], 30 30 'grey';  'switch', 'simulink/Signal Routing/Switch', 34 60 'grey'
      'conv', 'simulink/Signal Attributes/Data Type Conversion', 34 24 'grey'
+     'nlind', 'ee_lib/Passive/Nonlinear Inductor', 50 20 'orange';  'stair', ['simulink/Sources/Repeating' NL 'Sequence' NL 'Stair'], 44 30 'green';  'dfilt', 'simulink/Discrete/Discrete Filter', 60 36 'green';  'ndelay', 'simulink/Discrete/Delay', 34 30 'grey'
+     'gt', ['simulink/Logic and Bit' NL 'Operations/Relational' NL 'Operator'], 30 30 'green';  'or2', ['simulink/Logic and Bit' NL 'Operations/Logical' NL 'Operator'], 30 36 'grey'
+     'goto', 'simulink/Signal Routing/Goto', 66 20 'yellow';  'from', 'simulink/Signal Routing/From', 66 20 'yellow'
      'in', 'simulink/Sources/In1', 30 14 'white';  'out', 'simulink/Sinks/Out1', 30 14 'white';  'log', 'simulink/Sinks/To Workspace', 74 24 'grey';  'scope', 'simulink/Sinks/Scope', 50 220 'grey'};
 k = find(strcmp(q(:,1), kind), 1);  w = q{k,3}/2;  h = q{k,4}/2;  o = find(strcmp(varargin, 'Orientation'));
 if ~isempty(o) && any(strcmp(varargin{o+1}, {'up', 'down'})), [w, h] = deal(h, w); end
@@ -81,6 +86,8 @@ switch kind
     case 'and3', set_param(p, 'Operator', 'AND', 'Inputs', '3', 'AllPortsSameDT', 'off');
     case 'not',  set_param(p, 'Operator', 'NOT', 'AllPortsSameDT', 'off');
     case 'ne',   set_param(p, 'Operator', '~=');
+    case 'gt',   set_param(p, 'Operator', '>');
+    case 'or2',  set_param(p, 'Operator', 'OR', 'Inputs', '2', 'AllPortsSameDT', 'off');
     case 'pdd',  set_param(p, 'Inputs', '*//');
     case 'switch', set_param(p, 'Criteria', 'u2 ~= 0');
     case 'log',  set_param(p, 'SaveFormat', 'Timeseries', 'MaxDataPoints', 'inf');
@@ -110,6 +117,25 @@ for k = 1:numel(varargin)
     if isscalar(t), h(k) = [ph.LConn ph.RConn]; elseif t{2}(1) == 'L', h(k) = ph.LConn(str2double(t{2}(2:end))); else, h(k) = ph.RConn(str2double(t{2}(2:end))); end
 end
 for k = 2:numel(h), add_line(sys, h(k-1), h(k), 'autorouting', 'smart'); end
+end
+
+function way(sys, from, to, c)
+q = {from, to};  z = zeros(2);
+for k = 1:2
+    t = strsplit(q{k}, {'/', '.'});  ph = get_param([sys '/' t{1}], 'PortHandles');
+    if contains(q{k}, '/'), s = {'Outport', 'Inport'};  g = ph.(s{k});  n = str2double(t{2}); else, g = ph.([t{2}(1) 'Conn']);  n = str2double(t{2}(2:end)); end
+    z(k, :) = get_param(g(n), 'Position');
+end
+if isscalar(c), c = [c z(1,2); c z(2,2)]; end                          % one number = the place of the vertical piece
+add_line(sys, [z(1,:); c; z(2,:)]);
+end
+
+function tags(sys)
+for t = {'Goto', 'From'}
+    for g = find_system(sys, 'LookUnderMasks', 'all', 'SearchDepth', 1, 'BlockType', t{1})'
+        p = get_param(g{1}, 'Position');  w = max(p(3) - p(1), 7.4*numel(get_param(g{1}, 'GotoTag')) + 30);  if t{1}(1) == 'G', p(3) = p(1) + w; else, p(1) = p(3) - w; end, set_param(g{1}, 'Position', p);
+    end
+end
 end
 
 function place_names(mdl)

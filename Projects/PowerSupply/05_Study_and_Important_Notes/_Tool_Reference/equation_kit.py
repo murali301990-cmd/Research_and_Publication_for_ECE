@@ -12,19 +12,20 @@ OUT = HERE.parents[1] / "02_Simulations_and_Calculations/Verification/Equations"
 # part: letter for circuit_start, terminal + and - (or two pairs), terminal of the command, terminal of the result, names in the Simscape log, fields for circuit_start
 PART = {
  "Resistor": ("R", ["L1", "R1"], None, None, ["p", "n"], ["R"]), "Inductor": ("L", ["L1", "R1"], None, None, ["p", "n"], ["l", "r", "g", "i_L"]), "Capacitor": ("C", ["L1", "R1"], None, None, ["p", "n"], ["c", "r", "vc"]),
+ "Nonlinear Inductor": ("K", ["L1", "R1"], None, None, ["p", "n"], ["Nw", "G_parasitic", "i_L0", "current_data", "magnetic_flux_data"]),
  "Diode": ("D", ["L1", "R1"], None, None, ["p", "n"], ["Vf", "Ron", "Goff"]), "SPST Switch": ("S", ["L2", "R1"], "L1", None, ["p", "n"], ["R_closed", "G_open", "Threshold"]),
  "Fuse": ("F", ["L1", "R1"], None, None, ["p", "n"], ["R_closed", "G_open", "I2t", "I_rated"]), "Varistor": ("Z", ["L1", "R1"], None, None, ["p", "n"], ["vclamp", "ron", "roff", "c", "rseries"]),
  "MOSFET (Ideal, Switching)": ("Q", ["R1", "R2"], "L1", None, ["D", "S"], ["Rds", "Goff", "Vth", "diode_Vf", "diode_Ron", "diode_Goff"]), "Thyristor (Piecewise Linear)": ("T", ["R1", "R2"], "L1", None, ["A", "K"], ["Vf", "Ron", "Goff", "Vgt", "Ih"]),
  "Controlled Current Source": ("I", ["R2", "L1"], "R1", None, ["tail", "head"], []), "Controlled Voltage Source": ("V", ["L1", "R2"], "R1", None, ["p", "n"], []),
  "Current Sensor": ("A", ["L1", "R2"], None, "R1", ["p", "n"], []), "Voltage Sensor": ("U", ["L1", "R2"], None, "R1", ["p", "n"], []),
  "Ideal Transformer": ("X", ["L1", "L2", "R1", "R2"], None, None, ["p1", "n1", "p2", "n2"], ["n"]), "Mutual Inductor": ("M", ["L1", "L2", "R1", "R2"], None, None, ["p1", "n1", "p2", "n2"], ["L1", "L2", "k", "r", "g"])}
-CURRENT = {"Q": "ids", "T": "iak", "A": "i1", "X": "i1"}; VOLT = {"Q": "vds", "T": "vak", "X": "v1"}
+CURRENT = {"K": "inductor.i", "Q": "ids", "T": "iak", "A": "i1", "X": "i1"}; VOLT = {"K": "inductor.v", "Q": "vds", "T": "vak", "X": "v1"}
 SILENT = {"Electrical Reference"}
-STATE = {"TransferFcn", "UnitDelay", "DiscreteIntegrator"}                         # the output of this step does not need the input of this step
+STATE = {"TransferFcn", "UnitDelay", "Delay", "DiscreteIntegrator"}                         # the output of this step does not need the input of this step
 CMP = {"~=": "~=", "==": "==", ">": ">", ">=": ">=", "<": "<", "<=": "<="}
 
 
-UNIT = {"": "", "1": "", "Ohm": "", "V": "", "A": "", "F": "", "H": "", "1/Ohm": "", "S": "", "A^2*s": "", "s": "", "W": "", "nF": "*1e-9", "uF": "*1e-6", "pF": "*1e-12", "mH": "*1e-3", "uH": "*1e-6", "mOhm": "*1e-3", "kOhm": "*1e3", "MOhm": "*1e6"}
+UNIT = {"": "", "1": "", "Ohm": "", "V": "", "A": "", "F": "", "H": "", "Wb": "", "1/Ohm": "", "S": "", "A^2*s": "", "s": "", "W": "", "nF": "*1e-9", "uF": "*1e-6", "pF": "*1e-12", "mH": "*1e-3", "uH": "*1e-6", "mOhm": "*1e-3", "kOhm": "*1e3", "MOhm": "*1e6"}
 def scaled(v, unit):
     """Value in SI units; an unknown unit stops the run."""
     assert unit in UNIT, f"unit {unit}"; return v + UNIT[unit]
@@ -32,7 +33,8 @@ def lst(x): return x if isinstance(x, list) else [x]
 
 
 class Module:
-    def __init__(s, raw):
+    def __init__(s, raw, step=0):
+        s.step = step                                                          # fixed-step model: blocks with this sample time run in every step
         s.name, s.path = raw["module"], raw["path"]; q = raw["mask"]; n = len(q) // 3
         s.mask = [dict(name=q[i], prompt=q[n + i], value=q[2 * n + i]) for i in range(n)]; s.names = {m["name"] for m in s.mask}
         s.B = {b["name"]: dict(b, par={p["param"]: p for p in lst(b["par"])}, kind=b["lib"].split("/")[-1]) for b in raw["blocks"]}
@@ -78,6 +80,7 @@ class Module:
             if b["type"] in ("ZeroOrderHold", "UnitDelay", "DiscreteIntegrator") and v and v["number"]: b["T"] = lst(v["number"])[0]
             elif b["type"] == "Constant" or t[0] is None: b["T"] = None
             else: b["T"] = t[0]
+            if b["T"] and b["T"] <= s.step * 1.001: b["T"] = 0
 
     def expr(s, v):
         """Field entry as MATLAB text, mask names from the struct p."""
@@ -103,11 +106,14 @@ class Module:
 
 
 # ---------------------------------------------------------------- MATLAB
+def wide(m, n):
+    """A sine block with several frequencies has one output for each of them."""
+    b = m.B.get(n); return bool(b) and b["type"] == "Sin" and len(lst(b["par"]["Frequency"]["number"])) > 1
 def code(m, n):
     """(lines for this step, lines after all outputs of this step, lines before the loop)"""
     b, ty, k = m.B[n], m.B[n]["type"], m.B[n]["kind"]; P = lambda x: m.P(n, x); y = f"o.{n}(n)"
     pn = {p["name"]: p["kind"] for p in m.parts}
-    def sig(x): return f"o.{x}(n)" if x not in pn else f"o.{x}__{'V' if pn[x] == 'U' else 'I'}(n)"
+    def sig(x): return f"o.{x}(n, :)" if wide(m, x) else f"o.{x}(n)" if x not in pn else f"o.{x}__{'V' if pn[x] == 'U' else 'I'}(n)"
     u = [sig(x) for x in m.inp(n)]
     log = {"~=": "~=", ">=": ">="}
     if ty == "Inport": return [f"{y} = in.{n}(n);"], [], []
@@ -116,6 +122,7 @@ def code(m, n):
     if ty == "Gain": return [f"{y} = ({P('Gain')})*{u[0]};"], [], []
     if ty == "Abs": return [f"{y} = abs({u[0]});"], [], []
     if ty == "Sqrt": return [f"{y} = sqrt({u[0]});"], [], []
+    if ty == "Sum" and len(u) == 1: assert P("Inputs") == "+"; return [f"{y} = sum({u[0]});"], [], []
     if ty == "Sum":
         q = P("Inputs").replace("|", ""); assert len(q) == len(u); return [f"{y} = " + "".join((c if i or c == "-" else "") + v for i, (c, v) in enumerate(zip(q, u))) + ";"], [], []
     if ty == "Product":
@@ -129,18 +136,26 @@ def code(m, n):
     if ty == "Saturate": return [f"{y} = min(max({u[0]}, {P('LowerLimit')}), {P('UpperLimit')});"], [], []
     if ty == "Quantizer": return [f"{y} = {P('QuantizationInterval')}*round({u[0]}/{P('QuantizationInterval')});"], [], []
     if ty in ("ZeroOrderHold", "DataTypeConversion"): return [f"{y} = {u[0]};"], [], []
+    if ty == "Sin" and wide(m, n): return [f"o.{n}(n, :) = {P('Amplitude')}*sin({P('Frequency')}*t(n) + {P('Phase')});"], [], [f"o.{n} = zeros(steps, numel({P('Frequency')}));"]
     if ty == "Sin": return [f"{y} = {P('Amplitude')}*sin({P('Frequency')}*t(n) + {P('Phase')});"], [], []
     if ty == "Step": return [f"if t(n) >= {P('Time')}, {y} = {P('After')}; else, {y} = {P('Before')}; end"], [], []
     if ty == "Lookup_n-D": T, V = P("BreakpointsForDimension1"), P("Table"); assert P("ExtrapMethod") == "Clip"; return [f"{y} = interp1({T}, {V}, min(max({u[0]}, {T}(1)), {T}(end)));"], [], []
     if ty == "UnitDelay": return [f"{y} = x.{n};"], [f"x.{n} = {u[0]};"], [f"x.{n} = {P('InitialCondition')};"]
+    if ty == "Delay": return [f"{y} = x.{n}(end);"], [f"x.{n} = [{u[0]}, x.{n}(1:end-1)];"], [f"x.{n} = zeros(1, {P('DelayLength')}) + {P('InitialCondition')};"]
+    if ty == "DiscreteFilter":
+        N, D = P("Numerator"), P("Denominator"); assert float(P("InitialStates")) == 0
+        return [f"{y} = ({N}(1)*{u[0]} + sum({N}(2:end).*x.{n}(1, :)) - sum({D}(2:end).*x.{n}(2, :)))/{D}(1);"], [f"x.{n} = [{u[0]}, x.{n}(1, 1:end-1); {y}, x.{n}(2, 1:end-1)];"], [f"x.{n} = zeros(2, numel({N}) - 1);"]
+    if k == "Repeating Sequence Stair": return [f"{y} = {P('OutValues')}(mod(round(t(n)/({P('tsamp')})), numel({P('OutValues')})) + 1);"], [], []
     if ty == "DiscreteFir":
         g = P("Coefficients"); return [f"x.{n} = [{u[0]}, x.{n}(1:end-1)];  {y} = sum(({g}).*x.{n});"], [], [f"x.{n} = zeros(1, numel({g}));"]
     if ty == "DiscreteIntegrator":
-        r, i0, T = P("ExternalReset"), P("InitialCondition"), P("SampleTime"); assert "Forward Euler" in b["par"]["IntegratorMethod"]["value"] and float(P("gainval")) == 1
+        r, i0, T = P("ExternalReset"), P("InitialCondition"), P("SampleTime"); ext = len(u) == 3; i0 = u[2] if ext else i0        # third input: start value from outside
+        assert "Forward Euler" in b["par"]["IntegratorMethod"]["value"] and float(P("gainval")) == 1
         c = {"level": f"{u[1]} ~= 0 || r.{n} ~= 0" if r == "level" else "", "either": f"n > 1 && {u[-1]} ~= r.{n}", "none": "false"}[r]
         lim = (lambda z: f"min(max({z}, {P('LowerSaturationLimit')}), {P('UpperSaturationLimit')})") if P("LimitOutput") == "on" else (lambda z: z)
+        if ext: c = f"n == 1 || {c}"; i0 = lim(i0)                              # the limits also hold for a start value from outside
         out = [f"if {c}, {y} = {i0}; else, {y} = x.{n}; end"]
-        return out, [f"x.{n} = {lim(f'{y} + ({T})*{u[0]}')};" + (f"  r.{n} = {u[1]};" if r != "none" else "")], [f"x.{n} = {i0};" + (f"  r.{n} = 0;" if r != "none" else "")]
+        return out, [f"x.{n} = {lim(f'{y} + ({T})*{u[0]}')};" + (f"  r.{n} = {u[1]};" if r != "none" else "")], [f"x.{n} = {'0' if ext else i0};" + (f"  r.{n} = 0;" if r != "none" else "")]
     if ty == "TransferFcn":
         N, D = P("Numerator"), P("Denominator"); return [f"{y} = f.{n}.C*x.{n};"], [f"x.{n} = f.{n}.A*x.{n} + f.{n}.B*{u[0]};"], [f"f.{n} = exact_step({N}, {D}, h);  x.{n} = zeros(size(f.{n}.B));"]
     if ty == "SubSystem" and k in ("PS-Simulink Converter", "Simulink-PS Converter"): return [f"{y} = {u[0]};"], [], []
@@ -187,7 +202,7 @@ def write(m, tag):
                 w(f"    if hit_{hits.index(t) + 1}(n)")
                 for g in grp:
                     for x in (g[2] if hold else [g[2]]): w("        " + x)
-                if hold: w("    else"); [w(f"        o.{g[0]}(n) = o.{g[0]}(n-1);") for g in grp]
+                if hold: w("    else"); [w(f"        o.{g[0]}(n, :) = o.{g[0]}(n-1, :);" if wide(m, g[0]) else f"        o.{g[0]}(n) = o.{g[0]}(n-1);") for g in grp]
                 w("    end")
             else:
                 for g in grp:
@@ -219,7 +234,7 @@ def table(m):
     for p in m.parts:
         k = p["kind"]
         if k != "U": c.append([f"i_{p['name']}", f"{p['name']}.{CURRENT.get(k, 'i')}" if k != "M" else f"{p['name']}.M.i1"])
-        if k in "RLCDSQTX": c.append([f"v_{p['name']}", f"{p['name']}.{VOLT.get(k, 'v')}"])
+        if k in "RLKCDSQTX": c.append([f"v_{p['name']}", f"{p['name']}.{VOLT.get(k, 'v')}"])
         if k == "M": c += [[f"i2_{p['name']}", f"{p['name']}.M.i2"], [f"v_{p['name']}", f"{p['name']}.M.v1"], [f"v2_{p['name']}", f"{p['name']}.M.v2"]]
         if k == "X": c += [[f"i2_{p['name']}", f"{p['name']}.i2"], [f"v2_{p['name']}", f"{p['name']}.v2"]]
     return dict(module=m.name, path=m.path, inports=[n for n in m.B if m.B[n]["type"] == "Inport"], ports=[[x, where[x]] for x in m.ports], given=[[f"i_{g}", f"{g}.i1"] for g in sorted(m.given)],
@@ -227,7 +242,11 @@ def table(m):
                 mask=[[q["name"], q["value"]] for q in m.mask], nodes=[[x, [f"{p['name']}.{l}.v" for p in m.parts for nd, l in zip(p["nodes"], p["log"]) if nd == x]] for x in m.ports + m.inner])
 
 
-def load(tag): return [Module(r) for r in json.loads((HERE / tag / "equations_net.json").read_text(encoding="utf-8"))]
+def step(tag):
+    """Solver step of a fixed-step model, 0 for a variable step."""
+    f = HERE / tag / "equations_solver.json"; q = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    return json.loads((HERE / tag / "model_values.json").read_text(encoding="utf-8"))["SimCtrl"]["Ts_sim"] if q.get("SolverType") == "Fixed-step" else 0
+def load(tag): h = step(tag); return [Module(r, h) for r in json.loads((HERE / tag / "equations_net.json").read_text(encoding="utf-8"))]
 
 
 if __name__ == "__main__":

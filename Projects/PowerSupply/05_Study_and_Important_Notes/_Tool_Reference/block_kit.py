@@ -25,7 +25,7 @@ def setup(tag):
 def run(name):
     if name not in M["runs"]:
         d = json.loads((HERE / M["tag"] / f"trace_{name}.json").read_text(encoding="utf-8")); L = lambda y: y if isinstance(y, list) else [y]
-        M["runs"][name] = {q["name"]: L(q["y"]) for q in d["part"] + d["sig"]}
+        M["runs"][name] = {q["name"]: L(q["y"]) for q in L(d["part"]) + L(d["sig"])}; M.setdefault("dt", {})[name] = d.get("dt", 1e-4)
     return M["runs"][name]
 
 
@@ -75,12 +75,12 @@ def formula(t, env, only=False):
 # ---------------------------------------------------------------- how to fill the blocks
 ORIGIN = {}
 def fill_origin():
-    from block_origin import ORIGIN as O
-    ORIGIN.update(O)
+    import block_origin as O
+    ORIGIN.clear(); ORIGIN.update(O.ORIGIN); ORIGIN.update(O.TOPIC.get(M["tag"], {}))             # a topic may explain the same field in its own way
 
 
 NEED = '<div class="need"></div>'                                       # keeps the head of a table together with its first rows
-UNIT = {"ohm": "Ω", "Ohm": "Ω", "1/Ohm": "S", "-": "", "1": "", "A^2*s": "A²s", "W/(V*s)": "W/(V·s)", "deg": "°", "A^2": "A²", "1/s": ""}
+UNIT = {"ohm": "Ω", "Ohm": "Ω", "1/Ohm": "S", "-": "", "1": "", "A^2*s": "A²s", "W/(V*s)": "W/(V·s)", "deg": "°", "A^2": "A²", "1/s": "", "1/(A*s)": "1/(A·s)", "C": "°C"}
 LIB = {"simulink": "Simulink", "ee_lib": "Simscape → Electrical", "fl_lib": "Simscape → Foundation Library", "nesl_utility": "Simscape → Utilities"}
 def lib(p): a, *b = p.split("/"); return " → ".join([LIB[a], *map(escape, b)])
 def same(a, b): return abs(a - b) <= 1e-3 * max(abs(a), abs(b)) + 1e-15
@@ -89,7 +89,7 @@ def same(a, b): return abs(a - b) <= 1e-3 * max(abs(a), abs(b)) + 1e-15
 def field(f, sub):
     """One field: label, text to write, number, origin; None = a plain setting without a calculation."""
     full = str(f["full"]); n = f["number"]
-    if not re.search(r"\b(AcIn|Grid|Down|Boost|SimCtrl|Fe|Specs|Ctrl)\.", full): return None
+    if not re.search(r"\b(AcIn|Grid|Down|Boost|SimCtrl|Fe|Specs|Ctrl|Pfc)\.", full): return None
     assert full in ORIGIN, f"{sub}: no origin for {full}"
     o = ORIGIN[full]; note = ""
     m = [q for q in M["mask"] if q["sub"] == sub and q["value"] == full.lstrip("-")]
@@ -100,7 +100,7 @@ def field(f, sub):
         w = n[0] if isinstance(n, list) else n
         assert same(v, w), f"{full}: by hand {v}, in the model {w}"
         o = t + (";" + note if note else "")
-    if isinstance(n, list): num = f"{len(n)} × {typed(n[0])}" if len(n) > 4 else "[" + " &nbsp;".join(typed(z) for z in n) + "]"
+    if isinstance(n, list): num = (f"{len(n)} × {typed(n[0])}" if max(n) == min(n) else f"{len(n)} values, {typed(min(n))} to {typed(max(n))} {u}") if len(n) > 4 else "[" + " &nbsp;".join(typed(z) for z in n) + "]"
     else: num = f"{typed(n)} {u}"
     lab = {"vc": "Initial target, capacitor voltage", "const": "Constant value"}.get(f["param"], f["prompt"].rstrip(":"))
     return escape(lab), f["value"], num, o.lstrip("# ")
@@ -133,18 +133,18 @@ def build(sub, order=()):
 # ---------------------------------------------------------------- what the blocks do
 class See:
     """Values of one run: s.p('R_L.i') of a part, s('K_div') of a signal block, s.d(...) = its slope per second."""
-    def __init__(s, sub, name): s.sub, s.r = sub, run(name)
+    def __init__(s, sub, name, k0=0): s.sub, s.r = sub, run(name); s.dt = M["dt"][name]; s.k0 = k0        # k0: moment of the table, k counts from there
     def key(s, n): return next(k for k in ((f"{s.sub}.{n}"), f"{s.sub}__{n}__1") if k in s.r)
-    def __call__(s, n, k=0): return s.r[s.key(n)][k]
-    def d(s, n): a = s.r[s.key(n)]; return (a[1] - a[2]) / 2e-4
+    def __call__(s, n, k=0): return s.r[s.key(n)][s.k0 + k]
+    def d(s, n, k=0): a = s.r[s.key(n)]; k += s.k0; return (a[k + 1] - a[k + 2]) / (2 * s.dt)
 
 
-def check(sub, name, moment, rows, tol=5e-3, **env):
+def check(sub, name, moment, rows, tol=5e-3, k0=0, **env):
     """rows: (blocks, rule, formula, model value or its name, unit[, allowed difference])"""
-    s = See(sub, name); E = {"s": s, "d": s.d, **env}; o = []
+    s = See(sub, name, k0); E = {"s": s, "d": s.d, **env}; o = []
     for blocks, rule, f, m, u, *t in rows:
         SEEN.setdefault(sub, set()).update(blocks.replace(",", "").split())
-        text, v = formula(f, E); m = s(m) if isinstance(m, str) else m; t = t[0] if t else tol * abs(m) + 1e-12
+        text, v = formula(f, E); m = s(m) if isinstance(m, str) else m(s) if callable(m) else m; t = t[0] if t else tol * abs(m) + 1e-12
         assert abs(v - m) <= t, f"{sub} {blocks}: by hand {v}, model {m}"
         o.append(f"<tr><td><b>{names([blocks])}</b></td><td>{rule}</td><td>{text}</td><td>{Q(v, u)}</td><td>{Q(m, u)}</td></tr>")
     return NEED + f'<table class="ck"><caption>Check <code>{sub}</code> by hand: {moment}</caption><thead><tr>' + "".join(f"<th>{x}</th>" for x in ("Block", "What the block does", "With numbers", "By hand", "Model")) + "</tr></thead><tbody>" + "".join(o) + "</tbody></table>"

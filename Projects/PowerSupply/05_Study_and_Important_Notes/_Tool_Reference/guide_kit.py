@@ -4,6 +4,7 @@
 A mapping that the model does not have, or text on a line, stops the build.
 """
 import base64, csv, json, math, re, subprocess, sys, tempfile
+import pymupdf
 from html import escape
 from pathlib import Path
 from types import SimpleNamespace
@@ -42,7 +43,12 @@ def fig(svg, cap, wide=False):
 def pic(name): return (HERE / f"{K.tag}/{name}.svg").read_text(encoding="utf-8")
 
 
-def num(x): return eng(x) if isinstance(x, list) else f"{x:.5g}"
+def listed(x, br=" "):
+    """A long list as its length and its limits: written out it would be wider than the page."""
+    return f"{len(x)} values,{br}{eng(min(x))} to {eng(max(x))}" if isinstance(x, list) and len(x) > 12 else eng(x)
+
+
+def num(x): return listed(x) if isinstance(x, list) else f"{x:.5g}"
 
 
 def get(var):
@@ -58,6 +64,7 @@ def where(var):
             path = q["block"].replace("\n", " ").split("/")[1:]
             path = path[1:] if path[0] == K.block else path
             label = {"vc": "Initial target, capacitor voltage", "const": "Constant value"}.get(q["param"], q["prompt"].rstrip(":"))
+            if len(path) == 1: path = ["top level", *path]
             hit.setdefault((path[0], q["mask"], label if q["value"] == var else f'{label} = {q["value"]}'), []).append("/".join(path[1:]))
     return hit
 
@@ -71,8 +78,8 @@ def mp(*names):
             out.append(f'<div><code>[{v}] = [{num(get(v))}]</code> → {t}</div>'); USED.add(v); continue
         w = where(n); assert w, f"{n} is not used in the model"
         v = get(n); USED.add(n)
-        out.append(f'<div><code>[{n}] = [{num(v)}]</code> → ' + "; ".join(f'<code>[{sub}, mask field {m}]</code> → <code>[{", ".join(bl)}: {escape(lab)}]</code>' for (sub, m, lab), bl in w.items()) + "</div>")
-    return '<div class="map"><b>Simulink Mapping:</b>' + "".join(out) + "</div>"
+        out.append(f'<div><code>[{n}] = [{num(v)}]</code> → ' + "; ".join(f'<code>[{sub}{', mask field ' + m if m else ''}]</code> → <code>[{", ".join(bl)}: {escape(lab)}]</code>' for (sub, m, lab), bl in w.items()) + "</div>")
+    return f'<div class="map{" long" if len(out) > 10 else ""}"><b>Simulink Mapping:</b>' + "".join(out) + "</div>"
 
 
 def wave(n):
@@ -98,8 +105,8 @@ def masktab(sub):
                 to.setdefault({"vc": "Initial target", "const": "Constant value"}.get(z["param"], z["prompt"].rstrip(":")), []).append(z["block"].split("/")[-1].replace("\n", " "))
         assert to, (sub, q["name"])
         f = "; ".join(f"<b>{', '.join(b)}</b>: {escape(k)}" for k, b in to.items())
-        u = {"ohm": "Ω", "-": "", "A^2*s": "A²s", "W/(V*s)": "W/(V·s)"}.get(u, u)
-        rows.append(f'<tr><td>Edit</td><td>{escape(p)}</td><td><code>{q["name"]}</code></td><td><code>{q["value"]}</code></td><td class="n">{eng(q["number"])}</td><td>{u}</td><td>{f}</td></tr>')
+        u = {"ohm": "Ω", "-": "", "A^2*s": "A²s", "W/(V*s)": "W/(V·s)", "1/(A*s)": "1/(A·s)", "C": "°C"}.get(u, u)
+        rows.append(f'<tr><td>Edit</td><td>{escape(p)}</td><td><code>{q["name"]}</code></td><td><code>{q["value"]}</code></td><td class="n{" w" if isinstance(q["number"], list) and 4 < len(q["number"]) < 13 else ""}">{listed(q["number"], "<br>")}</td><td>{u}</td><td>{f}</td></tr>')
     return f'<table class="mask"><caption>Mask of <code>{sub}</code></caption><thead><tr>' + "".join(f"<th>{x}</th>" for x in ("Type", "Prompt", "Name", "Value", "Number", "Unit", "Goes to block: field")) + "</tr></thead><tbody>" + "".join(rows) + "</tbody></table>"
 
 
@@ -113,9 +120,9 @@ def points(name, *why):
     """Table of the numbered points; place and value come from the MATLAB graph, one explanation per point."""
     P = K.PT[name]; assert len(P) == len(why), (name, len(P), len(why)); u = K.unit.get(name, K.unit.get(name[0])); o = []
     for q, w in zip(P, why):
-        v = f'{q["y"]:.4g} {q["unit"]}' if q["unit"] else f'→ {q["y"]:.0f}'
-        o.append([f'<b class="no">{q["no"]}</b>', f'{q["t"]:.4g}{"" if u == "°" else " "}{u}' if u != "n" else f'n = {q["t"]:.0f}', f'<code>{q["sig"]}</code> {v}', w])
-    return tab(["Point", {"°": "Angle", "n": "Harmonic"}.get(u, "Time"), "Value", "What happens, and why"], o, "pts")
+        v = f'{q["y"]:.4g} {q["unit"]}' if q["unit"] else f'{q["y"]:.3g}' if q["y"] % 1 else f'→ {q["y"]:.0f}'
+        o.append([f'<b class="no">{q["no"]}</b>', f'{q["t"]:,.0f} Hz' if u == "Hz" else f'{q["t"]:.4g}{"" if u == "°" else " "}{u}' if u != "n" else f'n = {q["t"]:.0f}', f'<code>{q["sig"]}</code> {v}', w])
+    return tab(["Point", {"°": "Angle", "n": "Harmonic", "Hz": "Frequency"}.get(u, "Time"), "Value", "What happens, and why"], o, "pts")
 
 
 def look(*t): return '<div class="box"><p><b>How to read this graph.</b> ' + " ".join(t) + "</p></div>"
@@ -126,8 +133,8 @@ def checks():
     o = []
     for c in K.r["checks"]:
         d = f'{100 * (c["model"] / c["hand"] - 1):+.1f} %' if c["tol"] else "limit"
-        o.append([c["test"], escape(c["what"]), f'{c["hand"]:.4g}', f'{c["model"]:.4g}', {"-": "", "deg": "°"}.get(c["unit"], c["unit"]), d])
-    return tab(["Test", "Quantity", "By hand, or limit", "Model", "Unit", "Difference"], o, "chk")
+        o.append([c["test"], escape(c["what"]), f'{c["hand"]:.4g}', f'{c["model"]:.4g}', {"-": "", "deg": "°", "us": "µs", "C": "°C"}.get(c["unit"], c["unit"]), d])
+    return tab(["Test", "Quantity", "By hand, or limit", "Model", "Unit", "Difference"], o, "chk long" if len(o) > 40 else "chk")
 
 
 # ---------------------------------------------------------------- output
@@ -139,6 +146,7 @@ table.pts td:nth-child(1) { width: 12mm; text-align: center; } table.pts td:nth-
 .map { break-inside: avoid; border-left: 4px solid #267a3e; background: #f0f8f1; padding: 2mm 3mm; margin: 0 0 4mm; font-size: 9pt; } .map > div { margin-top: .8mm; break-inside: avoid; padding-left: 5mm; text-indent: -5mm; } .map code { font-size: 8.4pt; background: #e2f0e4; }
 table.io th { display: none; } table.io td:first-child { width: 27mm; font-weight: 600; color: #143f78; } table.iv td:first-child { width: 32mm; font-weight: 600; } table.col { width: auto; } table.col td:first-child { font-weight: 600; width: 26mm; } table.chk { font-size: 8.7pt; line-height: 1.3; } table.chk td, table.chk th { padding: .55mm 2mm; } table.chk td:nth-child(n+3):nth-child(-n+4) { text-align: right; }
 figure.low img, figure.low svg { max-height: 145mm; } figure.key { margin: 1mm 0 2mm; } figure.key svg { width: 86%; margin: 0 auto; } table.calc td:first-child { white-space: nowrap; } figure svg { max-height: 205mm; }
+table.long, .map.long { break-inside: auto; } table.calc td:last-child { white-space: nowrap; } table.mask td.w { white-space: normal; width: 24mm; } p:has(+ pre) { break-after: avoid; }
 """
 
 
@@ -156,5 +164,7 @@ def publish(body, title, footer, name):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         new = Path(tmp) / "x.pdf"
         subprocess.run([str(EDGE), "--headless=new", "--disable-gpu", f"--user-data-dir={tmp}/u", "--no-pdf-header-footer", f"--print-to-pdf={new}", out.as_uri()], check=True, timeout=90, capture_output=True)
+        with pymupdf.open(new) as d: size = max(s["size"] for b in d[0].get_text("dict")["blocks"] for l in b.get("lines", []) for s in l["spans"])
+        assert abs(size - 25) < 0.3, f"the title has {size:.1f} pt instead of 25 pt: something is wider than the page, and Edge shrinks the whole print"
         pdf.write_bytes(new.read_bytes())
     print("built", out.name, len(html) // 1024, "KB;", pdf.name, pdf.stat().st_size // 1024, "KB; no overlap; mapped", len(USED), "variables")
