@@ -1,11 +1,11 @@
 function r = test_T03_PFC_Stage(only)
 %TEST_T03_PFC_STAGE  Runs the eight tests of topic 3 and compares each one with the hand calculation.
 %   test_T03_PFC_Stage          all tests, one after the other (about 25 minutes)
-%   test_T03_PFC_Stage('A')     one test; its results go to Results_and_Reports/T03_results_A.json
+%   test_T03_PFC_Stage('A')     one test; C, D, F, G and H have a second part: 'c', 'd', 'f', 'g', 'h'; its results go to Results_and_Reports/T03_results_A.json
 %   test_T03_PFC_Stage('join')  puts the files of the single tests together into T03_results.json
 %   The switched stage needs 200 solver steps in every switching cycle: 30 ms take about 90 s. Single tests can run in several MATLAB sessions at the same time.
 init_PFC_Stage
-if nargin < 1, for c = 'ABCDEFGH', test_T03_PFC_Stage(c); end, r = test_T03_PFC_Stage('join');  return, end
+if nargin < 1, for c = 'ABCcDdEFfGgHh', test_T03_PFC_Stage(c); end, r = test_T03_PFC_Stage('join');  return, end
 if strcmp(only, 'join'), r = join_();  return, end
 M = 'T03_PFC_Stage';  load_system(M);
 V = struct('AcIn', AcIn, 'Grid', Grid, 'Fe', Fe, 'Pfc', Pfc, 'Down', Down, 'SimCtrl', SimCtrl, 'Specs', Specs, 'Boost', Boost, 'Ctrl', Ctrl);
