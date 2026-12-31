@@ -9,7 +9,7 @@ if ~isfolder(fullfile(here, tag)), mkdir(fullfile(here, tag)); end
 evalin('base', initFile);  load_system(M);  T = [M '/' topicBlock];
 q = {M, 'top'; T, lower(tag)};
 n = setdiff(find_system(M, 'SearchDepth', 1, 'BlockType', 'SubSystem'), {T});
-for k = 1:numel(n), q(end+1, :) = {n{k}, lower(extractBefore(get_param(n{k}, 'Name'), '_'))}; end %#ok<AGROW>
+for k = 1:numel(n), w = lower(extractBefore(get_param(n{k}, 'Name'), '_'));  if any(strcmp(q(:, 2), w)), w = [w '2']; end, q(end+1, :) = {n{k}, w}; end %#ok<AGROW>
 n = setdiff(find_system(T, 'LookUnderMasks', 'all', 'SearchDepth', 1, 'BlockType', 'SubSystem'), {T});
 for k = 1:numel(n), q(end+1, :) = {n{k}, lower(extractBefore(get_param(n{k}, 'Name'), '_'))}; end %#ok<AGROW>
 for k = 1:size(q, 1), open_system(q{k,1}, 'force');  picture_of(q{k,1}, fullfile(out, q{k,2})); end

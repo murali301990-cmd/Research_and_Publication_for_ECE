@@ -33,7 +33,7 @@ def f11(A, D, Sp, this=1):
     g.card(X[1], 26, W, 132, "AC MAINS INPUT", ["Fuse, surge, inrush, X and Y", "capacitors, EMI filter, sensing", f"Current|{A['I_rms']:.1f} A at 85 V", f"Runs from|{A['V_off']:.0f} to {A['V_hi']:.0f} V RMS"], "new" if this == 1 else "hot", 1, big=this == 1)
     g.card(X[2], 26, W, 132, "AC-DC FRONT-END", ["Bridge D1 to D4", f"C_IN|{D['C_in']*1e6:.2f} µF", f"Output|0 to {A['V_pk_max']:.0f} V, 100 Hz", "RECT+ against PGND"], "new" if this == 2 else "hot", 2, big=this == 2)
     g.card(X[2], 232, W, 132, "PFC STAGE", ["Boost converter|65 kHz", "Power factor|above 0.99", "Input current|THD below 5 %", "Trips|26 A and 430 V"], "new" if this == 3 else "hot", 3, "13", big=this == 3)
-    g.card(X[1], 232, W, 132, "HIGH-VOLTAGE BUS", ["Voltage|400 V ± 5 V", f"C_BUS|{D['C_bus']*1e6:.0f} µF", f"Power|{Sp['P_bus']:.0f} W", "BUS+ against PGND"], "bus", 4)
+    g.card(X[1], 232, W, 132, "HIGH-VOLTAGE BUS", ["Voltage|400 V ± 5 V", f"C_BUS|{D['C_bus']*1e6:.0f} µF", f"Power|{Sp['P_bus']:.0f} W", "BUS+ against PGND"], "new" if this == 4 else "bus", 4, big=this == 4)
     g.card(X[0], 232, W, 112, "AC-AC LINE CONTROL", ["Controls the AC voltage by", "phase angle (triac)", "Targets come in topic 11"], "ctl", 11)
     g.card(X[0], 438, W, 92, "AC LOAD / DIMMER", ["Lamp, heater or AC motor", "Targets come in topic 12"], "ctl", 12)
     g.card(X[1], 438, W, 112, "ISOLATED SMPS", ["LLC converter|100 to 250 kHz", "Output|48 V, 1000 W", "Efficiency|above 96 %"], "out", 5, "13")
@@ -44,6 +44,7 @@ def f11(A, D, Sp, this=1):
     g.card(X[1], 756, W, 72, "BATTERY PACK", ["16 LiFePO4 cells in series"], "bat", 7)
     g.card(X[2], 756, W, 72, "BMS", ["Monitors and balances cells"], "bat", 8)
     if this == 3: g.text(842, 381, "THIS TOPIC", 13, color=GREY, bold=True)
+    if this == 4: g.text(420, 226, "THIS TOPIC", 13, color=GREY, bold=True)
     l, m, n = X[0] + W, X[1], X[2]
     for a, b in ((l, m), (m + W, n)):                                   # three wires
         for y, c in ((62, BROWN), (96, BLUE), (134, GREEN)): g.line([(a, y), (b - 1, y)], c, 2.6, head=c != GREEN)

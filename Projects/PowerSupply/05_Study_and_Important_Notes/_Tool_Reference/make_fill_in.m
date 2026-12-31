@@ -2,7 +2,7 @@ function make_fill_in(topics)
 %MAKE_FILL_IN  Writes <Topic>_fill_in.mat: the workspace of a topic with every value of this topic empty (NaN), to be filled by mouse in the Variables editor.
 %   Workspace/<topic>_fill.json tells the guide what to type. Tables with more than eight numbers stay filled. The typed values are put into the empty file and compared.
 here = fileparts(mfilename('fullpath'));  calc = fullfile(fileparts(fileparts(here)), '02_Simulations_and_Calculations', 'Specs_and_Calcs');
-file = ["AC_Mains_Input" "AC_DC_Front_End" "PFC_Stage"];  if nargin < 1, topics = 1:3; end
+file = ["AC_Mains_Input" "AC_DC_Front_End" "PFC_Stage" "High_Voltage_Bus"];  if nargin < 1, topics = 1:numel(file); end
 for t = topics
     W = load(fullfile(calc, file(t) + "_workspace.mat"));  E = W;  B = struct();  out = {};
     if t > 1, B = load(fullfile(calc, file(t-1) + "_workspace.mat")); end

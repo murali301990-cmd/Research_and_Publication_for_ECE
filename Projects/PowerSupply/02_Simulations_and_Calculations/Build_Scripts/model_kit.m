@@ -43,7 +43,7 @@ for k = 1:numel(B)
             n = regexprep(w, ['(?<![\w.])' regexptranslate('escape', q{i,4}) '(?!\w)'], q{i,1});  used(i) = used(i) | ~strcmp(n, w);  w = n;
         end
         if ~strcmp(v, w), set_param(B{k}, f{1}, w); end
-        assert(isempty(regexp(w, '(?<![\w.])(AcIn|Grid|Fe|Pfc|Down|SimCtrl|Specs|Boost|Ctrl)\.\w', 'once')), '%s, %s = %s is not in the mask', B{k}, f{1}, w);
+        assert(isempty(regexp(w, '(?<![\w.])(AcIn|Grid|Fe|Pfc|Bus|Down|SimCtrl|Specs|Boost|Ctrl)\.\w', 'once')), '%s, %s = %s is not in the mask', B{k}, f{1}, w);
     end
 end
 assert(all(used), '%s: mask parameter %s is not used inside', name, strjoin(q(~used, 1)', ', '));
@@ -72,7 +72,7 @@ q = {'res', 'ee_lib/Passive/Resistor', 40 20 'orange';  'cap', 'ee_lib/Passive/C
      'and3', ['simulink/Logic and Bit' NL 'Operations/Logical' NL 'Operator'], 30 60 'grey';  'not', ['simulink/Logic and Bit' NL 'Operations/Logical' NL 'Operator'], 30 24 'grey';  'ne', ['simulink/Logic and Bit' NL 'Operations/Relational' NL 'Operator'], 30 30 'grey';  'switch', 'simulink/Signal Routing/Switch', 34 60 'grey'
      'conv', 'simulink/Signal Attributes/Data Type Conversion', 34 24 'grey'
      'nlind', 'ee_lib/Passive/Nonlinear Inductor', 50 20 'orange';  'stair', ['simulink/Sources/Repeating' NL 'Sequence' NL 'Stair'], 44 30 'green';  'dfilt', 'simulink/Discrete/Discrete Filter', 60 36 'green';  'ndelay', 'simulink/Discrete/Delay', 34 30 'grey'
-     'gt', ['simulink/Logic and Bit' NL 'Operations/Relational' NL 'Operator'], 30 30 'green';  'or2', ['simulink/Logic and Bit' NL 'Operations/Logical' NL 'Operator'], 30 36 'grey'
+     'gt', ['simulink/Logic and Bit' NL 'Operations/Relational' NL 'Operator'], 30 30 'green';  'or2', ['simulink/Logic and Bit' NL 'Operations/Logical' NL 'Operator'], 30 36 'grey';  'exp', 'simulink/Math Operations/Math Function', 34 30 'blue'
      'goto', 'simulink/Signal Routing/Goto', 66 20 'yellow';  'from', 'simulink/Signal Routing/From', 66 20 'yellow'
      'in', 'simulink/Sources/In1', 30 14 'white';  'out', 'simulink/Sinks/Out1', 30 14 'white';  'log', 'simulink/Sinks/To Workspace', 74 24 'grey';  'scope', 'simulink/Sinks/Scope', 50 220 'grey'};
 k = find(strcmp(q(:,1), kind), 1);  w = q{k,3}/2;  h = q{k,4}/2;  o = find(strcmp(varargin, 'Orientation'));

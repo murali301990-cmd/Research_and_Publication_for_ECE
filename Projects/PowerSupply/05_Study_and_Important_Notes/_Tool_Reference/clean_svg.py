@@ -55,6 +55,8 @@ def clean(folder, slug):
             if 'fill="none"' in attr and 'stroke="none"' in attr and "<text" not in body:
                 continue                                                # invisible
             parts.append(f'<g{DROP.sub("", " " + attr.strip())} transform="matrix({m})">{DROP.sub("", body)}</g>')
+        # spaces at the end of a text are lost in a page, and the rest would be stretched to the old length: shorten the length too
+        parts = [re.sub(r'font-size="([\d.]+)"([^>]*?)textLength="([\d.]+)"([^>]*)>([^<]*?\S)( +)</text>', lambda t: f'font-size="{t[1]}"{t[2]}textLength="{float(t[3]) - .278*float(t[1])*len(t[6]):g}"{t[4]}>{t[5]}</text>', q) for q in parts]
         W, H = frame(svg)
         (out / js.with_suffix(".svg").name).write_text(
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:g} {H:g}">' + "\n".join(parts) + "</svg>", encoding="utf-8", newline="\n")

@@ -6,6 +6,7 @@ EXAMPLE = {
     "T01": {"sub": "N2_Fuse_Surge_Inrush", "value": "AcIn.R_inr", "name": "R_inr", "type": "22", "prompt": "R_INR, inrush resistor", "unit": "Ω", "block": "R_INR", "kind": "Resistor", "par": "Resistance"},
     "T02": {"sub": "N2_Diode_Bridge", "value": "Fe.Rf", "name": "Rf", "type": "0.0167", "prompt": "Resistance", "unit": "Ω", "block": "D1 to D4", "kind": "Diode", "par": "On resistance"},
     "T03": {"sub": "N6_Current_Loop", "value": "Pfc.Kp_i", "name": "K_p", "type": "0.01801167", "prompt": "Proportional gain", "unit": "1/A", "block": "Kp_i", "kind": "Gain", "par": "Gain"},
+    "T04": {"sub": "N1_Bus_Capacitor", "value": "Bus.C", "name": "C", "type": "0.00082", "prompt": "Capacitance", "unit": "F", "block": "C_BUS", "kind": "Capacitor", "par": "Capacitance"},
 }
 HEAD, LINE, PALE = "#0b3a6b", "#b9c3cf", "#f4f6f9"
 

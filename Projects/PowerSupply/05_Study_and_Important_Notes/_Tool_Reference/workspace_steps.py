@@ -7,8 +7,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CALC = HERE.parents[1] / "02_Simulations_and_Calculations/Specs_and_Calcs"
-TOPICS = {"T01": ("startup_init", "init_AC_Mains_Input"), "T02": ("init_AC_DC_Front_End",), "T03": ("init_PFC_Stage",)}
-FILES = {"T01": "AC_Mains_Input", "T02": "AC_DC_Front_End", "T03": "PFC_Stage"}
+TOPICS = {"T01": ("startup_init", "init_AC_Mains_Input"), "T02": ("init_AC_DC_Front_End",), "T03": ("init_PFC_Stage",), "T04": ("init_High_Voltage_Bus",)}
+FILES = {"T01": "AC_Mains_Input", "T02": "AC_DC_Front_End", "T03": "PFC_Stage", "T04": "High_Voltage_Bus"}
 UNIT = r"(?:V RMS|A RMS|A peak|V/V|V/s|W/\(V s\)|W/V|W s/V|1/\(A s\)|1/A|A\^2 s|A\^2|A/mm2|H per turn squared|W per A|K/W|dBuV|dB|kHz|Hz|nF|ohm per winding|ohm|rad/s|rad|degrees|percent|turns|VA|Wb|V|A|W|J|F|H|s|S|T|C|m|-|%)"
 
 
@@ -29,8 +29,8 @@ def statements(code):
         if c == ";" and d == 0 and not q: out.append(s.strip()); s = ""
         else: s += c
     out = [x for x in out + [s.strip()] if x]; k = 0
-    while k < len(out):                                      # "if a, b = 1; end" is one statement
-        if out[k].startswith("if ") and not re.search(r"\bend$", out[k]): out[k:k + 2] = [out[k] + "; " + out[k + 1]]
+    while k < len(out):                                      # "if a, b = 1; end" is one statement, a loop too
+        if out[k].startswith(("if ", "for ")) and not re.search(r"\bend$", out[k]): out[k:k + 2] = [out[k] + "; " + out[k + 1]]
         else: k += 1
     return out
 
@@ -38,7 +38,7 @@ def statements(code):
 def meaning(com, n):
     """Units (one per value), text and origin from a comment such as 'ohm, H, line conductor  (standard, IEC 60725)'."""
     reg = re.findall(r"\[([^\]]*)\]\s*$", com); com = re.sub(r"\s*\[[^\]]*\]\s*$", "", com)
-    org = re.search(r"\((choice|standard|assumed|test only)([^()]*)\)\s*$", com)
+    org = re.search(r"\((choice|standard|assumed|test only|TDK|TI|rule of thumb)([^()]*)\)\s*$", com)
     if org: com = com[:org.start()].strip()
     u = []
     while (m := re.match(rf"({UNIT})(?:,\s*|\s+(?=at )|:\s*|$)", com)): u.append(m[1]); com = com[m.end():]
@@ -49,15 +49,18 @@ def meaning(com, n):
 def steps(tag):
     out = []
     for f in TOPICS[tag]:
-        cur = None
+        cur = None; open_ = None
         for no, line in enumerate((CALC / f"{f}.m").read_text(encoding="utf-8").splitlines(), 1):
             head = re.match(r"% -{10,}\s*(.*)", line)
             if f == "startup_init" and re.match(r"% \S", line) and no > 3: head = re.match(r"% (.*)", line)
             if head: cur = dict(file=f, line=no, title=head[1], lines=[]); out.append(cur); continue
             code, com = cut(line)
-            if not code.strip() or code.strip() in ("startup_init", "init_AC_Mains_Input", "init_AC_DC_Front_End"): continue
+            if open_: no, code, com = open_[0], open_[1] + " " + code.strip(), open_[2]
+            if code.rstrip().endswith("..."): open_ = (no, code.rstrip()[:-3].rstrip(), com or (open_[2] if open_ else "")); continue      # a line that goes on below
+            open_ = None
+            if not code.strip() or code.strip() in ("startup_init", "init_AC_Mains_Input", "init_AC_DC_Front_End", "init_PFC_Stage"): continue
             st = statements(re.sub(r"[ \t]{2,}", " ", code.strip()))
-            get = [re.match(r"((?:Specs|SimCtrl|Boost|DCDC|Ctrl|Grid|AcIn|Down|Fe|Pfc)\.\w+)\s*=\s*(.*)", s, re.S) for s in st]
+            get = [re.match(r"((?:Specs|SimCtrl|Boost|DCDC|Ctrl|Grid|AcIn|Down|Fe|Pfc|Bus)\.\w+)\s*=\s*(.*)", s, re.S) for s in st]
             names = [m for m in get if m]; u, txt, org = meaning(com, max(1, len(names)))
             cur["lines"].append(dict(no=no, code="; ".join(st) + ";", st=st, set=[dict(name=m[1], rhs=m[2], unit=u[k], text=txt, origin=org) for k, m in enumerate(names)]))
     return [s for s in out if s["lines"]]

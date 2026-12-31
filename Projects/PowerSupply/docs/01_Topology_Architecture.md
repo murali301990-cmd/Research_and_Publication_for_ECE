@@ -35,7 +35,7 @@ Solid arrows carry power. Dashed arrows carry PWM and protection signals.
 
 ## All sub-topics
 
-87 sub-topics. "Ready" links to a finished guide, here or in another project of this workspace; 22 sub-topics have one. An empty field means that no guide is linked yet.
+87 sub-topics. "Ready" links to a finished guide, here or in another project of this workspace; 27 sub-topics have one. An empty field means that no guide is linked yet.
 
 | No. | Topic | Sub-topic | What you calculate and model | Ready |
 |---|---|---|---|---|
@@ -59,12 +59,12 @@ Solid arrows carry power. Dashed arrows carry PWM and protection signals.
 | 3.6 |  | Current loop | Crossover, phase margin, digital delay | [Topic 3](../05_Study_and_Important_Notes/PDF/T03_PFC_Stage_RevA.pdf), [PFC Guide 8](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G8_DigitalControl_HandsOn_RevA.pdf) |
 | 3.7 |  | Voltage loop and mains feedforward | Bus ripple in the loop, load step | [Topic 3](../05_Study_and_Important_Notes/PDF/T03_PFC_Stage_RevA.pdf), [PFC Guide 8](../../PFC_Power_Supply_Design/08_Study_and_Important_Notes/PDF/PFC_G8_DigitalControl_HandsOn_RevA.pdf) |
 | 3.8 |  | Start-up and protection | Soft start, trips at 26 A and 430 V | [Topic 3](../05_Study_and_Important_Notes/PDF/T03_PFC_Stage_RevA.pdf) |
-| 4.1 | **High-Voltage DC Bus** | Bus capacitor: ripple and hold-up | Capacitance for 1041.7 W at 400 V | [Module 1.1](../../Hybrid_Bench_Power_Supply_1kW/08_Study_and_Important_Notes/PDF/HBPS_S1_1_PFC_Power_Stage_RevA.pdf) |
-| 4.2 |  | Capacitor heating and lifetime | RMS current, ESR loss, hours of life |  |
-| 4.3 |  | Pre-charge and soft start | Resistor energy, relay timing |  |
-| 4.4 |  | Bus voltage sensing | Divider, filter, isolation, ADC scale |  |
-| 4.5 |  | Overvoltage trip and safe discharge | Trip speed, bleeder power and time |  |
-| 4.6 |  | Several converters on one bus | Constant-power load, impedance and damping |  |
+| 4.1 | **High-Voltage DC Bus** | Bus capacitor: ripple and hold-up | Capacitance for 1041.7 W at 400 V | [Topic 4](../05_Study_and_Important_Notes/PDF/T04_High_Voltage_Bus_RevA.pdf), [Module 1.1](../../Hybrid_Bench_Power_Supply_1kW/08_Study_and_Important_Notes/PDF/HBPS_S1_1_PFC_Power_Stage_RevA.pdf) |
+| 4.2 |  | Capacitor heating and lifetime | RMS current, ESR loss, hours of life | [Topic 4](../05_Study_and_Important_Notes/PDF/T04_High_Voltage_Bus_RevA.pdf) |
+| 4.3 |  | Pre-charge and soft start | Resistor energy, relay timing | [Topic 4](../05_Study_and_Important_Notes/PDF/T04_High_Voltage_Bus_RevA.pdf) |
+| 4.4 |  | Bus voltage sensing | Divider, filter, isolation, ADC scale | [Topic 4](../05_Study_and_Important_Notes/PDF/T04_High_Voltage_Bus_RevA.pdf) |
+| 4.5 |  | Overvoltage trip and safe discharge | Trip speed, bleeder power and time | [Topic 4](../05_Study_and_Important_Notes/PDF/T04_High_Voltage_Bus_RevA.pdf) |
+| 4.6 |  | Several converters on one bus | Constant-power load, impedance and damping | [Topic 4](../05_Study_and_Important_Notes/PDF/T04_High_Voltage_Bus_RevA.pdf) |
 | 5.1 | **Isolated SMPS** | Flyback converter | Turns ratio, primary inductance, clamp |  |
 | 5.2 |  | Forward and two-switch forward | Core reset, output choke | [Circuit 006](../../Power_Supply_Supporting_Auxiliary_and_Sub_Circuits/08_Study_and_Important_Notes/PDF/Circuit_006_Two_Switch_Forward_HandsOn_RevA.pdf) |
 | 5.3 |  | Half-bridge and full-bridge | Transformer flux, switch stress |  |

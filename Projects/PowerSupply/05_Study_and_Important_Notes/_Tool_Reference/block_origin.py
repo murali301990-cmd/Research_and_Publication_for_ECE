@@ -72,3 +72,35 @@ TOPIC = {"T03": {
  "Pfc.I_trip": "# register, I_pfc_trip", "Pfc.V_ovp": "# register, V400_ovp", "Pfc.V_soft": "# choice, between 400 V and 430 V", "Pfc.V_soft_ok": "# choice, 10 V below", "Pfc.S_ref": "([400|V] − [AcIn.V_pk_min|V]) / [Pfc.t_ramp|s]; from 120 V to 400 V in 100 ms",
  "Pfc.n_trip": "[floor(500e-9/SimCtrl.Ts_sim)|steps] − 1; 500 ns in solver steps, one more sits in <code>last_step</code>",
 }}
+_3 = TOPIC["T03"]
+TOPIC["T04"] = {
+ **{k: _3[k] for k in ("SimCtrl.Ts_sim", "SimCtrl.Ts_log", "Pfc.V_f", "Pfc.R_f", "Pfc.V_bd", "Pfc.R_bd")},
+ "Down.V_bus0": "# 0 = empty; most tests start with 400 V", "Fe.lim": "# only an upper limit that is never reached",
+ # bus capacitor
+ "Bus.C": "# register, C400. TDK B43547A5827M0, 820 µF, 450 V", "Bus.ESR": "# TDK, 26 mΩ at 300 Hz and 60 °C",
+ # heat and life
+ "Bus.mean_c": "1 / [SimCtrl.N_sim]; 200 equal numbers: average over one switching cycle", "Bus.t_m": "# choice: the meter starts at 10 ms and runs for whole half cycles of the mains", "Bus.T_min": "# choice, no division by zero",
+ "Bus.ESR_lf": "[Bus.ESR|Ω] / 0.54; the curve of TDK gives 0.54 of the 100 Hz value at 300 Hz", "Bus.ESR_hf": "0.32 · [Bus.ESR_lf|Ω]; the curve of TDK gives 0.32 above 10 kHz",
+ "Bus.R_th": "1 / ([Bus.h] · [Bus.A]); K/W, 10 W/(m²·K) (assumed) and 0.00976 m² of can surface", "Bus.T_air": "# register, T_air: air inside the case",
+ "Bus.T_0": "105 + [Bus.R_th] · [Bus.ESR_lf] · 4.23²; °C, hot spot at the rated point of TDK: 105 °C air, 4.23 A", "Bus.k_L": "ln(2) / 10; twice the life for every 10 K less, a rule of thumb", "Bus.L_0": "# TDK, useful life at 105 °C, rated voltage and rated ripple current",
+ # pre-charge and release
+ "Bus.V_on": "# register, V400_on", "Bus.V_off": "# register, V400_off", "Bus.V_set": "# choice, 1 V below the end of the soft start of topic 3", "Bus.on_0": "# 0 = off at the start; 1 = already running, used by many tests",
+ "Bus.R_pre": "# choice: 400 V / 220 Ω = 1.8 A", "Bus.dV_pre": "# choice, 2.5 % of 400 V", "Bus.t_pre": "# choice, 8 time constants of 2.5 ms", "Bus.t_fail": "# choice, 20 time constants", "Bus.R_K": "# assumed, closed contact", "Bus.G_K": "# assumed, 1 / 1 GΩ",
+ "Bus.R_short": "# 1 GΩ = nothing connected; test c writes 0.1 Ω here", "round(Bus.t_run/SimCtrl.Ts_ctrl)": "[Bus.t_run|s] / [SimCtrl.Ts_ctrl|s]; controller steps in 10 ms",
+ # sensing
+ "Bus.R_H": "3 · [665e3|Ω]; three resistors in series, because one of them must not carry 400 V alone", "Bus.R_Lo*Bus.k_err": "[8.06e3|Ω] · 1; E96 value. Test D writes a wrong ratio here", "Bus.C_F": "# choice; with 8.06 kΩ this is a filter of 8 µs",
+ "Down.V_bus0*Bus.k_div": "0 · [Bus.k_div]; the tap at the start", "Down.V_bus0*Bus.k_div/Bus.a_iso": "0; the output starts at its final value", "Down.V_bus0*Bus.k_div*Bus.K_a/Bus.a_adc": "0; the output starts at its final value",
+ "Bus.a_iso": "1 − exp(−[SimCtrl.Ts_sim|s] / [Bus.tau_iso|s]); solver step / delay of the amplifier (TI)", "[1 Bus.a_iso-1]": "# 1 and a_iso − 1: low-pass y = a · u + (1 − a) · last y",
+ "Bus.a_adc": "1 − exp(−[SimCtrl.Ts_sim|s] / [Bus.tau_a|s]); solver step / time constant of the filter", "[1 Bus.a_adc-1]": "# 1 and a_adc − 1: low-pass y = a · u + (1 − a) · last y",
+ "Bus.K_a": "# choice: 2 V of the amplifier become 3 V of 3.3 V", "Bus.V_ref": "# reference of the A/D converter", "Bus.LSB": "[3.3|V] / 4096; one step of 12 bits", "Bus.K_back": "1 / (1.5 · [Bus.k_div]); back to volts of the bus",
+ # trip and discharge
+ "Bus.V_cmp": "[Bus.V_ovp|V] · [Bus.k_div]; the trip level at the tap", "Bus.n_trip": "[floor(500e-9/SimCtrl.Ts_sim)|steps]; 500 ns in solver steps", "Bus.t_wait": "# choice, longer than every gap of the mains", "Bus.t_dis": "# choice, twice the time that is needed. Protects R_DIS", "Bus.use_dis": "# 1 = fitted; test f writes 0",
+ "Bus.V_gate": "# register, V_drv", "Bus.V_th": "# choice, half of the gate voltage", "Bus.R_Q": "# choice, a small 600 V MOSFET", "Bus.G_Q": "# assumed, 1 / 10 MΩ", "Bus.R_bl": "2 · [33e3|Ω]; two in series", "Bus.R_dis": "# choice, 60 V after 1.5 s",
+ # filters
+ "Bus.L_f": "# choice, see 5.6", "Bus.R_f": "# assumed, copper of the choke", "Bus.C_f": "# choice, film capacitor", "Bus.ESR_f": "# assumed, film capacitor", "Bus.C_d": "# choice, 4.7 times C_FA", "Bus.V_out0": "# 0 = empty; most tests start with 400 V",
+ "Bus.R_d*Bus.use_d + Bus.R_no*(1 - Bus.use_d)": "[Bus.R_d|Ω] · 1 + [Bus.R_no|Ω] · 0; test g writes use_d = 0, then 10 MΩ stand for the missing branch",
+ # neighbours
+ "Down.P_t": "# two times that cover every run; the tests write load steps here", "Down.P_w": "[Specs.P_bus|W] − [300|W] − [200|W]; LLC converter", "Down.P_tA": "# two times that cover every run", "Down.P_wA": "# choice, converter A of topic 6", "Down.P_tB": "# two times that cover every run", "Down.P_wB": "# choice, converter B of topic 9; negative = feeds back",
+ "Down.I_z": "# 0 = off; test H writes 0.05 A", "2*pi*Bus.f_z": "# 2π · 5, 15, 25, 35, 45, 170 and 240 Hz; in rad/s",
+ "Bus.pulse": "# half sine waves of 120 kHz with the average 1: 108 numbers, one LLC cycle",
+}

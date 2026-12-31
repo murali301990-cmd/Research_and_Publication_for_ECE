@@ -10,6 +10,7 @@ from pathlib import Path
 
 EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
 JS = r"""<script>window.addEventListener('load',()=>{const hits=[];document.querySelectorAll('figure').forEach((f,k)=>{const s=f.querySelector('svg');if(!s)return;
+if(s.getBoundingClientRect().width<s.viewBox.baseVal.width){f.style.maxWidth=f.style.width=s.style.maxWidth=s.style.width=s.viewBox.baseVal.width+'px';s.style.height='auto'}   // full size: the width of very small letters is rounded
 const U=s.getBoundingClientRect().width/s.viewBox.baseVal.width, T=[];
 s.querySelectorAll('text').forEach(t=>{const c=t.textContent.trim();if(!c)return;const b=t.getBBox(),m=t.getScreenCTM();const z=b.height;
  const p=[[b.x+.4,b.y+.24*z],[b.x+b.width-.4,b.y+.24*z],[b.x+b.width-.4,b.y+.80*z],[b.x+.4,b.y+.80*z]].map(([x,y])=>[m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f]);

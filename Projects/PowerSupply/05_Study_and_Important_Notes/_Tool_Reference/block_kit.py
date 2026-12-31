@@ -69,7 +69,7 @@ def formula(t, env, only=False):
     c = re.sub(r"\[([^\[\]]+)\]", lambda m: f"({ev(part(m)[0])!r})", t)
     for a, b in (("·", "*"), ("−", "-"), ("√", "sqrt"), ("²", "**2"), ("π", "pi")): c = c.replace(a, b)
     c = re.sub(r"(\d)\s*pi", r"\1*pi", c)
-    return text, eval(c, {"sqrt": math.sqrt, "pi": math.pi, "asin": math.asin, "ln": math.log, "round": round, "max": max, "min": min})
+    return text, eval(c, {"sqrt": math.sqrt, "pi": math.pi, "asin": math.asin, "ln": math.log, "exp": math.exp, "round": round, "max": max, "min": min})
 
 
 # ---------------------------------------------------------------- how to fill the blocks
@@ -89,7 +89,7 @@ def same(a, b): return abs(a - b) <= 1e-3 * max(abs(a), abs(b)) + 1e-15
 def field(f, sub):
     """One field: label, text to write, number, origin; None = a plain setting without a calculation."""
     full = str(f["full"]); n = f["number"]
-    if not re.search(r"\b(AcIn|Grid|Down|Boost|SimCtrl|Fe|Specs|Ctrl|Pfc)\.", full): return None
+    if not re.search(r"\b(AcIn|Grid|Down|Boost|SimCtrl|Fe|Specs|Ctrl|Pfc|Bus)\.", full): return None
     assert full in ORIGIN, f"{sub}: no origin for {full}"
     o = ORIGIN[full]; note = ""
     m = [q for q in M["mask"] if q["sub"] == sub and q["value"] == full.lstrip("-")]

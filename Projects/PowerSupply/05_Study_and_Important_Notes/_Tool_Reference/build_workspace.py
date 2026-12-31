@@ -13,20 +13,24 @@ from flow_T01 import Flow, TEAL, GREEN, GREY, RED, BLUE
 from workspace_steps import steps, FILES, HERE
 from workspace_notes import STEP, FIX
 from workspace_mouse import screen, link, fill_table, nice, EXAMPLE
+import workspace_shots as shots
 
 EDGE = Path("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe")
-NAME = {"T01": "AC Mains Input", "T02": "AC-DC Front-End", "T03": "PFC Stage"}
-MODEL = {"T01": "T01_AC_Mains_Input", "T02": "T02_AC_DC_Front_End", "T03": "T03_PFC_Stage"}
-PREV = {"T01": None, "T02": "T01", "T03": "T02"}
-ABOUT = {"Specs": "targets of the supply", "SimCtrl": "time steps and stop time", "Boost": "parts of the PFC", "DCDC": "targets of the LLC converter", "Ctrl": "gains of the control loops", "Grid": "mains voltage, plug, surge", "AcIn": "topic 1, modules [N1] to [N6]", "Down": "the load side", "Fe": "topic 2, modules [N1] to [N6]", "Pfc": "topic 3, modules [N1] to [N8]"}
-U = {"ohm": "Ω", "-": "", "C": "°C", "percent": "%", "degrees": "°", "A^2 s": "A²s", "A^2": "A²", "ohm per winding": "Ω", "W per A": "W/A", "A/mm2": "A/mm²", "W/(V s)": "W/(V·s)", "1/(A s)": "1/(A·s)", "W s/V": "W·s/V"}
-AST = r"(?<![\w.])(?:Specs|SimCtrl|Boost|DCDC|Ctrl|Grid|AcIn|Down|Fe|Pfc)\.\w+"
+NAME = {"T01": "AC Mains Input", "T02": "AC-DC Front-End", "T03": "PFC Stage", "T04": "High-Voltage DC Bus"}
+MODEL = {"T01": "T01_AC_Mains_Input", "T02": "T02_AC_DC_Front_End", "T03": "T03_PFC_Stage", "T04": "T04_High_Voltage_Bus"}
+PREV = {"T01": None, "T02": "T01", "T03": "T02", "T04": "T03"}
+STEPS = {"T03": "pfc_steps", "T04": "bus_steps"}                # function that makes the values that depend on the solver step
+ABOUT = {"Specs": "targets of the supply", "SimCtrl": "time steps and stop time", "Boost": "parts of the PFC", "DCDC": "targets of the LLC converter", "Ctrl": "gains of the control loops", "Grid": "mains voltage, plug, surge", "AcIn": "topic 1, modules [N1] to [N6]", "Down": "the load side", "Fe": "topic 2, modules [N1] to [N6]", "Pfc": "topic 3, modules [N1] to [N8]", "Bus": "topic 4, modules [N1] to [N6]"}
+U = {"ohm": "Ω", "-": "", "C": "°C", "percent": "%", "degrees": "°", "A^2 s": "A²s", "A^2": "A²", "ohm per winding": "Ω", "W per A": "W/A", "A/mm2": "A/mm²", "W/(V s)": "W/(V·s)", "1/(A s)": "1/(A·s)", "W s/V": "W·s/V", "m2": "m²", "W/(m2 K)": "W/(m²·K)"}
+AST = r"(?<![\w.])(?:Specs|SimCtrl|Boost|DCDC|Ctrl|Grid|AcIn|Down|Fe|Pfc|Bus)\.\w+"
 # what changes in the workspace when one value of the script is changed: field, new value, why, results (field, function of the workspace values)
 CHANGE = {
  "T01": ("AcIn.R_inr", 33, "a larger inrush resistor", [("AcIn.I_inr", lambda g: g("AcIn.V_pk_max") / (33 + g("AcIn.R_L") + g("AcIn.R_N")), "less charging current"), ("AcIn.tau_inr", lambda g: 33 * g("Boost.C"), "the bus charges slower"), ("AcIn.I2t_inr", lambda g: g("AcIn.E_inr") / 33, "easier for the fuse")]),
  "T02": ("Fe.Rds_25", 10e-3, "better MOSFETs in the active bridge", [("Fe.R_sr", lambda g: 10e-3 * g("Fe.k_hot"), "hot resistance"), ("Fe.P_sr", lambda g: 2 * 10e-3 * g("Fe.k_hot") * g("AcIn.I_rms")**2, "less heat in the channels"), ("Fe.P_ab", lambda g: 2 * 10e-3 * g("Fe.k_hot") * g("AcIn.I_rms")**2 + g("Fe.P_bd"), "less heat in total"), ("Fe.P_save", lambda g: g("Fe.P_br") - 2 * 10e-3 * g("Fe.k_hot") * g("AcIn.I_rms")**2 - g("Fe.P_bd"), "more is saved")]),
  "T03": ("Pfc.f_ci", 4000, "a faster current loop", [("Pfc.Kp_i", lambda g: g("Pfc.Kp_i") * 4 / 3, "higher gain"), ("Pfc.PM_i", lambda g: g("Pfc.PM_4k"), "still above 50°"), ("Pfc.GM_i", lambda g: g("Pfc.GM_4k"), "below the target of 10 dB: do not use it")]),
+ "T04": ("Bus.R_pre", 100, "a smaller pre-charge resistor", [("Bus.tau_pre", lambda g: 100 * g("Bus.C_out"), "the rail charges faster"), ("Bus.t_10", lambda g: g("Bus.t_10") * 100 / 220, "charged earlier"), ("Bus.I_pre", lambda g: g("Specs.Vout_bus") / 100, "more current for the contact K_PRE"), ("Bus.E_fail", lambda g: g("Specs.Vout_bus")**2 / 100 * g("Bus.t_fail"), "R_PRE must survive this heat in a short circuit")]),
 }
+USED = {"Bus.eta": "used by the function <code>Z_b</code> of this step", "Bus.L_max": "to compare with <code>Bus.L_C</code>"}
 RUN = json.loads((HERE / "Workspace/runs.json").read_text(encoding="utf-8"))
 
 
@@ -52,7 +56,7 @@ class Guide:
         s.masks = json.loads((HERE / f"{tag}/model_masks.json").read_text(encoding="utf-8"))
         s.steps = steps(tag); L = iter(j["lines"]); s.made, s.now, s.old = {}, {}, {}
         if PREV[tag]:
-            p = Guide(PREV[tag]); s.old = dict(p.now); s.now = dict(p.now)
+            p = s.prev = Guide(PREV[tag]); s.old = dict(p.now); s.now = dict(p.now)
         for k, q in enumerate(s.steps, 1):
             q["no"] = k; q["rows"] = []
             q["head"], q["say"] = next(v for n, v in sorted(STEP.items(), key=lambda x: -len(x[0])) if (n in q["title"] if not re.match(r"T0\d \[", n) else n[:3] == tag and n[4:] in q["title"]))
@@ -81,9 +85,9 @@ class Guide:
 
     def origin(s, c, info):
         rhs = info["rhs"] if info else ""
-        if not info: return "made by <code>pfc_steps</code>"
+        if not info: return "see the line above" if c["name"] == "Bus.Z_max" else f"made by <code>{STEPS[s.tag]}</code>"
         if not re.search(AST, rhs) and re.fullmatch(r"[-\d.eE+*/() \[\]pi]+", rhs):
-            o = info["origin"].replace("register", "register,") if info["origin"].startswith("register") else info["origin"]
+            o = info["origin"].replace("register", "register,") if info["origin"].startswith("register") else re.sub(r"^(TDK|TI)\b", r"\1 data sheet", info["origin"])
             o = escape(o) or "given"
             return o if re.fullmatch(r"[-\d.eE+ \[\]]+", rhs) else f"{pretty(rhs)}" + (f"<br><small>{o}</small>" if o != "given" else "")
         loose = set(re.findall(r"(?<![\w.])[A-Za-z_]\w*(?:\.\w+)?", re.sub(r"\d(?:\.\d+)?e[+-]?\d+", "0", c["sub"]))) - {"sqrt", "pi", "log", "log10", "exp", "asin", "round", "hypot", "abs", "asind", "sind", "cosd", "atand", "cos", "sin", "max", "mean", "linspace"}
@@ -96,22 +100,24 @@ class Guide:
         o = []
         for q in s.masks:
             if re.search(rf"(?<![\w.]){re.escape(name)}(?!\w)", q["value"]):
-                a = q["sub"].split("_")[0]; a = {"UP": "Grid block", "DOWN": "Load block"}.get(a, f"[{a}]"); p = re.sub(r" \([^()]*(?:\([^()]*\))?[^()]*\)$", "", q["prompt"])
+                a = q["sub"].split("_")[0]; a = {"UP": "Grid block", "DOWN": "Load block" if s.tag != "T04" else "Topic 5 block" if "T05" in q["sub"] else "Topic 6 and 9 block"}.get(a, f"[{a}]"); p = re.sub(r" \([^()]*(?:\([^()]*\))?[^()]*\)$", "", q["prompt"])
                 o.append(f"<b>{a}</b> {escape(p)}")
         if name == "SimCtrl.T_stop": o.append("<b>Model settings</b> Stop time")
         if s.tag == "T03" and name in ("SimCtrl.N_sim", "Pfc.t_dead", "Pfc.t_trip"): return "used by <code>pfc_steps</code> in step 10"
+        if s.tag == "T04" and name in ("Bus.t_trip", "Bus.tau_iso", "Bus.tau_a", "Bus.f_llc"): return "used by <code>bus_steps</code> in step 7"
         if s.made[name] > k: return f"set again in step {s.made[name]}"
         if o: return "<br>".join(dict.fromkeys(o))
+        if name in USED: return USED[name]
         t = list(dict.fromkeys(a for a, r in s.rhs if a != name and re.search(rf"(?<![\w.]){re.escape(name)}(?!\w)", r)))
         return "calculates " + ", ".join(f"<code>{x}</code>" for x in t[:3]) + (" and more" if len(t) > 3 else "") if t else "result, to read" if calc else "not used in this topic"
 
     # ------------------------------------------------------------ pictures
     def way(s):
         g = Flow(900, 402, "How the values reach the blocks")
-        n = sum(s.count.values()); f = next(x for x in s.masks if x["sub"].startswith("N2") and "." in x["value"] and not isinstance(x["number"], list) and x["number"] > 0 and x["value"] in s.made); a = f["sub"].split("_")[0]
+        n = sum(s.count.values()); f = next(x for x in s.masks if x["sub"].startswith("N2") and "." in x["value"] and not isinstance(x["number"], list) and x["number"] > 0 and x["value"] in s.made) if s.tag != "T04" else next(x for x in s.masks if x["value"] == EXAMPLE[s.tag]["value"]); a = f["sub"].split("_")[0]
         g.card(8, 40, 262, 132, "SCRIPT, the master", [f"init_{s.file}.m", "Formulas and comments", "Change values only here"], "ask", 1)
         g.card(8, 228, 262, 132, "WORKSPACE FILE", [f"{s.file}_workspace.mat", "Only the finished values", "Double-click to load"], "bat", 2)
-        g.card(338, 100, 232, 200, "WORKSPACE", [f"Structs|{len(s.count)}", f"Fields|{n}"] + [f"{x}|{s.count[x]} fields" for x in {"T01": ("AcIn", "Grid", "Specs"), "T02": ("Fe", "AcIn", "Grid"), "T03": ("Pfc", "Fe", "AcIn")}[s.tag]] + ["and the others|"], "bus", 3, big=True)
+        g.card(338, 100, 232, 200, "WORKSPACE", [f"Structs|{len(s.count)}", f"Fields|{n}"] + [f"{x}|{s.count[x]} fields" for x in {"T01": ("AcIn", "Grid", "Specs"), "T02": ("Fe", "AcIn", "Grid"), "T03": ("Pfc", "Fe", "AcIn"), "T04": ("Bus", "Pfc", "AcIn")}[s.tag]] + ["and the others|"], "bus", 3, big=True)
         g.card(638, 40, 254, 132, "MASK OF A MODULE", [f"Module|[{a}]", f"Name|{f['name']}", f"Value|{f['value']}", f"MATLAB finds|{f['number']:.5g}"], "new", 4)
         g.card(638, 228, 254, 132, "BLOCK INSIDE", [f"Its field contains|{f['name']}", "It takes the number", "from the mask"], "hot", 5)
         g.line([(270, 106), (304, 106), (304, 165), (337, 165)], TEAL, 2.6); g.lab(300, 92, "Run", TEAL, "start"); g.line([(270, 294), (304, 294), (304, 240), (337, 240)], GREEN, 2.6); g.lab(280, 318, "Load", GREEN, "start")
@@ -151,9 +157,15 @@ class Guide:
         for q in [q for q in s.masks if q["sub"] == sub]:
             p, u = re.fullmatch(r"(.*) \(([^()]*(?:\([^()]*\))?[^()]*)\)", q["prompt"]).groups(); u = unit(u.replace("*", " ")); x = q["number"]
             v = ("[" + " ".join(f"{z:.5g}" for z in x) + "]" if len(x) <= 6 else f"1×{len(x)} double") if isinstance(x, list) else f"{x:.5g}"
-            f = re.findall(AST, q["value"]); k = [f"step {s.made[y]}" if y in s.made else f"topic {1 if y.split('.')[0] != 'Fe' and s.tag != 'T01' and y in s.old and y not in s.made else 2} file" for y in f]
+            f = re.findall(AST, q["value"]); k = [f"step {s.made[y]}" if y in s.made else f"topic {s.origin_topic(y)} file" for y in f]
             r.append(f'<tr><td>{escape(p)}</td><td><code>{q["name"]}</code></td><td><code>{escape(q["value"])}</code></td><td class="n">{v}</td><td>{u}</td><td>{", ".join(dict.fromkeys(k))}</td></tr>')
         return f'<table class="v m{" keep" if len(r) < 16 else ""}"><caption>Mask of <code>{sub}</code></caption><thead><tr><th>Field in the mask</th><th>Name</th><th>Type this</th><th>Number</th><th>Unit</th><th>Comes from</th></tr></thead><tbody>{"".join(r)}</tbody></table>'
+
+    def origin_topic(s, y):
+        """The last earlier topic that made this value."""
+        g = s.prev
+        while y not in g.made: g = g.prev
+        return int(g.tag[1:])
 
     def get(s, f):
         x = s.now[f]; return float(x)
@@ -162,26 +174,29 @@ class Guide:
         W = lambda x: f"<code>{x}</code>"; t = int(s.tag[1:]); e = EXAMPLE[s.tag]; st, fd = e["value"].split("."); f = f"{s.file}_fill_in.mat"; mine = f"my_workspace_{s.tag}.mat"
         todo = [q for q in s.fill if not q["full"]]; full = [f'<code>{q["struct"]}.{q["field"]}</code>' for q in s.fill if q["full"]]; order = list(dict.fromkeys(q["struct"] for q in s.fill))
         vec = next(q for q in todo if len(q["type"]) == 2)
-        o = [f'<h2 class="new">3. Fill the .mat file with the mouse</h2><p>In this chapter you type no commands. You open a file with empty values, fill the <b>Variables</b> window, save it as your own .mat file, and connect it to the Simulink model.</p>',
+        A, B, C, L = shots.pictures(s, W, mine) if s.tag in shots.SHOTS else [None] * 4
+        o = [f'<h2 class="new">3. Fill the .mat file with the mouse</h2><p>In this chapter you type no commands. You open a file with empty values, fill the <b>Variables</b> window, save it as your own .mat file, and connect it to the Simulink model.{" The pictures are real pictures of MATLAB R2026b; a red frame shows where to click." if A else ""}</p>',
              f'<div class="box"><p><b>The fill-in file.</b> {W(f)} already contains all {len(s.count)} structs and all field names. The {len(todo)} values of this topic are empty: MATLAB shows {W("NaN")}. ' + (f"The values of the earlier topics are already filled. " if t > 1 else "") + (f"Already filled too, because they are too long to type: {', '.join(full)}." if full else "") + '</p></div>',
+             *([f'<h3>Steps 1 to 4: open, load, save</h3>{A}{B}', f'<h3>Steps 5 and 6: fill the values</h3>{C}'] if A else [
              '<h3>A. Open the right project</h3><ol>'
              f'<li><b>Home</b> tab, <b>Open</b>. Go to the folder {W("PowerSupply")} and choose {W("PowerSupply.prj")}.</li><li>Look at the title of the <b>Project</b> panel. It must be <b>PowerSupply</b>. If it shows another name, for example {W("ECE_Power_SMPS")}, the wrong project is open.</li></ol>',
              f'<h3>B. Open the fill-in file</h3><ol><li>In the <b>Project</b> panel open {W("02_Simulations_and_Calculations")}, then {W("Specs_and_Calcs")}.</li><li>Double-click {W(f)}.</li><li>Show the <b>Workspace</b> panel: click its icon in the sidebar. If there is no icon, click the three dots <b>…</b> in the sidebar and choose <b>Workspace</b>. You see {len(s.count)} names.</li></ol>',
              f'<figure>{screen(s)}<figcaption><b>Figure 2.</b> Where to click. The layout of your window can be different, the names are the same.</figcaption></figure>',
              f'<h3>C. Fill one value</h3><ol><li>In the <b>Workspace</b> panel double-click {W(st)}. The <b>Variables</b> window opens with one line for each field.</li><li>Find the line {W(fd)}. Click {W("NaN")} in the column <b>Value</b>.</li><li>Type {W(e["type"])} and press <b>Enter</b>. The value is stored at once.</li></ol>'
-             f'<p><b>A field with several numbers</b>, for example {W(vec["struct"] + "." + vec["field"])}: double-click its value. A small table opens in a new tab. Click the first cell, type {W(nice(vec["type"][0]))}, press <b>Tab</b>, type {W(nice(vec["type"][1]))}, press <b>Enter</b>. Go back with <b>Go Up</b> in the <b>Variable</b> tab.</p>',
+             f'<p><b>A field with several numbers</b>, for example {W(vec["struct"] + "." + vec["field"])}: double-click its value. A small table opens in a new tab. Click the first cell, type {W(nice(vec["type"][0]))}, press <b>Tab</b>, type {W(nice(vec["type"][1]))}, press <b>Enter</b>. Go back with <b>Go Up</b> in the <b>Variable</b> tab.</p>']),
              '<div class="box ask"><p><b>Do not use New Variable here.</b> It makes a single number called <code>unnamed</code>, a table with a 0. The model looks for structs, and they are ready in the fill-in file. ' + "<code>3.3e-5</code> is the short form of 0.000033. Type it exactly as printed.</p></div>",
-             f'<h3>D. Fill all values</h3><p>The tables have the same order as the <b>Variables</b> window. ' + ('Fields that are not in a table are already filled; leave them as they are. ' if t > 1 else '') + f'The grey lines name the step in chapter 4 that explains the numbers. ' + ("You do not need to do all in one day: save (part E) and go on later." if len(todo) > 100 else "Save (part E) when you stop, and go on later.") + '</p>',
+             f'<h3>{"D. Fill all values" if not A else "Fill all values"}</h3><p>The tables have the same order as the <b>Variables</b> window. ' + ('Fields that are not in a table are already filled; leave them as they are. ' if t > 1 else '') + f'The grey lines name the step in chapter 4 that explains the numbers. ' + (f"You do not need to do all in one day: save ({"step 4" if A else "part E"}) and go on later." if len(todo) > 100 else "Save (part E) when you stop, and go on later.") + '</p>',
              *(fill_table(s, n, [q for q in s.fill if q["struct"] == n]) for n in order),
+             *([f'<h3>Save it as a .mat file</h3><p>Do step 4 again: <b>Save Workspace</b>, the name {W(mine)}, <b>Save</b>. Then right-click the new file in the <b>Project</b> panel and choose <b>Add to Project</b>.</p>', f'<h3 style="break-before: page">Steps 7 to 9: link it to Simulink</h3><p>The link is the <b>name</b>. A field of the mask contains {W(e["value"])}, and Simulink looks for this name in the workspace.</p>{L}<ol><li>All other fields are linked in the same way. Chapter 6 lists every field of every module.</li><li>Let the model load your file by itself: <b>Modeling</b> tab, menu under <b>Model Settings</b>, <b>Model Properties</b>, <b>Callbacks</b>, <b>PreLoadFcn</b>. Type {W(f"load({chr(34)}{mine}{chr(34)})")} and press <b>OK</b>.</li><li>Save the model under your own name, close it and open it again.</li><li>Press <b>Run</b> and compare with chapter 10.</li></ol><div class="ck">☐ Check: no field shows <code>NaN</code>, no mask shows a red triangle, and the model runs.</div>'] if A else [
              f'<h3>E. Save it as a .mat file</h3><ol><li>Right-click an empty place in the <b>Workspace</b> panel and choose <b>Save Workspace</b>.</li><li>Go to the folder {W("Specs_and_Calcs")}, type {W(mine)} and press <b>Save</b>.</li><li>In the <b>Project</b> panel right-click the new file and choose <b>Add to Project</b>.</li></ol><p>Test: right-click in the <b>Workspace</b> panel, choose <b>Clear Workspace</b>, then double-click {W(mine)}. All {len(s.count)} names must come back.</p>',
-             f'<h3>F. Link it to Simulink</h3><p>The link is the <b>name</b>. A field of the mask contains {W(e["value"])}, and Simulink looks for this name in the workspace.</p><figure>{link(s, e)}<figcaption><b>Figure 3.</b> One value on its way from your file to the block.</figcaption></figure><ol><li>Open {W(s.model)}.</li><li>Double-click the module {W(e["sub"])}. Its mask opens.</li><li>Find the field <b>{e["prompt"]}</b>. It must contain the text {W(e["value"])}, not a number.</li><li>If it is empty, type {W(e["value"])} and press <b>OK</b>. Chapter 6 lists every field of every module.</li><li>Let the model load your file by itself: <b>Modeling</b> tab, menu under <b>Model Settings</b>, <b>Model Properties</b>, <b>Callbacks</b>, <b>PreLoadFcn</b>. Type {W(f"load({chr(34)}{mine}{chr(34)})")} and press <b>OK</b>.</li><li>Save the model under your own name, close it and open it again.</li><li>Press <b>Run</b> and compare with chapter 10.</li></ol><div class="ck">☐ Check: no field shows <code>NaN</code>, no mask shows a red triangle, and the model runs.</div>']
+             f'<h3>F. Link it to Simulink</h3><p>The link is the <b>name</b>. A field of the mask contains {W(e["value"])}, and Simulink looks for this name in the workspace.</p><figure>{link(s, e)}<figcaption><b>Figure 3.</b> One value on its way from your file to the block.</figcaption></figure><ol><li>Open {W(s.model)}.</li><li>Double-click the module {W(e["sub"])}. Its mask opens.</li><li>Find the field <b>{e["prompt"]}</b>. It must contain the text {W(e["value"])}, not a number.</li><li>If it is empty, type {W(e["value"])} and press <b>OK</b>. Chapter 6 lists every field of every module.</li><li>Let the model load your file by itself: <b>Modeling</b> tab, menu under <b>Model Settings</b>, <b>Model Properties</b>, <b>Callbacks</b>, <b>PreLoadFcn</b>. Type {W(f"load({chr(34)}{mine}{chr(34)})")} and press <b>OK</b>.</li><li>Save the model under your own name, close it and open it again.</li><li>Press <b>Run</b> and compare with chapter 10.</li></ol><div class="ck">☐ Check: no field shows <code>NaN</code>, no mask shows a red triangle, and the model runs.</div>'])]
         return "".join(o)
 
     def body(s):
         t = int(s.tag[1:]); f = f"{s.file}_workspace.mat"; prev = PREV[s.tag]; n = sum(s.count.values()); new = sum(len(q["rows"]) for q in s.steps); W = lambda x: f"<code>{x}</code>"
         subs = list(dict.fromkeys(q["sub"] for q in s.masks)); subs = [x for x in subs if x.startswith("UP")] + [x for x in subs if x.startswith("N")] + [x for x in subs if x.startswith("DOWN")]
         var, val, why, res = CHANGE[s.tag]; line = next(l["no"] for q in s.steps for l in q["lines"] if any(x["name"] == var for x in l["set"])); r = RUN[s.tag]
-        up = {"T01": "", "T02": f"<p>The block {W('T01_AC_Mains_Input')} in this model is the finished topic 1. Its fields are in the workspace guide of topic 1.</p>", "T03": f"<p>The blocks {W('T01_AC_Mains_Input')} and {W('T02_AC_DC_Front_End')} in this model are the finished topics 1 and 2. Their fields are in the workspace guides of these topics.</p>"}[s.tag]
+        up = {"T01": "", "T02": f"<p>The block {W('T01_AC_Mains_Input')} in this model is the finished topic 1. Its fields are in the workspace guide of topic 1.</p>", "T03": f"<p>The blocks {W('T01_AC_Mains_Input')} and {W('T02_AC_DC_Front_End')} in this model are the finished topics 1 and 2. Their fields are in the workspace guides of these topics.</p>", "T04": f"<p>The six modules are inside the block {W('T04_High_Voltage_Bus')}: click the small arrow in its corner (step 7 in chapter 3). The blocks {W('T01_AC_Mains_Input')}, {W('T02_AC_DC_Front_End')} and {W('T03_PFC_Stage')} are the finished topics 1 to 3. Their fields are in the workspace guides of these topics.</p>"}[s.tag]
         o = [f'<h1>Workspace, topic {t}: {NAME[s.tag]}</h1><p class="sub">Step by step: make all values in MATLAB and connect them to the model</p>',
              f'<div class="box"><p><b>What you get.</b> A workspace with {len(s.count)} structs and {n} values. The model {W(s.model)} reads all its numbers from there. You can load it, or fill it yourself with the mouse. In {len(s.steps)} steps you see how {"every value" if not prev else "every new value of this topic"} is made.</p><p>Every line in this guide was run in MATLAB R2026b. The result is the same as the script, value by value.</p></div>',
              '<h2>1. How it works</h2><p>A <b>struct</b> is a box with a name. It holds many values, the <b>fields</b>. ' + f'{W(var)} means: field {W(var.split(".")[1])} in the struct {W(var.split(".")[0])}.</p>' + f'<figure>{s.way()}<figcaption><b>Figure 1.</b> The way of a number from the script to a block. Type names into the masks, not numbers: then one change in the script reaches every block.</figcaption></figure>',
@@ -208,9 +223,9 @@ class Guide:
                   ("A red triangle beside a field of a mask", "The name in the field is not in the workspace.", "Load the values, close the mask, open it again."),
                   (W("Error evaluating parameter 'Ts_ctrl' in …"), f"{W('SimCtrl')} is missing. It often happens after {W('clear')}.", "Load the values again."),
                   ("The Project panel shows another project, for example <code>ECE_Power_SMPS</code>", "The wrong project is open.", f"Open {W('PowerSupply.prj')}. MATLAB closes the other one."), (W("NaN") + " in a field, or a run that stops with " + W("NaN"), "This value is still empty.", "Fill it with the table in chapter 3."), ("After pasting, only the first struct is there", "The lines were joined, and a % turned the rest into a comment.", "Use the lines of this guide. They have no comments.")]) + "</tbody></table>",
-              f'<h2>10. Final check</h2><p>Load only the workspace file, then run the model{r["how"]}. These values came from exactly this run:</p><table class="v"><thead><tr><th>Signal</th><th>You should see</th></tr></thead><tbody>' + "".join(f"<tr><td><code>{a}</code></td><td>{b}</td></tr>" for a, b in r["see"]) + "</tbody></table>",
+              f'<h2>10. Final check</h2><p{" class=keep" if s.tag == "T04" else ""}>Load only the workspace file, then run the model{r["how"]}. These values came from exactly this run:</p><table class="v"><thead><tr><th>Signal</th><th>You should see</th></tr></thead><tbody>' + "".join(f"<tr><td><code>{a}</code></td><td>{b}</td></tr>" for a, b in r["see"]) + "</tbody></table>",
               '<ul class="tick keep">' + "".join(f"<li>☐ {x}</li>" for x in [f"The Workspace panel shows {len(s.count)} structs with {n} fields.", "No mask shows a red triangle.", "The model runs without an error.", "The signals agree with the table above."]) + "</ul>",
-              '<div class="box"><p><b>Next.</b> ' + {"T01": "Topic 2 starts with this workspace and adds the struct <code>Fe</code>.", "T02": "Topic 3 starts with this workspace and adds the struct <code>Pfc</code>.", "T03": "Topic 4 will start with this workspace."}[s.tag] + f' The theory behind the numbers is in the topic guide {W(s.model + "_RevA.pdf")}.</p></div>']
+              '<div class="box"><p><b>Next.</b> ' + {"T01": "Topic 2 starts with this workspace and adds the struct <code>Fe</code>.", "T02": "Topic 3 starts with this workspace and adds the struct <code>Pfc</code>.", "T03": "Topic 4 will start with this workspace.", "T04": "Topic 5 will start with this workspace."}[s.tag] + f' The theory behind the numbers is in the topic guide {W(s.model + "_RevA.pdf")}.</p></div>']
         return "".join(o)
 
 
@@ -226,7 +241,7 @@ table.f td:first-child { width: 8mm; text-align: center; } table.f tr.g td { tex
 def publish(g, out):
     css = (HERE / "guide.css").read_text(encoding="utf-8"); old = "PowerSupply, topic 1: AC Mains Input, revision A"; assert old in css
     foot = f"PowerSupply, workspace of topic {int(g.tag[1:])}: {NAME[g.tag]}, revision A"; name = f"{g.model}_Workspace_RevA"
-    html = f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Workspace, topic {int(g.tag[1:])}: {NAME[g.tag]}</title><style>{css.replace(old, foot)}{CSS}</style></head><body>{g.body()}</body></html>'
+    html = f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Workspace, topic {int(g.tag[1:])}: {NAME[g.tag]}</title><style>{css.replace(old, foot)}{CSS}{shots.CSS if g.tag in shots.SHOTS else ""}</style></head><body>{g.body()}</body></html>'
     bad = check_text(html); assert not bad, "text on a line or on text:\n" + "\n".join(map(str, bad))
     for d in ("HTML", "PDF"): (out / d).mkdir(parents=True, exist_ok=True)
     h = out / f"HTML/{name}.html"; h.write_text(html, encoding="utf-8", newline="\n"); pdf = out / f"PDF/{name}.pdf"

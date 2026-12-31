@@ -109,6 +109,9 @@ class Module:
 def wide(m, n):
     """A sine block with several frequencies has one output for each of them."""
     b = m.B.get(n); return bool(b) and b["type"] == "Sin" and len(lst(b["par"]["Frequency"]["number"])) > 1
+def first_order(b):
+    """Low-pass a/(1 + (a - 1)/z): one number above, two below."""
+    N, D = (lst(b["par"][k]["number"]) for k in ("Numerator", "Denominator")); return len(N) == 1 and len(D) == 2 and D[0] == 1 and abs(N[0] - 1 - D[1]) < 1e-12
 def code(m, n):
     """(lines for this step, lines after all outputs of this step, lines before the loop)"""
     b, ty, k = m.B[n], m.B[n]["type"], m.B[n]["kind"]; P = lambda x: m.P(n, x); y = f"o.{n}(n)"
@@ -122,6 +125,7 @@ def code(m, n):
     if ty == "Gain": return [f"{y} = ({P('Gain')})*{u[0]};"], [], []
     if ty == "Abs": return [f"{y} = abs({u[0]});"], [], []
     if ty == "Sqrt": return [f"{y} = sqrt({u[0]});"], [], []
+    if ty == "Math": assert P("Operator") == "exp"; return [f"{y} = exp({u[0]});"], [], []
     if ty == "Sum" and len(u) == 1: assert P("Inputs") == "+"; return [f"{y} = sum({u[0]});"], [], []
     if ty == "Sum":
         q = P("Inputs").replace("|", ""); assert len(q) == len(u); return [f"{y} = " + "".join((c if i or c == "-" else "") + v for i, (c, v) in enumerate(zip(q, u))) + ";"], [], []
@@ -143,7 +147,9 @@ def code(m, n):
     if ty == "UnitDelay": return [f"{y} = x.{n};"], [f"x.{n} = {u[0]};"], [f"x.{n} = {P('InitialCondition')};"]
     if ty == "Delay": return [f"{y} = x.{n}(end);"], [f"x.{n} = [{u[0]}, x.{n}(1:end-1)];"], [f"x.{n} = zeros(1, {P('DelayLength')}) + {P('InitialCondition')};"]
     if ty == "DiscreteFilter":
-        N, D = P("Numerator"), P("Denominator"); assert float(P("InitialStates")) == 0
+        N, D = P("Numerator"), P("Denominator")
+        if first_order(b): return [f"{y} = ({N})*{u[0]} + (1 - ({N}))*x.{n};"], [f"x.{n} = {y};"], [f"x.{n} = ({N})*({P('InitialStates')});"]
+        assert float(P("InitialStates")) == 0
         return [f"{y} = ({N}(1)*{u[0]} + sum({N}(2:end).*x.{n}(1, :)) - sum({D}(2:end).*x.{n}(2, :)))/{D}(1);"], [f"x.{n} = [{u[0]}, x.{n}(1, 1:end-1); {y}, x.{n}(2, 1:end-1)];"], [f"x.{n} = zeros(2, numel({N}) - 1);"]
     if k == "Repeating Sequence Stair": return [f"{y} = {P('OutValues')}(mod(round(t(n)/({P('tsamp')})), numel({P('OutValues')})) + 1);"], [], []
     if ty == "DiscreteFir":

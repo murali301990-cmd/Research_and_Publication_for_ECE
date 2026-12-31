@@ -2,11 +2,12 @@
 %   First:  python -X utf8 workspace_steps.py steps.json     then in MATLAB:  steps_ = 'steps.json';  run_workspace_steps
 %   The result of all steps must be equal to the init scripts, also when all lines are pasted as one single line.
 here_ = fileparts(mfilename('fullpath'));  calc_ = fullfile(fileparts(fileparts(here_)), '02_Simulations_and_Calculations', 'Specs_and_Calcs');  addpath(calc_);
-all_ = jsondecode(fileread(steps_));  save_workspaces;
-file_ = struct('T01', 'AC_Mains_Input', 'T02', 'AC_DC_Front_End', 'T03', 'PFC_Stage');  before_ = struct('T01', '', 'T02', 'AC_Mains_Input', 'T03', 'AC_DC_Front_End');
-S_ = 'Specs|SimCtrl|Boost|DCDC|Ctrl|Grid|AcIn|Down|Fe|Pfc';  N_ = strsplit(S_, '|');
+all_ = jsondecode(fileread(steps_));  save_workspaces(cellfun(@(t) str2double(t(2:3)), fieldnames(all_)'));
+file_ = struct('T01', 'AC_Mains_Input', 'T02', 'AC_DC_Front_End', 'T03', 'PFC_Stage', 'T04', 'High_Voltage_Bus');  before_ = struct('T01', '', 'T02', 'AC_Mains_Input', 'T03', 'AC_DC_Front_End', 'T04', 'PFC_Stage');
+S_ = 'Specs|SimCtrl|Boost|DCDC|Ctrl|Grid|AcIn|Down|Fe|Pfc|Bus';  N_ = strsplit(S_, '|');
 for t_ = fieldnames(all_)'
     clear(N_{:});  if ~isempty(before_.(t_{1})), load(fullfile(calc_, [before_.(t_{1}) '_workspace.mat'])); end
+    H_ = '';  if strcmp(t_{1}, 'T04'), H_ = '|(?:P|Vo|w1)\>'; end                                    % helpers that are shown as numbers too
     q_ = all_.(t_{1});  if ~iscell(q_), q_ = num2cell(q_); end
     out_ = {};  flat_ = '';
     for k_ = 1:numel(q_)
@@ -17,7 +18,7 @@ for t_ = fieldnames(all_)'
             for i_ = 1:numel(st_)
                 a_ = regexp(st_{i_}, ['^((?:' S_ ')\.\w+)\s*=\s*(.*)$'], 'tokens', 'once');  x_ = '';
                 if ~isempty(a_)
-                    x_ = a_{2};  [r_, p_] = regexp(x_, ['(?<![\w.])(?:' S_ ')\.\w+'], 'match', 'split');
+                    x_ = a_{2};  [r_, p_] = regexp(x_, ['(?<![\w.])(?:(?:' S_ ')\.\w+' H_ ')'], 'match', 'split');
                     for m_ = 1:numel(r_), try v_ = eval(r_{m_});  if isscalar(v_) && isnumeric(v_), r_{m_} = regexprep(sprintf('%.5g', v_), 'e([+-])0*(\d)', 'e$1$2'); end, catch, end, end
                     x_ = strjoin(p_, r_);
                     try y_ = eval(x_); catch, y_ = NaN; end

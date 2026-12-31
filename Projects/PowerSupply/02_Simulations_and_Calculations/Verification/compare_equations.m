@@ -16,7 +16,7 @@ for k = 1:numel(Q)
 end
 for r = runs
     S = base;  for i = 1:2:numel(L(r).set), n = strsplit(L(r).set{i}, '.');  S.(n{1}).(n{2}) = L(r).set{i+1}; end
-    if isfield(S, 'Pfc'), [S.SimCtrl, S.Pfc] = pfc_steps(S.SimCtrl, S.Pfc); end                                     % solver step and triangles for this run
+    if isfield(S, 'Bus'), [S.SimCtrl, S.Pfc, S.Bus] = bus_steps(S.SimCtrl, S.Pfc, S.Bus); elseif isfield(S, 'Pfc'), [S.SimCtrl, S.Pfc] = pfc_steps(S.SimCtrl, S.Pfc); end      % solver step and triangles for this run
     in = Simulink.SimulationInput(M);  for n = fieldnames(S)', in = in.setVariable(n{1}, S.(n{1})); end
     if ~strcmp(get_param(M, 'SolverType'), 'Fixed-step'), in = in.setModelParameter('RelTol', '1e-7'); end
     tic;  o = sim(in.setModelParameter('SignalLogging', 'on', 'SignalLoggingName', 'logsout', 'SimscapeLogType', 'all', 'SimscapeLogName', 'parts', 'SimscapeLogLimitData', 'off'));  assert(isempty(o.ErrorMessage), '%s', o.ErrorMessage);  ts = toc;
@@ -80,6 +80,14 @@ switch tag
         L(4) = struct('name', '4', 'about', 'totem pole without bridge, N positive', 'set', {[f {'Pfc.mode', 4, 'Fe.mode', 0}]});
         L(6) = struct('name', '6', 'about', 'totem pole without bridge, L positive', 'set', {[f {'Pfc.mode', 4, 'Fe.mode', 0, 'Grid.phase', -2*pi*50*4e-4}]});
         L(5) = struct('name', '5', 'about', 'averaged stage: soft start at 230 V, full load, load lost, pause at 415 V, test signal on', 'set', {{'AcIn.t_good', 1e-4, 'AcIn.t_pfc', 1e-4, 'Down.V_bus0', 325, 'Grid.V_vec', [232 232], 'Pfc.mode', 5, 'SimCtrl.N_sim', 2, 'Pfc.A_p', 0.002, 'Down.P_t', [0 .04 .04001 .06 .06001 9], 'Down.P_w', S0*[0 0 1 1 0 0], 'SimCtrl.T_stop', 0.09}});
+    case 'T04'
+        evalin('base', 'init_High_Voltage_Bus');  M = 'T04_High_Voltage_Bus';  v = {'AcIn', 'Grid', 'Fe', 'Pfc', 'Bus', 'Down', 'SimCtrl', 'Specs', 'Boost', 'Ctrl'};
+        f = {'AcIn.V_on', 1, 'AcIn.V_off', 0.5, 'AcIn.t_good', 1e-4, 'AcIn.t_pfc', 1e-4, 'Down.V_bus0', 400, 'Bus.on_0', 1, 'Bus.V_out0', 400, 'Grid.phase', pi - 2*pi*50*4e-4, 'Pfc.use_ff', 0};      % zero crossing after 0.4 ms, then the relay closes and the PFC starts
+        g = {'AcIn.V_on', 10, 'AcIn.V_off', 5, 'AcIn.t_good', 1e-4, 'AcIn.t_pfc', 1e-4, 'Down.V_bus0', 400, 'Grid.V_vec', [232 232], 'Pfc.P_0', 1055, 'Pfc.use_ff', 0, 'Pfc.V_fix', 230, 'Pfc.mode', 5, 'SimCtrl.N_sim', 2};
+        L = struct('name', '1', 'about', 'full load at 85 V, switched PFC stage, started at the zero crossing; converter A starts after 1 ms', 'set', {[f {'Grid.V_vec', [91 91], 'Pfc.P_0', 1089, 'Pfc.V_fix', 85, 'Bus.t_m', 1e-3, 'Down.P_tA', [0 1e-3 1.001e-3 9], 'Down.P_wA', 300*[0 0 1 1], 'SimCtrl.T_stop', 2e-3}]});
+        L(2) = struct('name', '2', 'about', 'pre-charge with 0 V at the start, K2, converters on, test signal on, plug pulled after 45 ms, hold-up, active discharge; its two times are shortened to 5 ms and 10 ms', 'set', {[g {'Down.I_z', 0.05, 'Grid.t_plug', [0 .045 .04501 9], 'Grid.plug', [1 1 0 0], 'Bus.t_wait', 5e-3, 'Bus.t_dis', 1e-2, 'SimCtrl.T_stop', 0.085}]});
+        L(3) = struct('name', '3', 'about', 'short circuit on the second rail: PRE_FAIL after 50 ms', 'set', {[g {'Bus.R_short', 0.1, 'SimCtrl.T_stop', 0.06}]});
+        L(4) = struct('name', '4', 'about', 'converter B feeds back 500 W, trip at 430 V', 'set', {[g {'Down.V_bus0', 429.5, 'Bus.on_0', 1, 'Bus.V_out0', 429.5, 'Pfc.V_ovp', 1e3, 'Pfc.V_soft', 1e3, 'Pfc.P_0', 10, 'SimCtrl.N_sim', 200, 'Down.P_w', [0 0], 'Down.P_wA', [0 0], 'Down.P_wB', [-500 -500], 'SimCtrl.T_stop', 1e-3}]});
 end
 for n = v, S.(n{1}) = e(n{1}); end
 end
