@@ -35,7 +35,7 @@ Solid arrows carry power. Dashed arrows carry PWM and protection signals.
 
 ## All sub-topics
 
-87 sub-topics. "Ready" links to a finished guide, here or in another project of this workspace; 34 sub-topics have one. An empty field means that no guide is linked yet.
+87 sub-topics. "Ready" links to a finished guide, here or in another project of this workspace; 41 sub-topics have one. An empty field means that no guide is linked yet.
 
 | No. | Topic | Sub-topic | What you calculate and model | Ready |
 |---|---|---|---|---|
@@ -73,13 +73,13 @@ Solid arrows carry power. Dashed arrows carry PWM and protection signals.
 | 5.6 |  | High-frequency transformer | Core, turns, wire, leakage, temperature | [Topic 5](../05_Study_and_Important_Notes/PDF/T05_Isolated_SMPS_RevA.pdf) |
 | 5.7 |  | Synchronous rectifier | Timing and conduction loss | [Topic 5](../05_Study_and_Important_Notes/PDF/T05_Isolated_SMPS_RevA.pdf) |
 | 5.8 |  | Isolated feedback | Optocoupler or digital isolator, loop gain | [Topic 5](../05_Study_and_Important_Notes/PDF/T05_Isolated_SMPS_RevA.pdf) |
-| 6.1 | **DC-DC Conversion** | Buck converter | Choke, capacitor, ripple, loss |  |
-| 6.2 |  | Boost converter | Duty cycle, right-half-plane zero |  |
-| 6.3 |  | Buck-boost and four-switch buck-boost | Smooth change between the modes |  |
-| 6.4 |  | Synchronous and multiphase stages | Dead time, ripple cancellation |  |
-| 6.5 |  | Bidirectional converter for the battery | Power flow in both directions |  |
-| 6.6 |  | Voltage-mode and current-mode control | Compensator, slope compensation |  |
-| 6.7 |  | Constant-current, constant-voltage charging control | Two loops and a clean handover |  |
+| 6.1 | **DC-DC Conversion** | Buck converter | Choke, capacitor, ripple, loss | [Topic 6](../05_Study_and_Important_Notes/PDF/T06_DC_DC_Conversion_RevA.pdf) |
+| 6.2 |  | Boost converter | Duty cycle, right-half-plane zero | [Topic 6](../05_Study_and_Important_Notes/PDF/T06_DC_DC_Conversion_RevA.pdf) |
+| 6.3 |  | Buck-boost and four-switch buck-boost | Smooth change between the modes | [Topic 6](../05_Study_and_Important_Notes/PDF/T06_DC_DC_Conversion_RevA.pdf) |
+| 6.4 |  | Synchronous and multiphase stages | Dead time, ripple cancellation | [Topic 6](../05_Study_and_Important_Notes/PDF/T06_DC_DC_Conversion_RevA.pdf) |
+| 6.5 |  | Bidirectional converter for the battery | Power flow in both directions | [Topic 6](../05_Study_and_Important_Notes/PDF/T06_DC_DC_Conversion_RevA.pdf) |
+| 6.6 |  | Voltage-mode and current-mode control | Compensator, slope compensation | [Topic 6](../05_Study_and_Important_Notes/PDF/T06_DC_DC_Conversion_RevA.pdf) |
+| 6.7 |  | Constant-current, constant-voltage charging control | Two loops and a clean handover | [Topic 6](../05_Study_and_Important_Notes/PDF/T06_DC_DC_Conversion_RevA.pdf) |
 | 7.1 | **Battery Pack** | Cell types and ratings | LiFePO4 voltage, capacity, C-rate |  |
 | 7.2 |  | Series and parallel sizing | 16 cells in series, energy, run time |  |
 | 7.3 |  | Electrical model of a cell | Series resistance and RC pairs |  |
@@ -131,4 +131,4 @@ Solid arrows carry power. Dashed arrows carry PWM and protection signals.
 
 Both sides of the Isolated SMPS are separate networks. Each needs its own Electrical Reference and Solver Configuration.
 
-The values for topics 1 to 5 come from the 1 kW Hybrid Bench Power Supply. The PFC power stage is approved there. Its control and the isolated converter are not designed yet. Topics 7 to 12 have no targets of their own in `00_System_Specs.md` yet.
+The values for topics 1 to 6 come from the 1 kW Hybrid Bench Power Supply. The PFC power stage is approved there. Its control and the isolated converter are not designed yet. Topics 7 to 12 have no targets of their own in `00_System_Specs.md` yet.

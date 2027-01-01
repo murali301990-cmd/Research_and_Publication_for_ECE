@@ -4,7 +4,7 @@ function save_workspaces(topics)
 %   save_workspaces(1)     only topic 1
 %   The scripts init_<topic>.m stay the master. Run this again after you change one of them.
 %   To load a file, double-click it in the Current Folder panel.
-T = {'AC_Mains_Input', 'AC_DC_Front_End', 'PFC_Stage', 'High_Voltage_Bus', 'Isolated_SMPS'};
+T = {'AC_Mains_Input', 'AC_DC_Front_End', 'PFC_Stage', 'High_Voltage_Bus', 'Isolated_SMPS', 'DC_DC_Conversion'};
 here = fileparts(mfilename('fullpath'));  if nargin < 1, topics = 1:numel(T); end
 for k = topics
     if ~isfile(fullfile(here, ['init_' T{k} '.m'])), continue, end

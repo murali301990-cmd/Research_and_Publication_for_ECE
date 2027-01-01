@@ -8,6 +8,7 @@ EXAMPLE = {
     "T03": {"sub": "N6_Current_Loop", "value": "Pfc.Kp_i", "name": "K_p", "type": "0.01801167", "prompt": "Proportional gain", "unit": "1/A", "block": "Kp_i", "kind": "Gain", "par": "Gain"},
     "T04": {"sub": "N1_Bus_Capacitor", "value": "Bus.C", "name": "C", "type": "0.00082", "prompt": "Capacitance", "unit": "F", "block": "C_BUS", "kind": "Capacitor", "par": "Capacitance"},
     "T05": {"sub": "N5_LLC_Resonant", "value": "Iso.R_on", "name": "R_on", "type": "0.15912", "prompt": "On-resistance at 100 C", "unit": "Ω", "block": "Q_H, Q_L", "kind": "MOSFET", "par": "Resistance"},
+    "T06": {"sub": "N1_Buck_Stage", "value": "Dc.R_on", "name": "R_on", "type": "0.007595", "prompt": "On-resistance at 100 C", "unit": "Ω", "block": "Q1, Q2", "kind": "MOSFET", "par": "Resistance"},
 }
 HEAD, LINE, PALE = "#0b3a6b", "#b9c3cf", "#f4f6f9"
 

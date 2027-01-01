@@ -1,5 +1,5 @@
 function K = model_kit()
-%MODEL_KIT  Tools of the build scripts, from topic 2 on: K.sub, K.msk, K.b, K.port, K.sig, K.net, K.way, K.tags, K.one, K.dti, K.place_names, K.out, K.colour.
+%MODEL_KIT  Tools of the build scripts, from topic 2 on: K.sub, K.msk, K.b, K.port, K.sig, K.net, K.way, K.tags, K.one, K.dti, K.place_names, K.clear_way, K.out, K.colour.
 %   The same tools as inside build_T01_AC_Mains_Input.m. Block paths come from docs/02_Simscape_Block_Map.md.
 %     sub(system, name, position, colour)                         new subsystem
 %     b(system, kind, name, x, y, 'Parameter', 'value', ...)      one block with its centre at x, y
@@ -9,7 +9,7 @@ function K = model_kit()
 %     way(system, 'from/1', 'to/1', [x y; ...])                   one line with its corner points; 'block.R1' = electrical terminal
 %     tags(system)                                                makes the tags wide enough for their text
 %     msk(system, about, {name, prompt, unit, struct field; ...}) mask; every struct field moves into the mask
-K = struct('sub', @sub, 'msk', @msk, 'b', @b, 'port', @port, 'sig', @sig, 'net', @net, 'way', @way, 'tags', @tags, 'one', @one, 'dti', @dti, 'place_names', @place_names, 'out', @out_, 'colour', @colour);
+K = struct('sub', @sub, 'msk', @msk, 'b', @b, 'port', @port, 'sig', @sig, 'net', @net, 'way', @way, 'tags', @tags, 'one', @one, 'dti', @dti, 'place_names', @place_names, 'clear_way', @clear_way, 'out', @out_, 'colour', @colour);
 end
 
 function p = out_(h, k),  p = get_param(h.Outport(k), 'Position');  end
@@ -43,7 +43,7 @@ for k = 1:numel(B)
             n = regexprep(w, ['(?<![\w.])' regexptranslate('escape', q{i,4}) '(?!\w)'], q{i,1});  used(i) = used(i) | ~strcmp(n, w);  w = n;
         end
         if ~strcmp(v, w), set_param(B{k}, f{1}, w); end
-        assert(isempty(regexp(w, '(?<![\w.])(AcIn|Grid|Fe|Pfc|Bus|Iso|Up|Down|SimCtrl|Specs|Boost|Ctrl)\.\w', 'once')), '%s, %s = %s is not in the mask', B{k}, f{1}, w);
+        assert(isempty(regexp(w, '(?<![\w.])(AcIn|Grid|Fe|Pfc|Bus|Iso|Dc|Up|Down|SimCtrl|Specs|Boost|Ctrl|DCDC)\.\w', 'once')), '%s, %s = %s is not in the mask', B{k}, f{1}, w);
     end
 end
 assert(all(used), '%s: mask parameter %s is not used inside', name, strjoin(q(~used, 1)', ', '));
@@ -77,6 +77,7 @@ q = {'res', 'ee_lib/Passive/Resistor', 40 20 'orange';  'cap', 'ee_lib/Passive/C
      'mod', 'simulink/Math Operations/Math Function', 34 40 'green';  'zdelay', 'simulink/Discrete/Delay', 46 30 'grey'
      'goto', 'simulink/Signal Routing/Goto', 66 20 'yellow';  'from', 'simulink/Signal Routing/From', 66 20 'yellow'
      'in', 'simulink/Sources/In1', 30 14 'white';  'out', 'simulink/Sinks/Out1', 30 14 'white';  'log', 'simulink/Sinks/To Workspace', 74 24 'grey';  'scope', 'simulink/Sinks/Scope', 50 220 'grey'};
+for j = numel(varargin):-1:1, if iscell(varargin{j}) && mod(j, 2), varargin = [varargin(1:j-1) varargin{j} varargin(j+1:end)]; end, end      % a group of parameters in one cell
 k = find(strcmp(q(:,1), kind), 1);  w = q{k,3}/2;  h = q{k,4}/2;  o = find(strcmp(varargin, 'Orientation'));
 if ~isempty(o) && any(strcmp(varargin{o+1}, {'up', 'down'})), [w, h] = deal(h, w); end
 p = [sys '/' name];  add_block(q{k,2}, p, 'Position', [x-w y-h x+w y+h]);
@@ -166,4 +167,18 @@ for k = 1:numel(names)
     end
     if ~strcmp(loc, now_), try set_param(names{k}, 'NameLocation', loc); catch, end, end
 end
+end
+
+function clear_way(sys)                                                  % draws a wire again if it runs through a block (from topic 6 on); stops if two blocks touch each other
+B = setdiff(find_system(sys, 'LookUnderMasks', 'all', 'FollowLinks', 'off', 'SearchDepth', 1, 'Type', 'block'), {sys});  P = cell2mat(get_param(B, 'Position'));  H = cell2mat(get_param(B, 'Handle'));
+for i = 1:numel(B), j = (1:numel(B))' > i & P(i,1) < P(:,3) & P(:,1) < P(i,3) & P(i,2) < P(:,4) & P(:,2) < P(i,4);  assert(~any(j), '%s touches %s', B{i}, strjoin(get_param(B(j), 'Name'), ', ')); end
+bad = [];
+for h = find_system(sys, 'FindAll', 'on', 'LookUnderMasks', 'all', 'FollowLinks', 'off', 'SearchDepth', 1, 'Type', 'line')'
+    q = get_param(h, 'Points');  own = ismember(H, [get_param(h, 'SrcBlockHandle'); get_param(h, 'DstBlockHandle')]);  e = 1 + 5*own;
+    for k = 1:size(q, 1) - 1
+        a = min(q(k:k+1, :));  c = max(q(k:k+1, :));
+        if any(a(1) < P(:,3) - e & c(1) > P(:,1) + e & a(2) < P(:,4) - e & c(2) > P(:,2) + e & ~(own & size(q, 1) == 2)), bad(end+1) = h; end %#ok<AGROW>
+    end
+end
+if ~isempty(bad), Simulink.BlockDiagram.routeLine(unique(bad)); end
 end

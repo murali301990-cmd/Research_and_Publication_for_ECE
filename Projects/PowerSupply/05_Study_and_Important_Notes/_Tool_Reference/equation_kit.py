@@ -129,7 +129,7 @@ def code(m, n):
     if ty == "Inport": return [f"{y} = in.{n}(n{', :' if W > 1 else ''});"], [], ([f"o.{n} = zeros(steps, {W});"] if W > 1 else [])
     if W > 1 and ty != "Sin":                                                  # two columns: the same rule for each of them
         a, b_, c = columns(m, n, ty, k, P, u, y, W); return a, b_, [f"o.{n} = zeros(steps, {W});"] + c
-    if ty == "MinMax": return [f"{y} = {P('Function')}({', '.join(u)});"], [], []
+    if ty == "MinMax": return [f"{y} = {P('Function')}({', '.join(u)});" if len(u) < 3 else f"{y} = {P('Function')}([{', '.join(u)}]);"], [], []
     if ty == "DiscretePulseGenerator": assert P("PulseType") == "Sample based" and P("PhaseDelay") == "0"; return [f"{y} = {P('Amplitude')}*(mod(round(t(n)/({P('SampleTime')})), {P('Period')}) < {P('PulseWidth')});"], [], []
     if ty == "Constant": return [f"{y} = double({P('Value')});"], [], []
     if ty == "Clock": return [f"{y} = t(n);"], [], []
@@ -188,6 +188,10 @@ def columns(m, n, ty, k, P, u, y, W):
     if ty == "Mux": return [f"{y} = [{', '.join(u)}];"], [], []
     if ty in ("Demux", "DataTypeConversion"): return [f"{y} = {u[0]};"], [], []
     if ty == "Gain": return [f"{y} = ({P('Gain')})*{u[0]};"], [], []
+    if ty == "Constant": return [f"{y} = double({P('Value')});"], [], []
+    if ty == "Sum": q = P("Inputs").replace("|", ""); return [f"{y} = " + "".join((c if i or c == "-" else "") + v for i, (c, v) in enumerate(zip(q, u))) + ";"], [], []
+    if ty == "Math": assert P("Operator") == "mod"; return [f"{y} = mod({u[0]}, {u[1]});"], [], []
+    if ty == "RelationalOperator": return [f"{y} = double({u[0]} {CMP[P('Operator')]} {u[1]});"], [], []
     if ty == "Product":
         q = P("Inputs"); q = "*" * int(q) if q.isdigit() else q; return [f"{y} = " + "".join((f".{c}" if i else "") + v for i, (c, v) in enumerate(zip(q, u))) + ";"], [], []
     if ty == "Logic": op = P("Operator"); return [f"{y} = double(~{u[0]});" if op == "NOT" else f"{y} = double(" + {"AND": " & ", "OR": " | "}[op].join(u) + ");"], [], []
@@ -285,6 +289,7 @@ def step(tag):
     """Solver step of a fixed-step model, 0 for a variable step."""
     f = HERE / tag / "equations_solver.json"; q = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
     v = json.loads((HERE / tag / "model_values.json").read_text(encoding="utf-8"))
+    if "Dc" in v: return v["Dc"]["Ts"]
     if "Iso" in v: return v["Iso"]["Ts"][v["Iso"]["mode"] - 1]                                  # from topic 5 on the fastest step belongs to the stage that is used
     return v["SimCtrl"]["Ts_sim"] if q.get("SolverType") == "Fixed-step" else 0
 def load(tag): h = step(tag); return [Module(r, h) for r in json.loads((HERE / tag / "equations_net.json").read_text(encoding="utf-8"))]

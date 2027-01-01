@@ -2,12 +2,13 @@ function make_fill_in(topics)
 %MAKE_FILL_IN  Writes <Topic>_fill_in.mat: the workspace of a topic with every value of this topic empty (NaN), to be filled by mouse in the Variables editor.
 %   Workspace/<topic>_fill.json tells the guide what to type. Tables with more than eight numbers stay filled. The typed values are put into the empty file and compared.
 here = fileparts(mfilename('fullpath'));  calc = fullfile(fileparts(fileparts(here)), '02_Simulations_and_Calculations', 'Specs_and_Calcs');
-file = ["AC_Mains_Input" "AC_DC_Front_End" "PFC_Stage" "High_Voltage_Bus" "Isolated_SMPS"];  if nargin < 1, topics = 1:numel(file); end
+file = ["AC_Mains_Input" "AC_DC_Front_End" "PFC_Stage" "High_Voltage_Bus" "Isolated_SMPS" "DC_DC_Conversion"];  if nargin < 1, topics = 1:numel(file); end
 for t = topics
     W = load(fullfile(calc, file(t) + "_workspace.mat"));  E = W;  B = struct();  out = {};
     if t > 1, B = load(fullfile(calc, file(t-1) + "_workspace.mat")); end
-    need = "";                                                     % from topic 5 on only the values that a mask or the function for the solver steps reads are empty; the results of that function stay filled
-    if t > 4, m = jsondecode(fileread(fullfile(here, sprintf('T%02d', t), 'model_masks.json')));  need = setdiff([string(regexp(strjoin({m.value}), '\w+\.\w+', 'match')) "Iso." + string(regexp(fileread(fullfile(calc, 'iso_steps.m')), '(?<=\<I\.)\w+', 'match'))], ["SimCtrl.Ts_sim" "Iso.Ts" "Iso.Ts_log" "Iso.n_dead" "Iso.n_iso" "Iso.n_trip" "Iso.n_trip_t" "Iso.n_son" "Iso.n_smin" "Iso.n_cyc" "Iso.a_o" "Iso.a_opt"]); end
+    need = "";  own = ["" "" "" "" "Iso" "Dc"];  fun = ["" "" "" "" "iso_steps" "dc_steps"];  let = ["" "" "" "" "I" "D"];      % struct of the topic, its function for the solver steps, the letter of the struct there
+                                                     % from topic 5 on only the values that a mask or the function for the solver steps reads are empty; the results of that function stay filled
+    if t > 4, m = jsondecode(fileread(fullfile(here, sprintf('T%02d', t), 'model_masks.json')));  need = setdiff([string(regexp(strjoin({m.value}), '\w+\.\w+', 'match')) own(t) + "." + string(regexp(fileread(fullfile(calc, fun(t) + ".m")), "(?<=\<" + let(t) + "\.)\w+", 'match'))], ["SimCtrl.Ts_sim" "Iso.Ts" "Iso.Ts_log" "Iso.n_dead" "Iso.n_iso" "Iso.n_trip" "Iso.n_trip_t" "Iso.n_son" "Iso.n_smin" "Iso.n_cyc" "Iso.a_o" "Iso.a_opt" "Dc." + ["Ts" "Ts_log" "n_dead" "n_trip" "t_tr" "a_o" "th_0" "S_ref" "b_d" "a_d"]]); end
     for s = string(fieldnames(W))'
         for f = string(fieldnames(W.(s)))'
             v = W.(s).(f);  old = isfield(B, s) && isfield(B.(s), f) && isequaln(B.(s).(f), v);

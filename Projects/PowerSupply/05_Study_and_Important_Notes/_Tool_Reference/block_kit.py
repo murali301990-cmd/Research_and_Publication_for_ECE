@@ -89,7 +89,7 @@ def same(a, b): return abs(a - b) <= 1e-3 * max(abs(a), abs(b)) + 1e-15
 def field(f, sub):
     """One field: label, text to write, number, origin; None = a plain setting without a calculation."""
     full = str(f["full"]); n = f["number"]
-    if not re.search(r"\b(AcIn|Grid|Down|Boost|SimCtrl|Fe|Specs|Ctrl|Pfc|Bus|Iso|Up)\.", full): return None
+    if not re.search(r"\b(AcIn|Grid|Down|Boost|SimCtrl|Fe|Specs|Ctrl|Pfc|Bus|Iso|Up|Dc|DCDC)\.", full): return None
     assert full in ORIGIN, f"{sub}: no origin for {full}"
     o = ORIGIN[full]; note = ""
     m = [q for q in M["mask"] if q["sub"] == sub and q["value"] == full.lstrip("-")]
@@ -106,7 +106,7 @@ def field(f, sub):
     return escape(lab), f["value"], num, o.lstrip("# ")
 
 
-SETTING = {"vc_specify": "tick the initial target of the capacitor voltage", "VariableName": "Variable name: {v}", "UseLocalSolver": "tick <b>Use local solver</b>, type Backward Euler", "prm": "Parameterization: rated current and I²t",
+SETTING = {"vc_specify": "tick the initial target of the capacitor voltage", "i_L_specify": "tick the initial target of the current", "VariableName": "Variable name: {v}", "UseLocalSolver": "tick <b>Use local solver</b>, type Backward Euler", "prm": "Parameterization: rated current and I²t",
            "LimitOutput": "tick <b>Limit output</b>", "ExternalReset": "External reset: {v}", "relop": "Operator: {v}"}
 def build(sub, order=()):
     B = [b for b in M["blocks"] if b["sub"] == sub]; assert B, sub
@@ -177,5 +177,5 @@ CSS = """
 .need { height: 42mm; margin-bottom: -42mm; break-inside: avoid; } @media screen { .need { display: none; } }
 table.bk, table.ck { font-size: 8.4pt; line-height: 1.32; break-inside: auto; } table.bk caption, table.ck caption { text-align: left; font-weight: 600; font-size: 9.6pt; color: #143f78; padding: 1mm 0; break-after: avoid; } table.bk th, table.bk td, table.ck th, table.ck td { padding: .6mm 1.5mm; } table.bk code, table.ck code { font-size: 8pt; overflow-wrap: anywhere; }
 table.bk tbody { break-inside: avoid; } table.bk th { background: #f3ead9; } table.ck th { background: #e8f3eb; } table.bk th:nth-child(1) { width: 23mm; } table.bk th:nth-child(2) { width: 34mm; } table.bk th:nth-child(3) { width: 27mm; } table.bk th:nth-child(4) { width: 25mm; } table.bk th:nth-child(5) { width: 21mm; }
-table.ck th:nth-child(1) { width: 24mm; } table.ck th:nth-child(2) { width: 50mm; } table.ck th:nth-child(4), table.ck th:nth-child(5) { width: 19mm; } table.ck.st th:nth-child(1) { width: 29mm; } table.ck.st th:nth-child(2) { width: auto; } table.ck.st th:nth-child(n+3) { width: 18mm; } table.ck tr { break-inside: avoid; } table.ck.tm th:nth-child(1) { width: 23mm; } table.ck.tm th:nth-child(2) { width: 14mm; } table.ck.tm th:nth-child(3) { width: 47mm; } table.ck.tm th:nth-child(4) { width: auto; } table.ck.tm th:nth-child(n+5) { width: 17mm; }
+table.ck th:nth-child(1) { width: 24mm; } table.ck th:nth-child(2) { width: 50mm; } table.ck th:nth-child(4), table.ck th:nth-child(5) { width: 19mm; } table.ck.st th:nth-child(1) { width: 29mm; } table.ck.st th:nth-child(2) { width: auto; } table.ck.st th:nth-child(n+3) { width: 18mm; } table.ck.st.n8 th:nth-child(1) { width: 21mm; } table.ck.st.n8 th:nth-child(n+3) { width: 10.5mm; } table.ck.st.n4 th:nth-child(n+3) { width: 14mm; } table.ck.n8 td:nth-child(n+3) { white-space: nowrap; padding-right: 0; } table.ck tr { break-inside: avoid; } table.ck.tm th:nth-child(1) { width: 23mm; } table.ck.tm th:nth-child(2) { width: 14mm; } table.ck.tm th:nth-child(3) { width: 47mm; } table.ck.tm th:nth-child(4) { width: auto; } table.ck.tm th:nth-child(n+5) { width: 17mm; }
 """

@@ -38,7 +38,7 @@ def f11(A, D, Sp, this=1):
     g.card(X[0], 438, W, 92, "AC LOAD / DIMMER", ["Lamp, heater or AC motor", "Targets come in topic 12"], "ctl", 12)
     g.card(X[1], 438, W, 112, "ISOLATED SMPS", ["LLC converter|100 to 250 kHz", "Output|48 V, 1000 W", "Efficiency|above 96 %"], "new" if this == 5 else "out", 5, "13", big=this == 5)
     g.card(X[2], 438, W, 92, "DC-AC INVERTER", ["Bridge from 400 V DC to AC", "Targets come in topic 9"], "ctl", 9, "13")
-    g.card(X[1], 608, W, 92, "DC-DC CONVERSION", ["Bench output|0 to 60 V, 0 to 20 A", "Power|600 W"], "out", 6, "13")
+    g.card(X[1], 608, W, 92, "DC-DC CONVERSION", ["Bench output|0 to 60 V, 0 to 20 A", "Power|600 W"], "new" if this == 6 else "out", 6, "13", big=this == 6)
     g.card(X[2], 608, W, 92, "GRID / AC LOAD / MOTOR", ["Receives the inverter output", "Targets come in topic 10"], "ctl", 10)
     g.card(X[0], 608, W, 112, "GATE DRIVE STAGE", ["Sends PWM and protection to", "every box with the mark 13:", "3, 5, 6 and 9"], "ask", 13)
     g.card(X[1], 756, W, 72, "BATTERY PACK", ["16 LiFePO4 cells in series"], "bat", 7)
@@ -46,6 +46,7 @@ def f11(A, D, Sp, this=1):
     if this == 3: g.text(842, 381, "THIS TOPIC", 13, color=GREY, bold=True)
     if this == 4: g.text(420, 226, "THIS TOPIC", 13, color=GREY, bold=True)
     if this == 5: g.text(375, 569, "THIS TOPIC", 13, color=GREY, bold=True)
+    if this == 6: g.text(375, 719, "THIS TOPIC", 13, color=GREY, bold=True)
     l, m, n = X[0] + W, X[1], X[2]
     for a, b in ((l, m), (m + W, n)):                                   # three wires
         for y, c in ((62, BROWN), (96, BLUE), (134, GREEN)): g.line([(a, y), (b - 1, y)], c, 2.6, head=c != GREEN)

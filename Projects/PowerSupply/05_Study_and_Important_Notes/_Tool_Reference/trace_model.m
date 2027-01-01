@@ -9,7 +9,7 @@ here = fileparts(mfilename('fullpath'));  addpath(here);  if nargin < 5, only = 
 evalin('base', initFile);  load_system(M);  warning('off', 'all');
 U = setdiff(find_system(M, 'SearchDepth', 1, 'BlockType', 'SubSystem'), {[M '/' topicBlock]});  T = [M '/' topicBlock];
 if ~strcmp(topicBlock, 'T01_AC_Mains_Input'), U = setdiff(U, {[M '/T01_AC_Mains_Input']; [M '/UP_Utility_Grid']; [M '/T02_AC_DC_Front_End']; [M '/T03_PFC_Stage']; [M '/T04_High_Voltage_Bus']}); end           % finished topics have their own tables
-big = strcmp(tag, 'T05');  if big, U = setdiff(U, {[M '/DOWN_T06_T09_Converters']}); end                                                        % this model is near the limit of 1000 blocks: see below
+big = any(strcmp(tag, {'T05', 'T06'}));  if big, U = setdiff(U, {[M '/DOWN_T06_T09_Converters']}); end                                                        % these models are near the limit of 1000 blocks: see below
 U = [setdiff(find_system(T, 'LookUnderMasks', 'all', 'SearchDepth', 1, 'BlockType', 'SubSystem'), {T}); U];
 if isempty(only) || strcmp(only, 'blocks'), blocks(U, fullfile(here, tag)); end
 if strcmp(only, 'blocks'), close_system(M, 0); return, end
@@ -26,9 +26,9 @@ R = feval(['trace_runs_' tag]);  if ~isfield(R, 'dt'), [R.dt] = deal(1e-4); end 
 for r = R
     if ~isempty(only) && ~strcmp(only, r.name), continue, end
     in = Simulink.SimulationInput(M);  S = struct();
-    for n = {'AcIn', 'Grid', 'Fe', 'Down', 'SimCtrl', 'Specs', 'Boost', 'Ctrl', 'Pfc', 'Bus', 'Iso', 'Up'}, if evalin('base', sprintf('exist(''%s'', ''var'')', n{1})), S.(n{1}) = evalin('base', n{1}); end, end
+    for n = {'AcIn', 'Grid', 'Fe', 'Down', 'SimCtrl', 'Specs', 'Boost', 'Ctrl', 'Pfc', 'Bus', 'Iso', 'Up', 'Dc', 'DCDC'}, if evalin('base', sprintf('exist(''%s'', ''var'')', n{1})), S.(n{1}) = evalin('base', n{1}); end, end
     for i = 1:2:numel(r.set), n = strsplit(r.set{i}, '.');  S.(n{1}).(n{2}) = r.set{i+1}; end
-    if isfield(S, 'Iso'), [S.SimCtrl, S.Pfc, S.Bus, S.Iso] = iso_steps(S.SimCtrl, S.Pfc, S.Bus, S.Iso); elseif isfield(S, 'Bus'), [S.SimCtrl, S.Pfc, S.Bus] = bus_steps(S.SimCtrl, S.Pfc, S.Bus); elseif isfield(S, 'Pfc'), [S.SimCtrl, S.Pfc] = pfc_steps(S.SimCtrl, S.Pfc); end
+    if isfield(S, 'Dc'), [S.SimCtrl, S.Pfc, S.Bus, S.Iso, S.Dc] = dc_steps(S.SimCtrl, S.Pfc, S.Bus, S.Iso, S.Dc); elseif isfield(S, 'Iso'), [S.SimCtrl, S.Pfc, S.Bus, S.Iso] = iso_steps(S.SimCtrl, S.Pfc, S.Bus, S.Iso); elseif isfield(S, 'Bus'), [S.SimCtrl, S.Pfc, S.Bus] = bus_steps(S.SimCtrl, S.Pfc, S.Bus); elseif isfield(S, 'Pfc'), [S.SimCtrl, S.Pfc] = pfc_steps(S.SimCtrl, S.Pfc); end
     for n = fieldnames(S)', in = in.setVariable(n{1}, S.(n{1})); end
     kind = 'none';  if r.parts, kind = 'all'; end
     in = in.setModelParameter('SimscapeLogType', kind, 'SimscapeLogLimitData', 'on', 'SimscapeLogDataHistory', 12000, 'SignalLogging', 'on', 'SignalLoggingName', 'logsout', 'SimscapeLogName', 'parts');
@@ -39,7 +39,7 @@ for r = R
         if g == 2, which_(U, half, 2);  L = sim(in.setModelParameter('SimscapeLogType', 'none')).logsout; end
         for k = 1:L.numElements
             e = L.getElement(k);  d = e.Values.Data;
-            if ~isvector(squeeze(d)) && size(d, 2) == 2, c = 'AB';  for j = 1:2, x.sig(end+1) = struct('name', strrep(e.Name, '__1', [':' c(j) '__1']), 'y', at(e.Values.Time, d(:, j), r.t)); end             % two columns: rectifier A and B
+            if ~isvector(squeeze(d)) && ismatrix(d) && any(size(d, 2) == [2 4 8]), c = 'ABCDEFGH';  for j = 1:size(d, 2), x.sig(end+1) = struct('name', strrep(e.Name, '__1', [':' c(j) '__1']), 'y', at(e.Values.Time, d(:, j), r.t)); end             % two columns: rectifier A and B, or phase 1 and 2; four or eight: one for every switch
             else, x.sig(end+1) = struct('name', e.Name, 'y', at(e.Values.Time, d, r.t)); end
         end
     end
