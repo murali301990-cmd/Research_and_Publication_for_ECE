@@ -4,19 +4,19 @@ function export_equations(M, initFile, topicBlock, tag, out)
 %   Writes <tag>/equations_net.json and <tag>/links.json (electrical connections between the modules) beside this file. The model is compiled to read the sample time of each block, and never saved.
 here = fileparts(mfilename('fullpath'));  if nargin < 5, out = fullfile(here, tag); end
 evalin('base', initFile);  load_system(M);  warning('off', 'all');  T = [M '/' topicBlock];
-old = {'UP_Utility_Grid', 'T01_AC_Mains_Input', 'T02_AC_DC_Front_End', 'T03_PFC_Stage', 'T04_High_Voltage_Bus'};                 % finished topics have their own specification
+old = {'UP_Utility_Grid', 'T01_AC_Mains_Input', 'T02_AC_DC_Front_End', 'T03_PFC_Stage', 'T04_High_Voltage_Bus'};  if startsWith(topicBlock, 'T05'), old{end+1} = 'DOWN_T06_T09_Converters'; end      % finished topics have their own specification
 U = setdiff(find_system(M, 'SearchDepth', 1, 'BlockType', 'SubSystem'), {T});
 if ~strcmp(topicBlock, 'T01_AC_Mains_Input'), U = setdiff(U, strcat(M, '/', old(:))); end
 U = [setdiff(find_system(T, 'LookUnderMasks', 'all', 'SearchDepth', 1, 'BlockType', 'SubSystem'), {T}); U];
 want = struct('DiscreteIntegrator', {{'IntegratorMethod', 'gainval', 'ExternalReset', 'InitialCondition', 'LimitOutput', 'UpperSaturationLimit', 'LowerSaturationLimit', 'SampleTime'}}, 'Relay', {{'OnSwitchValue', 'OffSwitchValue', 'OnOutputValue', 'OffOutputValue'}}, ...
     'UnitDelay', {{'InitialCondition', 'SampleTime'}}, 'DiscreteFir', {{'Coefficients', 'InitialStates'}}, 'TransferFcn', {{'Numerator', 'Denominator'}}, 'Saturate', {{'UpperLimit', 'LowerLimit'}}, 'Quantizer', {{'QuantizationInterval'}}, 'ZeroOrderHold', {{'SampleTime'}}, ...
-    'Gain', {{'Gain'}}, 'Constant', {{'Value'}}, 'Math', {{'Operator'}}, 'Sum', {{'Inputs'}}, 'Product', {{'Inputs'}}, 'Logic', {{'Operator', 'Inputs'}}, 'RelationalOperator', {{'Operator'}}, 'Switch', {{'Criteria', 'Threshold'}}, 'Sin', {{'Amplitude', 'Bias', 'Frequency', 'Phase'}}, ...
+    'Gain', {{'Gain'}}, 'MinMax', {{'Function', 'Inputs'}}, 'DiscretePulseGenerator', {{'PulseType', 'Amplitude', 'Period', 'PulseWidth', 'PhaseDelay', 'SampleTime'}}, 'Mux', {{'Inputs'}}, 'Demux', {{'Outputs'}}, 'Constant', {{'Value'}}, 'Math', {{'Operator'}}, 'Sum', {{'Inputs'}}, 'Product', {{'Inputs'}}, 'Logic', {{'Operator', 'Inputs'}}, 'RelationalOperator', {{'Operator'}}, 'Switch', {{'Criteria', 'Threshold'}}, 'Sin', {{'Amplitude', 'Bias', 'Frequency', 'Phase'}}, ...
     'Step', {{'Time', 'Before', 'After'}}, 'Lookup_nuD', {{'BreakpointsForDimension1', 'Table', 'ExtrapMethod', 'InterpMethod'}}, 'DataTypeConversion', {{'OutDataTypeStr'}}, 'DiscreteFilter', {{'Numerator', 'Denominator', 'InitialStates', 'SampleTime'}}, 'Delay', {{'DelayLength', 'InitialCondition', 'SampleTime'}}, 'Inport', {{'Port'}}, 'Outport', {{'Port'}}, 'ToWorkspace', {{'VariableName'}});
 part = {'Nw', 'current_data', 'magnetic_flux_data', 'G_parasitic', 'i_L0', 'interpolation_option', 'x0_option', 'R', 'l', 'r', 'g', 'c', 'vc', 'i_L', 'L1', 'L2', 'k', 'n', 'Vf', 'Ron', 'Goff', 'Rds', 'Vth', 'diode_Vf', 'diode_Ron', 'diode_Goff', 'Vgt', 'Ih', 'Igt', 'R_closed', 'G_open', 'Threshold', 'I_rated', 'I2t', 'prm', 'vclamp', 'ron', 'roff', 'rseries', 'Unit', 'UseLocalSolver', 'LocalSolverChoice', 'LocalSolverSampleTime', 'FilteringAndDerivatives'};
 feval(M, [], [], [], 'compile');  c = onCleanup(@() stop_(M));  R = struct('module', {}, 'path', {}, 'mask', {}, 'blocks', {}, 'wires', {}, 'nets', {});
 for u = U'
     m = Simulink.Mask.get(u{1});  N = [{m.Parameters.Name}' {m.Parameters.Value}'];
-    B = setdiff(find_system(u{1}, 'LookUnderMasks', 'all', 'SearchDepth', 1, 'Type', 'block'), {u{1}});  B = B(~ismember(get_param(B, 'BlockType'), {'From', 'Goto'}));  L = struct('name', {}, 'type', {}, 'lib', {}, 'x', {}, 'y', {}, 'ts', {}, 'par', {});  W = {};  G = {};
+    B = setdiff(find_system(u{1}, 'LookUnderMasks', 'all', 'SearchDepth', 1, 'Type', 'block'), {u{1}});  B = B(~ismember(get_param(B, 'BlockType'), {'From', 'Goto'}));  L = struct('name', {}, 'type', {}, 'lib', {}, 'x', {}, 'y', {}, 'ts', {}, 'w', {}, 'par', {});  W = {};  G = {};
     for q = B'
         ty = get_param(q{1}, 'BlockType');  rf = strrep(get_param(q{1}, 'ReferenceBlock'), newline, ' ');  P = struct('param', {}, 'value', {}, 'full', {}, 'number', {}, 'unit', {});
         k = strrep(ty, '-', 'u');  if isfield(want, k), f = want.(k); elseif contains(rf, 'Compare To Constant'), f = {'relop', 'const'}; elseif contains(rf, 'Stair'), f = {'OutValues', 'tsamp'}; elseif startsWith(rf, {'ee_lib', 'fl_lib', 'nesl_utility'}), f = part; else, f = {}; end
@@ -29,9 +29,9 @@ for u = U'
             un = '';  try un = get_param(q{1}, [g{1} '_unit']); catch, end
             P(end+1) = struct('param', g{1}, 'value', v, 'full', e, 'number', double(num(:)'), 'unit', un); %#ok<AGROW>
         end
-        ts = [];  try ts = get_param(q{1}, 'CompiledSampleTime'); catch, end,  if iscell(ts), ts = ts{1}; end
+        ts = [];  try ts = get_param(q{1}, 'CompiledSampleTime'); catch, end,  if iscell(ts), ts = ts{1}; end,  wd = 1;  try q5 = get_param(q{1}, 'CompiledPortWidths');  if ~isempty(q5.Outport), wd = sum(q5.Outport); end, catch, end      % number of columns of the output
         z = get_param(q{1}, 'Position');  h = get_param(q{1}, 'PortHandles');  name = get_param(q{1}, 'Name');
-        L(end+1) = struct('name', name, 'type', ty, 'lib', rf, 'x', mean(z([1 3])), 'y', mean(z([2 4])), 'ts', ts, 'par', {num2cell(P)}); %#ok<AGROW>
+        L(end+1) = struct('name', name, 'type', ty, 'lib', rf, 'x', mean(z([1 3])), 'y', mean(z([2 4])), 'ts', ts, 'w', wd, 'par', {num2cell(P)}); %#ok<AGROW>
         in = [h.Inport h.Enable h.Trigger h.Reset];
         for i = 1:numel(in)
             l = get_param(in(i), 'Line');  if l == -1, continue, end

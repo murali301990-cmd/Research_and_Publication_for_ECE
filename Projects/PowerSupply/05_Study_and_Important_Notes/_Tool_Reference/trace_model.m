@@ -8,14 +8,17 @@ function trace_model(M, initFile, topicBlock, tag, only)
 here = fileparts(mfilename('fullpath'));  addpath(here);  if nargin < 5, only = ''; end
 evalin('base', initFile);  load_system(M);  warning('off', 'all');
 U = setdiff(find_system(M, 'SearchDepth', 1, 'BlockType', 'SubSystem'), {[M '/' topicBlock]});  T = [M '/' topicBlock];
-if ~strcmp(topicBlock, 'T01_AC_Mains_Input'), U = setdiff(U, {[M '/T01_AC_Mains_Input']; [M '/UP_Utility_Grid']; [M '/T02_AC_DC_Front_End']; [M '/T03_PFC_Stage']}); end           % finished topics have their own tables
+if ~strcmp(topicBlock, 'T01_AC_Mains_Input'), U = setdiff(U, {[M '/T01_AC_Mains_Input']; [M '/UP_Utility_Grid']; [M '/T02_AC_DC_Front_End']; [M '/T03_PFC_Stage']; [M '/T04_High_Voltage_Bus']}); end           % finished topics have their own tables
+big = strcmp(tag, 'T05');  if big, U = setdiff(U, {[M '/DOWN_T06_T09_Converters']}); end                                                        % this model is near the limit of 1000 blocks: see below
 U = [setdiff(find_system(T, 'LookUnderMasks', 'all', 'SearchDepth', 1, 'BlockType', 'SubSystem'), {T}); U];
 if isempty(only) || strcmp(only, 'blocks'), blocks(U, fullfile(here, tag)); end
 if strcmp(only, 'blocks'), close_system(M, 0); return, end
 
+if big, for q = find_system(M, 'LookUnderMasks', 'all', 'BlockType', 'ToWorkspace')', set_param(q{1}, 'Commented', 'on'); end, end         % every logged signal counts as a block, so the recorders are switched off in memory and the signals are logged in two equal runs
+half = ones(1, numel(U));  if big, n = cellfun(@(u) numel(inside(u)), U);  [~, i] = sort(-n);  s = [0 0];  for k = i(:)', [~, g] = min(s);  half(k) = g;  s(g) = s(g) + n(k); end, end
 for u = 1:numel(U)                                                      % log every signal
     for q = inside(U{u})'
-        h = get_param(q{1}, 'PortHandles');
+        h = get_param(q{1}, 'PortHandles');  if big && any(strcmp(get_param(q{1}, 'BlockType'), {'ToWorkspace', 'Inport'})), continue, end
         for k = 1:numel(h.Outport), set_param(h.Outport(k), 'DataLogging', 'on', 'DataLoggingNameMode', 'Custom', 'DataLoggingName', sprintf('%s__%s__%d', get_param(U{u}, 'Name'), get_param(q{1}, 'Name'), k), 'DataLoggingLimitDataPoints', 'on', 'DataLoggingMaxPoints', '12000'); end      % the end of the run is enough
     end
 end
@@ -23,16 +26,23 @@ R = feval(['trace_runs_' tag]);  if ~isfield(R, 'dt'), [R.dt] = deal(1e-4); end 
 for r = R
     if ~isempty(only) && ~strcmp(only, r.name), continue, end
     in = Simulink.SimulationInput(M);  S = struct();
-    for n = {'AcIn', 'Grid', 'Fe', 'Down', 'SimCtrl', 'Specs', 'Boost', 'Ctrl', 'Pfc', 'Bus'}, if evalin('base', sprintf('exist(''%s'', ''var'')', n{1})), S.(n{1}) = evalin('base', n{1}); end, end
+    for n = {'AcIn', 'Grid', 'Fe', 'Down', 'SimCtrl', 'Specs', 'Boost', 'Ctrl', 'Pfc', 'Bus', 'Iso', 'Up'}, if evalin('base', sprintf('exist(''%s'', ''var'')', n{1})), S.(n{1}) = evalin('base', n{1}); end, end
     for i = 1:2:numel(r.set), n = strsplit(r.set{i}, '.');  S.(n{1}).(n{2}) = r.set{i+1}; end
-    if isfield(S, 'Bus'), [S.SimCtrl, S.Pfc, S.Bus] = bus_steps(S.SimCtrl, S.Pfc, S.Bus); elseif isfield(S, 'Pfc'), [S.SimCtrl, S.Pfc] = pfc_steps(S.SimCtrl, S.Pfc); end
+    if isfield(S, 'Iso'), [S.SimCtrl, S.Pfc, S.Bus, S.Iso] = iso_steps(S.SimCtrl, S.Pfc, S.Bus, S.Iso); elseif isfield(S, 'Bus'), [S.SimCtrl, S.Pfc, S.Bus] = bus_steps(S.SimCtrl, S.Pfc, S.Bus); elseif isfield(S, 'Pfc'), [S.SimCtrl, S.Pfc] = pfc_steps(S.SimCtrl, S.Pfc); end
     for n = fieldnames(S)', in = in.setVariable(n{1}, S.(n{1})); end
     kind = 'none';  if r.parts, kind = 'all'; end
     in = in.setModelParameter('SimscapeLogType', kind, 'SimscapeLogLimitData', 'on', 'SimscapeLogDataHistory', 12000, 'SignalLogging', 'on', 'SignalLoggingName', 'logsout', 'SimscapeLogName', 'parts');
-    tic;  o = sim(in);  assert(isempty(o.ErrorMessage), '%s', o.ErrorMessage);
+    tic;  if big, which_(U, half, 1); end,  o = sim(in);  assert(isempty(o.ErrorMessage), '%s', o.ErrorMessage);
     x = struct('run', r.name, 'about', r.about, 't', r.t, 'dt', r.dt, 'sig', struct('name', {}, 'y', {}), 'part', struct('name', {}, 'unit', {}, 'y', {}));
     L = o.logsout;
-    for k = 1:L.numElements, e = L.getElement(k);  x.sig(end+1) = struct('name', e.Name, 'y', at(e.Values.Time, e.Values.Data, r.t)); end
+    for g = 1:1 + big
+        if g == 2, which_(U, half, 2);  L = sim(in.setModelParameter('SimscapeLogType', 'none')).logsout; end
+        for k = 1:L.numElements
+            e = L.getElement(k);  d = e.Values.Data;
+            if ~isvector(squeeze(d)) && size(d, 2) == 2, c = 'AB';  for j = 1:2, x.sig(end+1) = struct('name', strrep(e.Name, '__1', [':' c(j) '__1']), 'y', at(e.Values.Time, d(:, j), r.t)); end             % two columns: rectifier A and B
+            else, x.sig(end+1) = struct('name', e.Name, 'y', at(e.Values.Time, d, r.t)); end
+        end
+    end
     if r.parts
         p = o.parts;  if ~strcmp(topicBlock, M) || isprop(p, topicBlock), top = p; end
         for u = 1:numel(U)
@@ -46,6 +56,14 @@ for r = R
 end
 close_system(M, 0);
 end
+
+function which_(U, half, g)                                                  % logs only the signals of one half of the modules
+for u = 1:numel(U)
+    for q = inside(U{u})', h = get_param(q{1}, 'PortHandles');  if any(strcmp(get_param(q{1}, 'BlockType'), {'ToWorkspace', 'Inport'})), continue, end, for k = 1:numel(h.Outport), set_param(h.Outport(k), 'DataLogging', onoff(half(u) == g)); end, end
+end
+end
+
+function s = onoff(b),  s = 'off';  if b, s = 'on'; end, end
 
 function L = inside(s),  L = setdiff(find_system(s, 'LookUnderMasks', 'all', 'SearchDepth', 1, 'Type', 'block'), {s});  end
 
@@ -71,7 +89,7 @@ end
 function blocks(U, out)
 % Built-in blocks do not remember their library, so the paths are listed here and checked against the block type.
 lib = {'Clock' 'simulink/Sources/Clock'; 'Sin' 'simulink/Sources/Sine Wave'; 'Step' 'simulink/Sources/Step'; 'Constant' 'simulink/Sources/Constant'; 'Lookup_n-D' 'simulink/Lookup Tables/1-D Lookup Table'; 'Product' 'simulink/Math Operations/Product'
-       'Sum' 'simulink/Math Operations/Add'; 'Gain' 'simulink/Math Operations/Gain'; 'Abs' 'simulink/Math Operations/Abs'; 'Sqrt' 'simulink/Math Operations/Sqrt'; 'Math' 'simulink/Math Operations/Math Function'; 'TransferFcn' 'simulink/Continuous/Transfer Fcn'; 'DiscreteIntegrator' 'simulink/Discrete/Discrete-Time Integrator'
+       'Sum' 'simulink/Math Operations/Add'; 'Gain' 'simulink/Math Operations/Gain'; 'Abs' 'simulink/Math Operations/Abs'; 'Sqrt' 'simulink/Math Operations/Sqrt'; 'MinMax' 'simulink/Math Operations/MinMax'; 'DiscretePulseGenerator' ['simulink/Sources/Pulse' newline 'Generator']; 'Mux' 'simulink/Signal Routing/Mux'; 'Demux' 'simulink/Signal Routing/Demux'; 'Math' 'simulink/Math Operations/Math Function'; 'TransferFcn' 'simulink/Continuous/Transfer Fcn'; 'DiscreteIntegrator' 'simulink/Discrete/Discrete-Time Integrator'
        'UnitDelay' 'simulink/Discrete/Unit Delay'; 'Delay' 'simulink/Discrete/Delay'; 'DiscreteFilter' 'simulink/Discrete/Discrete Filter'; 'ZeroOrderHold' ['simulink/Discrete/Zero-Order' newline 'Hold']; 'DiscreteFir' 'simulink/Discrete/Discrete FIR Filter'; 'Quantizer' 'simulink/Discontinuities/Quantizer'; 'Saturate' 'simulink/Discontinuities/Saturation'
        'Relay' 'simulink/Discontinuities/Relay'; 'Logic' ['simulink/Logic and Bit' newline 'Operations/Logical' newline 'Operator']; 'RelationalOperator' ['simulink/Logic and Bit' newline 'Operations/Relational' newline 'Operator']; 'Switch' 'simulink/Signal Routing/Switch'
        'DataTypeConversion' 'simulink/Signal Attributes/Data Type Conversion'; 'Inport' 'simulink/Sources/In1'; 'Outport' 'simulink/Sinks/Out1'; 'ToWorkspace' 'simulink/Sinks/To Workspace'; 'From' 'simulink/Signal Routing/From'; 'Goto' 'simulink/Signal Routing/Goto'; 'PMIOPort' 'nesl_utility/Connection Port'};

@@ -122,7 +122,7 @@ def points(name, *why):
     for q, w in zip(P, why):
         v = f'{q["y"]:.4g} {q["unit"]}' if q["unit"] else f'{q["y"]:.3g}' if q["y"] % 1 else f'→ {q["y"]:.0f}'
         o.append([f'<b class="no">{q["no"]}</b>', f'{q["t"]:,.0f} Hz' if u == "Hz" else f'{q["t"]:.4g}{"" if u == "°" else " "}{u}' if u != "n" else f'n = {q["t"]:.0f}', f'<code>{q["sig"]}</code> {v}', w])
-    return tab(["Point", {"°": "Angle", "n": "Harmonic", "Hz": "Frequency"}.get(u, "Time"), "Value", "What happens, and why"], o, "pts")
+    return tab(["Point", {"°": "Angle", "n": "Harmonic", "Hz": "Frequency", "kHz": "Frequency"}.get(u, "Time"), "Value", "What happens, and why"], o, "pts")
 
 
 def look(*t): return '<div class="box"><p><b>How to read this graph.</b> ' + " ".join(t) + "</p></div>"
@@ -156,7 +156,7 @@ def publish(body, title, footer, name):
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title><style>{css.replace(old, footer) + CSS + block_kit.CSS}</style></head><body>{body}</body></html>"""
     model = {m[1] for f in re.findall(r"<figure.*?</figure>", html, re.S) if "Tahoma" in f and (m := re.search(r"<b>(Figure \d+\.)</b>", f))}      # pictures of the model
-    bad = [x for x in check_text(html) if not (x[0] in model and x[1] in ("+", "-", "V", "I"))]        # port letters that MATLAB prints inside its own block icons
+    bad = [x for x in check_text(html) if not (x[0] in model and (x[1] in ("+", "-", "V", "I") or x[2:] == ["text", "-1"] or x[1].startswith("1/")))]        # letters that MATLAB prints inside its own block icons
     assert not bad, "text on a line or on text:\n" + "\n".join(map(str, bad))
     OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent                       # a folder as argument = test print
     (OUT / "HTML").mkdir(exist_ok=True); (OUT / "PDF").mkdir(exist_ok=True)

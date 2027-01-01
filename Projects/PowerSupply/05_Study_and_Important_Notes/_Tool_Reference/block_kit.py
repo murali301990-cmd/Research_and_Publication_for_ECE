@@ -61,7 +61,7 @@ def formula(t, env, only=False):
     """'[AcIn.R_L|Ω] · [i|A]' -> (text with numbers, value). 'text ⇒ formula' prints only the text."""
     if "⇒" in t: a, b = t.split("⇒"); return formula(a, env, True), formula(b, env)[1]
     e = {**{k: Group(v) for k, v in M["val"].items()}, **env}
-    ev = lambda s: eval(s, {"math": math, "round": round, "abs": abs, "floor": math.floor}, e)
+    ev = lambda s: eval(s, {"math": math, "round": round, "abs": abs, "floor": math.floor, "at": lambda x, k=1: x[k - 1]}, e)
     part = lambda m: (m[1].rsplit("|", 1) if "|" in m[1] else [m[1], ""])
     text = re.sub(r"\[([^\[\]]+)\]", lambda m: Q(ev(part(m)[0]), part(m)[1]), t)
     text = re.sub(r"−(−[\d.]+(?: ?[^\s·)]+)?)", r"−(\1)", text)
@@ -69,7 +69,7 @@ def formula(t, env, only=False):
     c = re.sub(r"\[([^\[\]]+)\]", lambda m: f"({ev(part(m)[0])!r})", t)
     for a, b in (("·", "*"), ("−", "-"), ("√", "sqrt"), ("²", "**2"), ("π", "pi")): c = c.replace(a, b)
     c = re.sub(r"(\d)\s*pi", r"\1*pi", c)
-    return text, eval(c, {"sqrt": math.sqrt, "pi": math.pi, "asin": math.asin, "ln": math.log, "exp": math.exp, "round": round, "max": max, "min": min})
+    return text, eval(c, {"sqrt": math.sqrt, "pi": math.pi, "asin": math.asin, "ln": math.log, "exp": math.exp, "round": round, "max": max, "min": min, "floor": math.floor})
 
 
 # ---------------------------------------------------------------- how to fill the blocks
@@ -89,7 +89,7 @@ def same(a, b): return abs(a - b) <= 1e-3 * max(abs(a), abs(b)) + 1e-15
 def field(f, sub):
     """One field: label, text to write, number, origin; None = a plain setting without a calculation."""
     full = str(f["full"]); n = f["number"]
-    if not re.search(r"\b(AcIn|Grid|Down|Boost|SimCtrl|Fe|Specs|Ctrl|Pfc|Bus)\.", full): return None
+    if not re.search(r"\b(AcIn|Grid|Down|Boost|SimCtrl|Fe|Specs|Ctrl|Pfc|Bus|Iso|Up)\.", full): return None
     assert full in ORIGIN, f"{sub}: no origin for {full}"
     o = ORIGIN[full]; note = ""
     m = [q for q in M["mask"] if q["sub"] == sub and q["value"] == full.lstrip("-")]
@@ -134,7 +134,7 @@ def build(sub, order=()):
 class See:
     """Values of one run: s.p('R_L.i') of a part, s('K_div') of a signal block, s.d(...) = its slope per second."""
     def __init__(s, sub, name, k0=0): s.sub, s.r = sub, run(name); s.dt = M["dt"][name]; s.k0 = k0        # k0: moment of the table, k counts from there
-    def key(s, n): return next(k for k in ((f"{s.sub}.{n}"), f"{s.sub}__{n}__1") if k in s.r)
+    def key(s, n): return next(k for k in ((f"{s.sub}.{n}"), f"{s.sub}__{n}__1", f"{s.sub}__{n}:A__1") if k in s.r)
     def __call__(s, n, k=0): return s.r[s.key(n)][s.k0 + k]
     def d(s, n, k=0): a = s.r[s.key(n)]; k += s.k0; return (a[k + 1] - a[k + 2]) / (2 * s.dt)
 

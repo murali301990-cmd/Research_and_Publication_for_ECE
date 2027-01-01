@@ -43,7 +43,7 @@ for k = 1:numel(B)
             n = regexprep(w, ['(?<![\w.])' regexptranslate('escape', q{i,4}) '(?!\w)'], q{i,1});  used(i) = used(i) | ~strcmp(n, w);  w = n;
         end
         if ~strcmp(v, w), set_param(B{k}, f{1}, w); end
-        assert(isempty(regexp(w, '(?<![\w.])(AcIn|Grid|Fe|Pfc|Bus|Down|SimCtrl|Specs|Boost|Ctrl)\.\w', 'once')), '%s, %s = %s is not in the mask', B{k}, f{1}, w);
+        assert(isempty(regexp(w, '(?<![\w.])(AcIn|Grid|Fe|Pfc|Bus|Iso|Up|Down|SimCtrl|Specs|Boost|Ctrl)\.\w', 'once')), '%s, %s = %s is not in the mask', B{k}, f{1}, w);
     end
 end
 assert(all(used), '%s: mask parameter %s is not used inside', name, strjoin(q(~used, 1)', ', '));
@@ -73,6 +73,8 @@ q = {'res', 'ee_lib/Passive/Resistor', 40 20 'orange';  'cap', 'ee_lib/Passive/C
      'conv', 'simulink/Signal Attributes/Data Type Conversion', 34 24 'grey'
      'nlind', 'ee_lib/Passive/Nonlinear Inductor', 50 20 'orange';  'stair', ['simulink/Sources/Repeating' NL 'Sequence' NL 'Stair'], 44 30 'green';  'dfilt', 'simulink/Discrete/Discrete Filter', 60 36 'green';  'ndelay', 'simulink/Discrete/Delay', 34 30 'grey'
      'gt', ['simulink/Logic and Bit' NL 'Operations/Relational' NL 'Operator'], 30 30 'green';  'or2', ['simulink/Logic and Bit' NL 'Operations/Logical' NL 'Operator'], 30 36 'grey';  'exp', 'simulink/Math Operations/Math Function', 34 30 'blue'
+     'min', 'simulink/Math Operations/MinMax', 30 40 'green';  'pulse', ['simulink/Sources/Pulse' NL 'Generator'], 40 30 'green';  'mux', 'simulink/Signal Routing/Mux', 6 40 'grey';  'demux', 'simulink/Signal Routing/Demux', 6 40 'grey';  'or4', ['simulink/Logic and Bit' NL 'Operations/Logical' NL 'Operator'], 30 90 'grey'
+     'mod', 'simulink/Math Operations/Math Function', 34 40 'green';  'zdelay', 'simulink/Discrete/Delay', 46 30 'grey'
      'goto', 'simulink/Signal Routing/Goto', 66 20 'yellow';  'from', 'simulink/Signal Routing/From', 66 20 'yellow'
      'in', 'simulink/Sources/In1', 30 14 'white';  'out', 'simulink/Sinks/Out1', 30 14 'white';  'log', 'simulink/Sinks/To Workspace', 74 24 'grey';  'scope', 'simulink/Sinks/Scope', 50 220 'grey'};
 k = find(strcmp(q(:,1), kind), 1);  w = q{k,3}/2;  h = q{k,4}/2;  o = find(strcmp(varargin, 'Orientation'));
@@ -88,6 +90,9 @@ switch kind
     case 'ne',   set_param(p, 'Operator', '~=');
     case 'gt',   set_param(p, 'Operator', '>');
     case 'or2',  set_param(p, 'Operator', 'OR', 'Inputs', '2', 'AllPortsSameDT', 'off');
+    case 'or4',  set_param(p, 'Operator', 'OR', 'Inputs', '4', 'AllPortsSameDT', 'off');
+    case 'min',  set_param(p, 'Function', 'min', 'Inputs', '2');
+    case 'mod',  set_param(p, 'Operator', 'mod');
     case 'pdd',  set_param(p, 'Inputs', '*//');
     case 'switch', set_param(p, 'Criteria', 'u2 ~= 0');
     case 'log',  set_param(p, 'SaveFormat', 'Timeseries', 'MaxDataPoints', 'inf');

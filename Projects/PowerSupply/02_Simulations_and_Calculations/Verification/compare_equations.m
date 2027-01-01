@@ -8,34 +8,43 @@ if nargin < 3, out = fullfile(fileparts(here), 'Results_and_Reports'); end
 Q = jsondecode(fileread(fullfile(top, '05_Study_and_Important_Notes', '_Tool_Reference', tag, 'equations_map.json')));  if isstruct(Q), Q = num2cell(Q); end
 [M, base, L] = settings(tag);  if nargin < 2 || isempty(runs), runs = 1:numel(L); end
 load_system(M);  warning('off', 'all');  close_ = onCleanup(@() close_system(M, 0));
+if any(strcmp(tag, {'T05'})), for w = find_system(M, 'LookUnderMasks', 'all', 'BlockType', 'ToWorkspace')', set_param(w{1}, 'Commented', 'on'); end, end      % the recorders are not needed here
+H = [];                                                                  % the ports of all signals
 for k = 1:numel(Q)
     for b = unique([Q{k}.inports(:); Q{k}.signals(:)])'
         h = get_param([Q{k}.path '/' b{1}], 'PortHandles');  if isempty(h.Outport), continue, end
-        set_param(h.Outport(1), 'DataLogging', 'on', 'DataLoggingNameMode', 'Custom', 'DataLoggingName', [Q{k}.module '__' b{1}]);
+        set_param(h.Outport(1), 'DataLogging', 'on', 'DataLoggingNameMode', 'Custom', 'DataLoggingName', [Q{k}.module '__' b{1}]);  H(end+1) = h.Outport(1); %#ok<AGROW>
     end
 end
+parts = 1 + (numel(H) > 260);                                            % a logged signal counts as a block, and the Home licence allows 1000 of them: many signals are logged in two equal runs
 for r = runs
     S = base;  for i = 1:2:numel(L(r).set), n = strsplit(L(r).set{i}, '.');  S.(n{1}).(n{2}) = L(r).set{i+1}; end
-    if isfield(S, 'Bus'), [S.SimCtrl, S.Pfc, S.Bus] = bus_steps(S.SimCtrl, S.Pfc, S.Bus); elseif isfield(S, 'Pfc'), [S.SimCtrl, S.Pfc] = pfc_steps(S.SimCtrl, S.Pfc); end      % solver step and triangles for this run
+    if isfield(S, 'Iso'), [S.SimCtrl, S.Pfc, S.Bus, S.Iso] = iso_steps(S.SimCtrl, S.Pfc, S.Bus, S.Iso); elseif isfield(S, 'Bus'), [S.SimCtrl, S.Pfc, S.Bus] = bus_steps(S.SimCtrl, S.Pfc, S.Bus); elseif isfield(S, 'Pfc'), [S.SimCtrl, S.Pfc] = pfc_steps(S.SimCtrl, S.Pfc); end      % solver step and triangles for this run
     in = Simulink.SimulationInput(M);  for n = fieldnames(S)', in = in.setVariable(n{1}, S.(n{1})); end
     if ~strcmp(get_param(M, 'SolverType'), 'Fixed-step'), in = in.setModelParameter('RelTol', '1e-7'); end
-    tic;  o = sim(in.setModelParameter('SignalLogging', 'on', 'SignalLoggingName', 'logsout', 'SimscapeLogType', 'all', 'SimscapeLogName', 'parts', 'SimscapeLogLimitData', 'off'));  assert(isempty(o.ErrorMessage), '%s', o.ErrorMessage);  ts = toc;
-    h = S.SimCtrl.Ts_sim;  t = (0:floor(S.SimCtrl.T_stop/h + 1e-6) - 1)'*h;  tic
+    in = in.setModelParameter('SignalLogging', 'on', 'SignalLoggingName', 'logsout', 'SimscapeLogType', 'all', 'SimscapeLogName', 'parts', 'SimscapeLogLimitData', 'off');  tic;  Z = Simulink.SimulationData.Dataset;
+    for g = 1:parts
+        if parts > 1, for i = 1:numel(H), if mod(i, parts) == g - 1, z = 'on'; else, z = 'off'; end, set_param(H(i), 'DataLogging', z); end, end
+        o = sim(in);  assert(isempty(o.ErrorMessage), '%s', o.ErrorMessage);  for i = 1:o.logsout.numElements, Z = Z.addElement(o.logsout.getElement(i)); end
+        if g < parts, in = in.setModelParameter('SimscapeLogType', 'all'); end
+    end
+     ts = toc;
+    h = S.SimCtrl.Ts_sim;  if isfield(S, 'Iso'), h = S.Iso.Ts(S.Iso.mode); end,  t = (0:floor(S.SimCtrl.T_stop/h + 1e-6) - 1)'*h;  tic
     R = struct('run', L(r).name, 'about', L(r).about, 'step_us', h*1e6, 'steps', numel(t), 'T_stop', S.SimCtrl.T_stop, 'modules', {{}});
     for k = 1:numel(Q)
         q = Q{k};  u = struct('t', t);  P = o.parts;  for w = strsplit(extractAfter(q.path, [M '/']), '/'), if ~isempty(P) && any(strcmp(fieldnames(P), w{1})), P = P.(w{1}); else, P = []; end, end
-        for n = q.inports(:)', u.(n{1}) = wire(o.logsout, [q.module '__' n{1}], t); end
+        for n = q.inports(:)', u.(n{1}) = wire(Z, [q.module '__' n{1}], t); end
         for n = pairs(q.ports), u.(n{1}{1}) = part(P, n{1}{2}, t); end
         for n = pairs(q.given), u.(n{1}{1}) = part(P, n{1}{2}, t); end
         p = struct();  for n = pairs(q.mask), try p.(n{1}{1}) = value(n{1}{2}, S); catch, end, end
         y = feval(['verify_' q.module], u, p);  T = struct('name', {}, 'kind', {}, 'size', {}, 'changes', {}, 'steps_off', {}, 'diff', {}, 'at_ms', {}, 'rms_off', {});
-        for n = q.signals(:)', T(end+1) = judge(n{1}, 'wire', wire(o.logsout, [q.module '__' n{1}], t), y.(n{1}), t); end %#ok<AGROW>
+        for n = q.signals(:)', T(end+1) = judge(n{1}, 'wire', wire(Z, [q.module '__' n{1}], t), y.(n{1}), t); end %#ok<AGROW>
         for n = pairs(q.parts), T(end+1) = judge(n{1}{1}, 'part', part(P, n{1}{2}, t), y.(n{1}{1}), t); end %#ok<AGROW>
         R.modules{end+1} = struct('module', q.module, 'rows', T);
     end
     f = fopen(fullfile(out, sprintf('%s_equations_%s.json', tag, L(r).name)), 'w');  fwrite(f, jsonencode(R, 'PrettyPrint', true));  fclose(f);
     fprintf('RUN %s: %s, %d steps, model %.0f s, equations %.0f s\n', L(r).name, L(r).about, numel(t), ts, toc);
-    for m = R.modules, z = m{1}.rows;  e = [z.diff]./max([z.size], 1e-12);  [w, j] = max(e);  fprintf('  %-34s %3d results, %3d of them never change in this run, largest difference %.2g of the peak value (%s, %.3g at %.4f ms)\n', m{1}.module, numel(z), sum([z.changes] == 0), w, z(j).name, z(j).diff, z(j).at_ms); end
+    for m = R.modules, z = m{1}.rows;  e = [z.diff]./max([z.size], 1e-12 + 1e-6*strcmp(tag, 'T05'));  [w, j] = max(e);  fprintf('  %-34s %3d results, %3d of them never change in this run, largest difference %.2g of the peak value (%s, %.3g at %.4f ms)\n', m{1}.module, numel(z), sum([z.changes] == 0), w, z(j).name, z(j).diff, z(j).at_ms); end
 end
 end
 
@@ -88,6 +97,16 @@ switch tag
         L(2) = struct('name', '2', 'about', 'pre-charge with 0 V at the start, K2, converters on, test signal on, plug pulled after 45 ms, hold-up, active discharge; its two times are shortened to 5 ms and 10 ms', 'set', {[g {'Down.I_z', 0.05, 'Grid.t_plug', [0 .045 .04501 9], 'Grid.plug', [1 1 0 0], 'Bus.t_wait', 5e-3, 'Bus.t_dis', 1e-2, 'SimCtrl.T_stop', 0.085}]});
         L(3) = struct('name', '3', 'about', 'short circuit on the second rail: PRE_FAIL after 50 ms', 'set', {[g {'Bus.R_short', 0.1, 'SimCtrl.T_stop', 0.06}]});
         L(4) = struct('name', '4', 'about', 'converter B feeds back 500 W, trip at 430 V', 'set', {[g {'Down.V_bus0', 429.5, 'Bus.on_0', 1, 'Bus.V_out0', 429.5, 'Pfc.V_ovp', 1e3, 'Pfc.V_soft', 1e3, 'Pfc.P_0', 10, 'SimCtrl.N_sim', 200, 'Down.P_w', [0 0], 'Down.P_wA', [0 0], 'Down.P_wB', [-500 -500], 'SimCtrl.T_stop', 1e-3}]});
+    case 'T05'
+        evalin('base', 'init_Isolated_SMPS');  M = 'T05_Isolated_SMPS';  v = {'AcIn', 'Pfc', 'Bus', 'Iso', 'Up', 'Down', 'SimCtrl', 'Specs', 'Boost'};  I = e('Iso');  uf = @(f) (I.f_max - f)/(I.f_max - I.f_min);  u = [uf(I.f_nom) I.D_2 I.D_3 I.D_4 I.D_5];
+        f = @(k, T) {'Iso.mode', k, 'Down.V_bus0', 400, 'Bus.V_out0', 400, 'Bus.on_0', 1, 'Bus.V_set', -1, 'Bus.V_off', 290, 'Up.t_ac', 5e-5, 'Up.t_pfc', 7e-5, 'Up.V_pk', 399, 'Iso.on_0', 1, 'Iso.v_0', 48.1, 'Iso.v_a0', I.V_a, 'Iso.v_cl0', I.V_clr, ...
+            'Iso.u_a0', I.I_apk/I.K_opt, 'Iso.v_cr0', 200, 'Iso.u_0', u(k), 'Iso.t_m', 4e-5, 'Iso.f_tst', 2e4, 'Iso.a_tst', 0.1, 'SimCtrl.T_stop', T};                    % steady state from the first moment
+        L = struct('name', '1', 'about', 'LLC converter switched: load step after 80 us, short circuit after 160 us, trip', 'set', {[f(1, 2e-4) {'Down.t_48', [0 8e-5 8.02e-5 9], 'Down.P_48', [500 500 1000 1000], 'Down.t_sc', 1.6e-4}]});
+        L(2) = struct('name', '2', 'about', 'two-switch forward, full load', 'set', {f(2, 1.5e-4)});
+        L(3) = struct('name', '3', 'about', 'half bridge, full load', 'set', {f(3, 1.5e-4)});
+        L(4) = struct('name', '4', 'about', 'full bridge, load lost after 60 us; the limit of the overvoltage trip is lowered to 48.1 V, so it trips', 'set', {[f(4, 1.5e-4) {'Iso.v_0', 48, 'Down.t_48', [0 6e-5 6.02e-5 9], 'Down.P_48', [1000 1000 0 0], 'Iso.V_ovp', 48.1, 'Iso.a_tst', 0}]});
+        L(5) = struct('name', '5', 'about', 'phase-shifted bridge, full load, short circuit after 120 us, trip', 'set', {[f(5, 1.5e-4) {'Down.t_sc', 1.2e-4}]});
+        L(6) = struct('name', '6', 'about', 'averaged stage: complete start from the mains, optocoupler with half of its transfer ratio', 'set', {{'Iso.mode', 6, 'Iso.fb', 2, 'Iso.k_ctr', 0.5, 'Iso.k_res', 2, 'Iso.t_m', 0.25, 'SimCtrl.T_stop', 0.34}});
 end
 for n = v, S.(n{1}) = e(n{1}); end
 end

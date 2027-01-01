@@ -7,6 +7,7 @@ EXAMPLE = {
     "T02": {"sub": "N2_Diode_Bridge", "value": "Fe.Rf", "name": "Rf", "type": "0.0167", "prompt": "Resistance", "unit": "Ω", "block": "D1 to D4", "kind": "Diode", "par": "On resistance"},
     "T03": {"sub": "N6_Current_Loop", "value": "Pfc.Kp_i", "name": "K_p", "type": "0.01801167", "prompt": "Proportional gain", "unit": "1/A", "block": "Kp_i", "kind": "Gain", "par": "Gain"},
     "T04": {"sub": "N1_Bus_Capacitor", "value": "Bus.C", "name": "C", "type": "0.00082", "prompt": "Capacitance", "unit": "F", "block": "C_BUS", "kind": "Capacitor", "par": "Capacitance"},
+    "T05": {"sub": "N5_LLC_Resonant", "value": "Iso.R_on", "name": "R_on", "type": "0.15912", "prompt": "On-resistance at 100 C", "unit": "Ω", "block": "Q_H, Q_L", "kind": "MOSFET", "par": "Resistance"},
 }
 HEAD, LINE, PALE = "#0b3a6b", "#b9c3cf", "#f4f6f9"
 
@@ -68,6 +69,7 @@ def link(s, e):
 
 def fill_table(s, st, rows):
     from build_workspace import unit
+    if s.tag not in ("T01", "T02", "T03", "T04"): rows = [q for q in rows if not q["full"]]      # from topic 5 on only the lines to fill
     r = []; last = None; n = sum(not q["full"] for q in rows)
     for q in rows:
         name = f"{st}.{q['field']}"; u, t = s.mean[name]; k = s.made[name]

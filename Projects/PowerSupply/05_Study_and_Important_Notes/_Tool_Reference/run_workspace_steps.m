@@ -3,18 +3,18 @@
 %   The result of all steps must be equal to the init scripts, also when all lines are pasted as one single line.
 here_ = fileparts(mfilename('fullpath'));  calc_ = fullfile(fileparts(fileparts(here_)), '02_Simulations_and_Calculations', 'Specs_and_Calcs');  addpath(calc_);
 all_ = jsondecode(fileread(steps_));  save_workspaces(cellfun(@(t) str2double(t(2:3)), fieldnames(all_)'));
-file_ = struct('T01', 'AC_Mains_Input', 'T02', 'AC_DC_Front_End', 'T03', 'PFC_Stage', 'T04', 'High_Voltage_Bus');  before_ = struct('T01', '', 'T02', 'AC_Mains_Input', 'T03', 'AC_DC_Front_End', 'T04', 'PFC_Stage');
-S_ = 'Specs|SimCtrl|Boost|DCDC|Ctrl|Grid|AcIn|Down|Fe|Pfc|Bus';  N_ = strsplit(S_, '|');
+file_ = struct('T01', 'AC_Mains_Input', 'T02', 'AC_DC_Front_End', 'T03', 'PFC_Stage', 'T04', 'High_Voltage_Bus', 'T05', 'Isolated_SMPS');  before_ = struct('T01', '', 'T02', 'AC_Mains_Input', 'T03', 'AC_DC_Front_End', 'T04', 'PFC_Stage', 'T05', 'High_Voltage_Bus');
+S_ = 'Specs|SimCtrl|Boost|DCDC|Ctrl|Grid|AcIn|Down|Fe|Pfc|Bus|Iso|Up';  N_ = strsplit(S_, '|');
 for t_ = fieldnames(all_)'
     clear(N_{:});  if ~isempty(before_.(t_{1})), load(fullfile(calc_, [before_.(t_{1}) '_workspace.mat'])); end
-    H_ = '';  if strcmp(t_{1}, 'T04'), H_ = '|(?:P|Vo|w1)\>'; end                                    % helpers that are shown as numbers too
+    H_ = '';  if strcmp(t_{1}, 'T04'), H_ = '|(?:P|Vo|w1)\>'; elseif strcmp(t_{1}, 'T05'), H_ = '(?:\(\d\))?|(?:Vb|Vlo|Vhi)\>'; end                                    % helpers that are shown as numbers too
     q_ = all_.(t_{1});  if ~iscell(q_), q_ = num2cell(q_); end
     out_ = {};  flat_ = '';
     for k_ = 1:numel(q_)
         l_ = q_{k_}.lines;  if ~iscell(l_), l_ = num2cell(l_); end
         for j_ = 1:numel(l_)
             old_ = struct();  for n_ = N_, if exist(n_{1}, 'var'), old_.(n_{1}) = eval(n_{1}); end, end
-            st_ = l_{j_}.st;  sub_ = struct();  flat_ = [flat_ strjoin(st_, ';') ';']; %#ok<AGROW>
+            st_ = l_{j_}.st;  sub_ = struct();  val_ = struct();  flat_ = [flat_ strjoin(st_, ';') ';']; %#ok<AGROW>
             for i_ = 1:numel(st_)
                 a_ = regexp(st_{i_}, ['^((?:' S_ ')\.\w+)\s*=\s*(.*)$'], 'tokens', 'once');  x_ = '';
                 if ~isempty(a_)
@@ -25,8 +25,9 @@ for t_ = fieldnames(all_)'
                 end
                 eval([st_{i_} ';']);
                 if ~isempty(a_)
-                    v_ = eval(a_{1});  e_ = max(abs(double(y_(:)) - double(v_(:))))/max([abs(double(v_(:))); 1e-300]);
-                    sub_.(strrep(a_{1}, '.', '__')) = struct('text', x_, 'err', e_);
+                    v_ = eval(a_{1});  if isa(v_, 'function_handle'), continue, end
+                    if numel(y_) ~= numel(v_), y_ = NaN; end, e_ = max(abs(double(y_(:)) - double(v_(:))))/max([abs(double(v_(:))); 1e-300]);
+                    sub_.(strrep(a_{1}, '.', '__')) = struct('text', x_, 'err', e_);  val_.(strrep(a_{1}, '.', '__')) = v_;
                 end
             end
             ch_ = {};
@@ -34,7 +35,8 @@ for t_ = fieldnames(all_)'
                 if ~exist(n_{1}, 'var'), continue, end
                 new_ = eval(n_{1});
                 for f_ = fieldnames(new_)'
-                    id_ = [n_{1} '__' f_{1}];
+                    id_ = [n_{1} '__' f_{1}];  if isa(new_.(f_{1}), 'function_handle'), continue, end      % a formula, deleted again at the end
+                    if isfield(val_, id_) && ~isequaln(val_.(id_), new_.(f_{1})), sub_.(id_).err = NaN; end           % changed again in the same line
                     if isfield(sub_, id_) || ~isfield(old_, n_{1}) || ~isfield(old_.(n_{1}), f_{1}) || ~isequaln(old_.(n_{1}).(f_{1}), new_.(f_{1}))
                         v_ = new_.(f_{1});  s_ = size(v_);
                         if isscalar(v_), d_ = strtrim(evalc('disp(v_)')); elseif numel(v_) <= 6, d_ = mat2str(v_, 4); else, d_ = sprintf('%dx%d double', s_); end

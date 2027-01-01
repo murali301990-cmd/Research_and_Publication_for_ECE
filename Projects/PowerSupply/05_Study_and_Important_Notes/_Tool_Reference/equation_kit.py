@@ -38,8 +38,8 @@ class Module:
         s.name, s.path = raw["module"], raw["path"]; q = raw["mask"]; n = len(q) // 3
         s.mask = [dict(name=q[i], prompt=q[n + i], value=q[2 * n + i]) for i in range(n)]; s.names = {m["name"] for m in s.mask}
         s.B = {b["name"]: dict(b, par={p["param"]: p for p in lst(b["par"])}, kind=b["lib"].split("/")[-1]) for b in raw["blocks"]}
-        s.src = {}
-        for to, i, fr, o in raw["wires"]: s.src.setdefault(to, {})[i] = fr
+        s.src, s.out = {}, {}
+        for to, i, fr, o in raw["wires"]: s.src.setdefault(to, {})[i] = fr; s.out[to, i] = o
         s.net(raw["nets"]); s.rates(); s.sort()
 
     # ---- wires of the circuit
@@ -52,12 +52,14 @@ class Module:
             for x in t[1:]: par[f(x)] = f(t[0])
         g = {}
         for t in nets: g.setdefault(f(t[0]), []).append(t[0])
-        s.port = {b for b, q in s.B.items() if q["type"] == "PMIOPort"}; s.node, s.at = {}, {}
+        s.port = {b for b, q in s.B.items() if q["type"] == "PMIOPort"}; s.node, s.at, s.gnd = {}, {}, []
         for q in g.values():
             assert len(q) > 1, f"{s.name}: loose terminal {q}"
             b = [x.rsplit(".", 1) for x in q]; p = sorted(n for n, _ in b if n in s.port)
             parts = [n for n, _ in b if s.B[n]["type"] == "SimscapeBlock" and s.B[n]["kind"] not in SILENT]
-            name = p[0] if p else "__".join(dict.fromkeys(parts))
+            ref = [n for n, _ in b if s.B[n]["kind"] == "Electrical Reference"]
+            name = p[0] if p else ref[0] if ref else "__".join(dict.fromkeys(parts))             # a side with its own zero point: the node has the name of this ground
+            if ref and not p: s.gnd.append(name)
             s.node[name] = q
             for x in q: s.at[x] = name
         s.parts, s.given = [], set()
@@ -71,7 +73,12 @@ class Module:
             if res:
                 for x in s.node[s.at[f"{n}.{res}"]]:
                     if (m := x.rsplit(".", 1)[0]) != n: s.src.setdefault(m, {})[1] = n
-        s.ports = sorted({n for n in s.node if n in s.port}); s.inner = sorted({x for p in s.parts for x in p["nodes"]} - set(s.ports))
+        s.ports = sorted({n for n in s.node if n in s.port}); s.inner = sorted({x for p in s.parts for x in p["nodes"]} - set(s.ports) - set(s.gnd))
+        for p in s.parts:                                                      # a current sensor between a voltage source and a port: its current also comes from outside
+            if p["kind"] != "A": continue
+            for a, b in (p["nodes"], p["nodes"][::-1]):
+                other = [q for q in s.parts if q is not p and a in q["nodes"] and q["kind"] != "U"]
+                if b in s.port and a in s.inner and len(other) == 1 and other[0]["kind"] == "V" and all(x in s.port for x in other[0]["nodes"] if x != a): s.given.add(p["name"])
 
     # ---- step time of every block
     def rates(s):
@@ -86,7 +93,7 @@ class Module:
         """Field entry as MATLAB text, mask names from the struct p."""
         return re.sub(r"(?<![\w.])([A-Za-z_]\w*)", lambda m: ("p." + m[1]) if m[1] in s.names else m[1], v)
 
-    def P(s, b, k): return s.expr(s.B[b]["par"][k]["value"])
+    def P(s, b, k): v = s.B[b]["par"][k]["value"]; return v if k in ("ExternalReset", "LimitOutput", "Operator", "Criteria", "Function", "PulseType") else s.expr(v)     # a choice from a list is no formula
 
     # ---- order of calculation: a block after all blocks whose value of this step it needs; the circuit is one block
     def sort(s):
@@ -107,24 +114,30 @@ class Module:
 
 # ---------------------------------------------------------------- MATLAB
 def wide(m, n):
-    """A sine block with several frequencies has one output for each of them."""
-    b = m.B.get(n); return bool(b) and b["type"] == "Sin" and len(lst(b["par"]["Frequency"]["number"])) > 1
+    """More than one column: a sine block with several frequencies, or a signal that a Mux has put together."""
+    b = m.B.get(n); return bool(b) and ((b["type"] == "Sin" and len(lst(b["par"]["Frequency"]["number"])) > 1) or b.get("w", 1) > 1)
 def first_order(b):
     """Low-pass a/(1 + (a - 1)/z): one number above, two below."""
     N, D = (lst(b["par"][k]["number"]) for k in ("Numerator", "Denominator")); return len(N) == 1 and len(D) == 2 and D[0] == 1 and abs(N[0] - 1 - D[1]) < 1e-12
 def code(m, n):
     """(lines for this step, lines after all outputs of this step, lines before the loop)"""
-    b, ty, k = m.B[n], m.B[n]["type"], m.B[n]["kind"]; P = lambda x: m.P(n, x); y = f"o.{n}(n)"
+    b, ty, k = m.B[n], m.B[n]["type"], m.B[n]["kind"]; P = lambda x: m.P(n, x); W = b.get("w", 1); y = f"o.{n}(n, :)" if W > 1 else f"o.{n}(n)";
     pn = {p["name"]: p["kind"] for p in m.parts}
     def sig(x): return f"o.{x}(n, :)" if wide(m, x) else f"o.{x}(n)" if x not in pn else f"o.{x}__{'V' if pn[x] == 'U' else 'I'}(n)"
-    u = [sig(x) for x in m.inp(n)]
+    u = [f"o.{x}(n, {m.out[n, i]})" if x in m.B and m.B[x]["type"] == "Demux" else sig(x) for i, x in sorted(m.src.get(n, {}).items())]
     log = {"~=": "~=", ">=": ">="}
-    if ty == "Inport": return [f"{y} = in.{n}(n);"], [], []
+    if ty == "Inport": return [f"{y} = in.{n}(n{', :' if W > 1 else ''});"], [], ([f"o.{n} = zeros(steps, {W});"] if W > 1 else [])
+    if W > 1 and ty != "Sin":                                                  # two columns: the same rule for each of them
+        a, b_, c = columns(m, n, ty, k, P, u, y, W); return a, b_, [f"o.{n} = zeros(steps, {W});"] + c
+    if ty == "MinMax": return [f"{y} = {P('Function')}({', '.join(u)});"], [], []
+    if ty == "DiscretePulseGenerator": assert P("PulseType") == "Sample based" and P("PhaseDelay") == "0"; return [f"{y} = {P('Amplitude')}*(mod(round(t(n)/({P('SampleTime')})), {P('Period')}) < {P('PulseWidth')});"], [], []
     if ty == "Constant": return [f"{y} = double({P('Value')});"], [], []
     if ty == "Clock": return [f"{y} = t(n);"], [], []
     if ty == "Gain": return [f"{y} = ({P('Gain')})*{u[0]};"], [], []
     if ty == "Abs": return [f"{y} = abs({u[0]});"], [], []
     if ty == "Sqrt": return [f"{y} = sqrt({u[0]});"], [], []
+    if ty == "Math" and P("Operator") == "mod": return [f"{y} = mod({u[0]}, {u[1]});"], [], []
+    if ty == "Math" and P("Operator") == "pow": return [f"{y} = {u[0]}^{u[1]};"], [], []
     if ty == "Math": assert P("Operator") == "exp"; return [f"{y} = exp({u[0]});"], [], []
     if ty == "Sum" and len(u) == 1: assert P("Inputs") == "+"; return [f"{y} = sum({u[0]});"], [], []
     if ty == "Sum":
@@ -141,7 +154,7 @@ def code(m, n):
     if ty == "Quantizer": return [f"{y} = {P('QuantizationInterval')}*round({u[0]}/{P('QuantizationInterval')});"], [], []
     if ty in ("ZeroOrderHold", "DataTypeConversion"): return [f"{y} = {u[0]};"], [], []
     if ty == "Sin" and wide(m, n): return [f"o.{n}(n, :) = {P('Amplitude')}*sin({P('Frequency')}*t(n) + {P('Phase')});"], [], [f"o.{n} = zeros(steps, numel({P('Frequency')}));"]
-    if ty == "Sin": return [f"{y} = {P('Amplitude')}*sin({P('Frequency')}*t(n) + {P('Phase')});"], [], []
+    if ty == "Sin": return [f"{y} = {P('Amplitude')}*sin({P('Frequency')}*t(n) + {P('Phase')})" + (f" + {P('Bias')}" if P("Bias") != "0" else "") + ";"], [], []
     if ty == "Step": return [f"if t(n) >= {P('Time')}, {y} = {P('After')}; else, {y} = {P('Before')}; end"], [], []
     if ty == "Lookup_n-D": T, V = P("BreakpointsForDimension1"), P("Table"); assert P("ExtrapMethod") == "Clip"; return [f"{y} = interp1({T}, {V}, min(max({u[0]}, {T}(1)), {T}(end)));"], [], []
     if ty == "UnitDelay": return [f"{y} = x.{n};"], [f"x.{n} = {u[0]};"], [f"x.{n} = {P('InitialCondition')};"]
@@ -149,23 +162,43 @@ def code(m, n):
     if ty == "DiscreteFilter":
         N, D = P("Numerator"), P("Denominator")
         if first_order(b): return [f"{y} = ({N})*{u[0]} + (1 - ({N}))*x.{n};"], [f"x.{n} = {y};"], [f"x.{n} = ({N})*({P('InitialStates')});"]
-        assert float(P("InitialStates")) == 0
-        return [f"{y} = ({N}(1)*{u[0]} + sum({N}(2:end).*x.{n}(1, :)) - sum({D}(2:end).*x.{n}(2, :)))/{D}(1);"], [f"x.{n} = [{u[0]}, x.{n}(1, 1:end-1); {y}, x.{n}(2, 1:end-1)];"], [f"x.{n} = zeros(2, numel({N}) - 1);"]
+        assert float(P("InitialStates")) == 0; pre = []
+        if not N.startswith("p.") or "*" in N or "[" in D: pre = [f"c.{n} = {{{N}, {D}}};"]; N, D = f"c.{n}{{1}}", f"c.{n}{{2}}"
+        return [f"{y} = ({N}(1)*{u[0]} + sum({N}(2:end).*x.{n}(1, :)) - sum({D}(2:end).*x.{n}(2, :)))/{D}(1);"], [f"x.{n} = [{u[0]}, x.{n}(1, 1:end-1); {y}, x.{n}(2, 1:end-1)];"], pre + [f"x.{n} = zeros(2, numel({N}) - 1);"]
     if k == "Repeating Sequence Stair": return [f"{y} = {P('OutValues')}(mod(round(t(n)/({P('tsamp')})), numel({P('OutValues')})) + 1);"], [], []
     if ty == "DiscreteFir":
         g = P("Coefficients"); return [f"x.{n} = [{u[0]}, x.{n}(1:end-1)];  {y} = sum(({g}).*x.{n});"], [], [f"x.{n} = zeros(1, numel({g}));"]
     if ty == "DiscreteIntegrator":
         r, i0, T = P("ExternalReset"), P("InitialCondition"), P("SampleTime"); ext = len(u) == 3; i0 = u[2] if ext else i0        # third input: start value from outside
-        assert "Forward Euler" in b["par"]["IntegratorMethod"]["value"] and float(P("gainval")) == 1
+        assert "Forward Euler" in b["par"]["IntegratorMethod"]["value"] ; K = "" if P("gainval") in ("1", "1.0") else f"({P('gainval')})*"
         c = {"level": f"{u[1]} ~= 0 || r.{n} ~= 0" if r == "level" else "", "either": f"n > 1 && {u[-1]} ~= r.{n}", "none": "false"}[r]
         lim = (lambda z: f"min(max({z}, {P('LowerSaturationLimit')}), {P('UpperSaturationLimit')})") if P("LimitOutput") == "on" else (lambda z: z)
         if ext: c = f"n == 1 || {c}"; i0 = lim(i0)                              # the limits also hold for a start value from outside
         out = [f"if {c}, {y} = {i0}; else, {y} = x.{n}; end"]
-        return out, [f"x.{n} = {lim(f'{y} + ({T})*{u[0]}')};" + (f"  r.{n} = {u[1]};" if r != "none" else "")], [f"x.{n} = {'0' if ext else i0};" + (f"  r.{n} = 0;" if r != "none" else "")]
+        return out, [f"x.{n} = {lim(f'{y} + ({T})*{K}{u[0]}')};" + (f"  r.{n} = {u[1]};" if r != "none" else "")], [f"x.{n} = {'0' if ext else i0};" + (f"  r.{n} = 0;" if r != "none" else "")]
     if ty == "TransferFcn":
         N, D = P("Numerator"), P("Denominator"); return [f"{y} = f.{n}.C*x.{n};"], [f"x.{n} = f.{n}.A*x.{n} + f.{n}.B*{u[0]};"], [f"f.{n} = exact_step({N}, {D}, h);  x.{n} = zeros(size(f.{n}.B));"]
     if ty == "SubSystem" and k in ("PS-Simulink Converter", "Simulink-PS Converter"): return [f"{y} = {u[0]};"], [], []
     raise SystemExit(f"{m.name}/{n}: no equation for {ty} {k}")
+
+
+def columns(m, n, ty, k, P, u, y, W):
+    """Blocks whose signal has several columns, one for each rectifier: (this step, after all outputs, before the loop)."""
+    z = f"zeros(1, {W})"
+    if ty == "Mux": return [f"{y} = [{', '.join(u)}];"], [], []
+    if ty in ("Demux", "DataTypeConversion"): return [f"{y} = {u[0]};"], [], []
+    if ty == "Gain": return [f"{y} = ({P('Gain')})*{u[0]};"], [], []
+    if ty == "Product":
+        q = P("Inputs"); q = "*" * int(q) if q.isdigit() else q; return [f"{y} = " + "".join((f".{c}" if i else "") + v for i, (c, v) in enumerate(zip(q, u))) + ";"], [], []
+    if ty == "Logic": op = P("Operator"); return [f"{y} = double(~{u[0]});" if op == "NOT" else f"{y} = double(" + {"AND": " & ", "OR": " | "}[op].join(u) + ");"], [], []
+    if k == "Compare To Constant": return [f"{y} = double({u[0]} {CMP[m.B[n]['par']['relop']['value']]} {P('const')});"], [], []
+    if ty == "Relay": assert (P("OnOutputValue"), P("OffOutputValue")) == ("1", "0"); return [f"q.{n}({u[0]} >= {P('OnSwitchValue')}) = 1;  q.{n}({u[0]} <= {P('OffSwitchValue')}) = 0;  {y} = q.{n};"], [], [f"q.{n} = {z};"]
+    if ty == "UnitDelay": return [f"{y} = x.{n};"], [f"x.{n} = {u[0]};"], [f"x.{n} = {z} + {P('InitialCondition')};"]
+    if ty == "Delay": return [f"{y} = x.{n}(end, :);"], [f"x.{n} = [{u[0]}; x.{n}(1:end-1, :)];"], [f"x.{n} = zeros({P('DelayLength')}, {W}) + {P('InitialCondition')};"]
+    if ty == "DiscreteIntegrator":
+        assert P("ExternalReset") == "none" and P("LimitOutput") == "off" and P("gainval") in ("1", "1.0") and "Forward Euler" in m.B[n]["par"]["IntegratorMethod"]["value"]
+        return [f"{y} = x.{n};"], [f"x.{n} = {y} + ({P('SampleTime')})*{u[0]};"], [f"x.{n} = {z} + {P('InitialCondition')};"]
+    raise SystemExit(f"{m.name}/{n}: no equation with {W} columns for {ty} {k}")
 
 
 def write(m, tag):
@@ -180,7 +213,7 @@ def write(m, tag):
     main, late, init, rate = [], [], [], {}
     T = sorted({b["T"] for n, b in m.B.items() if n in m.order and b["T"]}); base = T[0] if T else None
     names = [x for x in m.order if x != "<circuit>"]
-    if names: w("for b = {" + ", ".join(f"'{x}'" for x in names) + "}, o.(b{1}) = zeros(steps, 1); end")
+    if names: w("for b = {" + ", ".join(f"'{x}'" for x in names if m.B[x].get("w", 1) == 1) + "}, o.(b{1}) = zeros(steps, 1); end")
     slow = {}
     for n in names:
         a, b, c = code(m, n); init += c; t = m.B[n]["T"]
@@ -195,7 +228,7 @@ def write(m, tag):
             g = "I" if p["name"] in m.given else p["kind"]; v = ", ".join(p["val"])
             if g in "XM": v = (v if g == "X" else f"{p['val'][0]}, {p['val'][1]}, {p['val'][2]}, {p['val'][3]}, {p['val'][4]}") + f", '{p['nodes'][2]}', '{p['nodes'][3]}'"
             w(f"    '{p['name']}', '{g}', '{p['nodes'][0]}', '{p['nodes'][1]}', {{{v}}}")
-        w("    };"); w("N = circuit_start(parts, {" + ", ".join(f"'{x}'" for x in m.ports) + "}, h);  V = zeros(steps, size(parts, 1));  I = V;  V2 = V;  I2 = V;  E = zeros(steps, numel(N.node));")
+        w("    };"); w("N = circuit_start(parts, {" + ", ".join(f"'{x}'" for x in m.ports + m.gnd) + "}, h);  V = zeros(steps, size(parts, 1));  I = V;  V2 = V;  I2 = V;  E = zeros(steps, numel(N.node));")
     w(""); w("for n = 1:steps")
     cur = "start"
     def block(items, hold):
@@ -216,7 +249,7 @@ def write(m, tag):
     if m.parts:
         k = m.order.index("<circuit>"); before = {x for x in m.order[:k]}; block([x for x in main if x[0] in before], True)
         cmd = [("in.i_" + p["name"] + "(n)") if p["name"] in m.given else (f"o.{p['cmd']}(n)" if p["cmd"] else "0") for p in m.parts]
-        w(f"    N = circuit_step(N, [{', '.join(f'in.{x}(n)' for x in m.ports)}], [{', '.join(cmd)}]);  V(n, :) = N.v;  I(n, :) = N.i;  V2(n, :) = N.v2;  I2(n, :) = N.i2;  E(n, :) = N.e;")
+        w(f"    N = circuit_step(N, [{', '.join([f'in.{x}(n)' for x in m.ports] + ['0'] * len(m.gnd))}], [{', '.join(cmd)}]);  V(n, :) = N.v;  I(n, :) = N.i;  V2(n, :) = N.v2;  I2(n, :) = N.i2;  E(n, :) = N.e;")
         for j, p in enumerate(m.parts):
             if p["kind"] == "U": w(f"    o.{p['name']}__V(n, 1) = N.v({j + 1});")
             if p["kind"] == "A": w(f"    o.{p['name']}__I(n, 1) = N.i({j + 1});")
@@ -244,14 +277,16 @@ def table(m):
         if k == "M": c += [[f"i2_{p['name']}", f"{p['name']}.M.i2"], [f"v_{p['name']}", f"{p['name']}.M.v1"], [f"v2_{p['name']}", f"{p['name']}.M.v2"]]
         if k == "X": c += [[f"i2_{p['name']}", f"{p['name']}.i2"], [f"v2_{p['name']}", f"{p['name']}.v2"]]
     return dict(module=m.name, path=m.path, inports=[n for n in m.B if m.B[n]["type"] == "Inport"], ports=[[x, where[x]] for x in m.ports], given=[[f"i_{g}", f"{g}.i1"] for g in sorted(m.given)],
-                signals=[n for n in m.order if n != "<circuit>" and m.B[n]["type"] != "Inport" and not (m.B[n]["type"] == "SubSystem" and m.B[n]["kind"].startswith("Simulink-PS"))], parts=c + [[f"e_{x}", where[x]] for x in m.inner],
+                signals=[n for n in m.order if n != "<circuit>" and m.B[n]["type"] not in ("Inport", "Demux") and not (m.B[n]["type"] == "SubSystem" and m.B[n]["kind"].startswith("Simulink-PS"))], parts=c + [[f"e_{x}", where[x]] for x in m.inner],
                 mask=[[q["name"], q["value"]] for q in m.mask], nodes=[[x, [f"{p['name']}.{l}.v" for p in m.parts for nd, l in zip(p["nodes"], p["log"]) if nd == x]] for x in m.ports + m.inner])
 
 
 def step(tag):
     """Solver step of a fixed-step model, 0 for a variable step."""
     f = HERE / tag / "equations_solver.json"; q = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
-    return json.loads((HERE / tag / "model_values.json").read_text(encoding="utf-8"))["SimCtrl"]["Ts_sim"] if q.get("SolverType") == "Fixed-step" else 0
+    v = json.loads((HERE / tag / "model_values.json").read_text(encoding="utf-8"))
+    if "Iso" in v: return v["Iso"]["Ts"][v["Iso"]["mode"] - 1]                                  # from topic 5 on the fastest step belongs to the stage that is used
+    return v["SimCtrl"]["Ts_sim"] if q.get("SolverType") == "Fixed-step" else 0
 def load(tag): h = step(tag); return [Module(r, h) for r in json.loads((HERE / tag / "equations_net.json").read_text(encoding="utf-8"))]
 
 

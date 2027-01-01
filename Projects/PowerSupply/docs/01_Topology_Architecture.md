@@ -35,7 +35,7 @@ Solid arrows carry power. Dashed arrows carry PWM and protection signals.
 
 ## All sub-topics
 
-87 sub-topics. "Ready" links to a finished guide, here or in another project of this workspace; 27 sub-topics have one. An empty field means that no guide is linked yet.
+87 sub-topics. "Ready" links to a finished guide, here or in another project of this workspace; 34 sub-topics have one. An empty field means that no guide is linked yet.
 
 | No. | Topic | Sub-topic | What you calculate and model | Ready |
 |---|---|---|---|---|
@@ -65,14 +65,14 @@ Solid arrows carry power. Dashed arrows carry PWM and protection signals.
 | 4.4 |  | Bus voltage sensing | Divider, filter, isolation, ADC scale | [Topic 4](../05_Study_and_Important_Notes/PDF/T04_High_Voltage_Bus_RevA.pdf) |
 | 4.5 |  | Overvoltage trip and safe discharge | Trip speed, bleeder power and time | [Topic 4](../05_Study_and_Important_Notes/PDF/T04_High_Voltage_Bus_RevA.pdf) |
 | 4.6 |  | Several converters on one bus | Constant-power load, impedance and damping | [Topic 4](../05_Study_and_Important_Notes/PDF/T04_High_Voltage_Bus_RevA.pdf) |
-| 5.1 | **Isolated SMPS** | Flyback converter | Turns ratio, primary inductance, clamp |  |
-| 5.2 |  | Forward and two-switch forward | Core reset, output choke | [Circuit 006](../../Power_Supply_Supporting_Auxiliary_and_Sub_Circuits/08_Study_and_Important_Notes/PDF/Circuit_006_Two_Switch_Forward_HandsOn_RevA.pdf) |
-| 5.3 |  | Half-bridge and full-bridge | Transformer flux, switch stress |  |
-| 5.4 |  | Phase-shifted full-bridge | Zero-voltage switching range, lost duty |  |
-| 5.5 |  | LLC resonant converter | Resonant tank, gain curve, 100 to 250 kHz |  |
-| 5.6 |  | High-frequency transformer | Core, turns, wire, leakage, temperature |  |
-| 5.7 |  | Synchronous rectifier | Timing and conduction loss |  |
-| 5.8 |  | Isolated feedback | Optocoupler or digital isolator, loop gain |  |
+| 5.1 | **Isolated SMPS** | Flyback converter | Turns ratio, primary inductance, clamp | [Topic 5](../05_Study_and_Important_Notes/PDF/T05_Isolated_SMPS_RevA.pdf) |
+| 5.2 |  | Forward and two-switch forward | Core reset, output choke | [Topic 5](../05_Study_and_Important_Notes/PDF/T05_Isolated_SMPS_RevA.pdf), [Circuit 006](../../Power_Supply_Supporting_Auxiliary_and_Sub_Circuits/08_Study_and_Important_Notes/PDF/Circuit_006_Two_Switch_Forward_HandsOn_RevA.pdf) |
+| 5.3 |  | Half-bridge and full-bridge | Transformer flux, switch stress | [Topic 5](../05_Study_and_Important_Notes/PDF/T05_Isolated_SMPS_RevA.pdf) |
+| 5.4 |  | Phase-shifted full-bridge | Zero-voltage switching range, lost duty | [Topic 5](../05_Study_and_Important_Notes/PDF/T05_Isolated_SMPS_RevA.pdf) |
+| 5.5 |  | LLC resonant converter | Resonant tank, gain curve, 100 to 250 kHz | [Topic 5](../05_Study_and_Important_Notes/PDF/T05_Isolated_SMPS_RevA.pdf) |
+| 5.6 |  | High-frequency transformer | Core, turns, wire, leakage, temperature | [Topic 5](../05_Study_and_Important_Notes/PDF/T05_Isolated_SMPS_RevA.pdf) |
+| 5.7 |  | Synchronous rectifier | Timing and conduction loss | [Topic 5](../05_Study_and_Important_Notes/PDF/T05_Isolated_SMPS_RevA.pdf) |
+| 5.8 |  | Isolated feedback | Optocoupler or digital isolator, loop gain | [Topic 5](../05_Study_and_Important_Notes/PDF/T05_Isolated_SMPS_RevA.pdf) |
 | 6.1 | **DC-DC Conversion** | Buck converter | Choke, capacitor, ripple, loss |  |
 | 6.2 |  | Boost converter | Duty cycle, right-half-plane zero |  |
 | 6.3 |  | Buck-boost and four-switch buck-boost | Smooth change between the modes |  |
