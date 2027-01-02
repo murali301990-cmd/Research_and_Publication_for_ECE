@@ -164,7 +164,9 @@ plot_T03_waveforms                     % the graphs of section 6, in MATLAB wind
 <table class="k"><tbody><tr><td>See the values</td><td>Double-click the subsystem.</td></tr><tr><td>Look inside</td><td>Click the small arrow at the lower left corner of the block, or press Ctrl+U.</td></tr>
 <tr><td>See or edit the mask</td><td>Right-click → <b>Mask</b> → <b>Edit Mask</b>, or press Ctrl+M. The columns Type, Prompt and Name are the same as in the tables below.</td></tr>
 <tr><td>Change a value</td><td>Change it in <code>init_PFC_Stage.m</code> and run the script. Mask, block and calculation then stay equal.</td></tr></tbody></table>
-<p><b>Three tables for every module.</b> The first is the mask. The second, <b>Build</b>, has one line for each field you fill: where the block is in the Library Browser, what to write, the number, and how this number is made. The third, <b>Check</b>, has one line for each block: its rule, the rule with real numbers, the result by hand and the result of the model. Three modules also have a table with several moments, because their logic changes within a cycle.</p>
+<p><b>Two tables and the numbered steps for every module.</b> The first table is the mask. The second, <b>Build</b>, has one line for each field you fill: where the block is in the Library Browser, what to write, the number, and how this number is made. Below them comes the <b>calculation, step by step</b>: one step for each block, in the order of the circuit.</p>
+<ul><li><b>Why:</b> the reason for the block, and what would go wrong without it.</li><li><b>How:</b> where it is connected and what it does with its inputs.</li><li><b>Calculation:</b> first how the value of the part was found. Then the rule of the block at one moment: with names, with real numbers, and the result. The sign ✓ with "model" shows the number that the simulation gives at the same moment.</li></ul>
+<p>Where the logic changes within a cycle, a table shows several moments.</p>
 <p>Most checks use the crest of the mains at 85 V, 25 ms after the start, in the middle of the on-time of Q1. A slope is taken from the model: the value a little later minus the value a little earlier, divided by the time between. Inside a masked module write the short name, for example <code>R_on</code>; in a new model without a mask write <code>Pfc.R_on</code>.</p>
 <h3>4.6 The power stages, [N1] to [N5]</h3>""" + \
     mod("n1", "N1_Boost_CCM", "[N1] Top: the switched stage with Nonlinear Inductor, MOSFET and Diode blocks. Middle: the averaged stage. Bottom: gate logic and measured signals.") + \
@@ -186,7 +188,7 @@ plot_T03_waveforms                     % the graphs of section 6, in MATLAB wind
         ["Averaged stage, mode 5", "<code>SimCtrl.N_sim = 2</code>", "no switching, so two steps are enough. The loop measurement needs 20"]]) + \
     "<h3>4.10 Initialisation script</h3><p>The most important lines of <code>Specs_and_Calcs/init_PFC_Stage.m</code>. The file holds all values, each with unit and origin.</p>" + f"<pre>{escape(snippet)}</pre>"
 
-NBLK = bk.complete()                                                      # every block of the nine modules is in a check table
+NBLK = bk.complete()                                                      # every block of the nine modules has a step or a line in a table
 
 # ---------------------------------------------------------------- section 5
 m_ = Vpk / Vo; D = P["D_pk"]; Ipk = A["I_pk"]; N1 = P["N_1"]; Ae = 360e-6; fs = C_["f_sw"]

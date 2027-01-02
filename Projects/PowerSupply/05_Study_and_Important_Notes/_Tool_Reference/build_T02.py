@@ -140,7 +140,8 @@ plot_T02_waveforms                     % the graphs of section 6, in MATLAB wind
 <table class="k"><tbody><tr><td>See the values</td><td>Double-click the subsystem.</td></tr><tr><td>Look inside</td><td>Click the small arrow at the lower left corner of the block, or press Ctrl+U.</td></tr>
 <tr><td>See or edit the mask</td><td>Right-click → <b>Mask</b> → <b>Edit Mask</b>, or press Ctrl+M. The columns Type, Prompt and Name are the same as in the tables below.</td></tr>
 <tr><td>Change a value</td><td>Change it in <code>init_AC_DC_Front_End.m</code> and run the script. Mask, block and calculation then stay equal.</td></tr></tbody></table>
-<p><b>Three tables for every module.</b> The first is the mask. The second, <b>Build</b>, has one line for each field you fill: where the block is in the Library Browser, what to write, the number, and how this number is made. The third, <b>Check</b>, has one line for each block: its rule, the rule with real numbers, the result by hand and the result of the model.</p>
+<p><b>Two tables and the numbered steps for every module.</b> The first table is the mask. The second, <b>Build</b>, has one line for each field you fill: where the block is in the Library Browser, what to write, the number, and how this number is made. Below them comes the <b>calculation, step by step</b>: one step for each block, in the order of the circuit.</p>
+<ul><li><b>Why:</b> the reason for the block, and what would go wrong without it.</li><li><b>How:</b> where it is connected and what it does with its inputs.</li><li><b>Calculation:</b> first how the value of the part was found. Then the rule of the block at one moment: with names, with real numbers, and the result. The sign ✓ with "model" shows the number that the simulation gives at the same moment.</li></ul>
 <p>Most checks use the moment 45° after the zero crossing, because √2 · sin 45° = 1: the momentary value is then nearly the same number as the RMS value. The thyristor bridge is checked at 135°, because it conducts only after 90°. A slope is taken from the model: the value 0.1 ms later minus the value 0.1 ms earlier, divided by 0.2 ms. Inside a masked module write the short name, for example <code>Rf</code>; in a new model without a mask write <code>Fe.Rf</code>.</p>
 <h3>4.6 The rectifiers without control, [N1] and [N2]</h3>""" + \
     fig(pic("n1"), "[N1] Two Ideal Transformer blocks with a common primary make T11. The dark blocks at the left close the links.") + masktab("N1_Half_and_Full_Wave") + blk.step("N1_Half_and_Full_Wave") + \
@@ -158,7 +159,7 @@ plot_T02_waveforms                     % the graphs of section 6, in MATLAB wind
         ["Meter sample time", f"<code>Fe.Ts_m</code> = {V(1e6*F['Ts_m'],0)} µs", "200 samples in one cycle, good for harmonics up to about 40"]]) + \
     "<h3>4.11 Initialisation script</h3><p>The most important lines of <code>Specs_and_Calcs/init_AC_DC_Front_End.m</code>. The file holds all values, each with unit and origin.</p>" + f"<pre>{escape(snippet)}</pre>"
 
-NBLK = bk.complete()                                                      # every block of the seven modules is in a check table
+NBLK = bk.complete()                                                      # every block of the seven modules has a step or a line in a table
 
 # ---------------------------------------------------------------- section 5
 s = A["V_pk_max"] * w0

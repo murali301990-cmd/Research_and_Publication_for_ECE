@@ -9,7 +9,7 @@ Pictures:  T01/*.svg, exported from the model by export_model.m and clean_svg.py
 import base64, csv, json, math, re, subprocess, sys, tempfile
 from html import escape
 from pathlib import Path
-import equation_tex as et, circuits_T01 as cir, flow_T01 as flow, block_kit as bk, blocks_T01 as blk
+import equation_tex as et, circuits_T01 as cir, flow_T01 as flow, block_kit as bk, step_kit as sk, blocks_T01 as blk
 from check_overlap import check_text
 
 HERE = Path(__file__).resolve().parent
@@ -261,7 +261,8 @@ plot_T01_waveforms                     % the graphs of section 6, in MATLAB wind
 <tr><td>See or edit the mask</td><td>Right-click → <b>Mask</b> → <b>Edit Mask</b>, or press Ctrl+M. The tab <b>Parameters &amp; Dialog</b> shows the columns Type, Prompt and Name as in the tables; the value is in the <b>Property Editor</b> on the right.</td></tr>
 <tr><td>Change a value</td><td>Change it in <code>init_AC_Mains_Input.m</code> and run the script. The mask, the block and the calculation then stay equal. A number typed into the mask works too, but only in this one place.</td></tr>
 <tr><td>Add a field</td><td>In the Mask Editor drag <b>Edit</b> from <b>Controls</b> into a group, type Prompt and Name, enter the struct field as Value, press <b>OK</b>. Then type the same Name into the block inside. Capital letters count.</td></tr></tbody></table>
-<p><b>Three tables for every module.</b> The first is the mask. The second, <b>Build</b>, has one line for each field you fill: where the block is in the Library Browser, what to write, the number, and how this number is made. The third, <b>Check</b>, has one line for each block: its rule, the rule with real numbers, the result by hand and the result of the model.</p>
+<p><b>Two tables and the numbered steps for every module.</b> The first table is the mask. The second, <b>Build</b>, has one line for each field you fill: where the block is in the Library Browser, what to write, the number, and how this number is made. Below them comes the <b>calculation, step by step</b>: one step for each block, in the order of the circuit.</p>
+<ul><li><b>Why:</b> the reason for the block, and what would go wrong without it.</li><li><b>How:</b> where it is connected and what it does with its inputs.</li><li><b>Calculation:</b> first how the value of the part was found. Then the rule of the block at one moment: with names, with real numbers, and the result. The sign ✓ with "model" shows the number that the simulation gives at the same moment.</li></ul>
 <p>The check uses one moment: full load at 85 V, 45° after the zero crossing. This moment is easy to calculate, because √2 · sin 45° = 1. So the momentary voltage or current is nearly the same number as its RMS value. A slope is taken from the model: the value 0.1 ms later minus the value 0.1 ms earlier, divided by 0.2 ms.</p>
 <div class="box"><p><b>Mask name or struct name?</b> Inside a module with a mask, write the short name, for example <code>[tau_f 1]</code>. In a new model without a mask, write the struct field, <code>[AcIn.tau_f 1]</code>. Run <code>init_AC_Mains_Input</code> first in both cases.</p></div>
 <h3>4.6 The power path, [N1] to [N4]</h3>""" + \
@@ -281,7 +282,7 @@ plot_T01_waveforms                     % the graphs of section 6, in MATLAB wind
         ["RMS sample time", "<code>AcIn.Ts_rms</code> = 153.8 µs", "10 controller periods"]]) + \
     "<h3>4.9 Initialisation script</h3><p>The most important lines of <code>Specs_and_Calcs/init_AC_Mains_Input.m</code>. The file holds all values, each with unit and origin.</p>" + f"<pre>{escape(snippet)}</pre>"
 
-NBLK = bk.complete()                                                      # every block of the eight modules is in a check table
+NBLK = bk.complete()                                                      # every block of the eight modules has a step or a line in a table
 
 # ---------------------------------------------------------------- section 5
 w = 2 * math.pi * A["f_n"]; Zx2 = 1 / (w * A["C_x2"]); ZL = w * (A["L_dm"] + A["L_lk"]); Zx1 = 1 / (w * A["C_x1"]); IL = A["I_n"] * Zx1 / ZL; Vn = IL * Zx2 / 2
@@ -546,7 +547,7 @@ body += f"""
 """
 
 # ---------------------------------------------------------------- output
-CSS = (HERE / "guide.css").read_text(encoding="utf-8") + bk.CSS + """
+CSS = (HERE / "guide.css").read_text(encoding="utf-8") + bk.CSS + sk.CSS + """
 figure img { width: 100%; display: block; }
 table.mask { font-size: 8.4pt; line-height: 1.32; break-inside: auto; } table.mask caption { text-align: left; font-weight: 600; font-size: 9.6pt; color: #143f78; padding: 1mm 0; break-after: avoid; } table.mask th, table.mask td { padding: .6mm 1.6mm; } table.mask code { font-size: 8.2pt; } table.mask td:nth-child(2) { width: 45mm; } table.mask .n { text-align: right; white-space: nowrap; } table.mask tr.g td { background: #f3f6fa; font-weight: 600; } table.mask td:nth-child(3), table.mask td:nth-child(4) { white-space: nowrap; }
 table.pts td:nth-child(1) { width: 12mm; text-align: center; } table.pts td:nth-child(2) { width: 20mm; white-space: nowrap; } table.pts td:nth-child(3) { width: 34mm; } b.no { display: inline-block; min-width: 5mm; border-radius: 3mm; background: #1c2430; color: #fff; }

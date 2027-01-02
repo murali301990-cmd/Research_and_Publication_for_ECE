@@ -185,7 +185,9 @@ plot_T06_waveforms                   % the graphs of section 6, in MATLAB window
 <table class="k"><tbody><tr><td>See the values</td><td>Double-click the subsystem.</td></tr><tr><td>Look inside</td><td>Click the small arrow at the lower left corner of the block, or press Ctrl+U.</td></tr>
 <tr><td>See or edit the mask</td><td>Right-click → <b>Mask</b> → <b>Edit Mask</b>, or press Ctrl+M. The columns Type, Prompt and Name are the same as in the tables below.</td></tr>
 <tr><td>Change a value</td><td>Change it in <code>init_DC_DC_Conversion.m</code> and run the script. Mask, block and calculation then stay equal. The separate workspace guide of topic 6 shows the way with the mouse only.</td></tr></tbody></table>
-<p><b>Three tables for every module.</b> The first is the mask, with its numbers. The second, <b>Build</b>, has one line for each field you fill: where the block is in the Library Browser, what to write, the number, and how this number is made. The third, <b>Check</b>, has one line for each block: its rule, the rule with real numbers, the result by hand and the result of the model. Modules that work on both phases at once have a table with one column for each phase, and the gate drivers one with a column for each MOSFET.</p>
+<p><b>Two tables and the numbered steps for every module.</b> The first table is the mask, with its numbers. The second, <b>Build</b>, has one line for each field you fill: where the block is in the Library Browser, what to write, the number, and how this number is made. Below them comes the <b>calculation, step by step</b>: one step for each block, in the order of the circuit.</p>
+<ul><li><b>Why:</b> the reason for the block, and what would go wrong without it.</li><li><b>How:</b> where it is connected and what it does with its inputs.</li><li><b>Calculation:</b> first how the value of the part was found. Then the rule of the block at one moment: with names, with real numbers, and the result. The sign ✓ with "model" shows the number that the simulation gives at the same moment.</li></ul>
+<p>Modules that work on both phases at once have a table with one column for each phase, and the gate drivers one with a column for each MOSFET.</p>
 <p>Large modules are shown in two or three parts. At a dashed edge the wires go on in the other part. "Slope" means: the value of this solver step minus the value of the last one, divided by the step. Inside a masked module write the short name, for example <code>L</code>; in a new model without a mask write <code>Dc.L</code>.</p>""" + \
     modp("n1", "N1_Buck_Stage", "4.6 The buck stage, [N1]",
          ("[N1], part 1: the power path with its sensors.", 0, 0, 979, 424, True, ["bottom"]),
@@ -219,7 +221,7 @@ plot_T06_waveforms                   % the graphs of section 6, in MATLAB window
         ["Dead time", f"{Dc['n_dead']} whole steps", f"{ns(Dc['t_dead'],1)}. Another value is rounded to whole steps"], ["After a change of <code>Dc.t_dead</code> or of the loop", "run <code>init_DC_DC_Conversion</code> again", "calculates everything that depends on it"]]) + \
     "<h3>4.14 Initialisation script</h3><p>The most important lines of <code>Specs_and_Calcs/init_DC_DC_Conversion.m</code>. The file holds all values, each with unit and origin.</p>" + f"<pre>{escape(snippet)}</pre>"
 
-NBLK = bk.complete()                                                      # every block of the ten modules is in a check table
+NBLK = bk.complete()                                                      # every block of the ten modules has a step or a line in a table
 
 # ---------------------------------------------------------------- section 5
 def plant(f, k=0):                                                        # the same as plant_i in dc_loop.m, buck region: peak current of one phase to measured output voltage

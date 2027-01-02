@@ -192,7 +192,9 @@ plot_T05_waveforms                   % the graphs of section 6, in MATLAB window
 <tr><td>See or edit the mask</td><td>Right-click → <b>Mask</b> → <b>Edit Mask</b>, or press Ctrl+M. The columns Type, Prompt and Name are the same as in the tables below.</td></tr>
 <tr><td>Change a value</td><td>Change it in <code>init_Isolated_SMPS.m</code> and run the script. Mask, block and calculation then stay equal. The separate workspace guide of topic 5 shows the way with the mouse only.</td></tr></tbody></table>
 <p><b>Six numbers in one field.</b> Many values are different for each of the five converters. Such a field holds a list with six numbers, and the mask takes one of them: <code>Iso.N_p(Iso.mode)</code> is 16 for mode 1 and 24 for mode 2. So one number, <code>Iso.mode</code>, changes the whole model.</p>
-<p><b>Three tables for every module.</b> The first is the mask, with the numbers for mode 1. The second, <b>Build</b>, has one line for each field you fill: where the block is in the Library Browser, what to write, the number, and how this number is made. The third, <b>Check</b>, has one line for each block: its rule, the rule with real numbers, the result by hand and the result of the model. Modules with more logic also have a table with several moments.</p>
+<p><b>Two tables and the numbered steps for every module.</b> The first table is the mask, with the numbers for mode 1. The second, <b>Build</b>, has one line for each field you fill: where the block is in the Library Browser, what to write, the number, and how this number is made. Below them comes the <b>calculation, step by step</b>: one step for each block, in the order of the circuit.</p>
+<ul><li><b>Why:</b> the reason for the block, and what would go wrong without it.</li><li><b>How:</b> where it is connected and what it does with its inputs.</li><li><b>Calculation:</b> first how the value of the part was found. Then the rule of the block at one moment: with names, with real numbers, and the result. The sign ✓ with "model" shows the number that the simulation gives at the same moment.</li></ul>
+<p>Modules with more logic also have a table with several moments.</p>
 <p>Large modules are shown in two or three parts. At a dashed edge the wires go on in the other part. Every converter is checked in its own mode, at 400 V and full load. "Slope" means: the value of this solver step minus the value of the last one, divided by the step. Inside a masked module write the short name, for example <code>L_rx</code>; in a new model without a mask write <code>Iso.L_rx</code>.</p>
 <h3>4.6 Link to topic 4, [N0]</h3>
 <p>Topic 4 runs with a step of {us(C_['Ts_sim'])}, topic 5 with {ns(h,2)}. Two circuits with different steps cannot share one solver. So [N0] cuts the wire: it measures the bus voltage and repeats it on the fast side, and it sends the average current of the last slow step back. Energy neither appears nor gets lost.</p>""" + \
@@ -229,7 +231,7 @@ plot_T05_waveforms                   % the graphs of section 6, in MATLAB window
         ["Dead times", "10 or 15 whole steps", "192 ns and 288 ns. Another value is rounded to whole steps"], ["After every change of <code>Iso.mode</code>", "<code>[SimCtrl, Pfc, Bus, Iso] = iso_steps(SimCtrl, Pfc, Bus, Iso);</code>", "calculates everything that depends on the solver step"]]) + \
     "<h3>4.14 Initialisation script</h3><p>The most important lines of <code>Specs_and_Calcs/init_Isolated_SMPS.m</code>. The file holds all values, each with unit and origin.</p>" + f"<pre>{escape(snippet)}</pre>"
 
-NBLK = bk.complete()                                                      # every block of the eleven modules is in a check table
+NBLK = bk.complete()                                                      # every block of the eleven modules has a step or a line in a table
 
 # ---------------------------------------------------------------- section 5
 SM = lambda s, n="": S(s, n)

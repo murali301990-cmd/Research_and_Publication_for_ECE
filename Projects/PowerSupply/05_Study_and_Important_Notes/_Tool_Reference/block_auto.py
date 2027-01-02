@@ -7,7 +7,7 @@ Every moment of a run has ten times, see trace_runs_T05.m: the moment itself, 1 
 Signals with several columns (two phases, four or eight gates) are recorded as name:A, name:B ...; a row shows column A, A.columns() shows all of them side by side.
 """
 import copy, math, re
-import block_kit as bk, equation_kit as ek, equation_tex as et
+import block_kit as bk, equation_kit as ek, equation_tex as et, step_kit as sk
 from equation_stages import ROLE
 
 N = 10
@@ -48,11 +48,11 @@ class Auto:
         T = lambda n: m.B[n].get("T") or fast
         def raw(n, k=0): return r[next(x for x in (f"{sub}.{n}", f"{sub}__{n}__1", f"{sub}__{n}:A__1") if x in r)][k0 * N + k]
         def q(x, k=0, first=False):                                            # a signal or a measured value, in brackets when negative
-            n, u = (x if isinstance(x, tuple) else (x, s.u(sub, x))); v = raw(n, k); t = f"[{v!r}|{u}]"; return t if v >= 0 or first else f"({t})"
+            n, u = (x if isinstance(x, tuple) else (x, s.u(sub, x))); v = raw(n, k); t = f"[{v!r}~={sk.qty(n, k > 0)}|{u}]"; return t if v >= 0 or first else f"({t})"
         def num(e):                                                            # field entry: every mask name becomes its number with unit
             e = e.replace("double(", "(").strip()
             if re.fullmatch(r"[\d.e+-]+", e): return f"[{float(e)!r}]"
-            t = re.sub(r"p\.(\w+)", lambda g: f"[{float(K[g[1]])!r}|{U[g[1]]}]", re.sub(r"([*/])(?=\S)", lambda g: {"*": " · ", "/": " / "}[g[1]], e)); t = re.sub(r"(?<=[\])\d])\s*-\s*(?=[\[(\d])", " − ", t); t = re.sub(r"(?<=[\])\d])\s*\+\s*(?=[\[(\d])", " + ", t); t = re.sub(r"(?<![\w\].])(\d+(?:\.\d+)?)(?![\w|\]])", r"\1", t)
+            t = re.sub(r"p\.(\w+)", lambda g: f"[{float(K[g[1]])!r}~={sk.sym(g[1])}|{U[g[1]]}]", re.sub(r"([*/])(?=\S)", lambda g: {"*": " · ", "/": " / "}[g[1]], e)); t = re.sub(r"(?<=[\])\d])\s*-\s*(?=[\[(\d])", " − ", t); t = re.sub(r"(?<=[\])\d])\s*\+\s*(?=[\[(\d])", " + ", t); t = re.sub(r"(?<![\w\].])(\d+(?:\.\d+)?)(?![\w|\]])", r"\1", t)
             return t
         def I(n): return [x for _, x in sorted(m.src.get(n, {}).items())]
         def col(a): return next((f":{c}" for c in (cc, "A") if f"{sub}__{a}:{c}__1" in r), "")
@@ -62,7 +62,7 @@ class Auto:
             b = m.B[n]; ty, kd = b["type"], b["kind"]; P = lambda x: m.P(n, x); u = I(n); un = s.u(sub, n); w = f"{sub}__{n}:A__1" in r; me = n + (f":{cc}" if w else "")
             f = lambda a, k=0, first=False: q((a + col(a) if col(a) else s.src(m, a, n), s.u(sub, a)), k, first)
             if ty == "Inport": return q((me, un), 0, True), me, un
-            if ty == "Clock": return f"[{s.t(run, k0)!r}|s]", me, "s"
+            if ty == "Clock": return f"[{s.t(run, k0)!r}~t|s]", me, "s"
             if ty == "Lookup_n-D":
                 X, Y = (list(K[P(z)[2:]]) for z in ("BreakpointsForDimension1", "Table")); x = raw(s.src(m, u[0], n)); i = max(1, min(len(X) - 1, sum(a <= x for a in X))); a, b_, c, d = X[i - 1], X[i], Y[i - 1], Y[i]
                 return (f"[{c!r}|{un}] from the table, the same at every moment" + f" ⇒ [{c!r}]" if c == d else f"between ([{a!r}], [{c!r}|{un}]) and ([{b_!r}], [{d!r}|{un}]): [{c!r}|{un}] + ([{d!r}|{un}] − [{c!r}|{un}]) · ({f(u[0])} − [{a!r}]) / ([{b_!r}] − [{a!r}]) ⇒ [{c!r}] + ([{d!r}] − [{c!r}]) · ({f(u[0])} − [{a!r}]) / ([{b_!r}] − [{a!r}])"), me, un
@@ -94,8 +94,8 @@ class Auto:
             if ty == "Switch": x = u[0] if raw(s.src(m, u[1], n)) else u[2]; return f"switch = {f(u[1])}, so the {'first' if x == u[0] else 'third'} input: {f(x)} ⇒ {f(x)}", me, un
             if ty == "Math" and P("Operator") == "mod": return f"{f(u[0], 0, True)} modulo {f(u[1])} ⇒ {f(u[0])} % {f(u[1])}", me, un
             if ty == "Math": e = raw(u[1]); return f"{f(u[0])}<sup>{e:.4g}</sup> ⇒ {f(u[0])} ** ({e!r})", me, un
-            if ty == "Step" and P("After") == "0": return f"[{s.t(run, k0)!r}|s] &lt; {num(P('Time'))} ⇒ ([{s.t(run, k0)!r}] < {num(P('Time'))}) · 1", me, un
-            if ty == "Step": a = num(P("After")); return f"[{s.t(run, k0)!r}|s] ≥ {num(P('Time'))} ⇒ ([{s.t(run, k0)!r}] >= {num(P('Time'))}) · {a}", me, un
+            if ty == "Step" and P("After") == "0": return f"[{s.t(run, k0)!r}~t|s] &lt; {num(P('Time'))} ⇒ ([{s.t(run, k0)!r}] < {num(P('Time'))}) · 1", me, un
+            if ty == "Step": a = num(P("After")); return f"[{s.t(run, k0)!r}~t|s] ≥ {num(P('Time'))} ⇒ ([{s.t(run, k0)!r}] >= {num(P('Time'))}) · {a}", me, un
             if ty == "DiscretePulseGenerator": Pd, W = (bk.formula(num(P(z).replace("round(", "(")), {})[1] for z in ("Period", "PulseWidth")); i = round(s.t(run, k0) / fast) % round(Pd); return f"step [{i}] of [{round(Pd)}], on for the first [{round(W)}] ⇒ ({i} < {round(W)}) · 1", me, un
             if ty == "UnitDelay": return f(u[0], prev(n), True), me, un
             if ty == "Delay": L = P("DelayLength"); k = {"p.n_dead": 2, "p.n_son": 3, "p.n_smin": 4, "p.n_trip": 5}.get(L, 1); return f"{int(K[L[2:]])} steps ago: {f(u[0], k, True)} ⇒ {f(u[0], k)}", me, un
@@ -108,14 +108,14 @@ class Auto:
                 x = s.src(m, u[0], n); gt = "" if g in ("1", "1.0") else num(g) + " · "; inc = T(n) * bk.formula(num(g), {})[1] * raw(x if not w else u[0] + col(u[0]), k)
                 hi = [bk.formula(num(P(z)), {})[1] for z in ("LowerSaturationLimit", "UpperSaturationLimit")] if P("LimitOutput") == "on" else [None, None]
                 if y in hi or any(h is not None and abs(y - h) < 1e-12 for h in hi): i = 0 if hi[0] is not None and abs(y - hi[0]) < 1e-12 else 1; return f"at its {('lower', 'upper')[i]} limit: {num(P(('LowerSaturationLimit', 'UpperSaturationLimit')[i]))} ⇒ {hi[i]!r}", me, un
-                return f"in one step it grows by [{T(n)!r}|s] · {gt}{q((x if not w else u[0] + col(u[0]), s.u(sub, u[0])), k)} ⇒ {inc!r}", (lambda z: z(me) - z(me, k)), un
+                return f"in one step it grows by [{T(n)!r}~T_s|s] · {gt}{q((x if not w else u[0] + col(u[0]), s.u(sub, u[0])), k)} ⇒ {inc!r}", (lambda z: z(me) - z(me, k)), un
             raise SystemExit(f"{sub}/{n}: no row for {ty}")
         def part(n):
             p = parts[n]; k = p["kind"]; c = [num(x) for x in p["val"][:3]] if k != "X" else [num(p["val"][0])]; g = lambda x, j=0, first=False: q((f"{n}.{x}", {"i": "A", "v": "V"}[x[0]] if x not in ("ids", "vds", "vc", "vT", "i_L") else {"ids": "A", "i_L": "A"}.get(x, "V")), j, first)
             x = lambda z, j=0: raw(f"{n}.{z}", j); v_ = lambda y: f"{n}.{y}"
             if k == "R": return f"{g('v', 0, True)} / {c[0]}", v_("i"), "A", "voltage / resistance"
-            if k == "L": d = (x("i_L") - x("i_L", 1)) / fast; return f"{c[0]} · [{d!r}|A/s] + {c[1]} · {g('i_L')}", v_("v"), "V", "inductance · slope of the current + resistance · current"
-            if k == "C": d = (x("vc") - x("vc", 1)) / fast; return f"{c[0]} · [{d!r}|V/s]", v_("i"), "A", "capacitance · slope of its inner voltage"
+            if k == "L": d = (x("i_L") - x("i_L", 1)) / fast; return f"{c[0]} · [{d!r}~=Δ{sk.qty(n + '.i')}/Δ<i>t</i>|A/s] + {c[1]} · {g('i_L')}", v_("v"), "V", "inductance · slope of the current + resistance · current"
+            if k == "C": d = (x("vc") - x("vc", 1)) / fast; return f"{c[0]} · [{d!r}~=Δ{sk.qty(n + '.v')}/Δ<i>t</i>|V/s]", v_("i"), "A", "capacitance · slope of its inner voltage"
             if k == "S": return (f"{g('i', 0, True)} · {c[0]}", v_("v"), "V", "closed: current · resistance") if x("vT") > .5 else (f"{g('v', 0, True)} · {c[1]}", v_("i"), "A", "open: voltage · leakage")
             if k == "D": return (f"{c[0]} + {c[1]} · {g('i')}", v_("v"), "V", "conducts: forward voltage + resistance · current") if x("v") > K[p["val"][0][2:]] else (f"{g('v', 0, True)} · {c[2]}", v_("i"), "A", "blocks: voltage · leakage")
             if k == "Q":
@@ -124,7 +124,7 @@ class Auto:
                 on = r[f"{sub}__{z}:{n[-1]}__1" if f"{sub}__{z}:A__1" in r else f"{sub}__{z}__{no}"][k0 * N] > K["V_th"]; a = [num(z) for z in p["val"]]
                 if on and -x("vds") > K[p["val"][3][2:]]: return f"−({g('ids')[1:-1].replace('[-', '[')} + {a[3]} / {a[4]}) / (1 / {a[0]} + 1 / {a[4]})", v_("vds"), "V", "gate 12 V, reverse current: channel and body diode share it"
                 if on: return f"{a[0]} · {g('ids')}", v_("vds"), "V", "gate 12 V, the channel conducts: on-resistance · current"
-                if -x("vds") > K[p["val"][3][2:]]: return f"−({a[3]} + {a[4]} · [{-x('ids')!r}|A])", v_("vds"), "V", "gate 0 V, the body diode conducts: forward voltage + resistance · current"
+                if -x("vds") > K[p["val"][3][2:]]: return f"−({a[3]} + {a[4]} · [{-x('ids')!r}~=(−{sk.qty(n + '.ids')})|A])", v_("vds"), "V", "gate 0 V, the body diode conducts: forward voltage + resistance · current"
                 return f"2 · {a[1]} · {g('vds')}", v_("ids"), "A", "blocks: channel and body diode leak"
             if k == "X": return f"{c[0]} · {g('v2')}", v_("v1"), "V", "turns ratio · output voltage"
             if k in "IV": z = p["cmd"]; u = s.cmd(m, r, z); return q((u, {"I": "A", "V": "V"}[k]), 0, True), v_({"I": "i", "V": "v"}[k]), {"I": "A", "V": "V"}[k], "follows its command"
@@ -159,8 +159,7 @@ class Auto:
 
     def states(s, sub, moments, text, cap):
         """Several moments side by side. Every cell is calculated with the rule of the block and compared with the model. moments: (title, run, k0)"""
-        import json
-        rows = []
+        rows = []; cells = {}; first = {}
         for n in text.split():
             c = []; w = ("",)
             for _, run, k0 in moments:
@@ -168,20 +167,20 @@ class Auto:
             for x in w[:1]:
                 for _, run, k0 in moments:
                     (_, _, fo, mo, un, *_), = s.rows(sub, run, k0, n); v = bk.formula(fo, {})[1]; z = bk.See(sub, run, k0 * N); q = z(mo) if isinstance(mo, str) else mo(z)
-                    assert abs(v - q) <= 5e-3 * abs(q) + 1e-9, f"{sub} {n}: by hand {v}, model {q}"; c.append(f"<td>{bk.Q(z(n), un)}</td>")
+                    assert abs(v - q) <= 5e-3 * abs(q) + 1e-9, f"{sub} {n}: by hand {v}, model {q}"; c.append(f"<td>{bk.Q(z(n), un)}</td>"); cells.setdefault(n, []).append(bk.Q(z(n), un)); first.setdefault(n, (fo, {}, v, q, un, mo))
             bk.SEEN.setdefault(sub, set()).add(n); rows.append(f"<tr><td><b>{bk.names([n])}</b></td><td>{ROLE[sub].get(n, '')}</td>{''.join(c)}</tr>")
-        return bk.NEED + f'<table class="ck st"><caption>{cap}</caption><thead><tr><th>Block</th><th>What the block does</th>' + "".join(f"<th>{m[0]}</th>" for m in moments) + "</tr></thead><tbody>" + "".join(rows) + "</tbody></table>"
+        return sk.logic(sub, [(n, ROLE[sub].get(n, "")) for n in cells], cells, first.get) + bk.NEED + f'<table class="ck st"><caption>{cap}</caption><thead><tr><th>Block</th><th>What the block does</th>' + "".join(f"<th>{m[0]}</th>" for m in moments) + "</tr></thead><tbody>" + "".join(rows) + "</tbody></table>"
 
     def columns(s, sub, run, k0, text, heads, cap):
         """All columns of wide signals side by side at one moment: two phases, or one column for every gate. A word a:C starts at column C."""
-        rows = []
+        rows = []; cells = {}; one = {}
         for w in text.split():
             n, _, first = w.partition(":"); c = []; z = bk.See(sub, run, k0 * N)
             for i in range(len(heads)):
                 (_, _, fo, mo, un, *_), = s.rows(sub, run, k0, n, cc="ABCDEFGH"["ABCDEFGH".index(first or "A") + i]); v = bk.formula(fo, {})[1]; q = z(mo) if isinstance(mo, str) else mo(z)
-                assert abs(v - q) <= 5e-3 * abs(q) + 1e-9, f"{sub} {n}, column {i + 1}: by hand {v}, model {q}"; c.append(f"<td>{bk.Q(q, un)}</td>")
+                assert abs(v - q) <= 5e-3 * abs(q) + 1e-9, f"{sub} {n}, column {i + 1}: by hand {v}, model {q}"; c.append(f"<td>{bk.Q(q, un)}</td>"); cells.setdefault(n, []).append(bk.Q(q, un)); one.setdefault(n, (fo, {}, v, q, un, mo))
             bk.SEEN.setdefault(sub, set()).add(n); rows.append(f"<tr><td><b>{bk.names([n])}</b></td><td>{ROLE[sub].get(n, '')}</td>{''.join(c)}</tr>")
-        return bk.NEED + f'<table class="ck st n{len(heads)}"><caption>{cap}</caption><thead><tr><th>Block</th><th>What the block does</th>' + "".join(f"<th>{h}</th>" for h in heads) + "</tr></thead><tbody>" + "".join(rows) + "</tbody></table>"
+        return sk.logic(sub, [(n, ROLE[sub].get(n, "")) for n in cells], cells, one.get, "columns") + bk.NEED + f'<table class="ck st n{len(heads)}"><caption>{cap}</caption><thead><tr><th>Block</th><th>What the block does</th>' + "".join(f"<th>{h}</th>" for h in heads) + "</tr></thead><tbody>" + "".join(rows) + "</tbody></table>"
 
     def u(s, sub, n):
         m = s.m[sub]; b = m.B.get(n)
@@ -202,7 +201,7 @@ class Auto:
     def cmd(s, m, r, a):
         while f"{m.name}__{a}__1" not in r: a = next(iter(m.src[a].values()))
         return a
-    def diff(s, raw, a, k, b, j, u): d = raw(a, k) - raw(b, j); return f"[{d!r}|{u}]" if d >= 0 else f"([{d!r}|{u}])"
+    def diff(s, raw, a, k, b, j, u): d = raw(a, k) - raw(b, j); w = f"({sk.qty(a, k > 0)} − {sk.qty(b, True)})"; return f"[{d!r}~={w}|{u}]" if d >= 0 else f"([{d!r}~={w}|{u}])"
     def t(s, run, k0):
         import json
         if (run, "t") not in bk.M: bk.M[run, "t"] = json.loads((bk.HERE / bk.M["tag"] / f"trace_{run}.json").read_text(encoding="utf-8"))["t"]
